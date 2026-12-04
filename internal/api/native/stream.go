@@ -3,10 +3,7 @@ package native
 import (
 	"context"
 	"errors"
-	"io/fs"
-	"log/slog"
 	"net/http"
-	"os"
 	"strings"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
@@ -28,33 +25,14 @@ func (s *Server) GetItemStream(ctx context.Context, req apitypes.GetItemStreamRe
 	return streamResponse{r: requestFrom(ctx), f: f}, nil
 }
 
-// streamResponse hands the file to http.ServeContent, which does byte
-// ranges (206, 416), If-Range, conditional GETs and HEAD.
+// streamResponse hands the file to the shared direct-play server.
 type streamResponse struct {
 	r *http.Request
 	f catalog.File
 }
 
 func (v streamResponse) VisitGetItemStreamResponse(w http.ResponseWriter) error {
-	file, err := os.Open(v.f.Path)
-	if err == nil {
-		defer file.Close()
-		var st fs.FileInfo
-		if st, err = file.Stat(); err == nil && !st.IsDir() {
-			w.Header().Set("Content-Type", playback.MIME(playback.Family(v.f.Container)))
-			w.Header().Set("Cache-Control", "private, no-cache")
-			http.ServeContent(w, v.r, "", st.ModTime(), file)
-			return nil
-		}
-	}
-	// A file the catalog lists but the disk lost (an unmounted share, a
-	// deletion the scanner hasn't seen yet) is a missing file, not a crash.
-	if errors.Is(err, fs.ErrNotExist) || err == nil {
-		http.Error(w, "file is not available", http.StatusNotFound)
-		return nil
-	}
-	slog.Error("open media file", "item", v.f.ID, "err", err)
-	http.Error(w, "file is not readable", http.StatusInternalServerError)
+	playback.ServeFile(w, v.r, v.f.Path, v.f.Container)
 	return nil
 }
 

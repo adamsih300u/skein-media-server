@@ -38,6 +38,8 @@ type BaseItemDto struct {
 	CommunityRating *float64     `json:"CommunityRating,omitempty"`
 	PremiereDate    string       `json:"PremiereDate,omitempty"`
 
+	MediaSources []MediaSourceInfo `json:"MediaSources,omitempty"`
+
 	DateCreated       string            `json:"DateCreated,omitempty"`
 	LocationType      string            `json:"LocationType"`
 	ImageTags         map[string]string `json:"ImageTags"`

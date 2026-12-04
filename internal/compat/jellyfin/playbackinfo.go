@@ -1,0 +1,117 @@
+package jellyfin
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/httpserver"
+	"github.com/adamsih300u/skein/internal/playback"
+	"github.com/adamsih300u/skein/internal/transcode"
+)
+
+// maxProfileBody bounds a PlaybackInfo request; real device profiles are a
+// few tens of KB.
+const maxProfileBody = 1 << 20
+
+// playbackInfo is /Items/{id}/PlaybackInfo: the same playback.Decide the
+// native API uses, answered in Jellyfin's shape. Direct play points the
+// client at /Videos/{id}/stream; anything else starts an HLS session and
+// hands back its URL.
+func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Principal) {
+	id, err := parseID(r.PathValue("itemId"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	var req PlaybackInfoRequest
+	if r.Method == http.MethodPost {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxProfileBody)).Decode(&req); err != nil && !errors.Is(err, io.EOF) { // an empty body means no profile
+			http.Error(w, "bad request body", http.StatusBadRequest)
+			return
+		}
+	}
+	if req.AudioStreamIndex == nil {
+		if n := readParams(r).int("AudioStreamIndex", 0); n > 0 {
+			req.AudioStreamIndex = &n
+		}
+	}
+	f, err := a.Catalog.File(r.Context(), id)
+	if errors.Is(err, catalog.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if a.fail(w, r, err) {
+		return
+	}
+	src := playback.Source{Container: f.Container, Streams: f.Streams}
+	if req.AudioStreamIndex != nil {
+		src.AudioPick = *req.AudioStreamIndex
+	}
+	plan := playback.Decide(src, req.DeviceProfile.capsFor(f.Streams, f.Container))
+
+	session, hls := uuid.NewString(), ""
+	if plan.Mode != playback.Direct && a.Transcode != nil && plan.Video != playback.None {
+		sid, err := a.Transcode.Begin(transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, f.Path, f.Streams, plan)
+		if a.fail(w, r, err) {
+			return
+		}
+		session, hls = sid, hlsPath(f.ID, sid, readClientAuth(r).Token)
+	}
+	httpserver.WriteJSON(w, http.StatusOK, PlaybackInfoResponse{
+		PlaySessionID: session,
+		MediaSources:  []MediaSourceInfo{sourceInfo(source{id: f.ID, container: f.Container, streams: f.Streams, durationMs: f.DurationMs}, &plan, hls)},
+	})
+}
+
+// hlsPath is the playlist URL a client prefixes with the server address. The
+// token rides in the query because players fetch the playlist (and some
+// their segments) without the app's auth headers.
+func hlsPath(item uuid.UUID, session, token string) string {
+	q := url.Values{"api_key": {token}}
+	return "/videos/" + formatID(item) + "/hls/" + session + "/" + transcode.Playlist + "?" + q.Encode()
+}
+
+// hlsFile serves one file of an HLS session started by playbackInfo.
+func (a *api) hlsFile(w http.ResponseWriter, r *http.Request, p auth.Principal) {
+	id, err := parseID(r.PathValue("itemId"))
+	if err != nil || a.Transcode == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if _, err := a.Catalog.File(r.Context(), id); errors.Is(err, catalog.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	} else if a.fail(w, r, err) {
+		return
+	}
+	name := strings.ToLower(r.PathValue("name"))
+	a.Transcode.Serve(w, r, transcode.Owner{User: p.UserID.String(), Item: id.String()}, r.PathValue("session"), name)
+}
+
+// videoStream is /Videos/{id}/stream[.ext]: the file as it is, for direct
+// play. Item access is checked under row-level security by the catalog.
+func (a *api) videoStream(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	file := r.PathValue("file")
+	id, err := parseID(r.PathValue("itemId"))
+	if err != nil || (file != "stream" && !strings.HasPrefix(file, "stream.")) {
+		http.NotFound(w, r)
+		return
+	}
+	f, err := a.Catalog.File(r.Context(), id)
+	if errors.Is(err, catalog.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if a.fail(w, r, err) {
+		return
+	}
+	playback.ServeFile(w, r, f.Path, f.Container)
+}

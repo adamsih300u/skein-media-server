@@ -29,8 +29,8 @@ type Principal struct {
 	// AllowTags and BlockTags narrow what the user sees; see db.Scope.
 	AllowTags []string
 	BlockTags []string
-	Device       Device
-	Token        string
+	Device    Device
+	Token     string
 }
 
 // Scope is what the principal sees when browsing. It applies to admins too,

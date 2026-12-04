@@ -1,0 +1,103 @@
+package jellyfin
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/httpserver"
+)
+
+// maxReportBody bounds a playback report, which is a few hundred bytes.
+const maxReportBody = 64 << 10
+
+// PlaybackReport is the part of Jellyfin's PlaybackStart/Progress/StopInfo
+// that Skein uses.
+type PlaybackReport struct {
+	ItemID        string `json:"ItemId"`
+	PositionTicks int64  `json:"PositionTicks"`
+}
+
+// reportPlayback records where the caller is. Jellyfin sends a start, then
+// progress ticks, then a stop; all three carry the position, and the
+// catalog's one settle rule (watched past 90%, resume past 30 s) applies to
+// each. The start report only announces the session, so it records nothing.
+func (a *api) reportPlayback(record bool) authed {
+	return func(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+		if !record {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		var rep PlaybackReport
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxReportBody)).Decode(&rep); err != nil {
+			http.Error(w, "bad request body", http.StatusBadRequest)
+			return
+		}
+		id, err := parseID(rep.ItemID)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		_, err = a.Catalog.ReportProgress(r.Context(), id, rep.PositionTicks/ticksPerMs)
+		if errors.Is(err, catalog.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		if a.fail(w, r, err) {
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// resume lists the caller's unfinished movies and episodes.
+func (a *api) resume(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	page, err := a.Catalog.Resume(r.Context(), readParams(r).int("Limit", 0))
+	if a.fail(w, r, err) {
+		return
+	}
+	dtos, err := a.dtos(r.Context(), page.Items, nil, page.UserData)
+	if a.fail(w, r, err) || a.fail(w, r, a.withMetadata(r.Context(), page.Items, dtos)) {
+		return
+	}
+	withSources(page.Items, dtos)
+	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: dtos, TotalRecordCount: page.Total})
+}
+
+// withSources adds each playable item's media sources, offered for direct
+// play; PlaybackInfo is what decides the real route.
+func withSources(items []catalog.Item, dtos []BaseItemDto) {
+	for i, it := range items {
+		if !it.Kind.Playable() {
+			continue
+		}
+		s := source{id: it.ID, streams: it.Streams}
+		if it.Container != nil {
+			s.container = *it.Container
+		}
+		if it.DurationMs != nil {
+			s.durationMs = *it.DurationMs
+		}
+		dtos[i].MediaSources = []MediaSourceInfo{sourceInfo(s, nil, "")}
+	}
+}
+
+// registerPlayback mounts everything a client needs to play an item.
+func (a *api) registerPlayback(mux *http.ServeMux) {
+	info := a.requireUser(a.playbackInfo)
+	mux.HandleFunc("GET /items/{itemId}/playbackinfo", info)
+	mux.HandleFunc("POST /items/{itemId}/playbackinfo", info)
+	mux.HandleFunc("GET /videos/{itemId}/{file}", a.requireUser(a.videoStream))
+	mux.HandleFunc("GET /videos/{itemId}/hls/{session}/{name}", a.requireUser(a.hlsFile))
+
+	mux.HandleFunc("POST /sessions/playing", a.requireUser(a.reportPlayback(false)))
+	mux.HandleFunc("POST /sessions/playing/progress", a.requireUser(a.reportPlayback(true)))
+	mux.HandleFunc("POST /sessions/playing/stopped", a.requireUser(a.reportPlayback(true)))
+	mux.HandleFunc("POST /sessions/playing/ping", a.requireUser(noContent))
+
+	resume := a.requireUser(a.resume)
+	mux.HandleFunc("GET /useritems/resume", resume)
+	mux.HandleFunc("GET /users/{userId}/items/resume", resume)
+}

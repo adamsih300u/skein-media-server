@@ -130,7 +130,7 @@ func (s *Service) Validate(ctx context.Context, token string) (Principal, error)
 	p := Principal{
 		SessionID: row.SessionID, UserID: row.UserID, UserName: row.UserName, IsAdmin: row.IsAdmin,
 		AllLibraries: row.AllLibraries, Libraries: row.Libraries, AllowTags: row.AllowTags, BlockTags: row.BlockTags,
-		Token: token,
+		Token:  token,
 		Device: Device{ID: row.DeviceID, Name: row.DeviceName, Client: row.Client, Version: row.ClientVersion},
 	}
 	s.cache.put(key, p)

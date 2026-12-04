@@ -53,11 +53,10 @@ func Register(mux *http.ServeMux, s services.Services) {
 
 	a.registerUserData(mux)
 	a.registerExtras(mux)
+	a.registerPlayback(mux)
 
-	// Resume and next-up need playback positions (M2); honestly empty until then.
+	// Next-up isn't built yet; honestly empty until then.
 	mux.HandleFunc("GET /shows/nextup", a.requireUser(emptyResult))
-	mux.HandleFunc("GET /useritems/resume", a.requireUser(emptyResult))
-	mux.HandleFunc("GET /users/{userId}/items/resume", a.requireUser(emptyResult))
 }
 
 func (a *api) publicInfo(w http.ResponseWriter, r *http.Request) {

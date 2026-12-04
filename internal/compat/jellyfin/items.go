@@ -5,6 +5,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -93,6 +95,9 @@ func (a *api) writePage(w http.ResponseWriter, r *http.Request, q catalog.Query)
 	if a.fail(w, r, err) {
 		return
 	}
+	if slices.ContainsFunc(readParams(r).list("Fields"), func(f string) bool { return strings.EqualFold(f, "MediaSources") }) {
+		withSources(page.Items, dtos)
+	}
 	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: dtos, TotalRecordCount: page.Total, StartIndex: q.Offset})
 }
 
@@ -129,6 +134,7 @@ func (a *api) item(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	if a.fail(w, r, err) || a.fail(w, r, a.withMetadata(r.Context(), items, dtos)) {
 		return
 	}
+	withSources(items, dtos)
 	httpserver.WriteJSON(w, http.StatusOK, dtos[0])
 }
 
@@ -161,6 +167,7 @@ func (a *api) itemsByID(w http.ResponseWriter, r *http.Request, raw []string) {
 	if a.fail(w, r, err) || a.fail(w, r, a.withMetadata(r.Context(), items, dtos)) {
 		return
 	}
+	withSources(items, dtos)
 	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: dtos, TotalRecordCount: len(dtos)})
 }
 
