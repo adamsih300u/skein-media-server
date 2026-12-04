@@ -16,6 +16,8 @@ clip() { # clip <relative path> <seconds> <size>
 }
 
 clip "Movies/Heat (1995)/Heat (1995).mkv" 3 1920x1080
+clip "Movies/Heat (1995)/Heat (1995)-trailer.mkv" 1 640x360
+clip "Movies/Heat (1995)/Featurettes/Making of Heat.mkv" 1 640x360
 clip "Movies/The.Matrix.1999.1080p.BluRay.x264.mkv" 2 1920x800
 clip "Movies/Arrival (2016)/Arrival (2016).mp4" 2 1280x720
 clip "Movies/1917 (2019)/1917 (2019).mkv" 2 3840x1600

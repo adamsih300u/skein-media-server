@@ -118,7 +118,7 @@ func (a *api) item(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	}
 	it, err := a.Catalog.Item(r.Context(), id)
 	if errors.Is(err, catalog.ErrNotFound) {
-		http.NotFound(w, r)
+		a.extra(w, r, id)
 		return
 	}
 	if a.fail(w, r, err) {
@@ -129,6 +129,19 @@ func (a *api) item(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 		return
 	}
 	httpserver.WriteJSON(w, http.StatusOK, dtos[0])
+}
+
+// extra answers GET /Items/{id} for a trailer or other extra, else 404.
+func (a *api) extra(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	x, err := a.Catalog.Extra(r.Context(), id)
+	if errors.Is(err, catalog.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if a.fail(w, r, err) {
+		return
+	}
+	httpserver.WriteJSON(w, http.StatusOK, a.extraDto(x))
 }
 
 func (a *api) itemsByID(w http.ResponseWriter, r *http.Request, raw []string) {
@@ -183,7 +196,7 @@ func (a *api) dtos(ctx context.Context, items []catalog.Item, children map[uuid.
 		out[i].UserData = userDataDto(it.ID, ud[it.ID])
 		applyTags(&out[i], tags[it.ID])
 	}
-	return out, nil
+	return out, a.withExtraCounts(ctx, items, out)
 }
 
 // fail writes a 500 for err and reports whether it did.

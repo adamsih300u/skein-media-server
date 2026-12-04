@@ -18,11 +18,11 @@ var videoExts = map[string]bool{
 // sidecarExts are artwork and metadata files that sit next to media.
 var sidecarExts = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".webp": true, ".nfo": true}
 
-// skipDirs are folders that never hold main features or episodes.
+// skipDirs are folders that never hold anything worth cataloging. Extras
+// folders (Trailers, Featurettes, ...) are walked; see classifyExtra.
 var skipDirs = map[string]bool{
 	"@eadir": true, "#recycle": true, "$recycle.bin": true, "lost+found": true,
-	"extras": true, "featurettes": true, "behind the scenes": true, "deleted scenes": true,
-	"trailers": true, "samples": true, "sample": true, "interviews": true, "shorts": true,
+	"samples": true, "sample": true,
 }
 
 // file is one media file found on disk.
@@ -36,7 +36,8 @@ type file struct {
 // walked is everything one walk of a library root found.
 type walked struct {
 	files    []file
-	sidecars []string // artwork and .nfo paths; no stat, so no extra NFS calls
+	extras   []extraFile // bonus videos; only movie libraries use them
+	sidecars []string    // artwork and .nfo paths; no stat, so no extra NFS calls
 }
 
 // walk lists media files and sidecars under root. Unreadable folders are
@@ -69,14 +70,19 @@ func walk(ctx context.Context, root string) (walked, error) {
 			out.sidecars = append(out.sidecars, path)
 			return nil
 		}
-		if !videoExts[ext] || isExtra(strings.TrimSuffix(name, filepath.Ext(name))) {
+		if !videoExts[ext] || isSample(strings.TrimSuffix(name, filepath.Ext(name))) {
 			return nil
 		}
 		info, err := d.Info()
 		if err != nil {
 			return nil
 		}
-		out.files = append(out.files, file{root: root, path: path, size: info.Size(), mtime: info.ModTime().UTC().Truncate(time.Microsecond)})
+		f := file{root: root, path: path, size: info.Size(), mtime: info.ModTime().UTC().Truncate(time.Microsecond)}
+		if ref, ok := classifyExtra(root, path); ok {
+			out.extras = append(out.extras, extraFile{file: f, ref: ref})
+		} else {
+			out.files = append(out.files, f)
+		}
 		return nil
 	})
 	return out, err

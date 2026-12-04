@@ -2,6 +2,7 @@
   import type { ItemDetail } from "../lib/api/client";
   import { getItem, listItems } from "../lib/api/endpoints";
   import EpisodeList from "../lib/components/EpisodeList.svelte";
+  import ExtrasList from "../lib/components/ExtrasList.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
   import StreamTable from "../lib/components/StreamTable.svelte";
   import UserDataButtons from "../lib/components/UserDataButtons.svelte";
@@ -74,6 +75,7 @@
     {:else}
       <p class="note">Playback arrives in the next milestone.</p>
       <StreamTable streams={item.streams} />
+      {#if item.kind === "movie"}<ExtrasList movieId={item.id} />{/if}
       {#if item.path}<p class="path"><code>{item.path}</code></p>{/if}
     {/if}
   {:else}

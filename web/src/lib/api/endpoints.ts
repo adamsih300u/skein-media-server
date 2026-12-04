@@ -4,6 +4,7 @@ import {
   api,
   ensureOk,
   unwrap,
+  type Extra,
   type ItemDetail,
   type ItemPage,
   type Library,
@@ -74,6 +75,10 @@ export const latestItems = async (query: LatestItemsQuery = {}): Promise<ItemPag
 
 export const getItem = async (id: string): Promise<ItemDetail> =>
   unwrap(await api.GET("/items/{id}", { params: { path: { id } } }));
+
+/** A movie's trailers and other bonus videos, trailers first. */
+export const listItemExtras = async (id: string): Promise<Extra[]> =>
+  unwrap(await api.GET("/items/{id}/extras", { params: { path: { id } } }));
 
 // Your own watch state and favorites. Each call returns the item's new data.
 export const setPlayed = async (id: string, played: boolean): Promise<UserData> =>

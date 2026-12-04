@@ -52,6 +52,7 @@ func Register(mux *http.ServeMux, s services.Services) {
 	mux.HandleFunc("GET /shows/{seriesId}/episodes", a.requireUser(a.episodes))
 
 	a.registerUserData(mux)
+	a.registerExtras(mux)
 
 	// Resume and next-up need playback positions (M2); honestly empty until then.
 	mux.HandleFunc("GET /shows/nextup", a.requireUser(emptyResult))

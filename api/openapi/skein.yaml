@@ -343,6 +343,22 @@ paths:
               schema: { $ref: "#/components/schemas/ItemDetail" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/extras:
+    get:
+      operationId: listItemExtras
+      summary: A movie's trailers, featurettes and other bonus videos
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK, trailers first then by kind and name; empty when there are none
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Extra" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items/{id}/played:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -685,6 +701,22 @@ components:
     ItemKind:
       type: string
       enum: [movie, series, season, episode]
+    ExtraKind:
+      type: string
+      enum: [trailer, behindthescenes, deletedscene, featurette, interview, scene, short, clip, other]
+    Extra:
+      type: object
+      required: [id, parentId, kind, name]
+      properties:
+        id: { type: string, format: uuid }
+        parentId: { type: string, format: uuid, description: The movie it belongs to }
+        kind: { $ref: "#/components/schemas/ExtraKind" }
+        name: { type: string }
+        durationMs: { type: integer, format: int64 }
+        width: { type: integer }
+        height: { type: integer }
+        container: { type: string }
+        sizeBytes: { type: integer, format: int64 }
     SortField:
       type: string
       enum: [name, dateAdded, year, index, random]

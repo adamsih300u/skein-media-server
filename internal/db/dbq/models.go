@@ -25,6 +25,24 @@ type ArtJob struct {
 	FinishedAt  *time.Time
 }
 
+type Extra struct {
+	ID         uuid.UUID
+	LibraryID  uuid.UUID
+	ParentID   uuid.UUID
+	Kind       media.ExtraKind
+	Key        string
+	Path       string
+	Name       string
+	SizeBytes  *int64
+	Mtime      *time.Time
+	DurationMs *int64
+	Container  *string
+	Width      *int32
+	Height     *int32
+	Streams    media.Streams
+	DateAdded  time.Time
+}
+
 type Item struct {
 	ID                uuid.UUID
 	LibraryID         uuid.UUID

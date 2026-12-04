@@ -103,6 +103,14 @@ say "jellyfin BaseItemDto ImageTags"
 jf "$BASE/Items/$JHEAT" | jq -c '{ImageTags,BackdropImageTags}'
 say "missing image (expect 404)"
 curl -s -o /dev/null -w "%{http_code}\n" "$BASE/api/v1/items/00000000-0000-7000-8000-000000000000/images/primary?maxWidth=300"
+say "EXTRAS: native list (trailer first); movie total stays 4; Jellyfin counts, routes, item by id"
+auth "$BASE/api/v1/items/$HEAT/extras" | jq -c '[.[] | [.kind,.name]]'
+auth "$BASE/api/v1/items?libraryId=$MOV" | jq -c '.total'
+jf "$BASE/Items/$JHEAT" | jq -c '[.LocalTrailerCount,.SpecialFeatureCount]'
+jf "$BASE/Items/$JHEAT/LocalTrailers" | jq -c '[.[] | [.Type,.ExtraType,.Name]]'
+jf "$BASE/Items/$JHEAT/SpecialFeatures" | jq -c '[.[] | [.Type,.ExtraType,.Name]]'
+XID=$(auth "$BASE/api/v1/items/$HEAT/extras" | jq -r '.[0].id' | tr -d -)
+jf "$BASE/Items/$XID" | jq -c '[.Type,.ExtraType]'
 say "options: unknown key (400), media store on read-only /media (409), valid patch (200)"
 auth -o /dev/null -w '%{http_code}\n' -X PATCH $J -d '{"bogus":true}' $BASE/api/v1/libraries/$MOV/options
 auth -X PATCH $J -d '{"imageStore":"media"}' -w ' %{http_code}\n' $BASE/api/v1/libraries/$MOV/options

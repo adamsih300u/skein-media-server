@@ -68,6 +68,86 @@ func (b *SetProviderIDsBatchResults) Close() error {
 	return b.br.Close()
 }
 
+const upsertExtra = `-- name: UpsertExtra :batchexec
+INSERT INTO extras (id, library_id, parent_id, kind, key, path, name, size_bytes, mtime,
+                    duration_ms, container, width, height, streams)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+ON CONFLICT (library_id, key) DO UPDATE SET
+    parent_id = EXCLUDED.parent_id, kind = EXCLUDED.kind, path = EXCLUDED.path, name = EXCLUDED.name,
+    size_bytes = EXCLUDED.size_bytes, mtime = EXCLUDED.mtime, duration_ms = EXCLUDED.duration_ms,
+    container = EXCLUDED.container, width = EXCLUDED.width, height = EXCLUDED.height,
+    streams = EXCLUDED.streams
+`
+
+type UpsertExtraBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type UpsertExtraParams struct {
+	ID         uuid.UUID
+	LibraryID  uuid.UUID
+	ParentID   uuid.UUID
+	Kind       media.ExtraKind
+	Key        string
+	Path       string
+	Name       string
+	SizeBytes  *int64
+	Mtime      *time.Time
+	DurationMs *int64
+	Container  *string
+	Width      *int32
+	Height     *int32
+	Streams    media.Streams
+}
+
+func (q *Queries) UpsertExtra(ctx context.Context, arg []UpsertExtraParams) *UpsertExtraBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.LibraryID,
+			a.ParentID,
+			a.Kind,
+			a.Key,
+			a.Path,
+			a.Name,
+			a.SizeBytes,
+			a.Mtime,
+			a.DurationMs,
+			a.Container,
+			a.Width,
+			a.Height,
+			a.Streams,
+		}
+		batch.Queue(upsertExtra, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &UpsertExtraBatchResults{br, len(arg), false}
+}
+
+func (b *UpsertExtraBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *UpsertExtraBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const upsertLocalImage = `-- name: UpsertLocalImage :batchexec
 INSERT INTO item_images (item_id, kind, idx, source, location, path)
 VALUES ($1, $2, $3, 'local', 'local', $4)

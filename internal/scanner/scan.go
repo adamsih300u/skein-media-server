@@ -61,6 +61,7 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	start := time.Now()
 	var files []file
 	var sidecars []string
+	var extras []extraFile
 	for _, root := range lib.Paths {
 		found, err := walk(ctx, root)
 		if err != nil {
@@ -68,6 +69,7 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 		}
 		files = append(files, found.files...)
 		sidecars = append(sidecars, found.sidecars...)
+		extras = append(extras, found.extras...)
 	}
 	prog.Seen.Store(int64(len(files)))
 
@@ -82,10 +84,13 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 
 	plan := newPlanner(lib.Kind)
 	seen := make(map[string]bool, len(files))
-	var changed []entry
+	var changed, movies []entry
 	for _, f := range files {
 		seen[f.path] = true
 		e := plan.entry(f)
+		if e.kind == media.Movie {
+			movies = append(movies, e)
+		}
 		if old, ok := known[f.path]; ok && unchanged(old, f) {
 			continue
 		}
@@ -101,7 +106,15 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 		return err
 	}
 	prog.Removed = removed
-	// Art problems never fail a scan; the catalog is already up to date.
+	// Extras and art problems never fail a scan; the catalog is already up to date.
+	if lib.Kind == media.Movies {
+		if err := s.syncExtras(ctx, lib, extras, movies); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			slog.Warn("scan: extras", "library", lib.Name, "err", err)
+		}
+	}
 	if err := s.writeArt(ctx, lib, files, sidecars); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: sidecar art", "library", lib.Name, "err", err)
 	}

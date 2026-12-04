@@ -3,26 +3,31 @@ package jellyfin
 // BaseItemDto mirrors the parts of Jellyfin's BaseItemDto that browsing
 // clients read. Pointer fields are omitted when unknown, like Jellyfin does.
 type BaseItemDto struct {
-	Name              string            `json:"Name"`
-	ServerID          string            `json:"ServerId"`
-	ID                string            `json:"Id"`
-	Type              string            `json:"Type"`
-	IsFolder          bool              `json:"IsFolder"`
-	CollectionType    string            `json:"CollectionType,omitempty"`
-	MediaType         string            `json:"MediaType"`
-	ParentID          string            `json:"ParentId,omitempty"`
-	SeriesID          string            `json:"SeriesId,omitempty"`
-	SeriesName        string            `json:"SeriesName,omitempty"`
-	SeasonID          string            `json:"SeasonId,omitempty"`
-	SeasonName        string            `json:"SeasonName,omitempty"`
-	IndexNumber       *int32            `json:"IndexNumber,omitempty"`
-	ParentIndexNumber *int32            `json:"ParentIndexNumber,omitempty"`
-	ProductionYear    *int32            `json:"ProductionYear,omitempty"`
-	RunTimeTicks      *int64            `json:"RunTimeTicks,omitempty"`
-	Container         string            `json:"Container,omitempty"`
-	Width             *int32            `json:"Width,omitempty"`
-	Height            *int32            `json:"Height,omitempty"`
-	ChildCount        *int64            `json:"ChildCount,omitempty"`
+	Name              string `json:"Name"`
+	ServerID          string `json:"ServerId"`
+	ID                string `json:"Id"`
+	Type              string `json:"Type"`
+	IsFolder          bool   `json:"IsFolder"`
+	CollectionType    string `json:"CollectionType,omitempty"`
+	MediaType         string `json:"MediaType"`
+	ExtraType         string `json:"ExtraType,omitempty"`
+	ParentID          string `json:"ParentId,omitempty"`
+	SeriesID          string `json:"SeriesId,omitempty"`
+	SeriesName        string `json:"SeriesName,omitempty"`
+	SeasonID          string `json:"SeasonId,omitempty"`
+	SeasonName        string `json:"SeasonName,omitempty"`
+	IndexNumber       *int32 `json:"IndexNumber,omitempty"`
+	ParentIndexNumber *int32 `json:"ParentIndexNumber,omitempty"`
+	ProductionYear    *int32 `json:"ProductionYear,omitempty"`
+	RunTimeTicks      *int64 `json:"RunTimeTicks,omitempty"`
+	Container         string `json:"Container,omitempty"`
+	Width             *int32 `json:"Width,omitempty"`
+	Height            *int32 `json:"Height,omitempty"`
+	ChildCount        *int64 `json:"ChildCount,omitempty"`
+
+	LocalTrailerCount   *int64 `json:"LocalTrailerCount,omitempty"`
+	SpecialFeatureCount *int64 `json:"SpecialFeatureCount,omitempty"`
+
 	DateCreated       string            `json:"DateCreated,omitempty"`
 	LocationType      string            `json:"LocationType"`
 	ImageTags         map[string]string `json:"ImageTags"`

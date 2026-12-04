@@ -291,6 +291,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A movie's trailers, featurettes and other bonus videos */
+        get: operations["listItemExtras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/played": {
         parameters: {
             query?: never;
@@ -571,6 +588,26 @@ export interface components {
         };
         /** @enum {string} */
         ItemKind: "movie" | "series" | "season" | "episode";
+        /** @enum {string} */
+        ExtraKind: "trailer" | "behindthescenes" | "deletedscene" | "featurette" | "interview" | "scene" | "short" | "clip" | "other";
+        Extra: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The movie it belongs to
+             */
+            parentId: string;
+            kind: components["schemas"]["ExtraKind"];
+            name: string;
+            /** Format: int64 */
+            durationMs?: number;
+            width?: number;
+            height?: number;
+            container?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+        };
         /** @enum {string} */
         SortField: "name" | "dateAdded" | "year" | "index" | "random";
         Item: {
@@ -1187,6 +1224,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listItemExtras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK, trailers first then by kind and name; empty when there are none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Extra"][];
                 };
             };
             401: components["responses"]["Error"];

@@ -2,7 +2,7 @@
   import type { Item, Library } from "../lib/api/client";
   import { latestItems, listLibraries } from "../lib/api/endpoints";
   import Row from "../lib/components/Row.svelte";
-  import ScanBadge from "../lib/components/ScanBadge.svelte";
+  import LibraryTile from "../lib/components/LibraryTile.svelte";
   import { href } from "../lib/router.svelte";
   import { session } from "../lib/session.svelte";
 
@@ -47,11 +47,7 @@
   {:else}
     <nav class="libraries">
       {#each libraries as lib (lib.id)}
-        <a href={href(`/library/${lib.id}`)}>
-          <strong>{lib.name}</strong>
-          <span>{lib.itemCount} {lib.kind === "movies" ? "movies" : "shows"}</span>
-          <ScanBadge scan={lib.scan} />
-        </a>
+        <LibraryTile {lib} admin={session.user?.isAdmin === true} onchange={() => void refresh()} />
       {/each}
     </nav>
     <Row title="Recently added movies" items={recentMovies} />
@@ -68,26 +64,6 @@
     gap: 1rem;
     flex-wrap: wrap;
     margin-bottom: 2rem;
-  }
-  .libraries a {
-    display: grid;
-    gap: 0.2rem;
-    min-width: 11rem;
-    padding: 0.9rem 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--panel);
-    color: inherit;
-    text-decoration: none;
-  }
-  .libraries a:hover,
-  .libraries a:focus-visible {
-    border-color: var(--accent);
-    outline: none;
-  }
-  .libraries span {
-    color: var(--muted);
-    font-size: 0.85rem;
   }
   .empty {
     max-width: 30rem;

@@ -36,6 +36,45 @@ func (e ArtProvider) Valid() bool {
 	}
 }
 
+// Defines values for ExtraKind.
+const (
+	Behindthescenes ExtraKind = "behindthescenes"
+	Clip            ExtraKind = "clip"
+	Deletedscene    ExtraKind = "deletedscene"
+	Featurette      ExtraKind = "featurette"
+	Interview       ExtraKind = "interview"
+	Other           ExtraKind = "other"
+	Scene           ExtraKind = "scene"
+	Short           ExtraKind = "short"
+	Trailer         ExtraKind = "trailer"
+)
+
+// Valid indicates whether the value is a known member of the ExtraKind enum.
+func (e ExtraKind) Valid() bool {
+	switch e {
+	case Behindthescenes:
+		return true
+	case Clip:
+		return true
+	case Deletedscene:
+		return true
+	case Featurette:
+		return true
+	case Interview:
+		return true
+	case Other:
+		return true
+	case Scene:
+		return true
+	case Short:
+		return true
+	case Trailer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImageKind.
 const (
 	Art      ImageKind = "art"
@@ -336,6 +375,24 @@ type Credentials struct {
 type Error struct {
 	Message string `json:"message"`
 }
+
+// Extra defines model for Extra.
+type Extra struct {
+	Container  *string            `json:"container,omitempty"`
+	DurationMs *int64             `json:"durationMs,omitempty"`
+	Height     *int               `json:"height,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+	Kind       ExtraKind          `json:"kind"`
+	Name       string             `json:"name"`
+
+	// ParentId The movie it belongs to
+	ParentId  openapi_types.UUID `json:"parentId"`
+	SizeBytes *int64             `json:"sizeBytes,omitempty"`
+	Width     *int               `json:"width,omitempty"`
+}
+
+// ExtraKind defines model for ExtraKind.
+type ExtraKind string
 
 // ImageKind defines model for ImageKind.
 type ImageKind string
@@ -716,6 +773,9 @@ type ServerInterface interface {
 
 	// (GET /items/{id})
 	GetItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListItemExtras A movie's trailers, featurettes and other bonus videos
+	// (GET /items/{id}/extras)
+	ListItemExtras(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 
 	// (DELETE /items/{id}/favorite)
 	RemoveFavorite(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -1087,6 +1147,32 @@ func (siw *ServerInterfaceWrapper) GetItem(w http.ResponseWriter, r *http.Reques
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetItem(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListItemExtras operation middleware
+func (siw *ServerInterfaceWrapper) ListItemExtras(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListItemExtras(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1815,6 +1901,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/extras", wrapper.ListItemExtras)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkUnplayed)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkPlayed)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/items/{id}/favorite", wrapper.RemoveFavorite)
@@ -2096,6 +2183,56 @@ func (response GetItem401JSONResponse) VisitGetItemResponse(w http.ResponseWrite
 type GetItem404JSONResponse Error
 
 func (response GetItem404JSONResponse) VisitGetItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListItemExtrasRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ListItemExtrasResponseObject interface {
+	VisitListItemExtrasResponse(w http.ResponseWriter) error
+}
+
+type ListItemExtras200JSONResponse []Extra
+
+func (response ListItemExtras200JSONResponse) VisitListItemExtrasResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListItemExtras401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListItemExtras401JSONResponse) VisitListItemExtrasResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListItemExtras404JSONResponse Error
+
+func (response ListItemExtras404JSONResponse) VisitListItemExtrasResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -3368,6 +3505,9 @@ type StrictServerInterface interface {
 
 	// (GET /items/{id})
 	GetItem(ctx context.Context, request GetItemRequestObject) (GetItemResponseObject, error)
+	// ListItemExtras A movie's trailers, featurettes and other bonus videos
+	// (GET /items/{id}/extras)
+	ListItemExtras(ctx context.Context, request ListItemExtrasRequestObject) (ListItemExtrasResponseObject, error)
 
 	// (DELETE /items/{id}/favorite)
 	RemoveFavorite(ctx context.Context, request RemoveFavoriteRequestObject) (RemoveFavoriteResponseObject, error)
@@ -3635,6 +3775,32 @@ func (sh *strictHandler) GetItem(w http.ResponseWriter, r *http.Request, id open
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetItemResponseObject); ok {
 		if err := validResponse.VisitGetItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListItemExtras operation middleware
+func (sh *strictHandler) ListItemExtras(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ListItemExtrasRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListItemExtras(ctx, request.(ListItemExtrasRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListItemExtras")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListItemExtrasResponseObject); ok {
+		if err := validResponse.VisitListItemExtrasResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

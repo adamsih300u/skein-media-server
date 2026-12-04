@@ -31,6 +31,10 @@ sql:
             go_type: github.com/adamsih300u/skein/internal/media.Streams
           - column: items.kind
             go_type: github.com/adamsih300u/skein/internal/media.ItemKind
+          - column: extras.kind
+            go_type: github.com/adamsih300u/skein/internal/media.ExtraKind
+          - column: extras.streams
+            go_type: github.com/adamsih300u/skein/internal/media.Streams
           - column: libraries.kind
             go_type: github.com/adamsih300u/skein/internal/media.LibraryKind
           - column: libraries.options
