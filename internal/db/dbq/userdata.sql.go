@@ -50,7 +50,7 @@ func (q *Queries) EpisodeCounts(ctx context.Context, ids []uuid.UUID) ([]Episode
 }
 
 const resumeItems = `-- name: ResumeItems :many
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at FROM items i
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags FROM items i
 JOIN user_item_data d ON d.item_id = i.id AND d.user_id = skein_user_id()
 WHERE d.position_ms > 0
 ORDER BY d.last_played_at DESC NULLS LAST, i.id
@@ -91,6 +91,7 @@ func (q *Queries) ResumeItems(ctx context.Context, maxRows int32) ([]Item, error
 			&i.DateModified,
 			&i.ProviderIds,
 			&i.ArtCheckedAt,
+			&i.Tags,
 		); err != nil {
 			return nil, err
 		}

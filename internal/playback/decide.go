@@ -15,11 +15,16 @@ import (
 //   - Transcode: the video itself can't be decoded.
 //
 // A browser plays only the file's primary audio track, so that is the one
-// judged; choosing another track is a remux or transcode job.
+// judged; choosing another track (Source.AudioPick) is a remux or
+// transcode job.
 func Decide(src Source, caps Caps) Plan {
-	plan := Plan{Container: Family(src.Container), AudioIdx: -1}
+	plan := Plan{Container: Family(src.Container), AudioIdx: -1, Video: None, Audio: None}
 	video, hasVideo := src.Streams.First(media.Video)
 	audio, hasAudio := src.Streams.PrimaryAudio()
+	primary := audio.Index
+	if pick, ok := src.Streams.ByIndex(src.AudioPick, media.Audio); ok {
+		audio = pick
+	}
 	if hasAudio {
 		plan.AudioIdx = audio.Index
 	}
@@ -27,27 +32,50 @@ func Decide(src Source, caps Caps) Plan {
 		plan.Mode, plan.Reasons = Transcode, []Reason{{"video", "none"}}
 		return plan
 	}
-	if why := caps.videoLimit(video); why != "" {
-		plan.Mode, plan.Reasons = Transcode, []Reason{{"video", why}}
-		return plan
+
+	plan.Video = Copy
+	if why := caps.videoWhy(video); why != "" {
+		plan.Video = Encode
+		plan.Reasons = append(plan.Reasons, Reason{"video", why})
 	}
-	if !caps.decodes(video.Codec, func(p Profile) []string { return p.Video }) {
-		plan.Mode, plan.Reasons = Transcode, []Reason{{"video", video.Codec}}
-		return plan
+	if hasAudio {
+		plan.Audio = Copy
+		if !caps.decodes(audio.Codec, func(p Profile) []string { return p.Audio }) {
+			plan.Audio = Encode
+			plan.Reasons = append(plan.Reasons, Reason{"audio", audio.Codec})
+		}
+	}
+	if hasAudio && audio.Index != primary {
+		plan.Reasons = append(plan.Reasons, Reason{"audio", "another track"})
+	}
+	if plan.Video == Copy {
+		if why := caps.containerFit(plan.Container, video, audio, plan.Audio == Copy); why != "" {
+			plan.Reasons = append(plan.Reasons, Reason{"container", why})
+		}
 	}
 
-	audioOK := !hasAudio || caps.decodes(audio.Codec, func(p Profile) []string { return p.Audio })
-	if !audioOK {
-		plan.Reasons = append(plan.Reasons, Reason{"audio", audio.Codec})
+	if len(plan.Reasons) == 0 {
+		plan.Mode = Direct
+		return plan
 	}
-	if why := caps.containerFit(plan.Container, video, audio, hasAudio && audioOK); why != "" {
-		plan.Reasons = append(plan.Reasons, Reason{"container", why})
-	}
-	plan.Mode = Direct
-	if len(plan.Reasons) > 0 {
-		plan.Mode = Remux
+	hlsFit(&plan, video.Codec, audio.Codec)
+	plan.Mode = Remux
+	if plan.Video == Encode {
+		plan.Mode = Transcode
 	}
 	return plan
+}
+
+// videoWhy explains why the client can't take the video stream as is, or
+// returns "".
+func (c Caps) videoWhy(v media.Stream) string {
+	if why := c.videoLimit(v); why != "" {
+		return why
+	}
+	if !c.decodes(v.Codec, func(p Profile) []string { return p.Video }) {
+		return v.Codec
+	}
+	return ""
 }
 
 // containerFit explains why the client can't play this video (and audio,

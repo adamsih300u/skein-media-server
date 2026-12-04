@@ -50,12 +50,27 @@ type Reason struct {
 type Source struct {
 	Container string // file extension as the scanner stores it
 	Streams   media.Streams
+	// AudioPick is the stream index of the audio the viewer chose; 0 means
+	// the file's default track.
+	AudioPick int
 }
 
-// Plan is the decision.
+// Action is what happens to one stream on its way to the client.
+type Action string
+
+const (
+	Copy   Action = "copy"   // passed through untouched
+	Encode Action = "encode" // converted
+	None   Action = "none"   // nothing to deliver (no such stream)
+)
+
+// Plan is the decision. Video and Audio are judged independently: a stream is
+// copied unless it alone can't be played. Mode is derived from them.
 type Plan struct {
 	Mode      Mode
 	Container string // container family of the source ("mp4", "matroska", ...)
 	AudioIdx  int    // stream index of the audio a player starts with, -1 for none
+	Video     Action
+	Audio     Action
 	Reasons   []Reason
 }

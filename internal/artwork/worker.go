@@ -67,6 +67,7 @@ func (w *Worker) Run(ctx context.Context) {
 type jobState struct {
 	lib    dbq.Library
 	force  bool
+	cutoff time.Time // items checked before this are due again
 	items  atomic.Int32
 	saved  atomic.Int32
 	mu     sync.Mutex
@@ -88,7 +89,7 @@ func (w *Worker) runJob(ctx context.Context, job dbq.ArtJob) {
 	hbCtx, stopHB := context.WithCancel(ctx)
 	go w.beat(hbCtx, job.ID, st)
 	start := time.Now()
-	if lib.Options.FetchMissingArt && w.r.Providers.Enabled() {
+	if (lib.Options.FetchMissingArt || st.fetchMeta()) && w.r.Providers.Enabled() {
 		err = w.process(ctx, st)
 	}
 	stopHB()
@@ -104,12 +105,12 @@ func (w *Worker) runJob(ctx context.Context, job dbq.ArtJob) {
 func (w *Worker) process(ctx context.Context, st *jobState) error {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	cutoff := time.Now().Add(-recheckAfter)
+	st.cutoff = time.Now().Add(-recheckAfter)
 	for _, kind := range kindOrder {
 		after := uuid.Nil
 		for {
 			rows, err := w.q.ArtCandidates(ctx, dbq.ArtCandidatesParams{
-				LibraryID: st.lib.ID, Kind: kind, After: after, Force: st.force, CheckedBefore: &cutoff, PageSize: pageSize,
+				LibraryID: st.lib.ID, Kind: kind, After: after, Force: st.force, Meta: st.fetchMeta(), CheckedBefore: &st.cutoff, PageSize: pageSize,
 			})
 			if err != nil {
 				return errors.Join(err, context.Cause(ctx))

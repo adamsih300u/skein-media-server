@@ -24,6 +24,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7);
 -- sees all libraries.
 SELECT s.id AS session_id, s.device_id, s.device_name, s.client, s.client_version,
        u.id AS user_id, u.name AS user_name, u.is_admin, u.all_libraries,
+       u.allow_tags, u.block_tags,
        coalesce((SELECT array_agg(a.library_id) FROM user_library_access a WHERE a.user_id = u.id),
                 '{}')::uuid[] AS libraries
 FROM sessions s JOIN users u ON u.id = s.user_id

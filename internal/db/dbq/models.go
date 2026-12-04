@@ -67,6 +67,7 @@ type Item struct {
 	DateModified      time.Time
 	ProviderIds       media.ProviderIDs
 	ArtCheckedAt      *time.Time
+	Tags              []string
 }
 
 type ItemImage struct {
@@ -81,6 +82,15 @@ type ItemImage struct {
 	Height    *int32
 	Locked    bool
 	UpdatedAt time.Time
+}
+
+type ItemMetadatum struct {
+	ItemID    uuid.UUID
+	LibraryID uuid.UUID
+	Nfo       media.Metadata
+	Fetched   media.Metadata
+	NfoAt     *time.Time
+	FetchedAt *time.Time
 }
 
 type Library struct {
@@ -139,6 +149,8 @@ type User struct {
 	Disabled     bool
 	AllLibraries bool
 	AuthVersion  int32
+	AllowTags    []string
+	BlockTags    []string
 }
 
 type UserItemDatum struct {

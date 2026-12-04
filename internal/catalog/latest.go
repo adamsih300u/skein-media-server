@@ -15,15 +15,23 @@ import (
 // DefaultLatest is how many tiles a "recently added" row shows.
 const DefaultLatest = 20
 
+// latestWindow bounds the rows grouped: the newest additions only, found
+// through the (kind, date_added) index, so the cost does not grow with the
+// library. Ties at the window edge are cut arbitrarily, and a single import
+// of more than this many items undercounts the "N new" badge of its show.
+const latestWindow = 1500
+
 // latestSQL folds episodes into one row per series. Anything else (movies,
-// or episodes with no series) stands alone. %s is the shared WHERE clause.
+// or episodes with no series) stands alone. The first %s is the shared WHERE
+// clause, the first %d the window, the second %d the tile limit.
 const latestSQL = `SELECT CASE WHEN kind = 'episode' AND series_id IS NOT NULL THEN series_id ELSE id END AS grp,
 	count(*) AS n,
 	count(DISTINCT parent_id) AS parents,
 	(array_agg(id ORDER BY date_added DESC, id))[1] AS newest_id,
 	(array_agg(parent_id ORDER BY date_added DESC, id))[1] AS newest_parent,
 	max(date_added) AS newest
-FROM items%s GROUP BY 1 ORDER BY newest DESC, grp LIMIT %d`
+FROM (SELECT * FROM items%s ORDER BY date_added DESC LIMIT %d) w
+GROUP BY 1 ORDER BY newest DESC, grp LIMIT %d`
 
 type latestGroup struct {
 	Group        uuid.UUID
@@ -69,7 +77,7 @@ func latest(ctx context.Context, dq *dbq.Queries, tx pgx.Tx, q Query) (Page, err
 		limit = DefaultLatest
 	}
 	where, args := q.where()
-	rows, err := tx.Query(ctx, fmt.Sprintf(latestSQL, where, limit), args...)
+	rows, err := tx.Query(ctx, fmt.Sprintf(latestSQL, where, latestWindow, limit), args...)
 	if err != nil {
 		return Page{}, err
 	}

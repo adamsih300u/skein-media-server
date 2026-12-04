@@ -15,7 +15,7 @@ func (s *Server) GetLibraryOptions(ctx context.Context, req apitypes.GetLibraryO
 	if !isAdmin(ctx) {
 		return apitypes.GetLibraryOptions403JSONResponse(errBody(adminOnly)), nil
 	}
-	o, err := s.Catalog.LibraryOptions(ctx, req.Id)
+	o, err := s.Catalog.LibraryOptions(manage(ctx), req.Id)
 	if errors.Is(err, catalog.ErrNotFound) {
 		return apitypes.GetLibraryOptions404JSONResponse(errBody("library not found")), nil
 	}
@@ -30,7 +30,7 @@ func (s *Server) UpdateLibraryOptions(ctx context.Context, req apitypes.UpdateLi
 	if !isAdmin(ctx) {
 		return apitypes.UpdateLibraryOptions403JSONResponse(errBody(adminOnly)), nil
 	}
-	o, err := s.Catalog.UpdateLibraryOptions(ctx, req.Id, optionsPatch(*req.Body), artwork.CheckWritable)
+	o, err := s.Catalog.UpdateLibraryOptions(manage(ctx), req.Id, optionsPatch(*req.Body), artwork.CheckWritable)
 	switch {
 	case errors.Is(err, catalog.ErrNotFound):
 		return apitypes.UpdateLibraryOptions404JSONResponse(errBody("library not found")), nil
@@ -50,7 +50,7 @@ func (s *Server) RefreshLibraryArt(ctx context.Context, req apitypes.RefreshLibr
 		return apitypes.RefreshLibraryArt403JSONResponse(errBody(adminOnly)), nil
 	}
 	force := req.Params.Force != nil && *req.Params.Force
-	err := s.Catalog.RequestArtRefresh(ctx, req.Id, force)
+	err := s.Catalog.RequestArtRefresh(manage(ctx), req.Id, force)
 	if errors.Is(err, catalog.ErrNotFound) {
 		return apitypes.RefreshLibraryArt404JSONResponse(errBody("library not found")), nil
 	}
@@ -68,12 +68,17 @@ func optionsBody(o media.LibraryOptions) apitypes.LibraryOptions {
 	return apitypes.LibraryOptions{
 		PreferLocalArt: o.PreferLocalArt, FetchMissingArt: o.FetchMissingArt,
 		ImageStore: apitypes.ImageStore(o.ImageStore), Providers: ps, Language: o.Language, ReadNfo: o.ReadNFO,
+		MetadataSource: apitypes.MetadataSource(o.MetadataSource),
 	}
 }
 
 func optionsPatch(b apitypes.LibraryOptionsPatch) media.OptionsPatch {
 	p := media.OptionsPatch{
 		PreferLocalArt: b.PreferLocalArt, FetchMissingArt: b.FetchMissingArt, Language: b.Language, ReadNFO: b.ReadNfo,
+	}
+	if b.MetadataSource != nil {
+		ms := media.MetadataSource(*b.MetadataSource)
+		p.MetadataSource = &ms
 	}
 	if b.ImageStore != nil {
 		st := media.ImageStore(*b.ImageStore)

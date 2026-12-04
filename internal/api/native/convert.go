@@ -25,13 +25,14 @@ func itemBody(it catalog.Item, tags map[media.ImageKind]string, ud catalog.UserD
 	return b
 }
 
-func detailBody(it catalog.Item, tags map[media.ImageKind]string, ud catalog.UserData, admin bool) apitypes.ItemDetail {
+func detailBody(it catalog.Item, tags map[media.ImageKind]string, ud catalog.UserData, meta media.Metadata, admin bool) apitypes.ItemDetail {
 	b := itemBody(it, tags, ud)
 	d := apitypes.ItemDetail{
 		Id: b.Id, LibraryId: b.LibraryId, ParentId: b.ParentId, SeriesId: b.SeriesId, Kind: b.Kind,
 		Name: b.Name, Year: b.Year, IndexNumber: b.IndexNumber, ParentIndexNumber: b.ParentIndexNumber,
 		DurationMs: b.DurationMs, Width: b.Width, Height: b.Height, DateAdded: b.DateAdded, ImageTags: b.ImageTags, UserData: b.UserData,
 		Container: it.Container, SizeBytes: it.SizeBytes, Streams: streamsBody(it.Streams),
+		Metadata: metadataBody(meta),
 	}
 	if admin {
 		d.Path = it.Path

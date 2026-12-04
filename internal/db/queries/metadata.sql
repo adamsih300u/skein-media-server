@@ -1,0 +1,37 @@
+-- name: ItemsNeedingNFO :many
+-- Items whose .nfo has not been read since the last reset.
+SELECT i.id, i.key, i.provider_ids
+FROM items i
+LEFT JOIN item_metadata m ON m.item_id = i.id
+WHERE i.library_id = $1 AND m.nfo_at IS NULL;
+
+-- name: UpsertNFOMetadata :batchexec
+INSERT INTO item_metadata (item_id, library_id, nfo, nfo_at)
+VALUES ($1, $2, $3, now())
+ON CONFLICT (item_id) DO UPDATE SET nfo = EXCLUDED.nfo, nfo_at = now();
+
+-- name: UpsertFetchedMetadata :exec
+INSERT INTO item_metadata (item_id, library_id, fetched, fetched_at)
+VALUES ($1, $2, $3, now())
+ON CONFLICT (item_id) DO UPDATE SET fetched = EXCLUDED.fetched, fetched_at = now();
+
+-- name: MetadataForItems :many
+SELECT item_id, library_id, nfo, fetched FROM item_metadata WHERE item_id = ANY (@ids::uuid[]);
+
+-- name: RefreshItemTags :exec
+-- Sets items.tags to the NFO tags of the item, its season and its series.
+-- Only rows that changed are written.
+UPDATE items i SET tags = n.tags
+FROM (
+    SELECT x.id, coalesce(array_agg(DISTINCT lower(t.tag)) FILTER (WHERE t.tag IS NOT NULL), '{}')::text[] AS tags
+    FROM items x
+    LEFT JOIN item_metadata m ON m.item_id IN (x.id, x.parent_id, x.series_id)
+    LEFT JOIN LATERAL jsonb_array_elements_text(coalesce(m.nfo -> 'tags', '[]'::jsonb)) AS t(tag) ON true
+    WHERE x.library_id = $1
+    GROUP BY x.id
+) n
+WHERE i.id = n.id AND i.tags IS DISTINCT FROM n.tags;
+
+-- name: ResetLibraryMetadata :exec
+-- Marks both layers of every item in a library as due again.
+UPDATE item_metadata SET nfo_at = NULL, fetched_at = NULL WHERE library_id = $1;

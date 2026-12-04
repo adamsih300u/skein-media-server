@@ -41,4 +41,4 @@ Make Skein safe to run for a household or small group behind a public hostname: 
 - [x] web: setup asks for setup code; Admin > Users page (create, access checkboxes, disable, reset); Account > change password
 - [x] compose: `user:` from SKEIN_UID/SKEIN_GID and README note on bind-dir ownership
 - [x] Tests: unit tests for throttle, access where-clause, last-admin guard; smoke.sh extended with a second user + access checks
-- [x] Rebuild, redeploy on Devbox, verify via skein.pilbeams.net, commit
+- [x] Rebuild, redeploy on Devbox, verify via the reverse proxy, commit

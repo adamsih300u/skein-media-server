@@ -230,9 +230,10 @@ func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) (int64
 const updateUser = `-- name: UpdateUser :one
 
 UPDATE users SET name = $1, is_admin = $2, disabled = $3,
-    all_libraries = $4, auth_version = auth_version + 1
-WHERE id = $5
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version
+    all_libraries = $4, allow_tags = $5::text[], block_tags = $6::text[],
+    auth_version = auth_version + 1
+WHERE id = $7
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags
 `
 
 type UpdateUserParams struct {
@@ -240,6 +241,8 @@ type UpdateUserParams struct {
 	IsAdmin      bool
 	Disabled     bool
 	AllLibraries bool
+	AllowTags    []string
+	BlockTags    []string
 	ID           uuid.UUID
 }
 
@@ -251,6 +254,8 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		arg.IsAdmin,
 		arg.Disabled,
 		arg.AllLibraries,
+		arg.AllowTags,
+		arg.BlockTags,
 		arg.ID,
 	)
 	var i User
@@ -263,6 +268,8 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.Disabled,
 		&i.AllLibraries,
 		&i.AuthVersion,
+		&i.AllowTags,
+		&i.BlockTags,
 	)
 	return i, err
 }

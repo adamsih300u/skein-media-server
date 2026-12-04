@@ -57,6 +57,7 @@ func (s *Server) UpdateUser(ctx context.Context, req apitypes.UpdateUserRequestO
 	b := req.Body
 	u, err := s.Auth.UpdateUser(ctx, req.Id, auth.UserPatch{
 		Name: b.Name, IsAdmin: b.IsAdmin, Disabled: b.Disabled, AllLibraries: b.AllLibraries, Libraries: b.Libraries,
+		AllowTags: b.AllowTags, BlockTags: b.BlockTags,
 	})
 	switch {
 	case errors.Is(err, auth.ErrUserNotFound):
@@ -123,7 +124,8 @@ func (s *Server) ChangePassword(ctx context.Context, req apitypes.ChangePassword
 func accountBody(u auth.UserInfo) apitypes.Account {
 	return apitypes.Account{
 		Id: u.ID, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled,
-		AllLibraries: u.AllLibraries, Libraries: u.Libraries, CreatedAt: u.CreatedAt,
+		AllLibraries: u.AllLibraries, Libraries: u.Libraries, AllowTags: u.AllowTags, BlockTags: u.BlockTags,
+		CreatedAt: u.CreatedAt,
 	}
 }
 

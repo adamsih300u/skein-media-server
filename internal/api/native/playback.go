@@ -29,14 +29,26 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	if err != nil {
 		return nil, err
 	}
-	plan := playback.Decide(playback.Source{Container: f.Container, Streams: f.Streams}, capsFrom(req.Body.Capabilities))
-	return apitypes.PlanPlayback200JSONResponse(planBody(f, plan)), nil
+	src := playback.Source{Container: f.Container, Streams: f.Streams, AudioPick: val(req.Body.AudioIndex)}
+	plan := playback.Decide(src, capsFrom(req.Body.Capabilities))
+	var hls string
+	if plan.Mode != playback.Direct && s.Transcode != nil && plan.Video != playback.None {
+		if hls, err = s.startHLS(ctx, f, plan); err != nil {
+			return nil, err
+		}
+	}
+	return apitypes.PlanPlayback200JSONResponse(planBody(f, plan, hls)), nil
 }
 
-func planBody(f catalog.File, plan playback.Plan) apitypes.PlaybackPlan {
+func planBody(f catalog.File, plan playback.Plan, hls string) apitypes.PlaybackPlan {
+	video, audio := apitypes.StreamAction(plan.Video), apitypes.StreamAction(plan.Audio)
 	b := apitypes.PlaybackPlan{
 		Mode: apitypes.PlaybackMode(plan.Mode), Container: plan.Container,
+		Video: &video, Audio: &audio,
 		Reasons: make([]apitypes.PlaybackReason, len(plan.Reasons)),
+	}
+	if hls != "" {
+		b.HlsUrl = &hls
 	}
 	for i, r := range plan.Reasons {
 		b.Reasons[i] = apitypes.PlaybackReason{Part: apitypes.PlaybackReasonPart(r.Part), Value: r.Value}
@@ -50,6 +62,7 @@ func planBody(f catalog.File, plan playback.Plan) apitypes.PlaybackPlan {
 	if plan.AudioIdx >= 0 {
 		b.AudioIndex = &plan.AudioIdx
 	}
+	addTracks(&b, f.Streams)
 	if plan.Mode == playback.Direct {
 		mime, url := playback.MIME(plan.Container), streamURL(f.ID)
 		b.MimeType, b.StreamUrl = &mime, &url

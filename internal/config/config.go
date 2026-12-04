@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"time"
 
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/roles"
@@ -22,6 +23,11 @@ type Config struct {
 	DBMaxConns  int       // pool size per process; 0 = pgx default
 	ScanWorkers int       // concurrent ffprobe runs; 0 = NumCPU
 	FFprobe     string    // ffprobe binary
+	FFmpeg      string    // ffmpeg binary, run by the transcode role
+	// TranscodeDir holds HLS segments; in a container it should be a
+	// size-capped tmpfs. TranscodeIdle is how long an unused session lives.
+	TranscodeDir  string
+	TranscodeIdle time.Duration
 	// TrustedProxies lists reverse proxies (IPs or CIDRs) whose X-Forwarded-For
 	// is believed when Skein works out a client's address.
 	TrustedProxies httpserver.TrustedProxies
@@ -39,6 +45,9 @@ func Load(args []string) (Config, error) {
 	dbMax := fs.Int("db-max-conns", envInt("SKEIN_DB_MAX_CONNS", 0), "Postgres pool size per process (0 = default)")
 	workers := fs.Int("scan-workers", envInt("SKEIN_SCAN_WORKERS", 0), "concurrent ffprobe processes (0 = CPU count)")
 	ffprobe := fs.String("ffprobe", env("SKEIN_FFPROBE", "ffprobe"), "ffprobe binary")
+	ffmpeg := fs.String("ffmpeg", env("SKEIN_FFMPEG", "ffmpeg"), "ffmpeg binary")
+	tcDir := fs.String("transcode-dir", env("SKEIN_TRANSCODE_DIR", "/transcode"), "scratch directory for HLS segments (use a size-capped tmpfs)")
+	tcIdle := fs.Duration("transcode-idle", 60*time.Second, "stop a transcode session unused for this long")
 	proxies := fs.String("trusted-proxies", env("SKEIN_TRUSTED_PROXIES", ""), "reverse proxies whose X-Forwarded-For is trusted (IPs/CIDRs, comma-separated)")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
@@ -60,6 +69,7 @@ func Load(args []string) (Config, error) {
 	return Config{
 		Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set,
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
+		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle,
 	}, nil
 }
 

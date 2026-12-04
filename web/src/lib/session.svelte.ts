@@ -1,5 +1,6 @@
 // The signed-in session, persisted in localStorage and shared as runes state.
 import { configureAuth, setToken, type Session, type User } from "./api/client";
+import { home } from "./home.svelte";
 
 const KEY = "skein.session";
 
@@ -27,6 +28,7 @@ class SessionStore {
 
   signOut(): void {
     this.current = null;
+    home.clear();
     setToken(null);
     localStorage.removeItem(KEY);
   }

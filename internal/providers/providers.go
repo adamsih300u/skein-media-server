@@ -44,11 +44,18 @@ type IDResolver interface {
 	ResolveIDs(ctx context.Context, t Target) (media.ProviderIDs, error)
 }
 
+// MetadataProvider describes items in words: plot, genres, cast. It returns
+// empty metadata and no error when it lacks the ids it needs.
+type MetadataProvider interface {
+	Metadata(ctx context.Context, t Target, lang string) (media.Metadata, error)
+}
+
 // Registry holds the enabled providers. A provider without a key is simply
 // not registered.
 type Registry struct {
-	art       map[media.ImageSource]ArtProvider
-	resolvers []IDResolver
+	art        map[media.ImageSource]ArtProvider
+	resolvers  []IDResolver
+	describers []MetadataProvider
 }
 
 // NewRegistry registers ps; those that also resolve ids are used for that.
@@ -58,6 +65,9 @@ func NewRegistry(ps ...ArtProvider) *Registry {
 		r.art[p.Source()] = p
 		if res, ok := p.(IDResolver); ok {
 			r.resolvers = append(r.resolvers, res)
+		}
+		if d, ok := p.(MetadataProvider); ok {
+			r.describers = append(r.describers, d)
 		}
 	}
 	return r
@@ -103,3 +113,20 @@ func (r *Registry) ResolveIDs(ctx context.Context, t Target) (media.ProviderIDs,
 	}
 	return ids, nil
 }
+
+// Metadata asks each describing provider in turn and merges the answers, so
+// the first provider wins field by field.
+func (r *Registry) Metadata(ctx context.Context, t Target, lang string) (media.Metadata, error) {
+	var out media.Metadata
+	for _, d := range r.describers {
+		m, err := d.Metadata(ctx, t, lang)
+		if err != nil {
+			return out, err
+		}
+		out = out.Merge(m)
+	}
+	return out, nil
+}
+
+// Describes reports whether any provider can supply metadata.
+func (r *Registry) Describes() bool { return r != nil && len(r.describers) > 0 }

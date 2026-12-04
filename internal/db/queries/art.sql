@@ -1,19 +1,19 @@
 -- name: SetProviderIDs :batchexec
 UPDATE items SET provider_ids = $2 WHERE id = $1;
 
--- name: ItemsWithoutProviderIDs :many
-SELECT id, key FROM items WHERE library_id = $1 AND provider_ids = '{}'::jsonb;
-
 -- name: ArtCandidates :many
--- One page of items of one kind that are due for an art check, with the
--- image kinds they already have.
+-- One page of items of one kind that are due for an art check or, when meta
+-- is set, a metadata fetch, with the image kinds they already have.
 SELECT i.id, i.kind, i.parent_id, i.series_id, i.path, i.name, i.year,
        i.index_number, i.parent_index_number, i.provider_ids,
+       i.art_checked_at, m.fetched_at AS meta_fetched_at,
        COALESCE((SELECT array_agg(ii.kind ORDER BY ii.kind) FROM item_images ii WHERE ii.item_id = i.id),
                 '{}')::text[] AS have
 FROM items i
+LEFT JOIN item_metadata m ON m.item_id = i.id
 WHERE i.library_id = @library_id AND i.kind = @kind AND i.id > @after
-  AND (@force::boolean OR i.art_checked_at IS NULL OR i.art_checked_at < @checked_before)
+  AND (@force::boolean OR i.art_checked_at IS NULL OR i.art_checked_at < @checked_before
+       OR (@meta::boolean AND (m.fetched_at IS NULL OR m.fetched_at < @checked_before)))
 ORDER BY i.id
 LIMIT @page_size;
 

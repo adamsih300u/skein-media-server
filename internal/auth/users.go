@@ -33,6 +33,8 @@ type UserInfo struct {
 	Disabled     bool
 	AllLibraries bool
 	Libraries    []uuid.UUID
+	AllowTags    []string
+	BlockTags    []string
 	CreatedAt    time.Time
 }
 
@@ -51,6 +53,8 @@ type UserPatch struct {
 	Disabled     *bool
 	AllLibraries *bool
 	Libraries    *[]uuid.UUID
+	AllowTags    *[]string
+	BlockTags    *[]string
 }
 
 // ListUsers returns every account with its library access.
@@ -97,7 +101,7 @@ func (s *Service) CreateUser(ctx context.Context, n NewUser) (UserInfo, error) {
 			return err
 		}
 		if !n.AllLibraries {
-			if u, err = q.UpdateUser(ctx, dbq.UpdateUserParams{ID: u.ID, Name: u.Name, IsAdmin: u.IsAdmin}); err != nil {
+			if u, err = q.UpdateUser(ctx, dbq.UpdateUserParams{ID: u.ID, Name: u.Name, IsAdmin: u.IsAdmin, AllowTags: []string{}, BlockTags: []string{}}); err != nil {
 				return err
 			}
 		}
@@ -120,7 +124,8 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, p UserPatch) (Us
 		if err != nil {
 			return err
 		}
-		arg := dbq.UpdateUserParams{ID: id, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled, AllLibraries: u.AllLibraries}
+		arg := dbq.UpdateUserParams{ID: id, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled, AllLibraries: u.AllLibraries,
+			AllowTags: u.AllowTags, BlockTags: u.BlockTags}
 		if p.Name != nil {
 			if arg.Name = strings.TrimSpace(*p.Name); arg.Name == "" {
 				return ErrWeakInput
@@ -129,6 +134,12 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, p UserPatch) (Us
 		setIf(&arg.IsAdmin, p.IsAdmin)
 		setIf(&arg.Disabled, p.Disabled)
 		setIf(&arg.AllLibraries, p.AllLibraries)
+		if p.AllowTags != nil {
+			arg.AllowTags = NormalizeTags(*p.AllowTags)
+		}
+		if p.BlockTags != nil {
+			arg.BlockTags = NormalizeTags(*p.BlockTags)
+		}
 		if u, err = q.UpdateUser(ctx, arg); err != nil {
 			return err
 		}
@@ -242,7 +253,15 @@ func info(u dbq.User, libs []uuid.UUID) UserInfo {
 		libs = []uuid.UUID{}
 	}
 	return UserInfo{ID: u.ID, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled,
-		AllLibraries: u.AllLibraries, Libraries: libs, CreatedAt: u.CreatedAt}
+		AllLibraries: u.AllLibraries, Libraries: libs, AllowTags: nonNil(u.AllowTags), BlockTags: nonNil(u.BlockTags),
+		CreatedAt: u.CreatedAt}
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
 }
 
 func setIf(dst *bool, v *bool) {

@@ -35,6 +35,7 @@ type Client struct {
 	bearer  bool
 	base    string
 	imgBase string
+	seasons seasonCache
 }
 
 // New returns a client limited to 35 requests per second, under TMDB's ~50.

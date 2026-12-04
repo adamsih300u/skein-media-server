@@ -1,15 +1,16 @@
 <script lang="ts">
   import type { ItemDetail } from "../lib/api/client";
   import { getItem, listItems } from "../lib/api/endpoints";
+  import CastList from "../lib/components/CastList.svelte";
   import EpisodeList from "../lib/components/EpisodeList.svelte";
   import ExtrasList from "../lib/components/ExtrasList.svelte";
+  import ItemHero from "../lib/components/ItemHero.svelte";
+  import ItemSynopsis from "../lib/components/ItemSynopsis.svelte";
   import Player from "../lib/components/Player.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
   import StreamTable from "../lib/components/StreamTable.svelte";
-  import UserDataButtons from "../lib/components/UserDataButtons.svelte";
-  import { bytes, clock, duration, episodeCode, resolution } from "../lib/format";
+  import { bytes, episodeCode } from "../lib/format";
   import { imageUrl } from "../lib/images";
-  import { href } from "../lib/router.svelte";
 
   interface Props {
     id: string;
@@ -20,6 +21,8 @@
   interface Playing {
     id: string;
     name: string;
+    detail?: string | undefined;
+    logo?: string | undefined;
     extra: boolean;
     fromStart: boolean;
   }
@@ -45,29 +48,17 @@
       () => {}, // the page keeps its old data
     );
   }
-  const resumeMs = $derived(item?.userData?.positionMs ?? 0);
   function play(fromStart: boolean): void {
-    if (item) playing = { id: item.id, name: item.name, extra: false, fromStart };
+    if (!item) return;
+    const detail = item.kind === "episode" ? episodeCode(item) : item.year ? String(item.year) : undefined;
+    playing = { id: item.id, name: item.name, detail, logo: imageUrl(item, "logo", 600), extra: false, fromStart };
   }
 
   const backdrop = $derived(item ? imageUrl(item, "backdrop", 1920) : undefined);
-  const logo = $derived(item ? imageUrl(item, "logo", 800) : undefined);
-  const poster = $derived(item ? imageUrl(item, "primary", 400) : undefined);
-
   const loadSeasons = $derived((offset: number, limit: number) =>
     listItems({ parentId: id, sort: "index", offset, limit }),
   );
-  const facts = $derived(
-    item
-      ? [
-          item.kind === "episode" ? episodeCode(item) : item.year ? String(item.year) : "",
-          duration(item.durationMs),
-          resolution(item.width, item.height),
-          item.container?.toUpperCase() ?? "",
-          bytes(item.sizeBytes),
-        ].filter(Boolean)
-      : [],
-  );
+  const playable = $derived(item?.kind === "movie" || item?.kind === "episode");
 </script>
 
 <main>
@@ -75,49 +66,32 @@
     <p class="error">{error}</p>
   {:else if item}
     {#if backdrop}<div class="backdrop" style:background-image={`url("${backdrop}")`}></div>{/if}
-    {#if item.seriesId}
-      <a class="crumb" href={href(`/item/${item.seriesId}`)}>Back to series</a>
-    {/if}
-    <header>
-      {#if poster && item.kind !== "episode"}<img class="poster" src={poster} alt="" />{/if}
-      <div>
-        <h1>
-          {#if logo}<img class="logo" src={logo} alt={item.name} />{:else}{item.name}{/if}
-        </h1>
-        {#if facts.length}<p class="facts">{facts.join("  ·  ")}</p>{/if}
-      </div>
-    </header>
-    {#if poster && item.kind === "episode"}<img class="still" src={poster} alt="" />{/if}
-    {#if item.kind === "movie" || item.kind === "episode"}
-      <div class="play">
-        <button class="primary" onclick={() => play(false)}>
-          {resumeMs > 0 ? `Resume from ${clock(resumeMs)}` : "Play"}
-        </button>
-        {#if resumeMs > 0}
-          <button onclick={() => play(true)}>Start over</button>
-        {/if}
-      </div>
-    {/if}
-    <UserDataButtons itemId={item.id} data={item.userData} folder={item.kind === "series" || item.kind === "season"} />
+    <ItemHero {item} onplay={play} />
+    <ItemSynopsis meta={item.metadata} />
 
     {#if item.kind === "series"}
       <h2>Seasons</h2>
       <PosterGrid load={loadSeasons} />
     {:else if item.kind === "season"}
       <EpisodeList seasonId={item.id} />
-    {:else}
-      <StreamTable streams={item.streams} />
-      {#if item.kind === "movie"}
-        <ExtrasList movieId={item.id} onplay={(x) => (playing = { id: x.id, name: x.name, extra: true, fromStart: true })} />
-      {/if}
-      {#if item.path}<p class="path"><code>{item.path}</code></p>{/if}
+    {/if}
+    {#if item.kind === "movie"}
+      <ExtrasList movieId={item.id} onplay={(x) => (playing = { id: x.id, name: x.name, extra: true, fromStart: true })} />
+    {/if}
+    {#if item.metadata}<CastList cast={item.metadata.cast} />{/if}
+    {#if playable}
+      <details>
+        <summary>Details{item.container ? ` · ${item.container.toUpperCase()}` : ""}{item.sizeBytes ? ` · ${bytes(item.sizeBytes)}` : ""}</summary>
+        <StreamTable streams={item.streams} />
+        {#if item.path}<p class="path"><code>{item.path}</code></p>{/if}
+      </details>
     {/if}
   {:else}
     <div class="ghost"></div>
   {/if}
   {#if playing}
     {#key playing}
-      <Player id={playing.id} name={playing.name} report={!playing.extra} fromStart={playing.fromStart} onclose={closePlayer} />
+      <Player id={playing.id} name={playing.name} detail={playing.detail} logo={playing.logo} report={!playing.extra} fromStart={playing.fromStart} onclose={closePlayer} />
     {/key}
   {/if}
 </main>
@@ -125,8 +99,9 @@
 <style>
   main {
     position: relative;
-    padding: 1.5rem 2rem;
+    padding: 1.5rem 2rem 3rem;
     max-width: 72rem;
+    margin: 0 auto;
   }
   .backdrop {
     position: fixed;
@@ -134,55 +109,21 @@
     z-index: -1;
     background-size: cover;
     background-position: center top;
-    opacity: 0.22;
-    mask-image: linear-gradient(#000 30%, transparent 85%);
-  }
-  header {
-    display: flex;
-    gap: 1.5rem;
-    align-items: flex-end;
-    margin-bottom: 1rem;
-  }
-  .poster {
-    width: 10rem;
-    aspect-ratio: 2 / 3;
-    object-fit: cover;
-    border-radius: 0.4rem;
-    box-shadow: 0 6px 20px #0009;
-  }
-  .logo {
-    max-width: min(26rem, 80vw);
-    max-height: 7rem;
-    display: block;
-  }
-  .still {
-    width: min(32rem, 100%);
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: 0.4rem;
-    margin-bottom: 1rem;
-  }
-  .crumb {
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-  h1 {
-    margin: 0.5rem 0;
+    opacity: 0.4;
+    mask-image: linear-gradient(#000 20%, transparent 75%);
   }
   h2 {
     font-size: 1.1rem;
   }
-  .facts {
+  details {
+    margin-top: 2rem;
     color: var(--muted);
-    margin: 0 0 1.5rem;
   }
-  .play {
-    display: flex;
-    gap: 0.5rem;
-    margin: 0 0 1rem;
+  summary {
+    cursor: pointer;
+    font-size: 0.9rem;
   }
   .path {
-    color: var(--muted);
     font-size: 0.8rem;
     word-break: break-all;
   }

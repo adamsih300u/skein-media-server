@@ -130,7 +130,9 @@ func (q Query) where() (string, []any) {
 	if q.TopLevel {
 		conds = append(conds, "parent_id IS NULL")
 	}
-	if len(q.Kinds) > 0 {
+	if len(q.Kinds) == 1 { // plain equality lets the planner use the (kind, ...) indexes
+		add("kind = $%d", string(q.Kinds[0]))
+	} else if len(q.Kinds) > 1 {
 		kinds := make([]string, len(q.Kinds))
 		for i, k := range q.Kinds {
 			kinds[i] = string(k)

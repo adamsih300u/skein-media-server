@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/adamsih300u/skein/internal/appearance"
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
@@ -24,6 +25,7 @@ import (
 	"github.com/adamsih300u/skein/internal/roles"
 	"github.com/adamsih300u/skein/internal/scanner"
 	"github.com/adamsih300u/skein/internal/services"
+	"github.com/adamsih300u/skein/internal/transcode"
 	"github.com/adamsih300u/skein/internal/version"
 )
 
@@ -69,16 +71,19 @@ func run() error {
 		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
 	}
+	var tc *transcode.Manager
 	if cfg.Roles.Has(roles.Transcode) {
-		slog.Warn("role not implemented yet", "role", roles.Transcode)
+		tc = transcode.NewManager(ctx, cfg.TranscodeDir, transcode.FFmpeg(cfg.FFmpeg), cfg.TranscodeIdle)
 	}
 
 	svc := services.Services{
-		Info:    httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
-		Auth:    auth.NewService(pool, cfg.DataDir),
-		Catalog: catalog.NewStore(pool),
-		Art:     artwork.NewService(pool, cfg.DataDir),
-		Proxies: cfg.TrustedProxies,
+		Info:       httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
+		Auth:       auth.NewService(pool, cfg.DataDir),
+		Catalog:    catalog.NewStore(pool),
+		Art:        artwork.NewService(pool, cfg.DataDir),
+		Appearance: appearance.NewStore(pool),
+		Transcode:  tc,
+		Proxies:    cfg.TrustedProxies,
 	}
 	if cfg.Roles.Has(roles.API) {
 		if err := svc.Auth.PrepareSetup(ctx); err != nil {

@@ -32,17 +32,19 @@ var inherit = map[media.ItemKind][]media.ImageKind{
 // Service resolves and serves item images. Native and Jellyfin endpoints
 // share it.
 type Service struct {
+	pool     *pgxpool.Pool
 	q        *dbq.Queries
 	cacheDir string
 	flight   singleflight.Group
 	slots    chan struct{} // bounds concurrent resizes
+	posters  *posterCache
 }
 
 // NewService serves images, caching resized copies under dataDir/cache/images.
 func NewService(pool *pgxpool.Pool, dataDir string) *Service {
 	return &Service{
-		q: dbq.New(pool), cacheDir: filepath.Join(dataDir, "cache", "images"),
-		slots: make(chan struct{}, runtime.NumCPU()),
+		pool: pool, q: dbq.New(pool), cacheDir: filepath.Join(dataDir, "cache", "images"),
+		slots: make(chan struct{}, runtime.NumCPU()), posters: newPosterCache(),
 	}
 }
 

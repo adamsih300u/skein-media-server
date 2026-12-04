@@ -1,25 +1,78 @@
 <script lang="ts">
-  import { withStreamToken, type PlaybackPlan } from "../api/client";
-  import { planPlayback } from "../api/endpoints";
+  import { withStreamToken, type Chapter, type PlaybackPlan } from "../api/client";
+  import { getSubtitle, listChapters, planPlayback } from "../api/endpoints";
   import { browserCapabilities } from "../playback/capabilities";
+  import { PlayerController } from "../playback/controller.svelte";
   import { explain } from "../playback/explain";
+  import { attachHls, type HlsSession } from "../playback/hls";
+  import { Idle } from "../playback/idle.svelte";
+  import { handleKey } from "../playback/keys";
   import { reportWhilePlaying } from "../playback/progress";
+  import { showSubtitle } from "../playback/tracks";
+  import ControlBar from "./ControlBar.svelte";
+  import GestureLayer from "./GestureLayer.svelte";
+  import StatsOverlay from "./StatsOverlay.svelte";
 
   interface Props {
     id: string;
     name: string;
+    /** Year, or episode code, shown under the title. */
+    detail?: string | undefined;
+    /** Clear-logo URL, shown in place of the name. */
+    logo?: string | undefined;
     /** Report progress; off for extras, which keep no watch state. */
     report?: boolean;
     /** Ignore the saved resume point. */
     fromStart?: boolean;
     onclose: () => void;
   }
-  const { id, name, report = true, fromStart = false, onclose }: Props = $props();
+  const { id, name, detail, logo, report = true, fromStart = false, onclose }: Props = $props();
 
   let dialog = $state<HTMLDialogElement>();
   let video = $state<HTMLVideoElement>();
   let plan = $state<PlaybackPlan | null>(null);
   let problem = $state<string | null>(null);
+
+  // The viewer's choices. A new audio track needs a new plan, and carries the
+  // position over; subtitles are text laid over whichever plan is playing.
+  let audioIndex = $state<number | undefined>();
+  let subIndex = $state<number | null>(null);
+  let startAt = $state<number | null>(null);
+  let showStats = $state(false);
+  let hls = $state<HlsSession | null>(null);
+
+  // After a dropped stream or a server restart: wait, re-plan, and resume
+  // from where playback stopped. Gives up after a few tries.
+  const MAX_RETRIES = 6;
+  let attempt = $state(0);
+  let retries = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  function recover(): boolean {
+    if (retries >= MAX_RETRIES) return false;
+    retries++;
+    const at = video?.currentTime;
+    if (at) startAt = at;
+    problem = "Connection lost. Reconnecting…";
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => attempt++, Math.min(1000 * 2 ** retries, 15000));
+    return true;
+  }
+  $effect(() => () => clearTimeout(retryTimer));
+  function playing(): void {
+    retries = 0;
+    problem = null;
+  }
+
+  // The controls show while the viewer is active, then fade.
+  const idle = new Idle();
+  const ctl = new PlayerController();
+  $effect(() => {
+    idle.wake();
+    return idle.stop;
+  });
+  $effect(() => {
+    if (video && dialog) return ctl.attach(video, dialog);
+  });
 
   $effect(() => {
     if (dialog && !dialog.open) dialog.showModal();
@@ -29,17 +82,17 @@
   $effect(() => {
     let live = true;
     plan = null;
-    problem = null;
+    if (attempt === 0) problem = null;
     browserCapabilities()
-      .then((caps) => planPlayback(id, caps))
+      .then((caps) => planPlayback(id, caps, audioIndex))
       .then(
         (p) => {
           if (!live) return;
           plan = p;
-          if (p.mode !== "direct") problem = explain(p);
+          if (p.mode !== "direct" && !p.hlsUrl) problem = explain(p);
         },
         (e: unknown) => {
-          if (live) problem = e instanceof Error ? e.message : String(e);
+          if (live && !recover()) problem = e instanceof Error ? e.message : String(e);
         },
       );
     return () => {
@@ -51,39 +104,141 @@
     if (video && report) return reportWhilePlaying(video, id);
   });
 
+  // Chapter marks are optional: a failure just leaves the chapter buttons out.
+  let chapters = $state<Chapter[]>([]);
+  $effect(() => {
+    let live = true;
+    chapters = [];
+    listChapters(id).then(
+      (c) => live && (chapters = c),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  });
+
+  function keys(e: KeyboardEvent): void {
+    idle.wake();
+    if (video && handleKey(e, ctl, chapters)) e.preventDefault();
+  }
+
   const src = $derived(plan?.mode === "direct" && plan.streamUrl ? withStreamToken(plan.streamUrl) : undefined);
+  const hlsUrl = $derived(plan?.hlsUrl);
+  const resumeSec = $derived(startAt ?? (!fromStart && plan?.resumeMs ? plan.resumeMs / 1000 : 0));
+
+  // Converted or repackaged plans arrive as HLS.
+  $effect(() => {
+    if (!video || !hlsUrl) return;
+    let session: HlsSession | null = null;
+    let live = true;
+    attachHls(video, hlsUrl, resumeSec, (m) => {
+      if (!recover()) problem = m;
+    }).then(
+      (s) => {
+        if (live) hls = session = s;
+        else s.stop();
+      },
+      (e: unknown) => {
+        if (live) problem = `Couldn't start the HLS player: ${e instanceof Error ? e.message : String(e)}`;
+      },
+    );
+    return () => {
+      live = false;
+      hls = null;
+      session?.stop();
+    };
+  });
+
+  // Chosen subtitles: fetched as text, so they work for direct play and HLS alike.
+  $effect(() => {
+    const el = video;
+    const track = plan?.subtitleTracks?.find((t) => t.index === subIndex);
+    if (!el || !track) return;
+    let live = true;
+    let remove = (): void => {};
+    getSubtitle(id, track.index).then(
+      (vtt) => {
+        if (live) remove = showSubtitle(el, vtt, track);
+      },
+      (e: unknown) => {
+        if (live) problem = `Couldn't load subtitles: ${e instanceof Error ? e.message : String(e)}`;
+      },
+    );
+    return () => {
+      live = false;
+      remove();
+    };
+  });
+
+  function chooseAudio(index: number): void {
+    if (index === (audioIndex ?? plan?.audioIndex)) return;
+    startAt = video?.currentTime ?? null;
+    audioIndex = index;
+  }
 
   function start(): void {
     if (!video) return;
-    if (!fromStart && plan?.resumeMs) video.currentTime = plan.resumeMs / 1000;
+    if (resumeSec) video.currentTime = resumeSec;
     video.play().catch(() => {}); // blocked autoplay leaves the controls to the viewer
+  }
+
+  // Direct play only: hls.js reports and recovers from its own errors.
+  function failed(): void {
+    if (recover()) return;
+    const e = video?.error;
+    problem = `The browser couldn't play this file, although the server expected it to${e ? ` (media error ${e.code}${e.message ? `: ${e.message}` : ""})` : ""}.`;
+  }
+
+  function ready(): void {
+    video?.play().catch(() => {});
   }
 </script>
 
-<dialog bind:this={dialog} onclose={onclose} aria-label={`Playing ${name}`}>
-  <button class="close" type="button" onclick={() => dialog?.close()} aria-label="Close player">&times;</button>
-  {#if src}
-    <!-- Subtitle tracks arrive with transcoding, so there is no captions track yet. -->
+<svelte:window onpointermove={idle.wake} onkeydown={keys} />
+
+<dialog bind:this={dialog} class:idle={!idle.awake && !ctl.paused} onclose={onclose} aria-label={`Playing ${name}`}>
+  {#if src || hlsUrl}
+    <!-- Subtitles are added as <track> elements when the viewer picks one. -->
     <!-- svelte-ignore a11y_media_has_caption -->
     <video
       bind:this={video}
       {src}
-      controls
       playsinline
       preload="metadata"
-      onloadedmetadata={start}
-      onerror={() => (problem = "The browser couldn't play this file, although the server expected it to.")}
+      onloadedmetadata={src ? start : ready}
+      onerror={src ? failed : undefined}
+      onplaying={playing}
     ></video>
   {:else if !problem}
     <p class="note">Preparing playback&hellip;</p>
   {/if}
+  <GestureLayer {ctl} ontap={idle.toggle} onwake={idle.wake} />
+  <ControlBar
+    {ctl}
+    {name}
+    {detail}
+    {logo}
+    audio={plan?.audioTracks ?? []}
+    subtitles={plan?.subtitleTracks ?? []}
+    audioIndex={plan?.audioIndex}
+    {subIndex}
+    stats={showStats}
+    {chapters}
+    awake={idle.awake || ctl.paused}
+    onaudio={chooseAudio}
+    onsub={(i) => (subIndex = i)}
+    onstats={() => (showStats = !showStats)}
+    onclose={() => dialog?.close()}
+  />
+  {#if plan && showStats}<StatsOverlay {plan} {video} bandwidth={() => hls?.bandwidth() ?? 0} />{/if}
   {#if problem}<p class="note problem" role="alert">{problem}</p>{/if}
 </dialog>
 
 <style>
   dialog {
     width: 100vw;
-    height: 100vh;
+    height: 100dvh;
     max-width: none;
     max-height: none;
     margin: 0;
@@ -91,8 +246,15 @@
     border: 0;
     background: #000;
     color: var(--text, #fff);
-    display: grid;
-    place-items: center;
+    overflow: hidden;
+  }
+  /* The page behind a modal dialog must not scroll. */
+  :global(html:has(dialog[open])) {
+    overflow: hidden;
+  }
+  /* The pointer hides with the controls. */
+  dialog.idle {
+    cursor: none;
   }
   dialog:not([open]) {
     display: none;
@@ -101,25 +263,24 @@
     background: #000;
   }
   video {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
+    object-fit: contain;
     background: #000;
   }
-  .close {
-    position: absolute;
-    top: 0.75rem;
-    right: 1rem;
-    z-index: 1;
-    font-size: 1.6rem;
-    line-height: 1;
-    padding: 0.2rem 0.7rem;
-    background: #0009;
-  }
   .note {
+    position: absolute;
+    left: 50%;
+    top: 4rem;
+    transform: translateX(-50%);
     max-width: 32rem;
-    padding: 1rem;
+    margin: 0;
+    padding: 0.6rem 1rem;
     text-align: center;
     color: var(--muted);
+    background: #000c;
   }
   .problem {
     color: var(--error);

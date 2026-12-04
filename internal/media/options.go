@@ -20,12 +20,22 @@ const (
 // libraries.options jsonb. Missing keys take the defaults, so rows written
 // before an option existed read back with its default.
 type LibraryOptions struct {
-	PreferLocalArt  bool          `json:"prefer_local_art"`
-	FetchMissingArt bool          `json:"fetch_missing_art"`
-	ImageStore      ImageStore    `json:"image_store"`
-	Providers       []ImageSource `json:"providers"`
-	Language        string        `json:"language"`
-	ReadNFO         bool          `json:"read_nfo"`
+	PreferLocalArt  bool           `json:"prefer_local_art"`
+	FetchMissingArt bool           `json:"fetch_missing_art"`
+	ImageStore      ImageStore     `json:"image_store"`
+	Providers       []ImageSource  `json:"providers"`
+	Language        string         `json:"language"`
+	ReadNFO         bool           `json:"read_nfo"`
+	MetadataSource  MetadataSource `json:"metadata_source"`
+}
+
+// ResolveMetadata picks what to show from an item's .nfo and fetched layers.
+// With read_nfo off the .nfo layer is ignored, even if it was stored earlier.
+func (o LibraryOptions) ResolveMetadata(nfo, fetched Metadata) Metadata {
+	if !o.ReadNFO {
+		nfo = Metadata{}
+	}
+	return o.MetadataSource.Resolve(nfo, fetched)
 }
 
 // DefaultLibraryOptions are the settings of a new library.
@@ -33,6 +43,7 @@ func DefaultLibraryOptions() LibraryOptions {
 	return LibraryOptions{
 		PreferLocalArt: true, FetchMissingArt: true, ImageStore: StoreCentral,
 		Providers: []ImageSource{SourceTMDB, SourceFanart}, Language: "en", ReadNFO: true,
+		MetadataSource: MetaNFOFirst,
 	}
 }
 
@@ -63,6 +74,9 @@ func (o LibraryOptions) Validate() error {
 			return fmt.Errorf("%w: provider %q listed twice", ErrBadOptions, p)
 		}
 	}
+	if !o.MetadataSource.Valid() {
+		return fmt.Errorf("%w: metadata_source must be nfo_first, fetch_first, nfo_only or fetch_only", ErrBadOptions)
+	}
 	if n := len(o.Language); n != 2 && n != 5 {
 		return fmt.Errorf("%w: language must be an ISO 639-1 code like en or en-US", ErrBadOptions)
 	}
@@ -71,12 +85,13 @@ func (o LibraryOptions) Validate() error {
 
 // OptionsPatch changes some options; nil fields are left alone.
 type OptionsPatch struct {
-	PreferLocalArt  *bool          `json:"preferLocalArt"`
-	FetchMissingArt *bool          `json:"fetchMissingArt"`
-	ImageStore      *ImageStore    `json:"imageStore"`
-	Providers       *[]ImageSource `json:"providers"`
-	Language        *string        `json:"language"`
-	ReadNFO         *bool          `json:"readNfo"`
+	PreferLocalArt  *bool           `json:"preferLocalArt"`
+	FetchMissingArt *bool           `json:"fetchMissingArt"`
+	ImageStore      *ImageStore     `json:"imageStore"`
+	Providers       *[]ImageSource  `json:"providers"`
+	Language        *string         `json:"language"`
+	ReadNFO         *bool           `json:"readNfo"`
+	MetadataSource  *MetadataSource `json:"metadataSource"`
 }
 
 // DecodeOptionsPatch parses a patch body, rejecting unknown keys.
@@ -97,6 +112,7 @@ func (p OptionsPatch) Apply(o LibraryOptions) LibraryOptions {
 	set(&o.ImageStore, p.ImageStore)
 	set(&o.Language, p.Language)
 	set(&o.ReadNFO, p.ReadNFO)
+	set(&o.MetadataSource, p.MetadataSource)
 	if p.Providers != nil {
 		o.Providers = slices.Clone(*p.Providers)
 	}

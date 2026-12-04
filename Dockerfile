@@ -36,10 +36,40 @@ RUN --mount=type=secret,id=tmdb_key,required=false \
     -ldflags "-s -w -X github.com/adamsih300u/skein/internal/version.Version=${VERSION} -X $K.builtinTMDB=$TMDB -X $K.builtinFanart=$FANART" \
     -o /out/skein ./cmd/skein
 
-FROM alpine:3
-# ffmpeg is the transcode engine; swap for jellyfin-ffmpeg when hw accel lands.
-RUN apk add --no-cache ffmpeg ca-certificates tzdata \
- && adduser -D -H -u 1000 skein \
+
+# --- FFmpeg: one pinned source for every image ------------------------------
+# nyanmisaka's FFmpeg fork is plain FFmpeg plus Rockchip patches. Both images
+# compile this exact commit, so the arg builder sees identical behaviour on
+# amd64, arm64 and Rockchip. It has no release tags, so pins are commits. To
+# bump: take new commits from `git ls-remote`, rebuild both targets, check the
+# admin Transcode tab, then change the ARGs together.
+FROM debian:bookworm-slim AS ff-base
+ARG FFMPEG_REF=9f4b3ed30399f2fb84579c4597482940638e0442
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential git ca-certificates pkg-config nasm \
+    libx264-dev libzimg-dev libva-dev \
+ && rm -rf /var/lib/apt/lists/*
+COPY docker/build-ffmpeg.sh /usr/local/bin/
+
+FROM ff-base AS ff-generic
+ARG FFMPEG_REF
+RUN build-ffmpeg.sh generic "$FFMPEG_REF"
+
+FROM ff-base AS ff-rockchip
+ARG FFMPEG_REF
+ARG MPP_REF=848b885f95587994a53216e435f650041a894e31
+ARG RGA_REF=1d330cc28551943bed3380261a5a9c6fbd58ff53
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    cmake meson ninja-build libdrm-dev \
+ && rm -rf /var/lib/apt/lists/*
+RUN build-ffmpeg.sh rockchip "$FFMPEG_REF" "$MPP_REF" "$RGA_REF"
+
+# --- Runtime ----------------------------------------------------------------
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates tzdata wget libx264-164 libzimg2 libva2 libva-drm2 libdrm2 \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd -M -u 1000 skein \
  && mkdir -p /config && chown skein /config
 COPY --from=server /out/skein /usr/local/bin/skein
 USER skein
@@ -48,3 +78,17 @@ EXPOSE 8096
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8096/healthz || exit 1
 ENTRYPOINT ["skein"]
 CMD ["--target=all"]
+
+# `docker build --target rockchip`: RK3588 hardware encode (arm64).
+FROM runtime AS rockchip
+USER root
+COPY --from=ff-rockchip /opt/ff/ /
+RUN ldconfig
+USER skein
+
+# Default image (last stage): CPU everywhere, VAAPI on amd64 GPUs.
+FROM runtime AS default
+USER root
+COPY --from=ff-generic /opt/ff/ /
+RUN ldconfig
+USER skein

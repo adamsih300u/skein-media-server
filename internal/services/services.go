@@ -4,10 +4,12 @@
 package services
 
 import (
+	"github.com/adamsih300u/skein/internal/appearance"
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
+	"github.com/adamsih300u/skein/internal/transcode"
 )
 
 // Services is what an API surface depends on. Auth, Catalog and Art are nil
@@ -17,6 +19,11 @@ type Services struct {
 	Auth    *auth.Service
 	Catalog *catalog.Store
 	Art     *artwork.Service
+	// Appearance is the theme and tile style every client wears.
+	Appearance *appearance.Store
+	// Transcode runs ffmpeg for remux and transcode plans; nil when this
+	// pod doesn't have the transcode role.
+	Transcode *transcode.Manager
 	// Proxies decides whose X-Forwarded-For is believed, for the login throttle.
 	Proxies httpserver.TrustedProxies
 }

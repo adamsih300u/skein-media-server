@@ -93,7 +93,8 @@ func (s *Service) openSession(ctx context.Context, user dbq.User, dev Device) (P
 	}
 	p := Principal{
 		SessionID: uuid.New(), UserID: user.ID, UserName: user.Name, IsAdmin: user.IsAdmin,
-		AllLibraries: user.AllLibraries, Libraries: libs, Device: dev, Token: token,
+		AllLibraries: user.AllLibraries, Libraries: libs, AllowTags: user.AllowTags, BlockTags: user.BlockTags,
+		Device: dev, Token: token,
 	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
@@ -128,7 +129,8 @@ func (s *Service) Validate(ctx context.Context, token string) (Principal, error)
 	}
 	p := Principal{
 		SessionID: row.SessionID, UserID: row.UserID, UserName: row.UserName, IsAdmin: row.IsAdmin,
-		AllLibraries: row.AllLibraries, Libraries: row.Libraries, Token: token,
+		AllLibraries: row.AllLibraries, Libraries: row.Libraries, AllowTags: row.AllowTags, BlockTags: row.BlockTags,
+		Token: token,
 		Device: Device{ID: row.DeviceID, Name: row.DeviceName, Client: row.Client, Version: row.ClientVersion},
 	}
 	s.cache.put(key, p)

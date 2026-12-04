@@ -231,6 +231,30 @@ func (e MediaStreamType) Valid() bool {
 	}
 }
 
+// Defines values for MetadataSource.
+const (
+	FetchFirst MetadataSource = "fetch_first"
+	FetchOnly  MetadataSource = "fetch_only"
+	NfoFirst   MetadataSource = "nfo_first"
+	NfoOnly    MetadataSource = "nfo_only"
+)
+
+// Valid indicates whether the value is a known member of the MetadataSource enum.
+func (e MetadataSource) Valid() bool {
+	switch e {
+	case FetchFirst:
+		return true
+	case FetchOnly:
+		return true
+	case NfoFirst:
+		return true
+	case NfoOnly:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PlaybackMode.
 const (
 	PlaybackModeDirect    PlaybackMode = "direct"
@@ -275,19 +299,19 @@ func (e PlaybackReasonPart) Valid() bool {
 
 // Defines values for ProviderStatusKeySource.
 const (
-	Builtin ProviderStatusKeySource = "builtin"
-	Env     ProviderStatusKeySource = "env"
-	None    ProviderStatusKeySource = "none"
+	ProviderStatusKeySourceBuiltin ProviderStatusKeySource = "builtin"
+	ProviderStatusKeySourceEnv     ProviderStatusKeySource = "env"
+	ProviderStatusKeySourceNone    ProviderStatusKeySource = "none"
 )
 
 // Valid indicates whether the value is a known member of the ProviderStatusKeySource enum.
 func (e ProviderStatusKeySource) Valid() bool {
 	switch e {
-	case Builtin:
+	case ProviderStatusKeySourceBuiltin:
 		return true
-	case Env:
+	case ProviderStatusKeySourceEnv:
 		return true
-	case None:
+	case ProviderStatusKeySourceNone:
 		return true
 	default:
 		return false
@@ -369,14 +393,59 @@ func (e SortField) Valid() bool {
 	}
 }
 
+// Defines values for StreamAction.
+const (
+	StreamActionCopy   StreamAction = "copy"
+	StreamActionEncode StreamAction = "encode"
+	StreamActionNone   StreamAction = "none"
+)
+
+// Valid indicates whether the value is a known member of the StreamAction enum.
+func (e StreamAction) Valid() bool {
+	switch e {
+	case StreamActionCopy:
+		return true
+	case StreamActionEncode:
+		return true
+	case StreamActionNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TileStyle.
+const (
+	Colors  TileStyle = "colors"
+	Posters TileStyle = "posters"
+)
+
+// Valid indicates whether the value is a known member of the TileStyle enum.
+func (e TileStyle) Valid() bool {
+	switch e {
+	case Colors:
+		return true
+	case Posters:
+		return true
+	default:
+		return false
+	}
+}
+
 // Account defines model for Account.
 type Account struct {
 	// AllLibraries Sees every library
-	AllLibraries bool               `json:"allLibraries"`
-	CreatedAt    time.Time          `json:"createdAt"`
-	Disabled     bool               `json:"disabled"`
-	Id           openapi_types.UUID `json:"id"`
-	IsAdmin      bool               `json:"isAdmin"`
+	AllLibraries bool `json:"allLibraries"`
+
+	// AllowTags When not empty, only items with one of these NFO tags are visible. Ignored for admins.
+	AllowTags []string `json:"allowTags"`
+
+	// BlockTags Items with any of these NFO tags are hidden, even when allowed. Ignored for admins.
+	BlockTags []string           `json:"blockTags"`
+	CreatedAt time.Time          `json:"createdAt"`
+	Disabled  bool               `json:"disabled"`
+	Id        openapi_types.UUID `json:"id"`
+	IsAdmin   bool               `json:"isAdmin"`
 
 	// Libraries Libraries this account sees when allLibraries is false
 	Libraries []openapi_types.UUID `json:"libraries"`
@@ -386,10 +455,27 @@ type Account struct {
 // AccountPatch defines model for AccountPatch.
 type AccountPatch struct {
 	AllLibraries *bool                 `json:"allLibraries,omitempty"`
+	AllowTags    *[]string             `json:"allowTags,omitempty"`
+	BlockTags    *[]string             `json:"blockTags,omitempty"`
 	Disabled     *bool                 `json:"disabled,omitempty"`
 	IsAdmin      *bool                 `json:"isAdmin,omitempty"`
 	Libraries    *[]openapi_types.UUID `json:"libraries,omitempty"`
 	Name         *string               `json:"name,omitempty"`
+}
+
+// Appearance defines model for Appearance.
+type Appearance struct {
+	Settings AppearanceSettings `json:"settings"`
+	Themes   []Theme            `json:"themes"`
+}
+
+// AppearanceSettings defines model for AppearanceSettings.
+type AppearanceSettings struct {
+	// LibraryTiles What a library tile shows: a fan of the library's own posters, or a solid theme color.
+	LibraryTiles TileStyle `json:"libraryTiles"`
+
+	// Theme A theme id from Appearance.themes
+	Theme string `json:"theme"`
 }
 
 // ArtProvider defines model for ArtProvider.
@@ -402,6 +488,14 @@ type ArtStatus struct {
 	ImagesSaved int        `json:"imagesSaved"`
 	ItemsDone   int        `json:"itemsDone"`
 	State       ScanState  `json:"state"`
+}
+
+// Chapter defines model for Chapter.
+type Chapter struct {
+	StartMs int64 `json:"startMs"`
+
+	// Title Empty when the file doesn't name it
+	Title string `json:"title"`
 }
 
 // CodecLimit A cap on one video codec; omitted fields are unlimited
@@ -513,7 +607,10 @@ type ItemDetail struct {
 	IndexNumber *int               `json:"indexNumber,omitempty"`
 	Kind        ItemKind           `json:"kind"`
 	LibraryId   openapi_types.UUID `json:"libraryId"`
-	Name        string             `json:"name"`
+
+	// Metadata Descriptive text, resolved from the library's metadata source. Every field may be absent.
+	Metadata *ItemMetadata `json:"metadata,omitempty"`
+	Name     string        `json:"name"`
 
 	// NewCount Latest only; how many new items this tile stands for
 	NewCount          *int                `json:"newCount,omitempty"`
@@ -556,6 +653,24 @@ type ItemImageSource string
 // ItemKind defines model for ItemKind.
 type ItemKind string
 
+// ItemMetadata Descriptive text, resolved from the library's metadata source. Every field may be absent.
+type ItemMetadata struct {
+	Cast []Person `json:"cast"`
+
+	// ContentRating PG-13, TV-MA...
+	ContentRating *string  `json:"contentRating,omitempty"`
+	Genres        []string `json:"genres"`
+	Overview      *string  `json:"overview,omitempty"`
+
+	// Premiered YYYY-MM-DD
+	Premiered *string `json:"premiered,omitempty"`
+
+	// Rating Community score
+	Rating  *float32 `json:"rating,omitempty"`
+	Studio  *string  `json:"studio,omitempty"`
+	Tagline *string  `json:"tagline,omitempty"`
+}
+
 // ItemPage defines model for ItemPage.
 type ItemPage struct {
 	Items []Item `json:"items"`
@@ -570,7 +685,10 @@ type Library struct {
 	Kind      LibraryKind        `json:"kind"`
 	Name      string             `json:"name"`
 	Paths     []string           `json:"paths"`
-	Scan      *ScanStatus        `json:"scan,omitempty"`
+
+	// Posters A few posters from the library, reshuffled hourly
+	Posters []PosterRef `json:"posters"`
+	Scan    *ScanStatus `json:"scan,omitempty"`
 }
 
 // LibraryKind defines model for LibraryKind.
@@ -585,24 +703,30 @@ type LibraryOptions struct {
 	// Language ISO 639-1, e.g. en or en-US
 	Language string `json:"language"`
 
+	// MetadataSource Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
+	MetadataSource MetadataSource `json:"metadataSource"`
+
 	// PreferLocalArt Sidecar art (poster.jpg...) wins over provider art
 	PreferLocalArt bool `json:"preferLocalArt"`
 
 	// Providers Providers to use, in order of preference
 	Providers []ArtProvider `json:"providers"`
 
-	// ReadNfo Read tmdb/imdb/tvdb ids from .nfo files
+	// ReadNfo Read .nfo files for provider ids and metadata
 	ReadNfo bool `json:"readNfo"`
 }
 
 // LibraryOptionsPatch defines model for LibraryOptionsPatch.
 type LibraryOptionsPatch struct {
-	FetchMissingArt *bool          `json:"fetchMissingArt,omitempty"`
-	ImageStore      *ImageStore    `json:"imageStore,omitempty"`
-	Language        *string        `json:"language,omitempty"`
-	PreferLocalArt  *bool          `json:"preferLocalArt,omitempty"`
-	Providers       *[]ArtProvider `json:"providers,omitempty"`
-	ReadNfo         *bool          `json:"readNfo,omitempty"`
+	FetchMissingArt *bool       `json:"fetchMissingArt,omitempty"`
+	ImageStore      *ImageStore `json:"imageStore,omitempty"`
+	Language        *string     `json:"language,omitempty"`
+
+	// MetadataSource Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
+	MetadataSource *MetadataSource `json:"metadataSource,omitempty"`
+	PreferLocalArt *bool           `json:"preferLocalArt,omitempty"`
+	Providers      *[]ArtProvider  `json:"providers,omitempty"`
+	ReadNfo        *bool           `json:"readNfo,omitempty"`
 }
 
 // MediaStream defines model for MediaStream.
@@ -626,6 +750,9 @@ type MediaStream struct {
 // MediaStreamType defines model for MediaStream.Type.
 type MediaStreamType string
 
+// MetadataSource Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
+type MetadataSource string
+
 // NewAccount defines model for NewAccount.
 type NewAccount struct {
 	// AllLibraries Defaults to true
@@ -643,6 +770,20 @@ type NewLibrary struct {
 	Paths []string    `json:"paths"`
 }
 
+// Palette CSS colors. tiles are the backgrounds a color tile picks from.
+type Palette struct {
+	Accent string `json:"accent"`
+
+	// AccentText Text on an accent-colored button
+	AccentText string   `json:"accentText"`
+	Bg         string   `json:"bg"`
+	Line       string   `json:"line"`
+	Muted      string   `json:"muted"`
+	Panel      string   `json:"panel"`
+	Text       string   `json:"text"`
+	Tiles      []string `json:"tiles"`
+}
+
 // PasswordChange defines model for PasswordChange.
 type PasswordChange struct {
 	CurrentPassword string `json:"currentPassword"`
@@ -652,6 +793,12 @@ type PasswordChange struct {
 // PasswordReset defines model for PasswordReset.
 type PasswordReset struct {
 	Password string `json:"password"`
+}
+
+// Person defines model for Person.
+type Person struct {
+	Name string  `json:"name"`
+	Role *string `json:"role,omitempty"`
 }
 
 // PlaybackCaps defines model for PlaybackCaps.
@@ -665,21 +812,35 @@ type PlaybackMode string
 
 // PlaybackPlan defines model for PlaybackPlan.
 type PlaybackPlan struct {
+	// Audio What happens to one stream on its way to the client
+	Audio *StreamAction `json:"audio,omitempty"`
+
 	// AudioIndex Stream index of the audio the player starts with
-	AudioIndex *int `json:"audioIndex,omitempty"`
+	AudioIndex  *int           `json:"audioIndex,omitempty"`
+	AudioTracks *[]MediaStream `json:"audioTracks,omitempty"`
 
 	// Container The file's container family
-	Container  string           `json:"container"`
-	DurationMs *int64           `json:"durationMs,omitempty"`
-	MimeType   *string          `json:"mimeType,omitempty"`
-	Mode       PlaybackMode     `json:"mode"`
-	Reasons    []PlaybackReason `json:"reasons"`
+	Container  string `json:"container"`
+	DurationMs *int64 `json:"durationMs,omitempty"`
+
+	// HlsUrl Remux and transcode; the HLS playlist
+	HlsUrl   *string          `json:"hlsUrl,omitempty"`
+	MimeType *string          `json:"mimeType,omitempty"`
+	Mode     PlaybackMode     `json:"mode"`
+	Reasons  []PlaybackReason `json:"reasons"`
 
 	// ResumeMs Where you left off; 0 starts at the beginning
 	ResumeMs *int64 `json:"resumeMs,omitempty"`
 
 	// StreamUrl Direct play only; relative to the server root
 	StreamUrl *string `json:"streamUrl,omitempty"`
+
+	// SubtitleTracks Text subtitles only; each can be fetched from /items/{id}/subtitles/{index}
+	SubtitleTracks *[]MediaStream `json:"subtitleTracks,omitempty"`
+
+	// Video What happens to one stream on its way to the client
+	Video       *StreamAction `json:"video,omitempty"`
+	VideoStream *MediaStream  `json:"videoStream,omitempty"`
 }
 
 // PlaybackReason Which part of the file the client can't take as is
@@ -695,7 +856,15 @@ type PlaybackReasonPart string
 
 // PlaybackRequest defines model for PlaybackRequest.
 type PlaybackRequest struct {
+	// AudioIndex Stream index of the audio track to play; the file's default when omitted
+	AudioIndex   *int         `json:"audioIndex,omitempty"`
 	Capabilities PlaybackCaps `json:"capabilities"`
+}
+
+// PosterRef A poster to show on a library tile; the image URL needs the tag.
+type PosterRef struct {
+	ItemId openapi_types.UUID `json:"itemId"`
+	Tag    string             `json:"tag"`
 }
 
 // ProgressReport defines model for ProgressReport.
@@ -757,6 +926,9 @@ type SetupState struct {
 // SortField defines model for SortField.
 type SortField string
 
+// StreamAction What happens to one stream on its way to the client
+type StreamAction string
+
 // SystemInfo defines model for SystemInfo.
 type SystemInfo struct {
 	// Id Stable 32-char hex server id
@@ -770,6 +942,18 @@ type SystemInfo struct {
 	Roles          []Role           `json:"roles"`
 	Version        string           `json:"version"`
 }
+
+// Theme defines model for Theme.
+type Theme struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+
+	// Palette CSS colors. tiles are the backgrounds a color tile picks from.
+	Palette Palette `json:"palette"`
+}
+
+// TileStyle What a library tile shows: a fan of the library's own posters, or a solid theme color.
+type TileStyle string
 
 // User defines model for User.
 type User struct {
@@ -835,6 +1019,11 @@ type GetItemImageParams struct {
 	Tag       *string `form:"tag,omitempty" json:"tag,omitempty"`
 }
 
+// ListLibrariesParams defines parameters for ListLibraries.
+type ListLibrariesParams struct {
+	Manage *bool `form:"manage,omitempty" json:"manage,omitempty"`
+}
+
 // RefreshLibraryArtParams defines parameters for RefreshLibraryArt.
 type RefreshLibraryArtParams struct {
 	// Force Re-check every item, not only those not checked in the last 30 days
@@ -843,6 +1032,9 @@ type RefreshLibraryArtParams struct {
 
 // ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
 type ChangePasswordJSONRequestBody = PasswordChange
+
+// SetAppearanceJSONRequestBody defines body for SetAppearance for application/json ContentType.
+type SetAppearanceJSONRequestBody = AppearanceSettings
 
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = Credentials
@@ -879,6 +1071,12 @@ type ServerInterface interface {
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(w http.ResponseWriter, r *http.Request)
+	// GetAppearance The server's look, for every client
+	// (GET /appearance)
+	GetAppearance(w http.ResponseWriter, r *http.Request)
+	// SetAppearance Choose the theme and tile style (admin)
+	// (PUT /appearance)
+	SetAppearance(w http.ResponseWriter, r *http.Request)
 
 	// (POST /auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
@@ -897,6 +1095,9 @@ type ServerInterface interface {
 
 	// (GET /items/{id})
 	GetItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListChapters The chapter marks of a movie, episode or extra
+	// (GET /items/{id}/chapters)
+	ListChapters(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListItemExtras A movie's trailers, featurettes and other bonus videos
 	// (GET /items/{id}/extras)
 	ListItemExtras(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -906,6 +1107,9 @@ type ServerInterface interface {
 
 	// (PUT /items/{id}/favorite)
 	AddFavorite(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetHlsFile The playlist, init segment or a media segment of an HLS session
+	// (GET /items/{id}/hls/{session}/{name})
+	GetHlsFile(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, session string, name string)
 	// ListItemImages The item's own images and where each came from
 	// (GET /items/{id}/images)
 	ListItemImages(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -930,9 +1134,12 @@ type ServerInterface interface {
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-
+	// GetSubtitle One text subtitle track as WebVTT
+	// (GET /items/{id}/subtitles/{index})
+	GetSubtitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, index int)
+	// ListLibraries Libraries the caller can see; an admin may pass manage=true for all
 	// (GET /libraries)
-	ListLibraries(w http.ResponseWriter, r *http.Request)
+	ListLibraries(w http.ResponseWriter, r *http.Request, params ListLibrariesParams)
 	// CreateLibrary Add a library (admin) and queue its first scan
 	// (POST /libraries)
 	CreateLibrary(w http.ResponseWriter, r *http.Request)
@@ -945,6 +1152,9 @@ type ServerInterface interface {
 	// RefreshLibraryArt Queue an art refresh (admin). Locked images are never replaced.
 	// (POST /libraries/{id}/refresh-art)
 	RefreshLibraryArt(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params RefreshLibraryArtParams)
+	// RescanLibraryMetadata Reread every .nfo file and refetch provider metadata (admin)
+	// (POST /libraries/{id}/rescan-metadata)
+	RescanLibraryMetadata(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -991,6 +1201,34 @@ func (siw *ServerInterfaceWrapper) ChangePassword(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangePassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAppearance operation middleware
+func (siw *ServerInterfaceWrapper) GetAppearance(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAppearance(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAppearance operation middleware
+func (siw *ServerInterfaceWrapper) SetAppearance(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAppearance(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1322,6 +1560,32 @@ func (siw *ServerInterfaceWrapper) GetItem(w http.ResponseWriter, r *http.Reques
 	handler.ServeHTTP(w, r)
 }
 
+// ListChapters operation middleware
+func (siw *ServerInterfaceWrapper) ListChapters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListChapters(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListItemExtras operation middleware
 func (siw *ServerInterfaceWrapper) ListItemExtras(w http.ResponseWriter, r *http.Request) {
 
@@ -1391,6 +1655,50 @@ func (siw *ServerInterfaceWrapper) AddFavorite(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AddFavorite(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHlsFile operation middleware
+func (siw *ServerInterfaceWrapper) GetHlsFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "session" -------------
+	var session string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "session", r.PathValue("session"), &session, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "session", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", r.PathValue("name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHlsFile(w, r, id, session, name)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1694,11 +2002,65 @@ func (siw *ServerInterfaceWrapper) GetItemStream(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetSubtitle operation middleware
+func (siw *ServerInterfaceWrapper) GetSubtitle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "index" -------------
+	var index int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "index", r.PathValue("index"), &index, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "index", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSubtitle(w, r, id, index)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListLibraries operation middleware
 func (siw *ServerInterfaceWrapper) ListLibraries(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListLibrariesParams
+
+	// ------------- Optional query parameter "manage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "manage", r.URL.Query(), &params.Manage, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "manage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "manage", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListLibraries(w, r)
+		siw.Handler.ListLibraries(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1807,6 +2169,32 @@ func (siw *ServerInterfaceWrapper) RefreshLibraryArt(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RefreshLibraryArt(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RescanLibraryMetadata operation middleware
+func (siw *ServerInterfaceWrapper) RescanLibraryMetadata(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RescanLibraryMetadata(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2125,6 +2513,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/system/info", wrapper.GetSystemInfo)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/appearance", wrapper.GetAppearance)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/appearance", wrapper.SetAppearance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/setup", wrapper.GetSetupState)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/setup", wrapper.CompleteSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
@@ -2142,6 +2532,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries/{id}/options", wrapper.GetLibraryOptions)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/libraries/{id}/options", wrapper.UpdateLibraryOptions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/refresh-art", wrapper.RefreshLibraryArt)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/rescan-metadata", wrapper.RescanLibraryMetadata)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/resume", wrapper.ResumeItems)
@@ -2149,6 +2540,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/extras", wrapper.ListItemExtras)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/playback", wrapper.PlanPlayback)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/stream", wrapper.GetItemStream)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/subtitles/{index}", wrapper.GetSubtitle)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/chapters", wrapper.ListChapters)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/hls/{session}/{name}", wrapper.GetHlsFile)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/progress", wrapper.ReportProgress)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkUnplayed)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkPlayed)
@@ -2214,6 +2608,91 @@ func (response ChangePassword401JSONResponse) VisitChangePasswordResponse(w http
 type ChangePassword403JSONResponse Error
 
 func (response ChangePassword403JSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAppearanceRequestObject struct {
+}
+
+type GetAppearanceResponseObject interface {
+	VisitGetAppearanceResponse(w http.ResponseWriter) error
+}
+
+type GetAppearance200JSONResponse Appearance
+
+func (response GetAppearance200JSONResponse) VisitGetAppearanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAppearanceRequestObject struct {
+	Body *SetAppearanceJSONRequestBody
+}
+
+type SetAppearanceResponseObject interface {
+	VisitSetAppearanceResponse(w http.ResponseWriter) error
+}
+
+type SetAppearance200JSONResponse Appearance
+
+func (response SetAppearance200JSONResponse) VisitSetAppearanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAppearance400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetAppearance400JSONResponse) VisitSetAppearanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAppearance401JSONResponse Error
+
+func (response SetAppearance401JSONResponse) VisitSetAppearanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAppearance403JSONResponse Error
+
+func (response SetAppearance403JSONResponse) VisitSetAppearanceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -2478,6 +2957,56 @@ func (response GetItem404JSONResponse) VisitGetItemResponse(w http.ResponseWrite
 	return err
 }
 
+type ListChaptersRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ListChaptersResponseObject interface {
+	VisitListChaptersResponse(w http.ResponseWriter) error
+}
+
+type ListChapters200JSONResponse []Chapter
+
+func (response ListChapters200JSONResponse) VisitListChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListChapters401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListChapters401JSONResponse) VisitListChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListChapters404JSONResponse Error
+
+func (response ListChapters404JSONResponse) VisitListChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListItemExtrasRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -2626,6 +3155,58 @@ func (response AddFavorite404JSONResponse) VisitAddFavoriteResponse(w http.Respo
 	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetHlsFileRequestObject struct {
+	Id      openapi_types.UUID `json:"id"`
+	Session string             `json:"session"`
+	Name    string             `json:"name"`
+}
+
+type GetHlsFileResponseObject interface {
+	VisitGetHlsFileResponse(w http.ResponseWriter) error
+}
+
+type GetHlsFile200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetHlsFile200ApplicationoctetStreamResponse) VisitGetHlsFileResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetHlsFile401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetHlsFile401JSONResponse) VisitGetHlsFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHlsFile404Response struct {
+}
+
+func (response GetHlsFile404Response) VisitGetHlsFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
 }
 
 type ListItemImagesRequestObject struct {
@@ -3072,7 +3653,65 @@ func (response GetItemStream416Response) VisitGetItemStreamResponse(w http.Respo
 	return nil
 }
 
+type GetSubtitleRequestObject struct {
+	Id    openapi_types.UUID `json:"id"`
+	Index int                `json:"index"`
+}
+
+type GetSubtitleResponseObject interface {
+	VisitGetSubtitleResponse(w http.ResponseWriter) error
+}
+
+type GetSubtitle200TextvttResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetSubtitle200TextvttResponse) VisitGetSubtitleResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/vtt")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetSubtitle401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetSubtitle401JSONResponse) VisitGetSubtitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubtitle404JSONResponse Error
+
+func (response GetSubtitle404JSONResponse) VisitGetSubtitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListLibrariesRequestObject struct {
+	Params ListLibrariesParams
 }
 
 type ListLibrariesResponseObject interface {
@@ -3376,6 +4015,64 @@ func (response RefreshLibraryArt403JSONResponse) VisitRefreshLibraryArtResponse(
 type RefreshLibraryArt404JSONResponse Error
 
 func (response RefreshLibraryArt404JSONResponse) VisitRefreshLibraryArtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RescanLibraryMetadataRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type RescanLibraryMetadataResponseObject interface {
+	VisitRescanLibraryMetadataResponse(w http.ResponseWriter) error
+}
+
+type RescanLibraryMetadata202Response struct {
+}
+
+func (response RescanLibraryMetadata202Response) VisitRescanLibraryMetadataResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type RescanLibraryMetadata401JSONResponse struct{ ErrorJSONResponse }
+
+func (response RescanLibraryMetadata401JSONResponse) VisitRescanLibraryMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RescanLibraryMetadata403JSONResponse Error
+
+func (response RescanLibraryMetadata403JSONResponse) VisitRescanLibraryMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RescanLibraryMetadata404JSONResponse Error
+
+func (response RescanLibraryMetadata404JSONResponse) VisitRescanLibraryMetadataResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -3956,6 +4653,12 @@ type StrictServerInterface interface {
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(ctx context.Context, request ChangePasswordRequestObject) (ChangePasswordResponseObject, error)
+	// GetAppearance The server's look, for every client
+	// (GET /appearance)
+	GetAppearance(ctx context.Context, request GetAppearanceRequestObject) (GetAppearanceResponseObject, error)
+	// SetAppearance Choose the theme and tile style (admin)
+	// (PUT /appearance)
+	SetAppearance(ctx context.Context, request SetAppearanceRequestObject) (SetAppearanceResponseObject, error)
 
 	// (POST /auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
@@ -3974,6 +4677,9 @@ type StrictServerInterface interface {
 
 	// (GET /items/{id})
 	GetItem(ctx context.Context, request GetItemRequestObject) (GetItemResponseObject, error)
+	// ListChapters The chapter marks of a movie, episode or extra
+	// (GET /items/{id}/chapters)
+	ListChapters(ctx context.Context, request ListChaptersRequestObject) (ListChaptersResponseObject, error)
 	// ListItemExtras A movie's trailers, featurettes and other bonus videos
 	// (GET /items/{id}/extras)
 	ListItemExtras(ctx context.Context, request ListItemExtrasRequestObject) (ListItemExtrasResponseObject, error)
@@ -3983,6 +4689,9 @@ type StrictServerInterface interface {
 
 	// (PUT /items/{id}/favorite)
 	AddFavorite(ctx context.Context, request AddFavoriteRequestObject) (AddFavoriteResponseObject, error)
+	// GetHlsFile The playlist, init segment or a media segment of an HLS session
+	// (GET /items/{id}/hls/{session}/{name})
+	GetHlsFile(ctx context.Context, request GetHlsFileRequestObject) (GetHlsFileResponseObject, error)
 	// ListItemImages The item's own images and where each came from
 	// (GET /items/{id}/images)
 	ListItemImages(ctx context.Context, request ListItemImagesRequestObject) (ListItemImagesResponseObject, error)
@@ -4007,7 +4716,10 @@ type StrictServerInterface interface {
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(ctx context.Context, request GetItemStreamRequestObject) (GetItemStreamResponseObject, error)
-
+	// GetSubtitle One text subtitle track as WebVTT
+	// (GET /items/{id}/subtitles/{index})
+	GetSubtitle(ctx context.Context, request GetSubtitleRequestObject) (GetSubtitleResponseObject, error)
+	// ListLibraries Libraries the caller can see; an admin may pass manage=true for all
 	// (GET /libraries)
 	ListLibraries(ctx context.Context, request ListLibrariesRequestObject) (ListLibrariesResponseObject, error)
 	// CreateLibrary Add a library (admin) and queue its first scan
@@ -4022,6 +4734,9 @@ type StrictServerInterface interface {
 	// RefreshLibraryArt Queue an art refresh (admin). Locked images are never replaced.
 	// (POST /libraries/{id}/refresh-art)
 	RefreshLibraryArt(ctx context.Context, request RefreshLibraryArtRequestObject) (RefreshLibraryArtResponseObject, error)
+	// RescanLibraryMetadata Reread every .nfo file and refetch provider metadata (admin)
+	// (POST /libraries/{id}/rescan-metadata)
+	RescanLibraryMetadata(ctx context.Context, request RescanLibraryMetadataRequestObject) (RescanLibraryMetadataResponseObject, error)
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(ctx context.Context, request ScanLibraryRequestObject) (ScanLibraryResponseObject, error)
@@ -4120,6 +4835,61 @@ func (sh *strictHandler) ChangePassword(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangePasswordResponseObject); ok {
 		if err := validResponse.VisitChangePasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAppearance operation middleware
+func (sh *strictHandler) GetAppearance(w http.ResponseWriter, r *http.Request) {
+	var request GetAppearanceRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAppearance(ctx, request.(GetAppearanceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAppearance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAppearanceResponseObject); ok {
+		if err := validResponse.VisitGetAppearanceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAppearance operation middleware
+func (sh *strictHandler) SetAppearance(w http.ResponseWriter, r *http.Request) {
+	var request SetAppearanceRequestObject
+
+	var body SetAppearanceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetAppearance(ctx, request.(SetAppearanceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAppearance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetAppearanceResponseObject); ok {
+		if err := validResponse.VisitSetAppearanceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -4286,6 +5056,32 @@ func (sh *strictHandler) GetItem(w http.ResponseWriter, r *http.Request, id open
 	}
 }
 
+// ListChapters operation middleware
+func (sh *strictHandler) ListChapters(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ListChaptersRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListChapters(ctx, request.(ListChaptersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListChapters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListChaptersResponseObject); ok {
+		if err := validResponse.VisitListChaptersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListItemExtras operation middleware
 func (sh *strictHandler) ListItemExtras(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	var request ListItemExtrasRequestObject
@@ -4357,6 +5153,34 @@ func (sh *strictHandler) AddFavorite(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AddFavoriteResponseObject); ok {
 		if err := validResponse.VisitAddFavoriteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHlsFile operation middleware
+func (sh *strictHandler) GetHlsFile(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, session string, name string) {
+	var request GetHlsFileRequestObject
+
+	request.Id = id
+	request.Session = session
+	request.Name = name
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHlsFile(ctx, request.(GetHlsFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHlsFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHlsFileResponseObject); ok {
+		if err := validResponse.VisitGetHlsFileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -4596,9 +5420,38 @@ func (sh *strictHandler) GetItemStream(w http.ResponseWriter, r *http.Request, i
 	}
 }
 
+// GetSubtitle operation middleware
+func (sh *strictHandler) GetSubtitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, index int) {
+	var request GetSubtitleRequestObject
+
+	request.Id = id
+	request.Index = index
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSubtitle(ctx, request.(GetSubtitleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSubtitle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSubtitleResponseObject); ok {
+		if err := validResponse.VisitGetSubtitleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListLibraries operation middleware
-func (sh *strictHandler) ListLibraries(w http.ResponseWriter, r *http.Request) {
+func (sh *strictHandler) ListLibraries(w http.ResponseWriter, r *http.Request, params ListLibrariesParams) {
 	var request ListLibrariesRequestObject
+
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.ListLibraries(ctx, request.(ListLibrariesRequestObject))
@@ -4730,6 +5583,32 @@ func (sh *strictHandler) RefreshLibraryArt(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RefreshLibraryArtResponseObject); ok {
 		if err := validResponse.VisitRefreshLibraryArtResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RescanLibraryMetadata operation middleware
+func (sh *strictHandler) RescanLibraryMetadata(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request RescanLibraryMetadataRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RescanLibraryMetadata(ctx, request.(RescanLibraryMetadataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RescanLibraryMetadata")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RescanLibraryMetadataResponseObject); ok {
+		if err := validResponse.VisitRescanLibraryMetadataResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

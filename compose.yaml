@@ -13,6 +13,7 @@ services:
     user: "${SKEIN_UID:-1000}:${SKEIN_GID:-1000}"
     environment:
       SKEIN_SERVER_NAME: skein
+      SKEIN_TRANSCODE_DIR: /transcode
       # Optional overrides of the built-in provider keys, and a fanart.tv personal key.
       SKEIN_TMDB_API_KEY: ${SKEIN_TMDB_API_KEY:-}
       SKEIN_FANART_API_KEY: ${SKEIN_FANART_API_KEY:-}
@@ -25,6 +26,9 @@ services:
     volumes:
       - ${SKEIN_DATA:-./data}/config:/config
       - ${SKEIN_MEDIA:-./data/media}:/media:ro
+    # HLS segments live in memory, size-capped.
+    tmpfs:
+      - /transcode:size=${SKEIN_TRANSCODE_SIZE:-2g},uid=${SKEIN_UID:-1000},gid=${SKEIN_GID:-1000}
     depends_on:
       postgres:
         condition: service_healthy

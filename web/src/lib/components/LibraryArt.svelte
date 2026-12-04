@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { ArtProvider, ArtStatus, LibraryOptions } from "../api/client";
-  import { getLibraryOptions, refreshLibraryArt, updateLibraryOptions } from "../api/endpoints";
+  import type { ArtProvider, ArtStatus, LibraryOptions, MetadataSource } from "../api/client";
+  import { getLibraryOptions, refreshLibraryArt, rescanLibraryMetadata, updateLibraryOptions } from "../api/endpoints";
 
   interface Props {
     libraryId: string;
@@ -15,6 +15,14 @@
     { label: "fanart.tv, then TMDB", value: ["fanarttv", "tmdb"] },
     { label: "TMDB only", value: ["tmdb"] },
     { label: "fanart.tv only", value: ["fanarttv"] },
+  ];
+
+  // Which side describes an item when both an .nfo file and TMDB can.
+  const sources: { label: string; value: MetadataSource }[] = [
+    { label: "NFO first, fill gaps from TMDB", value: "nfo_first" },
+    { label: "TMDB first, fill gaps from NFO", value: "fetch_first" },
+    { label: "NFO only (never ask TMDB)", value: "nfo_only" },
+    { label: "TMDB only (ignore NFO text)", value: "fetch_only" },
   ];
 
   let opts = $state<LibraryOptions | null>(null);
@@ -57,6 +65,7 @@
         providers: orders[order]?.value ?? ["tmdb", "fanarttv"],
         language: o.language,
         readNfo: o.readNfo,
+        metadataSource: o.metadataSource,
       });
     });
   }
@@ -66,7 +75,7 @@
   <form class="art" onsubmit={save}>
     <label class="check"><input type="checkbox" bind:checked={opts.preferLocalArt} /> Prefer local art (poster.jpg, fanart.jpg)</label>
     <label class="check"><input type="checkbox" bind:checked={opts.fetchMissingArt} /> Fetch missing art online</label>
-    <label class="check"><input type="checkbox" bind:checked={opts.readNfo} /> Read ids from .nfo files</label>
+    <label class="check"><input type="checkbox" bind:checked={opts.readNfo} /> Read .nfo files (ids and descriptions)</label>
     <label>
       Save downloaded art
       <select bind:value={opts.imageStore}>
@@ -80,12 +89,19 @@
         {#each orders as o, i (o.label)}<option value={i}>{o.label}</option>{/each}
       </select>
     </label>
+    <label>
+      Descriptions (plot, genres, cast)
+      <select bind:value={opts.metadataSource}>
+        {#each sources as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
+      </select>
+    </label>
     <label>Language <input bind:value={opts.language} size="5" /></label>
     {#if error}<p class="error">{error}</p>{/if}
     <div class="buttons">
       <button class="primary" disabled={busy}>Save</button>
       <button type="button" disabled={busy} onclick={() => run(() => refreshLibraryArt(libraryId, false))}>Fill missing art</button>
       <button type="button" disabled={busy} onclick={() => run(() => refreshLibraryArt(libraryId, true))}>Re-check all</button>
+      <button type="button" disabled={busy} onclick={() => run(() => rescanLibraryMetadata(libraryId))}>Rescan metadata</button>
       {#if saved}<span class="muted">Done.</span>{/if}
     </div>
     {#if art}

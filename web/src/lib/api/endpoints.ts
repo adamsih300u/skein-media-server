@@ -4,6 +4,8 @@ import {
   api,
   ensureOk,
   unwrap,
+  type Appearance,
+  type AppearanceSettings,
   type Extra,
   type ItemDetail,
   type ItemPage,
@@ -14,6 +16,7 @@ import {
   type LatestItemsQuery,
   type ListItemsQuery,
   type Account,
+  type Chapter,
   type AccountPatch,
   type NewAccount,
   type PlaybackCaps,
@@ -26,6 +29,12 @@ import {
 import { deviceId, deviceName } from "../device";
 
 export const getSystemInfo = async (): Promise<SystemInfo> => unwrap(await api.GET("/system/info"));
+
+/** The theme and tile style. Public, so the sign-in page can wear it. */
+export const getAppearance = async (): Promise<Appearance> => unwrap(await api.GET("/appearance"));
+
+export const setAppearance = async (body: AppearanceSettings): Promise<Appearance> =>
+  unwrap(await api.PUT("/appearance", { body }));
 
 export const getSetupState = async (): Promise<boolean> =>
   unwrap(await api.GET("/setup")).needsSetup;
@@ -48,7 +57,9 @@ export const logout = async (): Promise<void> => ensureOk(await api.POST("/auth/
 
 export const getMe = async (): Promise<User> => unwrap(await api.GET("/users/me"));
 
-export const listLibraries = async (): Promise<Library[]> => unwrap(await api.GET("/libraries"));
+// manage: an admin's screens need every library, whatever their own view limits are.
+export const listLibraries = async (manage = false): Promise<Library[]> =>
+  unwrap(await api.GET("/libraries", { params: { query: manage ? { manage } : {} } }));
 
 export const createLibrary = async (
   name: string,
@@ -82,9 +93,17 @@ export const getItem = async (id: string): Promise<ItemDetail> =>
 export const listItemExtras = async (id: string): Promise<Extra[]> =>
   unwrap(await api.GET("/items/{id}/extras", { params: { path: { id } } }));
 
-/** How to play an item or extra here: direct, or why not. */
-export const planPlayback = async (id: string, capabilities: PlaybackCaps): Promise<PlaybackPlan> =>
-  unwrap(await api.POST("/items/{id}/playback", { params: { path: { id } }, body: { capabilities } }));
+/** How to play an item or extra here: direct, or why not. `audioIndex` picks another audio track. */
+export const planPlayback = async (id: string, capabilities: PlaybackCaps, audioIndex?: number): Promise<PlaybackPlan> =>
+  unwrap(await api.POST("/items/{id}/playback", { params: { path: { id } }, body: audioIndex === undefined ? { capabilities } : { capabilities, audioIndex } }));
+
+/** One text subtitle track, as WebVTT. */
+export const getSubtitle = async (id: string, index: number): Promise<string> =>
+  unwrap(await api.GET("/items/{id}/subtitles/{index}", { params: { path: { id, index } }, parseAs: "text" })) as string;
+
+/** The file's chapter marks, in order; empty when it has none. */
+export const listChapters = async (id: string): Promise<Chapter[]> =>
+  unwrap(await api.GET("/items/{id}/chapters", { params: { path: { id } } }));
 
 /** Where you are in a movie or episode. `keepalive` lets it finish as the page closes. */
 export const reportProgress = async (id: string, positionMs: number, keepalive = false): Promise<UserData> =>
@@ -125,3 +144,7 @@ export const deleteUser = async (id: string): Promise<void> =>
 
 export const resetPassword = async (id: string, pw: string): Promise<void> =>
   ensureOk(await api.PUT("/users/{id}/password", { params: { path: { id } }, body: { password: pw } }));
+
+/** Rereads every .nfo file and refetches provider text, e.g. after editing NFOs. */
+export const rescanLibraryMetadata = async (id: string): Promise<void> =>
+  ensureOk(await api.POST("/libraries/{id}/rescan-metadata", { params: { path: { id } } }));

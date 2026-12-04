@@ -28,6 +28,16 @@ type BaseItemDto struct {
 	LocalTrailerCount   *int64 `json:"LocalTrailerCount,omitempty"`
 	SpecialFeatureCount *int64 `json:"SpecialFeatureCount,omitempty"`
 
+	Overview        string       `json:"Overview,omitempty"`
+	Taglines        []string     `json:"Taglines,omitempty"`
+	Genres          []string     `json:"Genres,omitempty"`
+	GenreItems      []NameIDPair `json:"GenreItems,omitempty"`
+	Studios         []NameIDPair `json:"Studios,omitempty"`
+	People          []PersonDto  `json:"People,omitempty"`
+	OfficialRating  string       `json:"OfficialRating,omitempty"`
+	CommunityRating *float64     `json:"CommunityRating,omitempty"`
+	PremiereDate    string       `json:"PremiereDate,omitempty"`
+
 	DateCreated       string            `json:"DateCreated,omitempty"`
 	LocationType      string            `json:"LocationType"`
 	ImageTags         map[string]string `json:"ImageTags"`

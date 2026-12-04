@@ -41,6 +41,10 @@ sql:
             go_type: github.com/adamsih300u/skein/internal/media.LibraryOptions
           - column: items.provider_ids
             go_type: github.com/adamsih300u/skein/internal/media.ProviderIDs
+          - column: item_metadata.nfo
+            go_type: github.com/adamsih300u/skein/internal/media.Metadata
+          - column: item_metadata.fetched
+            go_type: github.com/adamsih300u/skein/internal/media.Metadata
           - column: item_images.kind
             go_type: github.com/adamsih300u/skein/internal/media.ImageKind
           - column: item_images.source

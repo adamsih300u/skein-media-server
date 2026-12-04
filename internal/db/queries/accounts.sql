@@ -3,7 +3,8 @@
 
 -- name: UpdateUser :one
 UPDATE users SET name = @name, is_admin = @is_admin, disabled = @disabled,
-    all_libraries = @all_libraries, auth_version = auth_version + 1
+    all_libraries = @all_libraries, allow_tags = @allow_tags::text[], block_tags = @block_tags::text[],
+    auth_version = auth_version + 1
 WHERE id = @id
 RETURNING *;
 

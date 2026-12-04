@@ -62,6 +62,8 @@ func TestStreamTokenScope(t *testing.T) {
 		{"header on any route", "GET", "/api/v1/libraries", "Bearer abc", "abc"},
 		{"query on a stream", "GET", "/api/v1/items/" + id + "/stream?api_key=abc", "", "abc"},
 		{"query on a stream HEAD", "HEAD", "/api/v1/items/" + id + "/stream?api_key=abc", "", "abc"},
+		{"query on an hls file", "GET", "/api/v1/items/" + id + "/hls/abc/index.m3u8?api_key=k", "", "k"},
+		{"query refused on a deeper path", "GET", "/api/v1/items/" + id + "/hls/abc/x/y?api_key=k", "", ""},
 		{"header wins over query", "GET", "/api/v1/items/" + id + "/stream?api_key=q", "Bearer h", "h"},
 		{"query refused on other reads", "GET", "/api/v1/items/" + id + "?api_key=abc", "", ""},
 		{"query refused on lists", "GET", "/api/v1/libraries?api_key=abc", "", ""},

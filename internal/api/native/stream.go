@@ -73,7 +73,16 @@ func streamToken(r *http.Request) (string, bool) {
 	return "", false
 }
 
+// isStreamRequest is true for the reads a media element makes: the file
+// itself and the files of an HLS session.
 func isStreamRequest(r *http.Request) bool {
-	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-		strings.HasPrefix(r.URL.Path, Prefix+"/items/") && strings.HasSuffix(r.URL.Path, "/stream")
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	rest, ok := strings.CutPrefix(r.URL.Path, Prefix+"/items/")
+	if !ok {
+		return false
+	}
+	parts := strings.Split(rest, "/")
+	return (len(parts) == 2 && parts[1] == "stream") || (len(parts) == 4 && parts[1] == "hls")
 }

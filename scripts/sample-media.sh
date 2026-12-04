@@ -27,6 +27,13 @@ clip "Shows/The Wire (2002)/Season 02/The Wire - S02E01 - Ebb Tide.mkv" 2 1280x7
 clip "Shows/The Wire (2002)/Specials/Making Of.mkv" 2 640x360
 clip "Shows/Planet Earth/Planet.Earth.S01E01.720p.mkv" 2 1280x720
 
+# H.264 video with E-AC-3 audio: browsers can't decode the audio, so only it is converted.
+mkdir -p "$OUT/Movies/Dune (2021)"
+docker run --rm -u "$(id -u):$(id -g)" -v "$OUT:/out" --entrypoint ffmpeg skein:dev \
+  -loglevel error -y -f lavfi -i "testsrc2=duration=14:size=1280x720:rate=24" \
+  -f lavfi -i "sine=frequency=440:duration=14" -c:v libx264 -preset ultrafast \
+  -c:a eac3 -b:a 192k "/out/Movies/Dune (2021)/Dune (2021).mkv"
+
 still() { # still <relative path> <size>: a sidecar image, as Radarr/Sonarr write
   docker run --rm -u "$(id -u):$(id -g)" -v "$OUT:/out" --entrypoint ffmpeg skein:dev \
     -loglevel error -y -f lavfi -i "testsrc2=size=$2" -frames:v 1 "/out/$1"

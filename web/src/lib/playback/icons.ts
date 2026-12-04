@@ -1,0 +1,26 @@
+// Player icon shapes on a 24x24 grid. One table, so every surface that mounts
+// the control bar draws the same glyphs.
+export interface IconShape {
+  d: string;
+  /** Solid glyph; the rest are drawn as strokes. */
+  solid?: boolean;
+}
+
+export const ICONS = {
+  play: { d: "M7 4.5v15l12-7.5z", solid: true },
+  pause: { d: "M7 4h3.5v16H7zM13.5 4H17v16h-3.5z", solid: true },
+  previous: { d: "M6 5h2v14H6zM20 5v14L9 12z", solid: true },
+  next: { d: "M16 5h2v14h-2zM4 5v14l11-7z", solid: true },
+  replay: { d: "M3.5 12a8.5 8.5 0 1 0 3-6.4M3.5 4v4.5H8" },
+  forward: { d: "M20.5 12a8.5 8.5 0 1 1-3-6.4M20.5 4v4.5H16" },
+  fullscreen: { d: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" },
+  exitFullscreen: { d: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" },
+  pip: { d: "M3 6h18v12H3zM12 11h6v4h-6z" },
+  airplay: { d: "M6 17H4V5h16v12h-2M12 15l5 6H7z" },
+  cast: { d: "M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4M2 20h.01" },
+  captions: { d: "M3 6h18v12H3zM10 10.5a2 2 0 0 0-3 .5v2a2 2 0 0 0 3 .5M17 10.5a2 2 0 0 0-3 .5v2a2 2 0 0 0 3 .5" },
+  audio: { d: "M4 14v-4M8 18V6M12 21V3M16 17V7M20 13v-2" },
+  more: { d: "M5 12h.01M12 12h.01M19 12h.01" },
+} as const satisfies Record<string, IconShape>;
+
+export type IconName = keyof typeof ICONS;

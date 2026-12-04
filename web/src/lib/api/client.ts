@@ -11,6 +11,12 @@ export type User = Schemas["User"];
 export type Session = Schemas["Session"];
 export type Library = Schemas["Library"];
 export type LibraryKind = Schemas["LibraryKind"];
+export type PosterRef = Schemas["PosterRef"];
+export type Appearance = Schemas["Appearance"];
+export type AppearanceSettings = Schemas["AppearanceSettings"];
+export type Palette = Schemas["Palette"];
+export type Theme = Schemas["Theme"];
+export type TileStyle = Schemas["TileStyle"];
 export type Item = Schemas["Item"];
 export type ItemKind = Schemas["ItemKind"];
 export type ItemDetail = Schemas["ItemDetail"];
@@ -24,6 +30,9 @@ export type ImageKind = Schemas["ImageKind"];
 export type ArtProvider = Schemas["ArtProvider"];
 export type ArtStatus = Schemas["ArtStatus"];
 export type ProviderStatus = Schemas["ProviderStatus"];
+export type ItemMetadata = Schemas["ItemMetadata"];
+export type Person = Schemas["Person"];
+export type MetadataSource = Schemas["MetadataSource"];
 export type LibraryOptions = Schemas["LibraryOptions"];
 export type LibraryOptionsPatch = Schemas["LibraryOptionsPatch"];
 export type UserData = Schemas["UserData"];
@@ -35,6 +44,8 @@ export type CodecProfile = Schemas["CodecProfile"];
 export type CodecLimit = Schemas["CodecLimit"];
 export type PlaybackPlan = Schemas["PlaybackPlan"];
 export type PlaybackReason = Schemas["PlaybackReason"];
+export type MediaStream = Schemas["MediaStream"];
+export type Chapter = Schemas["Chapter"];
 
 /** Thrown for any non-2xx response, with the server's message. */
 export class ApiError extends Error {
@@ -57,6 +68,11 @@ export function configureAuth(initialToken: string | null, unauthorized: () => v
 
 export function setToken(t: string | null): void {
   token = t;
+}
+
+/** Headers for requests made outside the typed client (hls.js). */
+export function authHeaders(): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /**

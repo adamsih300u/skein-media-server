@@ -76,7 +76,7 @@ func (q *Queries) DeleteItems(ctx context.Context, ids []uuid.UUID) (int64, erro
 }
 
 const getItem = `-- name: GetItem :one
-SELECT id, library_id, parent_id, series_id, kind, key, path, name, sort_name, year, index_number, parent_index_number, size_bytes, mtime, duration_ms, container, width, height, streams, date_added, date_modified, provider_ids, art_checked_at FROM items WHERE id = $1
+SELECT id, library_id, parent_id, series_id, kind, key, path, name, sort_name, year, index_number, parent_index_number, size_bytes, mtime, duration_ms, container, width, height, streams, date_added, date_modified, provider_ids, art_checked_at, tags FROM items WHERE id = $1
 `
 
 func (q *Queries) GetItem(ctx context.Context, id uuid.UUID) (Item, error) {
@@ -106,6 +106,7 @@ func (q *Queries) GetItem(ctx context.Context, id uuid.UUID) (Item, error) {
 		&i.DateModified,
 		&i.ProviderIds,
 		&i.ArtCheckedAt,
+		&i.Tags,
 	)
 	return i, err
 }

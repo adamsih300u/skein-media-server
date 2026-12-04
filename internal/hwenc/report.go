@@ -1,0 +1,132 @@
+package hwenc
+
+import (
+	"bufio"
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Device is a device node an encoder family needs.
+type Device struct {
+	Path    string
+	Present bool
+}
+
+// CodecReport lists the encoders for one codec.
+type CodecReport struct {
+	Codec    string
+	Encoders []Result
+}
+
+// Report is what the admin Transcode tab shows.
+type Report struct {
+	Version string
+	Pins    map[string]string // exact source commits of a pinned build; empty otherwise
+	Codecs  []CodecReport
+	Devices []Device
+}
+
+// deviceNodes are the nodes each hardware family needs; a path with a glob
+// is present when anything matches.
+var deviceNodes = map[Family][]string{
+	Rockchip: {"/dev/mpp_service", "/dev/rga", "/dev/dma_heap"},
+	VAAPI:    {"/dev/dri/renderD*"},
+	QSV:      {"/dev/dri/renderD*"},
+	NVENC:    {"/dev/nvidiactl"},
+}
+
+// Reporter builds a Report from one ffmpeg and caches it briefly, since the
+// probes run real encodes.
+type Reporter struct {
+	Run      Runner
+	PinsFile string        // optional; "key=value" lines
+	TTL      time.Duration // how long a report is reused
+
+	mu   sync.Mutex
+	at   time.Time
+	last Report
+}
+
+// Get returns the cached report, or builds a fresh one.
+func (r *Reporter) Get(ctx context.Context) (Report, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.at.IsZero() && time.Since(r.at) < r.TTL {
+		return r.last, nil
+	}
+	rep, err := r.build(ctx)
+	if err != nil {
+		return Report{}, err
+	}
+	r.last, r.at = rep, time.Now()
+	return rep, nil
+}
+
+func (r *Reporter) build(ctx context.Context) (Report, error) {
+	out, err := r.Run(ctx, "-hide_banner", "-encoders")
+	if err != nil {
+		return Report{}, err
+	}
+	ver, _ := r.Run(ctx, "-version")
+	rep := Report{Version: version(ver), Pins: readPins(r.PinsFile)}
+	fams := map[Family]bool{}
+	byCodec := map[string][]Result{}
+	for _, e := range Parse(out) {
+		byCodec[e.Codec] = append(byCodec[e.Codec], Check(ctx, r.Run, e))
+		fams[e.Family] = true
+	}
+	for _, c := range Tracked {
+		rep.Codecs = append(rep.Codecs, CodecReport{Codec: c, Encoders: byCodec[c]})
+	}
+	rep.Devices = devices(fams)
+	return rep, nil
+}
+
+// version pulls "9.1" out of "ffmpeg version 9.1 Copyright ...".
+func version(out string) string {
+	f := strings.Fields(strings.SplitN(out, "\n", 2)[0])
+	if len(f) >= 3 && f[0] == "ffmpeg" && f[1] == "version" {
+		return f[2]
+	}
+	return ""
+}
+
+func readPins(path string) map[string]string {
+	pins := map[string]string{}
+	f, err := os.Open(path)
+	if err != nil {
+		return pins
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		if k, v, ok := strings.Cut(strings.TrimSpace(sc.Text()), "="); ok {
+			pins[k] = v
+		}
+	}
+	return pins
+}
+
+// devices lists the nodes the compiled-in hardware families need.
+func devices(fams map[Family]bool) []Device {
+	seen := map[string]bool{}
+	var devs []Device
+	for _, fam := range []Family{Rockchip, VAAPI, QSV, NVENC} {
+		if !fams[fam] {
+			continue
+		}
+		for _, p := range deviceNodes[fam] {
+			if seen[p] {
+				continue
+			}
+			seen[p] = true
+			m, _ := filepath.Glob(p)
+			devs = append(devs, Device{Path: p, Present: len(m) > 0})
+		}
+	}
+	return devs
+}

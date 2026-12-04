@@ -16,13 +16,16 @@ import (
 const artCandidates = `-- name: ArtCandidates :many
 SELECT i.id, i.kind, i.parent_id, i.series_id, i.path, i.name, i.year,
        i.index_number, i.parent_index_number, i.provider_ids,
+       i.art_checked_at, m.fetched_at AS meta_fetched_at,
        COALESCE((SELECT array_agg(ii.kind ORDER BY ii.kind) FROM item_images ii WHERE ii.item_id = i.id),
                 '{}')::text[] AS have
 FROM items i
+LEFT JOIN item_metadata m ON m.item_id = i.id
 WHERE i.library_id = $1 AND i.kind = $2 AND i.id > $3
-  AND ($4::boolean OR i.art_checked_at IS NULL OR i.art_checked_at < $5)
+  AND ($4::boolean OR i.art_checked_at IS NULL OR i.art_checked_at < $5
+       OR ($6::boolean AND (m.fetched_at IS NULL OR m.fetched_at < $5)))
 ORDER BY i.id
-LIMIT $6
+LIMIT $7
 `
 
 type ArtCandidatesParams struct {
@@ -31,6 +34,7 @@ type ArtCandidatesParams struct {
 	After         uuid.UUID
 	Force         bool
 	CheckedBefore *time.Time
+	Meta          bool
 	PageSize      int32
 }
 
@@ -45,11 +49,13 @@ type ArtCandidatesRow struct {
 	IndexNumber       *int32
 	ParentIndexNumber *int32
 	ProviderIds       media.ProviderIDs
+	ArtCheckedAt      *time.Time
+	MetaFetchedAt     *time.Time
 	Have              []string
 }
 
-// One page of items of one kind that are due for an art check, with the
-// image kinds they already have.
+// One page of items of one kind that are due for an art check or, when meta
+// is set, a metadata fetch, with the image kinds they already have.
 func (q *Queries) ArtCandidates(ctx context.Context, arg ArtCandidatesParams) ([]ArtCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, artCandidates,
 		arg.LibraryID,
@@ -57,6 +63,7 @@ func (q *Queries) ArtCandidates(ctx context.Context, arg ArtCandidatesParams) ([
 		arg.After,
 		arg.Force,
 		arg.CheckedBefore,
+		arg.Meta,
 		arg.PageSize,
 	)
 	if err != nil {
@@ -77,6 +84,8 @@ func (q *Queries) ArtCandidates(ctx context.Context, arg ArtCandidatesParams) ([
 			&i.IndexNumber,
 			&i.ParentIndexNumber,
 			&i.ProviderIds,
+			&i.ArtCheckedAt,
+			&i.MetaFetchedAt,
 			&i.Have,
 		); err != nil {
 			return nil, err
@@ -178,35 +187,6 @@ type HeartbeatArtParams struct {
 func (q *Queries) HeartbeatArt(ctx context.Context, arg HeartbeatArtParams) error {
 	_, err := q.db.Exec(ctx, heartbeatArt, arg.ID, arg.ItemsDone, arg.ImagesSaved)
 	return err
-}
-
-const itemsWithoutProviderIDs = `-- name: ItemsWithoutProviderIDs :many
-SELECT id, key FROM items WHERE library_id = $1 AND provider_ids = '{}'::jsonb
-`
-
-type ItemsWithoutProviderIDsRow struct {
-	ID  uuid.UUID
-	Key string
-}
-
-func (q *Queries) ItemsWithoutProviderIDs(ctx context.Context, libraryID uuid.UUID) ([]ItemsWithoutProviderIDsRow, error) {
-	rows, err := q.db.Query(ctx, itemsWithoutProviderIDs, libraryID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ItemsWithoutProviderIDsRow{}
-	for rows.Next() {
-		var i ItemsWithoutProviderIDsRow
-		if err := rows.Scan(&i.ID, &i.Key); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const latestArtJobs = `-- name: LatestArtJobs :many

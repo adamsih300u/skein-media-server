@@ -4,22 +4,33 @@ import (
 	"context"
 	"errors"
 
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/apitypes"
+	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
 const adminOnly = "admin only"
 
-// ListLibraries lists every library with its latest scan.
-func (s *Server) ListLibraries(ctx context.Context, _ apitypes.ListLibrariesRequestObject) (apitypes.ListLibrariesResponseObject, error) {
+// ListLibraries lists the caller's libraries with their latest scan. An admin
+// passing manage=true gets every library, for the admin screens.
+func (s *Server) ListLibraries(ctx context.Context, req apitypes.ListLibrariesRequestObject) (apitypes.ListLibrariesResponseObject, error) {
+	if req.Params.Manage != nil && *req.Params.Manage {
+		ctx = manage(ctx)
+	}
 	libs, err := s.Catalog.Libraries(ctx)
+	if err != nil {
+		return nil, err
+	}
+	posters, err := s.posters(ctx, libs)
 	if err != nil {
 		return nil, err
 	}
 	out := make(apitypes.ListLibraries200JSONResponse, len(libs))
 	for i, l := range libs {
-		out[i] = libraryBody(l, isAdmin(ctx))
+		out[i] = libraryBody(l, isAdmin(ctx), posters[l.ID])
 	}
 	return out, nil
 }
@@ -29,14 +40,14 @@ func (s *Server) CreateLibrary(ctx context.Context, req apitypes.CreateLibraryRe
 	if !isAdmin(ctx) {
 		return apitypes.CreateLibrary403JSONResponse(errBody(adminOnly)), nil
 	}
-	lib, err := s.Catalog.CreateLibrary(ctx, req.Body.Name, media.LibraryKind(req.Body.Kind), req.Body.Paths)
+	lib, err := s.Catalog.CreateLibrary(manage(ctx), req.Body.Name, media.LibraryKind(req.Body.Kind), req.Body.Paths)
 	if errors.Is(err, catalog.ErrInvalid) {
 		return apitypes.CreateLibrary400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return apitypes.CreateLibrary201JSONResponse(libraryBody(lib, true)), nil
+	return apitypes.CreateLibrary201JSONResponse(libraryBody(lib, true, nil)), nil
 }
 
 // ScanLibrary queues a scan.
@@ -44,7 +55,7 @@ func (s *Server) ScanLibrary(ctx context.Context, req apitypes.ScanLibraryReques
 	if !isAdmin(ctx) {
 		return apitypes.ScanLibrary403JSONResponse(errBody(adminOnly)), nil
 	}
-	err := s.Catalog.RequestScan(ctx, req.Id)
+	err := s.Catalog.RequestScan(manage(ctx), req.Id)
 	if errors.Is(err, catalog.ErrNotFound) {
 		return apitypes.ScanLibrary404JSONResponse(errBody("library not found")), nil
 	}
@@ -54,9 +65,25 @@ func (s *Server) ScanLibrary(ctx context.Context, req apitypes.ScanLibraryReques
 	return apitypes.ScanLibrary202Response{}, nil
 }
 
-func libraryBody(l catalog.Library, admin bool) apitypes.Library {
+// posters picks tile posters for the libraries the caller can see.
+func (s *Server) posters(ctx context.Context, libs []catalog.Library) (map[uuid.UUID][]artwork.Poster, error) {
+	if s.Art == nil {
+		return nil, nil
+	}
+	ids := make([]uuid.UUID, len(libs))
+	for i, l := range libs {
+		ids[i] = l.ID
+	}
+	return s.Art.Posters(ctx, ids)
+}
+
+func libraryBody(l catalog.Library, admin bool, posters []artwork.Poster) apitypes.Library {
 	out := apitypes.Library{
 		Id: l.ID, Name: l.Name, Kind: apitypes.LibraryKind(l.Kind), ItemCount: l.ItemCount, Paths: []string{},
+		Posters: make([]apitypes.PosterRef, len(posters)),
+	}
+	for i, p := range posters {
+		out.Posters[i] = apitypes.PosterRef{ItemId: p.ItemID, Tag: p.Tag}
 	}
 	if admin {
 		out.Paths = l.Paths

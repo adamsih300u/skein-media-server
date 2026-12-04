@@ -6,6 +6,7 @@ import (
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/httpserver"
 )
 
@@ -13,6 +14,7 @@ import (
 // checks this list against the spec so the two can't drift.
 var publicOps = map[string]bool{
 	"GetSystemInfo": true,
+	"GetAppearance": true, // the sign-in page wears the theme too
 	"GetSetupState": true,
 	"CompleteSetup": true,
 	"Login":         true,
@@ -54,6 +56,16 @@ func requireAuth(next apitypes.StrictHandlerFunc, op string) apitypes.StrictHand
 func isAdmin(ctx context.Context) bool {
 	p, ok := auth.FromContext(ctx)
 	return ok && p.IsAdmin
+}
+
+// manage widens an admin's scope to everything for management actions
+// (scan, options, library list for the admin screens), so limits on their own
+// view never hide what they administer. Non-admins keep their scope.
+func manage(ctx context.Context) context.Context {
+	if p, ok := auth.FromContext(ctx); ok && p.IsAdmin {
+		return db.WithScope(ctx, p.ManageScope())
+	}
+	return ctx
 }
 
 func errBody(msg string) apitypes.Error { return apitypes.Error{Message: msg} }

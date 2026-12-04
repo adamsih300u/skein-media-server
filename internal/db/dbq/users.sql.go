@@ -53,7 +53,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, name, password_hash, is_admin)
 VALUES ($1, $2, $3, $4)
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags
 `
 
 type CreateUserParams struct {
@@ -80,6 +80,8 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Disabled,
 		&i.AllLibraries,
 		&i.AuthVersion,
+		&i.AllowTags,
+		&i.BlockTags,
 	)
 	return i, err
 }
@@ -111,6 +113,7 @@ func (q *Queries) DeleteSessionByToken(ctx context.Context, tokenHash []byte) er
 const getSessionByToken = `-- name: GetSessionByToken :one
 SELECT s.id AS session_id, s.device_id, s.device_name, s.client, s.client_version,
        u.id AS user_id, u.name AS user_name, u.is_admin, u.all_libraries,
+       u.allow_tags, u.block_tags,
        coalesce((SELECT array_agg(a.library_id) FROM user_library_access a WHERE a.user_id = u.id),
                 '{}')::uuid[] AS libraries
 FROM sessions s JOIN users u ON u.id = s.user_id
@@ -127,6 +130,8 @@ type GetSessionByTokenRow struct {
 	UserName      string
 	IsAdmin       bool
 	AllLibraries  bool
+	AllowTags     []string
+	BlockTags     []string
 	Libraries     []uuid.UUID
 }
 
@@ -145,13 +150,15 @@ func (q *Queries) GetSessionByToken(ctx context.Context, tokenHash []byte) (GetS
 		&i.UserName,
 		&i.IsAdmin,
 		&i.AllLibraries,
+		&i.AllowTags,
+		&i.BlockTags,
 		&i.Libraries,
 	)
 	return i, err
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version FROM users WHERE id = $1
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
@@ -166,12 +173,14 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.Disabled,
 		&i.AllLibraries,
 		&i.AuthVersion,
+		&i.AllowTags,
+		&i.BlockTags,
 	)
 	return i, err
 }
 
 const getUserByName = `-- name: GetUserByName :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version FROM users WHERE lower(name) = lower($1::text)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags FROM users WHERE lower(name) = lower($1::text)
 `
 
 func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) {
@@ -186,12 +195,14 @@ func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) 
 		&i.Disabled,
 		&i.AllLibraries,
 		&i.AuthVersion,
+		&i.AllowTags,
+		&i.BlockTags,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version FROM users ORDER BY lower(name)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags FROM users ORDER BY lower(name)
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
@@ -212,6 +223,8 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.Disabled,
 			&i.AllLibraries,
 			&i.AuthVersion,
+			&i.AllowTags,
+			&i.BlockTags,
 		); err != nil {
 			return nil, err
 		}

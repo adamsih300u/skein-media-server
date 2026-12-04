@@ -70,5 +70,9 @@ func (s *Server) GetItem(ctx context.Context, req apitypes.GetItemRequestObject)
 	if err != nil {
 		return nil, err
 	}
-	return apitypes.GetItem200JSONResponse(detailBody(it, tags[it.ID], ud[it.ID], isAdmin(ctx))), nil
+	meta, err := s.Catalog.Metadata(ctx, []catalog.Item{it})
+	if err != nil {
+		return nil, err
+	}
+	return apitypes.GetItem200JSONResponse(detailBody(it, tags[it.ID], ud[it.ID], meta[it.ID], isAdmin(ctx))), nil
 }

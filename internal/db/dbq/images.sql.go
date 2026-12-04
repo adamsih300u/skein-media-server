@@ -147,6 +147,54 @@ func (q *Queries) MediaImageAt(ctx context.Context, path string) (int64, error) 
 	return column_1, err
 }
 
+const posterPicks = `-- name: PosterPicks :many
+SELECT ii.item_id, ii.kind, ii.idx, ii.source, ii.location, ii.path, ii.remote_url, ii.width, ii.height, ii.locked, ii.updated_at
+FROM items i
+JOIN item_images ii ON ii.item_id = i.id AND ii.kind = 'primary' AND ii.idx = 0
+WHERE i.library_id = $1 AND i.kind IN ('movie', 'series')
+ORDER BY random()
+LIMIT $2::int
+`
+
+type PosterPicksParams struct {
+	LibraryID uuid.UUID
+	PickCount int32
+}
+
+// A few random posters of one library's movies and series, for its home tile.
+// Runs as the user's role, so row-level security limits it to what they see.
+func (q *Queries) PosterPicks(ctx context.Context, arg PosterPicksParams) ([]ItemImage, error) {
+	rows, err := q.db.Query(ctx, posterPicks, arg.LibraryID, arg.PickCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ItemImage{}
+	for rows.Next() {
+		var i ItemImage
+		if err := rows.Scan(
+			&i.ItemID,
+			&i.Kind,
+			&i.Idx,
+			&i.Source,
+			&i.Location,
+			&i.Path,
+			&i.RemoteUrl,
+			&i.Width,
+			&i.Height,
+			&i.Locked,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setImageLock = `-- name: SetImageLock :execrows
 UPDATE item_images SET locked = $4 WHERE item_id = $1 AND kind = $2 AND idx = $3
 `

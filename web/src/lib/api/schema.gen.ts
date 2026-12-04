@@ -21,6 +21,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The server's look, for every client
+         * @description The chosen theme and library tile style, plus every theme's palette, so each client can dress itself from one source. Public, so the sign-in page wears the theme too.
+         */
+        get: operations["getAppearance"];
+        /** Choose the theme and tile style (admin) */
+        put: operations["setAppearance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/setup": {
         parameters: {
             query?: never;
@@ -172,6 +193,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Libraries the caller can see; an admin may pass manage=true for all */
         get: operations["listLibraries"];
         put?: never;
         /** Add a library (admin) and queue its first scan */
@@ -233,6 +255,26 @@ export interface paths {
         put?: never;
         /** Queue an art refresh (admin). Locked images are never replaced. */
         post: operations["refreshLibraryArt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/libraries/{id}/rescan-metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reread every .nfo file and refetch provider metadata (admin)
+         * @description Queues a scan that rereads .nfo files, then a provider fetch of plot, genres and cast. Use it after editing .nfo files, which can change without the media file changing.
+         */
+        post: operations["rescanLibraryMetadata"];
         delete?: never;
         options?: never;
         head?: never;
@@ -336,7 +378,7 @@ export interface paths {
         put?: never;
         /**
          * How to play an item (or extra) on this client
-         * @description Send what the client can decode; the server compares it with the file's streams. Mode `direct` comes with a streamUrl. `remux` and `transcode` say why direct play isn't possible and have no streamUrl until the server can produce those.
+         * @description Send what the client can decode; the server compares it with the file's streams, stream by stream: each of video and audio is copied if the client can use it and converted only if it can't. Mode `direct` comes with a streamUrl. `remux` and `transcode` start an HLS session and come with an hlsUrl.
          */
         post: operations["planPlayback"];
         delete?: never;
@@ -357,6 +399,66 @@ export interface paths {
          * @description A media element can't send headers, so a session token may also be given as `api_key`; this is the only operation that accepts one.
          */
         get: operations["getItemStream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/subtitles/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One text subtitle track as WebVTT
+         * @description `index` is the stream index from the plan's subtitleTracks. Bitmap subtitles (PGS, VobSub) are not offered. Reading a track means reading the file, so the first request can take a while; the result is cacheable.
+         */
+        get: operations["getSubtitle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The chapter marks of a movie, episode or extra
+         * @description Read from the file on request, so a rescan isn't needed. Empty when the file has no chapters.
+         */
+        get: operations["listChapters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/hls/{session}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The playlist, init segment or a media segment of an HLS session
+         * @description `name` is `index.m3u8`, `init.mp4` or `segNNNNN.m4s`. The session belongs to the user who planned it. A media element can't send headers, so a session token may also be given as `api_key`.
+         */
+        get: operations["getHlsFile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -536,9 +638,15 @@ export interface components {
             providers: components["schemas"]["ArtProvider"][];
             /** @description ISO 639-1, e.g. en or en-US */
             language: string;
-            /** @description Read tmdb/imdb/tvdb ids from .nfo files */
+            /** @description Read .nfo files for provider ids and metadata */
             readNfo: boolean;
+            metadataSource: components["schemas"]["MetadataSource"];
         };
+        /**
+         * @description Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
+         * @enum {string}
+         */
+        MetadataSource: "nfo_first" | "fetch_first" | "nfo_only" | "fetch_only";
         LibraryOptionsPatch: {
             preferLocalArt?: boolean;
             fetchMissingArt?: boolean;
@@ -546,6 +654,25 @@ export interface components {
             providers?: components["schemas"]["ArtProvider"][];
             language?: string;
             readNfo?: boolean;
+            metadataSource?: components["schemas"]["MetadataSource"];
+        };
+        Person: {
+            name: string;
+            role?: string;
+        };
+        /** @description Descriptive text, resolved from the library's metadata source. Every field may be absent. */
+        ItemMetadata: {
+            overview?: string;
+            tagline?: string;
+            genres: string[];
+            studio?: string;
+            /** @description Community score */
+            rating?: number;
+            /** @description PG-13, TV-MA... */
+            contentRating?: string;
+            /** @description YYYY-MM-DD */
+            premiered?: string;
+            cast: components["schemas"]["Person"][];
         };
         ArtStatus: {
             state: components["schemas"]["ScanState"];
@@ -584,6 +711,10 @@ export interface components {
             allLibraries: boolean;
             /** @description Libraries this account sees when allLibraries is false */
             libraries: string[];
+            /** @description When not empty, only items with one of these NFO tags are visible. Ignored for admins. */
+            allowTags: string[];
+            /** @description Items with any of these NFO tags are hidden, even when allowed. Ignored for admins. */
+            blockTags: string[];
             /** Format: date-time */
             createdAt: string;
         };
@@ -601,6 +732,8 @@ export interface components {
             disabled?: boolean;
             allLibraries?: boolean;
             libraries?: string[];
+            allowTags?: string[];
+            blockTags?: string[];
         };
         PasswordReset: {
             password: string;
@@ -647,7 +780,46 @@ export interface components {
             /** Format: date-time */
             finishedAt?: string;
         };
+        /**
+         * @description What a library tile shows: a fan of the library's own posters, or a solid theme color.
+         * @enum {string}
+         */
+        TileStyle: "posters" | "colors";
+        AppearanceSettings: {
+            /** @description A theme id from Appearance.themes */
+            theme: string;
+            libraryTiles: components["schemas"]["TileStyle"];
+        };
+        /** @description CSS colors. tiles are the backgrounds a color tile picks from. */
+        Palette: {
+            bg: string;
+            panel: string;
+            line: string;
+            text: string;
+            muted: string;
+            accent: string;
+            /** @description Text on an accent-colored button */
+            accentText: string;
+            tiles: string[];
+        };
+        Theme: {
+            id: string;
+            name: string;
+            palette: components["schemas"]["Palette"];
+        };
+        Appearance: {
+            settings: components["schemas"]["AppearanceSettings"];
+            themes: components["schemas"]["Theme"][];
+        };
+        /** @description A poster to show on a library tile; the image URL needs the tag. */
+        PosterRef: {
+            /** Format: uuid */
+            itemId: string;
+            tag: string;
+        };
         Library: {
+            /** @description A few posters from the library, reshuffled hourly */
+            posters: components["schemas"]["PosterRef"][];
             /** Format: uuid */
             id: string;
             name: string;
@@ -716,6 +888,8 @@ export interface components {
         };
         PlaybackRequest: {
             capabilities: components["schemas"]["PlaybackCaps"];
+            /** @description Stream index of the audio track to play; the file's default when omitted */
+            audioIndex?: number;
         };
         /** @enum {string} */
         PlaybackMode: "direct" | "remux" | "transcode";
@@ -726,6 +900,11 @@ export interface components {
             /** @example hevc */
             value: string;
         };
+        /**
+         * @description What happens to one stream on its way to the client
+         * @enum {string}
+         */
+        StreamAction: "copy" | "encode" | "none";
         PlaybackPlan: {
             mode: components["schemas"]["PlaybackMode"];
             /** @description The file's container family */
@@ -733,6 +912,10 @@ export interface components {
             mimeType?: string;
             /** @description Direct play only; relative to the server root */
             streamUrl?: string;
+            /** @description Remux and transcode; the HLS playlist */
+            hlsUrl?: string;
+            video?: components["schemas"]["StreamAction"];
+            audio?: components["schemas"]["StreamAction"];
             /** Format: int64 */
             durationMs?: number;
             /**
@@ -742,6 +925,10 @@ export interface components {
             resumeMs?: number;
             /** @description Stream index of the audio the player starts with */
             audioIndex?: number;
+            videoStream?: components["schemas"]["MediaStream"];
+            audioTracks?: components["schemas"]["MediaStream"][];
+            /** @description Text subtitles only; each can be fetched from /items/{id}/subtitles/{index} */
+            subtitleTracks?: components["schemas"]["MediaStream"][];
             reasons: components["schemas"]["PlaybackReason"][];
         };
         ProgressReport: {
@@ -783,6 +970,12 @@ export interface components {
             items: components["schemas"]["Item"][];
             total: number;
         };
+        Chapter: {
+            /** Format: int64 */
+            startMs: number;
+            /** @description Empty when the file doesn't name it */
+            title: string;
+        };
         MediaStream: {
             index: number;
             /** @enum {string} */
@@ -807,6 +1000,7 @@ export interface components {
             sizeBytes?: number;
             /** @description Only shown to admins */
             path?: string;
+            metadata?: components["schemas"]["ItemMetadata"];
             streams: components["schemas"]["MediaStream"][];
         };
     };
@@ -864,6 +1058,53 @@ export interface operations {
                     "application/json": components["schemas"]["SystemInfo"];
                 };
             };
+        };
+    };
+    getAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appearance"];
+                };
+            };
+        };
+    };
+    setAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppearanceSettings"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appearance"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     getSetupState: {
@@ -1133,7 +1374,9 @@ export interface operations {
     };
     listLibraries: {
         parameters: {
-            query?: never;
+            query?: {
+                manage?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1264,6 +1507,29 @@ export interface operations {
                 /** @description Re-check every item, not only those not checked in the last 30 days */
                 force?: boolean;
             };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    rescanLibraryMetadata: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -1482,6 +1748,87 @@ export interface operations {
             };
             /** @description Range not satisfiable */
             416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSubtitle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WebVTT */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/vtt": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listChapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description In playback order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chapter"][];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getHlsFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                session: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description No such session or file */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2,19 +2,35 @@
 /bin/
 /internal/webui/dist/*
 !/internal/webui/dist/.gitkeep
+*.test
+*.out
+coverage*
 
 # Tool caches (Go runs in Docker, caches live here)
 /.cache/
 
 # Web
-/web/node_modules/
+node_modules/
 /web/.svelte-check/
+/web/dist/
+*.tsbuildinfo
 
 # Local runtime data and per-host Compose settings
 /data/
-/.env
+.env
+.env.*
+!.env.example
 
-# Editors / agents
+# Secrets and logs, never commit
+*.pem
+*.key
+*.p12
+*.log
+
+# OS, editors, agents
+.DS_Store
+Thumbs.db
+*.swp
 .idea/
 .vscode/
 .bastion/

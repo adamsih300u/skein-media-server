@@ -24,6 +24,38 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SystemInfo" }
+  /appearance:
+    get:
+      operationId: getAppearance
+      summary: The server's look, for every client
+      description: >
+        The chosen theme and library tile style, plus every theme's palette,
+        so each client can dress itself from one source. Public, so the
+        sign-in page wears the theme too.
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Appearance" }
+    put:
+      operationId: setAppearance
+      summary: Choose the theme and tile style (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppearanceSettings" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Appearance" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /setup:
     get:
       operationId: getSetupState
@@ -186,6 +218,12 @@ paths:
   /libraries:
     get:
       operationId: listLibraries
+      summary: Libraries the caller can see; an admin may pass manage=true for all
+      parameters:
+        - name: manage
+          in: query
+          required: false
+          schema: { type: boolean }
       responses:
         "200":
           description: OK
@@ -271,6 +309,21 @@ paths:
           in: query
           description: Re-check every item, not only those not checked in the last 30 days
           schema: { type: boolean }
+      responses:
+        "202": { description: Queued }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /libraries/{id}/rescan-metadata:
+    post:
+      operationId: rescanLibraryMetadata
+      summary: Reread every .nfo file and refetch provider metadata (admin)
+      description: >
+        Queues a scan that rereads .nfo files, then a provider fetch of plot,
+        genres and cast. Use it after editing .nfo files, which can change
+        without the media file changing.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         "202": { description: Queued }
         "401": { $ref: "#/components/responses/Error" }
@@ -378,9 +431,10 @@ paths:
       summary: How to play an item (or extra) on this client
       description: >
         Send what the client can decode; the server compares it with the
-        file's streams. Mode `direct` comes with a streamUrl. `remux` and
-        `transcode` say why direct play isn't possible and have no streamUrl
-        until the server can produce those.
+        file's streams, stream by stream: each of video and audio is copied
+        if the client can use it and converted only if it can't. Mode `direct`
+        comes with a streamUrl. `remux` and `transcode` start an HLS session
+        and come with an hlsUrl.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
@@ -418,6 +472,67 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "404": { description: No such file }
         "416": { description: Range not satisfiable }
+  /items/{id}/subtitles/{index}:
+    get:
+      operationId: getSubtitle
+      summary: One text subtitle track as WebVTT
+      description: >
+        `index` is the stream index from the plan's subtitleTracks. Bitmap
+        subtitles (PGS, VobSub) are not offered. Reading a track means reading
+        the file, so the first request can take a while; the result is cacheable.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: WebVTT
+          content:
+            text/vtt:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/chapters:
+    get:
+      operationId: listChapters
+      summary: The chapter marks of a movie, episode or extra
+      description: >
+        Read from the file on request, so a rescan isn't needed. Empty when
+        the file has no chapters.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: In playback order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Chapter" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/hls/{session}/{name}:
+    get:
+      operationId: getHlsFile
+      summary: The playlist, init segment or a media segment of an HLS session
+      description: >
+        `name` is `index.m3u8`, `init.mp4` or `segNNNNN.m4s`. The session
+        belongs to the user who planned it. A media element can't send
+        headers, so a session token may also be given as `api_key`.
+      security:
+        - bearerAuth: []
+        - apiKeyQuery: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: session, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { description: No such session or file }
   /items/{id}/progress:
     post:
       operationId: reportProgress
@@ -611,7 +726,7 @@ components:
       enum: [central, media]
     LibraryOptions:
       type: object
-      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo]
+      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo, metadataSource]
       properties:
         preferLocalArt: { type: boolean, description: Sidecar art (poster.jpg...) wins over provider art }
         fetchMissingArt: { type: boolean, description: Fill gaps from online providers }
@@ -621,7 +736,15 @@ components:
           description: Providers to use, in order of preference
           items: { $ref: "#/components/schemas/ArtProvider" }
         language: { type: string, description: "ISO 639-1, e.g. en or en-US" }
-        readNfo: { type: boolean, description: Read tmdb/imdb/tvdb ids from .nfo files }
+        readNfo: { type: boolean, description: Read .nfo files for provider ids and metadata }
+        metadataSource: { $ref: "#/components/schemas/MetadataSource" }
+    MetadataSource:
+      type: string
+      description: >
+        Which side describes an item when both an .nfo file and an online
+        provider can. The *_first choices fill gaps from the other side;
+        the *_only choices ignore it.
+      enum: [nfo_first, fetch_first, nfo_only, fetch_only]
     LibraryOptionsPatch:
       type: object
       additionalProperties: false
@@ -634,6 +757,26 @@ components:
           items: { $ref: "#/components/schemas/ArtProvider" }
         language: { type: string }
         readNfo: { type: boolean }
+        metadataSource: { $ref: "#/components/schemas/MetadataSource" }
+    Person:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        role: { type: string }
+    ItemMetadata:
+      type: object
+      description: Descriptive text, resolved from the library's metadata source. Every field may be absent.
+      required: [genres, cast]
+      properties:
+        overview: { type: string }
+        tagline: { type: string }
+        genres: { type: array, items: { type: string } }
+        studio: { type: string }
+        rating: { type: number, description: Community score, 0 to 10 }
+        contentRating: { type: string, description: "PG-13, TV-MA..." }
+        premiered: { type: string, description: YYYY-MM-DD }
+        cast: { type: array, items: { $ref: "#/components/schemas/Person" } }
     ArtStatus:
       type: object
       required: [state, itemsDone, imagesSaved]
@@ -673,7 +816,7 @@ components:
             setupCode: { type: string, description: From the server log or the setup-code file }
     Account:
       type: object
-      required: [id, name, isAdmin, disabled, allLibraries, libraries, createdAt]
+      required: [id, name, isAdmin, disabled, allLibraries, libraries, allowTags, blockTags, createdAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -684,6 +827,14 @@ components:
           type: array
           description: Libraries this account sees when allLibraries is false
           items: { type: string, format: uuid }
+        allowTags:
+          type: array
+          description: When not empty, only items with one of these NFO tags are visible. Ignored for admins.
+          items: { type: string }
+        blockTags:
+          type: array
+          description: Items with any of these NFO tags are hidden, even when allowed. Ignored for admins.
+          items: { type: string }
         createdAt: { type: string, format: date-time }
     NewAccount:
       type: object
@@ -708,6 +859,12 @@ components:
         libraries:
           type: array
           items: { type: string, format: uuid }
+        allowTags:
+          type: array
+          items: { type: string }
+        blockTags:
+          type: array
+          items: { type: string }
     PasswordReset:
       type: object
       required: [password]
@@ -758,10 +915,64 @@ components:
         filesSeen: { type: integer }
         filesProbed: { type: integer }
         finishedAt: { type: string, format: date-time }
+    TileStyle:
+      type: string
+      enum: [posters, colors]
+      description: >
+        What a library tile shows: a fan of the library's own posters, or a
+        solid theme color.
+    AppearanceSettings:
+      type: object
+      required: [theme, libraryTiles]
+      properties:
+        theme: { type: string, description: A theme id from Appearance.themes }
+        libraryTiles: { $ref: "#/components/schemas/TileStyle" }
+    Palette:
+      type: object
+      required: [bg, panel, line, text, muted, accent, accentText, tiles]
+      description: CSS colors. tiles are the backgrounds a color tile picks from.
+      properties:
+        bg: { type: string }
+        panel: { type: string }
+        line: { type: string }
+        text: { type: string }
+        muted: { type: string }
+        accent: { type: string }
+        accentText: { type: string, description: Text on an accent-colored button }
+        tiles:
+          type: array
+          minItems: 1
+          items: { type: string }
+    Theme:
+      type: object
+      required: [id, name, palette]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        palette: { $ref: "#/components/schemas/Palette" }
+    Appearance:
+      type: object
+      required: [settings, themes]
+      properties:
+        settings: { $ref: "#/components/schemas/AppearanceSettings" }
+        themes:
+          type: array
+          items: { $ref: "#/components/schemas/Theme" }
+    PosterRef:
+      type: object
+      required: [itemId, tag]
+      description: A poster to show on a library tile; the image URL needs the tag.
+      properties:
+        itemId: { type: string, format: uuid }
+        tag: { type: string }
     Library:
       type: object
-      required: [id, name, kind, paths, itemCount]
+      required: [id, name, kind, paths, itemCount, posters]
       properties:
+        posters:
+          type: array
+          description: A few posters from the library, reshuffled hourly
+          items: { $ref: "#/components/schemas/PosterRef" }
         id: { type: string, format: uuid }
         name: { type: string }
         kind: { $ref: "#/components/schemas/LibraryKind" }
@@ -831,6 +1042,10 @@ components:
       required: [capabilities]
       properties:
         capabilities: { $ref: "#/components/schemas/PlaybackCaps" }
+        audioIndex:
+          type: integer
+          minimum: 0
+          description: Stream index of the audio track to play; the file's default when omitted
     PlaybackMode:
       type: string
       enum: [direct, remux, transcode]
@@ -841,6 +1056,10 @@ components:
       properties:
         part: { type: string, enum: [container, video, audio] }
         value: { type: string, example: hevc }
+    StreamAction:
+      type: string
+      enum: [copy, encode, none]
+      description: What happens to one stream on its way to the client
     PlaybackPlan:
       type: object
       required: [mode, container, reasons]
@@ -849,9 +1068,20 @@ components:
         container: { type: string, description: The file's container family }
         mimeType: { type: string }
         streamUrl: { type: string, description: Direct play only; relative to the server root }
+        hlsUrl: { type: string, description: Remux and transcode; the HLS playlist, relative to the server root }
+        video: { $ref: "#/components/schemas/StreamAction" }
+        audio: { $ref: "#/components/schemas/StreamAction" }
         durationMs: { type: integer, format: int64 }
         resumeMs: { type: integer, format: int64, description: Where you left off; 0 starts at the beginning }
         audioIndex: { type: integer, description: Stream index of the audio the player starts with }
+        videoStream: { $ref: "#/components/schemas/MediaStream" }
+        audioTracks:
+          type: array
+          items: { $ref: "#/components/schemas/MediaStream" }
+        subtitleTracks:
+          type: array
+          description: Text subtitles only; each can be fetched from /items/{id}/subtitles/{index}
+          items: { $ref: "#/components/schemas/MediaStream" }
         reasons:
           type: array
           items: { $ref: "#/components/schemas/PlaybackReason" }
@@ -893,6 +1123,12 @@ components:
           type: array
           items: { $ref: "#/components/schemas/Item" }
         total: { type: integer }
+    Chapter:
+      type: object
+      required: [startMs, title]
+      properties:
+        startMs: { type: integer, format: int64 }
+        title: { type: string, description: Empty when the file doesn't name it }
     MediaStream:
       type: object
       required: [index, type, codec]
@@ -920,6 +1156,7 @@ components:
             container: { type: string }
             sizeBytes: { type: integer, format: int64 }
             path: { type: string, description: Only shown to admins }
+            metadata: { $ref: "#/components/schemas/ItemMetadata" }
             streams:
               type: array
               items: { $ref: "#/components/schemas/MediaStream" }

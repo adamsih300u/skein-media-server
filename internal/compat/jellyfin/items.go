@@ -124,8 +124,9 @@ func (a *api) item(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	if a.fail(w, r, err) {
 		return
 	}
-	dtos, err := a.dtos(r.Context(), []catalog.Item{it}, nil, nil)
-	if a.fail(w, r, err) {
+	items := []catalog.Item{it}
+	dtos, err := a.dtos(r.Context(), items, nil, nil)
+	if a.fail(w, r, err) || a.fail(w, r, a.withMetadata(r.Context(), items, dtos)) {
 		return
 	}
 	httpserver.WriteJSON(w, http.StatusOK, dtos[0])
@@ -157,7 +158,7 @@ func (a *api) itemsByID(w http.ResponseWriter, r *http.Request, raw []string) {
 		}
 	}
 	dtos, err := a.dtos(r.Context(), items, nil, nil)
-	if a.fail(w, r, err) {
+	if a.fail(w, r, err) || a.fail(w, r, a.withMetadata(r.Context(), items, dtos)) {
 		return
 	}
 	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: dtos, TotalRecordCount: len(dtos)})

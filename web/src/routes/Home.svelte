@@ -1,30 +1,14 @@
 <script lang="ts">
-  import type { Item, Library } from "../lib/api/client";
-  import { latestItems, listLibraries, resumeItems } from "../lib/api/endpoints";
+  import { home } from "../lib/home.svelte";
   import Row from "../lib/components/Row.svelte";
   import LibraryTile from "../lib/components/LibraryTile.svelte";
   import { href } from "../lib/router.svelte";
   import { session } from "../lib/session.svelte";
 
-  let libraries = $state<Library[]>([]);
-  let resuming = $state<Item[]>([]);
-  let recentMovies = $state<Item[]>([]);
-  let recentEpisodes = $state<Item[]>([]);
-  let loaded = $state(false);
-
-  async function refresh(): Promise<void> {
-    const recent = (kind: "movie" | "episode") => latestItems({ kinds: [kind], limit: 24 }).then((p) => p.items);
-    [libraries, resuming, recentMovies, recentEpisodes] = await Promise.all([
-      listLibraries(),
-      resumeItems().then((p) => p.items),
-      recent("movie"),
-      recent("episode"),
-    ]);
-    loaded = true;
-  }
+  const refresh = (): Promise<void> => home.refresh();
 
   // Poll while any library is scanning so new items appear on their own.
-  const scanning = $derived(libraries.some((l) => l.scan?.state === "queued" || l.scan?.state === "running"));
+  const scanning = $derived(home.libraries.some((l) => l.scan?.state === "queued" || l.scan?.state === "running"));
   $effect(() => {
     void refresh();
   });
@@ -36,7 +20,7 @@
 </script>
 
 <main>
-  {#if loaded && libraries.length === 0}
+  {#if home.loaded && home.libraries.length === 0}
     <section class="empty">
       <h2>No libraries yet</h2>
       {#if session.user?.isAdmin}
@@ -48,13 +32,13 @@
     </section>
   {:else}
     <nav class="libraries">
-      {#each libraries as lib (lib.id)}
+      {#each home.libraries as lib (lib.id)}
         <LibraryTile {lib} admin={session.user?.isAdmin === true} onchange={() => void refresh()} />
       {/each}
     </nav>
-    <Row title="Continue watching" items={resuming} />
-    <Row title="Recently added movies" items={recentMovies} />
-    <Row title="New episodes" items={recentEpisodes} />
+    <Row title="Continue watching" items={home.resuming} />
+    <Row title="Recently added movies" items={home.recentMovies} />
+    <Row title="New episodes" items={home.recentEpisodes} />
   {/if}
 </main>
 

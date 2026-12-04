@@ -306,3 +306,56 @@ func (b *UpsertMediaBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
+
+const upsertNFOMetadata = `-- name: UpsertNFOMetadata :batchexec
+INSERT INTO item_metadata (item_id, library_id, nfo, nfo_at)
+VALUES ($1, $2, $3, now())
+ON CONFLICT (item_id) DO UPDATE SET nfo = EXCLUDED.nfo, nfo_at = now()
+`
+
+type UpsertNFOMetadataBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type UpsertNFOMetadataParams struct {
+	ItemID    uuid.UUID
+	LibraryID uuid.UUID
+	Nfo       media.Metadata
+}
+
+func (q *Queries) UpsertNFOMetadata(ctx context.Context, arg []UpsertNFOMetadataParams) *UpsertNFOMetadataBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ItemID,
+			a.LibraryID,
+			a.Nfo,
+		}
+		batch.Queue(upsertNFOMetadata, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &UpsertNFOMetadataBatchResults{br, len(arg), false}
+}
+
+func (b *UpsertNFOMetadataBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *UpsertNFOMetadataBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}

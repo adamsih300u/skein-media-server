@@ -17,7 +17,7 @@ func TestNFOProviderIDs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got := parseNFO(f)
+		got := parseNFO(f).IDs
 		f.Close()
 		if got != want {
 			t.Errorf("%s: got %+v, want %+v", path, got, want)

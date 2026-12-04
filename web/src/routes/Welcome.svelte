@@ -1,5 +1,6 @@
 <script lang="ts">
   import { completeSetup, getSetupState, login } from "../lib/api/endpoints";
+  import SkeinMark from "../lib/components/SkeinMark.svelte";
   import { session } from "../lib/session.svelte";
 
   // One screen for both first run (create the admin) and sign in.
@@ -26,7 +27,7 @@
 </script>
 
 <main>
-  <h1>Skein</h1>
+  <div class="mark"><SkeinMark size={140} /></div>
   {#await setupState}
     <p class="muted">Connecting...</p>
   {:then firstRun}
@@ -67,8 +68,10 @@
     margin: 12vh auto 0;
     padding: 0 1.5rem;
   }
-  h1 {
-    letter-spacing: 0.05em;
+  .mark {
+    display: grid;
+    justify-content: center;
+    margin-bottom: 1.5rem;
   }
   form {
     display: grid;

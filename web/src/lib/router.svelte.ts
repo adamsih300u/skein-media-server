@@ -2,12 +2,18 @@
 // the Go server returns index.html for every /web/* path.
 const BASE = "/web";
 
+export const adminTabs = ["libraries", "users", "appearance", "server"] as const;
+export type AdminTab = (typeof adminTabs)[number];
+
+const asTab = (s: string | undefined): AdminTab =>
+  adminTabs.find((t) => t === s) ?? "libraries";
+
 export type Route =
   | { name: "home" }
   | { name: "library"; id: string }
   | { name: "item"; id: string }
   | { name: "search"; q: string }
-  | { name: "admin" }
+  | { name: "admin"; tab: AdminTab }
   | { name: "account" }
   | { name: "notFound" };
 
@@ -24,7 +30,7 @@ function parse(url: URL): Route {
     case "search":
       return { name: "search", q: url.searchParams.get("q") ?? "" };
     case "admin":
-      return { name: "admin" };
+      return { name: "admin", tab: asTab(parts[1]) };
     case "account":
       return { name: "account" };
     default:
@@ -32,11 +38,19 @@ function parse(url: URL): Route {
   }
 }
 
+/** Position in this tab's in-app history; 0 means nothing to go back to. */
+const depth = (): number => (history.state as { depth?: number } | null)?.depth ?? 0;
+
 class Router {
   route = $state<Route>(parse(new URL(location.href)));
+  /** True when Back can return to an earlier in-app view. */
+  canGoBack = $state(depth() > 0);
 
   constructor() {
-    addEventListener("popstate", () => (this.route = parse(new URL(location.href))));
+    addEventListener("popstate", () => {
+      this.route = parse(new URL(location.href));
+      this.canGoBack = depth() > 0;
+    });
     // Intercept plain clicks on in-app links so navigation never reloads.
     document.addEventListener("click", (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
@@ -44,16 +58,24 @@ class Router {
       const a = (e.target as Element | null)?.closest("a");
       if (!a || a.target || !a.href.startsWith(location.origin + BASE)) return;
       e.preventDefault();
-      this.go(a.href);
+      // Links marked data-replace (tab bars) switch views without adding a Back stop.
+      this.go(a.href, "replace" in a.dataset);
     });
   }
 
   go(href: string, replace = false): void {
     const url = new URL(href, location.origin);
-    if (replace) history.replaceState(null, "", url);
-    else history.pushState(null, "", url);
+    if (replace) history.replaceState({ depth: depth() }, "", url);
+    else history.pushState({ depth: depth() + 1 }, "", url);
     this.route = parse(url);
+    this.canGoBack = depth() > 0;
     scrollTo(0, 0);
+  }
+
+  /** Return to the previous in-app view, or home when this is the entry page. */
+  back(): void {
+    if (this.canGoBack) history.back();
+    else this.go(BASE + "/", true);
   }
 }
 

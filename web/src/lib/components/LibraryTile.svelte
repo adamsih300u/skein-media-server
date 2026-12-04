@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { Library } from "../api/client";
-  import { refreshLibraryArt, scanLibrary } from "../api/endpoints";
+  import { refreshLibraryArt, rescanLibraryMetadata, scanLibrary } from "../api/endpoints";
   import { href, router } from "../router.svelte";
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
+  import LibraryCover from "./LibraryCover.svelte";
   import ScanBadge from "./ScanBadge.svelte";
 
   interface Props {
@@ -42,6 +43,7 @@
     { label: "Rescan library", disabled: scanning, run: () => act("Scan queued", () => scanLibrary(lib.id)), divider: true },
     { label: "Refresh missing artwork", disabled: artBusy, run: () => act("Artwork refresh queued", () => refreshLibraryArt(lib.id, false)) },
     { label: "Re-check all artwork", disabled: artBusy, run: () => act("Artwork re-check queued", () => refreshLibraryArt(lib.id, true)) },
+    { label: "Rescan metadata", disabled: scanning, run: () => act("Metadata rescan queued", () => rescanLibraryMetadata(lib.id)) },
     { label: "Library settings", run: () => router.go(href("/admin")), divider: true },
     { label: "Copy folder path", disabled: lib.paths.length === 0 || !navigator.clipboard, run: () => act("Path copied", () => navigator.clipboard.writeText(lib.paths.join("\n"))) },
   ]);
@@ -60,10 +62,13 @@
 
 <div class="tile">
   <a href={href(`/library/${lib.id}`)} oncontextmenu={openAt}>
-    <strong>{lib.name}</strong>
-    <span>{lib.itemCount} {lib.kind === "movies" ? "movies" : "shows"}</span>
-    <ScanBadge scan={lib.scan} />
-    {#if note}<span class="note" role="status">{note}</span>{/if}
+    <LibraryCover {lib} />
+    <div class="label">
+      <strong>{lib.name}</strong>
+      <span>{lib.itemCount} {lib.kind === "movies" ? "movies" : "shows"}</span>
+      <ScanBadge scan={lib.scan} />
+      {#if note}<span class="note" role="status">{note}</span>{/if}
+    </div>
   </a>
   {#if admin}
     <button class="more" aria-label="{lib.name} actions" aria-haspopup="menu" onclick={openFromButton}>⋯</button>
@@ -78,27 +83,44 @@
     position: relative;
   }
   a {
-    display: grid;
-    gap: 0.2rem;
-    min-width: 11rem;
-    padding: 0.9rem 1.1rem;
+    position: relative;
+    display: block;
+    width: 16rem;
     border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--panel);
+    border-radius: 0.6rem;
+    overflow: hidden;
     color: inherit;
     text-decoration: none;
+    transition: transform 0.15s, border-color 0.15s;
   }
   a:hover,
   a:focus-visible {
     border-color: var(--accent);
     outline: none;
+    transform: translateY(-2px);
+  }
+  /* White on a dark fade: readable on any theme color or poster. */
+  .label {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    gap: 0.1rem;
+    padding: 1.6rem 0.9rem 0.6rem;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
+    color: #fff;
   }
   span {
-    color: var(--muted);
+    color: rgb(255 255 255 / 0.75);
     font-size: 0.85rem;
   }
   .note {
-    color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a {
+      transition: none;
+    }
   }
   .more {
     position: absolute;

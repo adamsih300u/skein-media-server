@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -14,28 +15,53 @@ import (
 	"github.com/adamsih300u/skein/internal/providers/httpx"
 )
 
-// item refreshes one queued item. It returns an error only for failures
-// that should stop the whole job.
+// item refreshes one queued item's art and metadata, each only if it is due.
+// It returns an error only for failures that should stop the whole job.
 func (w *Worker) item(ctx context.Context, st *jobState, row dbq.ArtCandidatesRow) error {
 	defer st.items.Add(1)
-	if !st.force && hasAll(row) {
+	artDue := st.force || stale(row.ArtCheckedAt, st.cutoff)
+	needArt := artDue && (st.force || !hasAll(row))
+	needMeta := st.fetchMeta() && (st.force || stale(row.MetaFetchedAt, st.cutoff))
+	artOK := true
+	if needArt || needMeta {
+		j, err := w.itemJob(ctx, st, row)
+		if err != nil {
+			return fatal(err)
+		}
+		if needArt {
+			var stop error
+			if artOK, stop = w.art(ctx, st, row, j); stop != nil {
+				return stop
+			}
+		}
+		if needMeta {
+			if err := w.meta(ctx, st, row, j); err != nil {
+				return err
+			}
+		}
+	}
+	if artDue && artOK {
 		return w.q.MarkArtChecked(ctx, row.ID)
 	}
-	j, err := w.itemJob(ctx, st, row)
-	if err != nil {
-		return fatal(err)
-	}
+	return nil
+}
+
+// art fills the item's missing images. ok is false when the item should be
+// tried again next time; stop is set for failures that end the whole job.
+func (w *Worker) art(ctx context.Context, st *jobState, row dbq.ArtCandidatesRow, j ItemJob) (ok bool, stop error) {
 	n, err := w.r.Item(ctx, j)
 	st.saved.Add(int32(n))
 	if err != nil {
 		if f := fatal(err); f != nil {
-			return f
+			return false, f
 		}
 		slog.Warn("art: item failed", "item", row.ID, "name", row.Name, "err", w.r.HTTP.Redact(err.Error()))
-		return nil // try again next time; leave art_checked_at alone
+		return false, nil
 	}
-	return w.q.MarkArtChecked(ctx, row.ID)
+	return true, nil
 }
+
+func stale(t *time.Time, cutoff time.Time) bool { return t == nil || t.Before(cutoff) }
 
 // itemJob builds the provider target and disk placement for a row,
 // resolving and saving missing ids for movies and series.

@@ -14,7 +14,7 @@ import (
 type TrustedProxies []netip.Prefix
 
 // ParseTrustedProxies reads a comma-separated list of IPs or CIDRs, as in
-// SKEIN_TRUSTED_PROXIES=10.0.0.0/8,192.168.80.126.
+// SKEIN_TRUSTED_PROXIES=10.0.0.0/8,192.168.1.2.
 func ParseTrustedProxies(s string) (TrustedProxies, error) {
 	var out TrustedProxies
 	for _, f := range strings.Split(s, ",") {

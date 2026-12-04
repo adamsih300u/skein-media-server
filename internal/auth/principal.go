@@ -22,16 +22,31 @@ type Principal struct {
 	UserID    uuid.UUID
 	UserName  string
 	IsAdmin   bool
-	// AllLibraries is true for admins and users not narrowed to Libraries.
+	// AllLibraries is true for users not narrowed to Libraries. Admins may
+	// narrow their own view like anyone else.
 	AllLibraries bool
 	Libraries    []uuid.UUID
+	// AllowTags and BlockTags narrow what the user sees; see db.Scope.
+	AllowTags []string
+	BlockTags []string
 	Device       Device
 	Token        string
 }
 
-// Scope is what the principal may read in the database.
+// Scope is what the principal sees when browsing. It applies to admins too,
+// so an admin can narrow their own view (kids' profile, less clutter).
 func (p Principal) Scope() db.Scope {
-	return db.Scope{UserID: p.UserID, AllLibraries: p.IsAdmin || p.AllLibraries, Libraries: p.Libraries}
+	return db.Scope{
+		UserID: p.UserID, AllLibraries: p.AllLibraries, Libraries: p.Libraries,
+		AllowTags: p.AllowTags, BlockTags: p.BlockTags,
+	}
+}
+
+// ManageScope is what an admin may act on: everything, whatever their own
+// view limits are, so narrowing the view can't lock them out of managing.
+// Handlers use it only after checking IsAdmin.
+func (p Principal) ManageScope() db.Scope {
+	return db.Scope{UserID: p.UserID, AllLibraries: true}
 }
 
 type ctxKey struct{}

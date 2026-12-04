@@ -1,5 +1,7 @@
 <script lang="ts">
+  import BackButton from "./lib/components/BackButton.svelte";
   import Header from "./lib/components/Header.svelte";
+  import Splash from "./lib/components/Splash.svelte";
   import { router } from "./lib/router.svelte";
   import { session } from "./lib/session.svelte";
   import AccountView from "./routes/AccountView.svelte";
@@ -11,12 +13,15 @@
   import Welcome from "./routes/Welcome.svelte";
 
   const route = $derived(router.route);
+  let splash = $state(true);
 </script>
 
+{#if splash}<Splash ondone={() => (splash = false)} />{/if}
 {#if !session.current}
   <Welcome />
 {:else}
   <Header />
+  {#if route.name !== "home"}<BackButton />{/if}
   {#if route.name === "home"}
     <Home />
   {:else if route.name === "library"}
@@ -26,7 +31,7 @@
   {:else if route.name === "search"}
     <SearchView q={route.q} />
   {:else if route.name === "admin"}
-    <AdminView />
+    <AdminView tab={route.tab} />
   {:else if route.name === "account"}
     <AccountView />
   {:else}

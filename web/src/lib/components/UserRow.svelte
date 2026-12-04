@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Account, AccountPatch, Library } from "../api/client";
   import { deleteUser, resetPassword, updateUser } from "../api/endpoints";
+  import TagListEditor from "./TagListEditor.svelte";
 
   // One account: rights, library access, password reset and delete.
   interface Props {
@@ -54,9 +55,9 @@
   <td><strong>{user.name}</strong>{#if self}<span class="muted"> (you)</span>{/if}</td>
   <td>{user.isAdmin ? "Admin" : "User"}{user.disabled ? ", disabled" : ""}</td>
   <td class="muted">
-    {user.isAdmin || user.allLibraries
+    {user.allLibraries
       ? "All libraries"
-      : libraries.filter((l) => user.libraries.includes(l.id)).map((l) => l.name).join(", ") || "No libraries"}
+      : libraries.filter((l) => user.libraries.includes(l.id)).map((l) => l.name).join(", ") || "No libraries"}{user.allowTags.length + user.blockTags.length > 0 ? " · tag rules" : ""}
   </td>
   <td><button onclick={() => (open = !open)}>{open ? "Close" : "Edit"}</button></td>
 </tr>
@@ -66,7 +67,7 @@
       <div class="edit">
         <label class="check">
           <input type="checkbox" checked={user.isAdmin} disabled={busy} onchange={(e) => patch({ isAdmin: e.currentTarget.checked })} />
-          Admin (manages libraries and accounts, sees everything)
+          Admin (manages libraries and accounts; the limits below only narrow what they browse)
         </label>
         {#if !self}
           <label class="check">
@@ -74,23 +75,35 @@
             Disabled (signs them out everywhere)
           </label>
         {/if}
-        {#if !user.isAdmin}
-          <fieldset>
-            <legend>Libraries</legend>
-            <label class="check">
-              <input type="checkbox" checked={user.allLibraries} disabled={busy} onchange={(e) => patch({ allLibraries: e.currentTarget.checked })} />
-              All libraries, including new ones
-            </label>
-            {#if !user.allLibraries}
-              {#each libraries as lib (lib.id)}
-                <label class="check">
-                  <input type="checkbox" checked={user.libraries.includes(lib.id)} disabled={busy} onchange={(e) => toggleLibrary(lib.id, e.currentTarget.checked)} />
-                  {lib.name}
-                </label>
-              {/each}
-            {/if}
-          </fieldset>
-        {/if}
+        <fieldset>
+          <legend>Libraries</legend>
+          <label class="check">
+            <input type="checkbox" checked={user.allLibraries} disabled={busy} onchange={(e) => patch({ allLibraries: e.currentTarget.checked })} />
+            All libraries, including new ones
+          </label>
+          {#if !user.allLibraries}
+            {#each libraries as lib (lib.id)}
+              <label class="check">
+                <input type="checkbox" checked={user.libraries.includes(lib.id)} disabled={busy} onchange={(e) => toggleLibrary(lib.id, e.currentTarget.checked)} />
+                {lib.name}
+              </label>
+            {/each}
+          {/if}
+        </fieldset>
+        <TagListEditor
+          label="Allowed tags"
+          hint="When set, only titles with one of these NFO tags are shown."
+          tags={user.allowTags}
+          disabled={busy}
+          onchange={(allowTags) => patch({ allowTags })}
+        />
+        <TagListEditor
+          label="Blocked tags"
+          hint="Titles with any of these NFO tags are hidden, even if allowed."
+          tags={user.blockTags}
+          disabled={busy}
+          onchange={(blockTags) => patch({ blockTags })}
+        />
         <form onsubmit={reset}>
           <input type="password" bind:value={pw} minlength="8" required autocomplete="new-password" placeholder="New password" aria-label="New password" />
           <button disabled={busy}>Set password</button>
@@ -107,7 +120,7 @@
   td {
     padding: 0.6rem 0.75rem 0.6rem 0;
     border-bottom: 1px solid var(--line);
-    vertical-align: top;
+    vertical-align: middle;
   }
   .disabled td {
     opacity: 0.6;
