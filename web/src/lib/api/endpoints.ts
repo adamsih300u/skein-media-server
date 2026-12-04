@@ -10,6 +10,7 @@ import {
   type LibraryKind,
   type LibraryOptions,
   type LibraryOptionsPatch,
+  type LatestItemsQuery,
   type ListItemsQuery,
   type Account,
   type AccountPatch,
@@ -66,6 +67,10 @@ export const refreshLibraryArt = async (id: string, force: boolean): Promise<voi
 
 export const listItems = async (query: ListItemsQuery): Promise<ItemPage> =>
   unwrap(await api.GET("/items", { params: { query } }));
+
+/** Recently added, with several new episodes of a show folded into one tile. */
+export const latestItems = async (query: LatestItemsQuery = {}): Promise<ItemPage> =>
+  unwrap(await api.GET("/items/latest", { params: { query } }));
 
 export const getItem = async (id: string): Promise<ItemDetail> =>
   unwrap(await api.GET("/items/{id}", { params: { path: { id } } }));

@@ -15,13 +15,19 @@ export function resolution(width?: number, height?: number): string {
   return "SD";
 }
 
+/** Main line under a poster: an episode in a Latest row is led by its show. */
+export function title(item: Item): string {
+  return item.kind === "episode" && item.seriesName ? item.seriesName : item.name;
+}
+
 /** Secondary line under a poster or row title. */
 export function subtitle(item: Item): string {
   switch (item.kind) {
     case "episode":
-      return episodeCode(item);
+      return item.seriesName ? `${episodeCode(item)} · ${item.name}` : episodeCode(item);
     case "series":
     case "season":
+      if (item.newCount) return `${item.newCount} new episode${item.newCount === 1 ? "" : "s"}`;
       return item.childCount !== undefined ? plural(item.childCount, childNoun(item)) : "";
     default:
       return item.year ? String(item.year) : "";

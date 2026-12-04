@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Item, Library } from "../lib/api/client";
-  import { listItems, listLibraries } from "../lib/api/endpoints";
+  import { latestItems, listLibraries } from "../lib/api/endpoints";
   import Row from "../lib/components/Row.svelte";
   import ScanBadge from "../lib/components/ScanBadge.svelte";
   import { href } from "../lib/router.svelte";
@@ -12,8 +12,7 @@
   let loaded = $state(false);
 
   async function refresh(): Promise<void> {
-    const recent = (kind: "movie" | "episode") =>
-      listItems({ kinds: [kind], sort: "dateAdded", desc: true, limit: 24 }).then((p) => p.items);
+    const recent = (kind: "movie" | "episode") => latestItems({ kinds: [kind], limit: 24 }).then((p) => p.items);
     [libraries, recentMovies, recentEpisodes] = await Promise.all([
       listLibraries(),
       recent("movie"),
@@ -56,7 +55,7 @@
       {/each}
     </nav>
     <Row title="Recently added movies" items={recentMovies} />
-    <Row title="Recently added episodes" items={recentEpisodes} />
+    <Row title="New episodes" items={recentEpisodes} />
   {/if}
 </main>
 

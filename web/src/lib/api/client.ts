@@ -17,6 +17,7 @@ export type ItemDetail = Schemas["ItemDetail"];
 export type ItemPage = Schemas["ItemPage"];
 export type SortField = Schemas["SortField"];
 export type ListItemsQuery = NonNullable<paths["/items"]["get"]["parameters"]["query"]>;
+export type LatestItemsQuery = NonNullable<paths["/items/latest"]["get"]["parameters"]["query"]>;
 export type ImageKind = Schemas["ImageKind"];
 export type ArtProvider = Schemas["ArtProvider"];
 export type ArtStatus = Schemas["ArtStatus"];

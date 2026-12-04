@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ImageKind, Item } from "../api/client";
-  import { subtitle } from "../format";
+  import { subtitle, title } from "../format";
   import { imageSrcset, imageTag, imageUrl } from "../images";
   import { href } from "../router.svelte";
 
@@ -25,10 +25,11 @@
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return h % 360;
   }
-  const h = $derived(hue(item.name));
+  const label = $derived(title(item));
+  const h = $derived(hue(label));
 </script>
 
-<a class="poster" class:wide href={href(`/item/${item.id}`)} title={item.name}>
+<a class="poster" class:wide href={href(`/item/${item.id}`)} title={label}>
   <div class="art" style:--h={h}>
     {#if src && !failed}
       <img
@@ -41,15 +42,17 @@
         onerror={() => (failed = true)}
       />
     {:else}
-      <span>{item.name}</span>
+      <span>{label}</span>
     {/if}
-    {#if item.userData?.played}
+    {#if item.newCount && item.newCount > 1}
+      <b class="badge" title="New episodes">{item.newCount}</b>
+    {:else if item.userData?.played}
       <b class="badge" title="Watched" aria-label="Watched">&#10003;</b>
     {:else if item.userData?.unplayedCount}
       <b class="badge" title="Unwatched episodes">{item.userData.unplayedCount}</b>
     {/if}
   </div>
-  <div class="name">{item.name}</div>
+  <div class="name">{label}</div>
   <div class="sub">{subtitle(item)}</div>
 </a>
 

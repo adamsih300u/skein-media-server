@@ -360,14 +360,20 @@ type Item struct {
 	Id         openapi_types.UUID `json:"id"`
 
 	// ImageTags Image tag per kind; use as the tag query parameter of the image URL
-	ImageTags         *ImageTags          `json:"imageTags,omitempty"`
-	IndexNumber       *int                `json:"indexNumber,omitempty"`
-	Kind              ItemKind            `json:"kind"`
-	LibraryId         openapi_types.UUID  `json:"libraryId"`
-	Name              string              `json:"name"`
+	ImageTags   *ImageTags         `json:"imageTags,omitempty"`
+	IndexNumber *int               `json:"indexNumber,omitempty"`
+	Kind        ItemKind           `json:"kind"`
+	LibraryId   openapi_types.UUID `json:"libraryId"`
+	Name        string             `json:"name"`
+
+	// NewCount Latest only; how many new items this tile stands for
+	NewCount          *int                `json:"newCount,omitempty"`
 	ParentId          *openapi_types.UUID `json:"parentId,omitempty"`
 	ParentIndexNumber *int                `json:"parentIndexNumber,omitempty"`
 	SeriesId          *openapi_types.UUID `json:"seriesId,omitempty"`
+
+	// SeriesName Latest only; set on episodes
+	SeriesName *string `json:"seriesName,omitempty"`
 
 	// UserData The caller's own state for an item; never another user's
 	UserData *UserData `json:"userData,omitempty"`
@@ -385,19 +391,25 @@ type ItemDetail struct {
 	Id         openapi_types.UUID `json:"id"`
 
 	// ImageTags Image tag per kind; use as the tag query parameter of the image URL
-	ImageTags         *ImageTags          `json:"imageTags,omitempty"`
-	IndexNumber       *int                `json:"indexNumber,omitempty"`
-	Kind              ItemKind            `json:"kind"`
-	LibraryId         openapi_types.UUID  `json:"libraryId"`
-	Name              string              `json:"name"`
+	ImageTags   *ImageTags         `json:"imageTags,omitempty"`
+	IndexNumber *int               `json:"indexNumber,omitempty"`
+	Kind        ItemKind           `json:"kind"`
+	LibraryId   openapi_types.UUID `json:"libraryId"`
+	Name        string             `json:"name"`
+
+	// NewCount Latest only; how many new items this tile stands for
+	NewCount          *int                `json:"newCount,omitempty"`
 	ParentId          *openapi_types.UUID `json:"parentId,omitempty"`
 	ParentIndexNumber *int                `json:"parentIndexNumber,omitempty"`
 
 	// Path Only shown to admins
-	Path      *string             `json:"path,omitempty"`
-	SeriesId  *openapi_types.UUID `json:"seriesId,omitempty"`
-	SizeBytes *int64              `json:"sizeBytes,omitempty"`
-	Streams   []MediaStream       `json:"streams"`
+	Path     *string             `json:"path,omitempty"`
+	SeriesId *openapi_types.UUID `json:"seriesId,omitempty"`
+
+	// SeriesName Latest only; set on episodes
+	SeriesName *string       `json:"seriesName,omitempty"`
+	SizeBytes  *int64        `json:"sizeBytes,omitempty"`
+	Streams    []MediaStream `json:"streams"`
 
 	// UserData The caller's own state for an item; never another user's
 	UserData *UserData `json:"userData,omitempty"`
@@ -632,6 +644,16 @@ type ListItemsParams struct {
 	Limit    *int       `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// LatestItemsParams defines parameters for LatestItems.
+type LatestItemsParams struct {
+	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
+	Kinds     *[]ItemKind         `form:"kinds,omitempty" json:"kinds,omitempty"`
+
+	// IncludePlayed Keep items you have watched (default false)
+	IncludePlayed *bool `form:"includePlayed,omitempty" json:"includePlayed,omitempty"`
+	Limit         *int  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetItemImageParams defines parameters for GetItemImage.
 type GetItemImageParams struct {
 	Index     *int    `form:"index,omitempty" json:"index,omitempty"`
@@ -688,6 +710,9 @@ type ServerInterface interface {
 
 	// (GET /items)
 	ListItems(w http.ResponseWriter, r *http.Request, params ListItemsParams)
+	// LatestItems Recently added, grouped the way other media servers group them
+	// (GET /items/latest)
+	LatestItems(w http.ResponseWriter, r *http.Request, params LatestItemsParams)
 
 	// (GET /items/{id})
 	GetItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -964,6 +989,78 @@ func (siw *ServerInterfaceWrapper) ListItems(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListItems(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LatestItems operation middleware
+func (siw *ServerInterfaceWrapper) LatestItems(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LatestItemsParams
+
+	// ------------- Optional query parameter "libraryId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "libraryId", r.URL.Query(), &params.LibraryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "libraryId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kinds" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "kinds", r.URL.Query(), &params.Kinds, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kinds"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kinds", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "includePlayed" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "includePlayed", r.URL.Query(), &params.IncludePlayed, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "includePlayed"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "includePlayed", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LatestItems(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1716,6 +1813,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/libraries/{id}/options", wrapper.UpdateLibraryOptions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/refresh-art", wrapper.RefreshLibraryArt)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkUnplayed)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkPlayed)
@@ -1912,6 +2010,42 @@ func (response ListItems200JSONResponse) VisitListItemsResponse(w http.ResponseW
 type ListItems401JSONResponse struct{ ErrorJSONResponse }
 
 func (response ListItems401JSONResponse) VisitListItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LatestItemsRequestObject struct {
+	Params LatestItemsParams
+}
+
+type LatestItemsResponseObject interface {
+	VisitLatestItemsResponse(w http.ResponseWriter) error
+}
+
+type LatestItems200JSONResponse ItemPage
+
+func (response LatestItems200JSONResponse) VisitLatestItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LatestItems401JSONResponse struct{ ErrorJSONResponse }
+
+func (response LatestItems401JSONResponse) VisitLatestItemsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
@@ -3228,6 +3362,9 @@ type StrictServerInterface interface {
 
 	// (GET /items)
 	ListItems(ctx context.Context, request ListItemsRequestObject) (ListItemsResponseObject, error)
+	// LatestItems Recently added, grouped the way other media servers group them
+	// (GET /items/latest)
+	LatestItems(ctx context.Context, request LatestItemsRequestObject) (LatestItemsResponseObject, error)
 
 	// (GET /items/{id})
 	GetItem(ctx context.Context, request GetItemRequestObject) (GetItemResponseObject, error)
@@ -3446,6 +3583,32 @@ func (sh *strictHandler) ListItems(w http.ResponseWriter, r *http.Request, param
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListItemsResponseObject); ok {
 		if err := validResponse.VisitListItemsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LatestItems operation middleware
+func (sh *strictHandler) LatestItems(w http.ResponseWriter, r *http.Request, params LatestItemsParams) {
+	var request LatestItemsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.LatestItems(ctx, request.(LatestItemsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LatestItems")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LatestItemsResponseObject); ok {
+		if err := validResponse.VisitLatestItemsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

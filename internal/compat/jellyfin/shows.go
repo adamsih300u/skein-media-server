@@ -42,7 +42,9 @@ func (a *api) episodes(w http.ResponseWriter, r *http.Request, _ auth.Principal)
 	a.writePage(w, r, q)
 }
 
-// latest is GET /Items/Latest: a bare array, not a QueryResult.
+// latest is GET /Items/Latest: a bare array, not a QueryResult. Like
+// Jellyfin it groups new episodes by show unless GroupItems=false, and
+// hides what the caller has watched unless IsPlayed says otherwise.
 func (a *api) latest(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	ps := readParams(r)
 	q := catalog.Query{
@@ -52,7 +54,18 @@ func (a *api) latest(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	if kinds, ok := kindsFrom(ps.list("IncludeItemTypes")); ok && len(kinds) > 0 {
 		q.Kinds = kinds
 	}
-	page, err := a.Catalog.Items(r.Context(), q)
+	if q.Played, _ = userFilters(ps); q.Played == nil {
+		unplayed := false
+		q.Played = &unplayed
+	}
+	grouped := ps.str("GroupItems") == "" || ps.bool("GroupItems")
+	var page catalog.Page
+	var err error
+	if grouped {
+		page, err = a.Catalog.Latest(r.Context(), q)
+	} else {
+		page, err = a.Catalog.Items(r.Context(), q)
+	}
 	if a.fail(w, r, err) {
 		return
 	}

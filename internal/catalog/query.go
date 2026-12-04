@@ -49,6 +49,7 @@ type Page struct {
 	Total      int
 	ChildCount map[uuid.UUID]int64
 	UserData   map[uuid.UUID]UserData
+	NewCount   map[uuid.UUID]int // Latest only: new items each tile stands for
 }
 
 // Items lists the items matching q that the caller can see, in one

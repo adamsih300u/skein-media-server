@@ -255,6 +255,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recently added, grouped the way other media servers group them
+         * @description Several new episodes of one show are one tile (the season when they share one, else the series); a single new episode or a movie stands alone. Each tile's newCount says how many items it stands for.
+         */
+        get: operations["latestItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}": {
         parameters: {
             query?: never;
@@ -573,6 +593,10 @@ export interface components {
             height?: number;
             /** Format: int64 */
             childCount?: number;
+            /** @description Latest only; set on episodes */
+            seriesName?: string;
+            /** @description Latest only; how many new items this tile stands for */
+            newCount?: number;
             /** Format: date-time */
             dateAdded: string;
             imageTags?: components["schemas"]["ImageTags"];
@@ -1098,6 +1122,33 @@ export interface operations {
                 sort?: components["schemas"]["SortField"];
                 desc?: boolean;
                 offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    latestItems: {
+        parameters: {
+            query?: {
+                libraryId?: string;
+                kinds?: components["schemas"]["ItemKind"][];
+                /** @description Keep items you have watched (default false) */
+                includePlayed?: boolean;
                 limit?: number;
             };
             header?: never;

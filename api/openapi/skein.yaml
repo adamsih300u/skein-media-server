@@ -304,6 +304,32 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ItemPage" }
         "401": { $ref: "#/components/responses/Error" }
+  /items/latest:
+    get:
+      operationId: latestItems
+      summary: Recently added, grouped the way other media servers group them
+      description: >
+        Several new episodes of one show are one tile (the season when they
+        share one, else the series); a single new episode or a movie stands
+        alone. Each tile's newCount says how many items it stands for.
+      parameters:
+        - { name: libraryId, in: query, schema: { type: string, format: uuid } }
+        - name: kinds
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: "#/components/schemas/ItemKind" }
+        - { name: includePlayed, in: query, description: Keep items you have watched (default false), schema: { type: boolean } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemPage" }
+        "401": { $ref: "#/components/responses/Error" }
   /items/{id}:
     get:
       operationId: getItem
@@ -679,6 +705,8 @@ components:
         width: { type: integer }
         height: { type: integer }
         childCount: { type: integer, format: int64 }
+        seriesName: { type: string, description: Latest only; set on episodes }
+        newCount: { type: integer, description: Latest only; how many new items this tile stands for }
         dateAdded: { type: string, format: date-time }
         imageTags: { $ref: "#/components/schemas/ImageTags" }
         userData: { $ref: "#/components/schemas/UserData" }
