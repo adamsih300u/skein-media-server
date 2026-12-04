@@ -43,6 +43,9 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 			req.AudioStreamIndex = &n
 		}
 	}
+	if req.StartTimeTicks == 0 {
+		req.StartTimeTicks = int64(readParams(r).int("StartTimeTicks", 0))
+	}
 	f, err := a.Catalog.File(r.Context(), id)
 	if errors.Is(err, catalog.ErrNotFound) {
 		http.NotFound(w, r)
@@ -59,7 +62,7 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 
 	session, hls := uuid.NewString(), ""
 	if plan.Mode != playback.Direct && a.Transcode != nil && plan.Video != playback.None {
-		sid, err := a.Transcode.Begin(transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, f.Path, f.Streams, plan)
+		sid, err := a.Transcode.Begin(transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, f.Path, f.Streams, plan, req.startSec())
 		if a.fail(w, r, err) {
 			return
 		}

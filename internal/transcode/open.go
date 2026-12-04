@@ -18,13 +18,14 @@ type Owner struct {
 // Begin starts an ffmpeg session for a remux or transcode plan over the
 // probed streams of input, and returns its id. The id is 128 random bits:
 // unguessable, so the owner check is a second lock and not the only one.
-func (m *Manager) Begin(o Owner, input string, streams media.Streams, plan playback.Plan) (string, error) {
+// startSec is where in the file output begins; 0 means the start.
+func (m *Manager) Begin(o Owner, input string, streams media.Streams, plan playback.Plan, startSec float64) (string, error) {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
 	id := hex.EncodeToString(b)
-	job := Job{Input: input, Plan: plan}
+	job := Job{Input: input, Plan: plan, StartSec: max(startSec, 0)}
 	job.Video, _ = streams.First(media.Video)
 	job.Audio, _ = streams.ByIndex(plan.AudioIdx, media.Audio)
 	sess, err := m.Open(id, job)

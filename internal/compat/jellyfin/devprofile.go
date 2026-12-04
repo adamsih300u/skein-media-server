@@ -13,6 +13,15 @@ import (
 type PlaybackInfoRequest struct {
 	DeviceProfile    *DeviceProfile `json:"DeviceProfile"`
 	AudioStreamIndex *int           `json:"AudioStreamIndex"`
+	StartTimeTicks   int64          `json:"StartTimeTicks"`
+}
+
+// ticksPerSecond is Jellyfin's time unit (100 ns).
+const ticksPerSecond = 10_000_000
+
+// startSec is the requested start position in seconds, never negative.
+func (r PlaybackInfoRequest) startSec() float64 {
+	return float64(max(r.StartTimeTicks, 0)) / ticksPerSecond
 }
 
 // DeviceProfile is what a client says it can play.
