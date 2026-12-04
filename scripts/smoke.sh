@@ -2,7 +2,7 @@
 # End-to-end smoke test against a fresh Skein (empty database) on $BASE,
 # with media from scripts/sample-media.sh mounted at /media. Needs curl + jq.
 BASE=${BASE:-http://localhost:18096}
-OUT=${SMOKE_OUT:-data/smoke}  # scratch files
+OUT=${SMOKE_OUT:-${SKEIN_DATA:-data/smoke}}  # scratch files
 J='-H Content-Type:application/json'
 say() { printf '\n== %s\n' "$1"; }
 
@@ -10,11 +10,18 @@ say "setup state"
 curl -s $BASE/api/v1/setup
 say "protected without token"
 curl -s -o /dev/null -w '%{http_code}\n' $BASE/api/v1/libraries
+say "setup code: from SETUP_CODE, the data folder, or the container log"
+CODE=${SETUP_CODE:-$(cat "${SKEIN_DATA:-data/smoke}/config/setup-code" 2>/dev/null)}
+[ -n "$CODE" ] || CODE=$(docker compose -p "${SMOKE_PROJECT:-skein-smoke}" logs skein 2>/dev/null | grep -o 'setup_code=[A-Z0-9-]*' | tail -1 | cut -d= -f2)
+echo "code len ${#CODE}"
+say "setup without / with a wrong code (expect 403 403)"
+curl -s -o /dev/null -w '%{http_code} ' $J -d '{"username":"captain","password":"goose-gander-1","setupCode":""}' $BASE/api/v1/setup
+curl -s -o /dev/null -w '%{http_code}\n' $J -d '{"username":"captain","password":"goose-gander-1","setupCode":"AAAA-BBBB-CCCC-DDDD"}' $BASE/api/v1/setup
 say "complete setup"
-TOKEN=$(curl -s $J -d '{"username":"captain","password":"goose-gander-1","deviceId":"smoke"}' $BASE/api/v1/setup | jq -r .token)
+TOKEN=$(curl -s $J -d "{\"username\":\"captain\",\"password\":\"goose-gander-1\",\"deviceId\":\"smoke\",\"setupCode\":\"$CODE\"}" $BASE/api/v1/setup | jq -r .token)
 echo "token len ${#TOKEN}"
 say "setup again (expect 409)"
-curl -s -o /dev/null -w '%{http_code}\n' $J -d '{"username":"x","password":"yyyyyyyy"}' $BASE/api/v1/setup
+curl -s -o /dev/null -w '%{http_code}\n' $J -d "{\"username\":\"x\",\"password\":\"yyyyyyyy\",\"setupCode\":\"$CODE\"}" $BASE/api/v1/setup
 say "bad login (expect 401)"
 curl -s -o /dev/null -w '%{http_code}\n' $J -d '{"username":"captain","password":"nope"}' $BASE/api/v1/auth/login
 auth() { curl -s -H "Authorization: Bearer $TOKEN" "$@"; }
@@ -49,7 +56,7 @@ auth $BASE/api/v1/libraries | jq -c '.[] | {name,scan}'
 
 say "JELLYFIN: authenticate by name"
 JF='X-Emby-Authorization: MediaBrowser Client="Smoke", Device="curl", DeviceId="jf-smoke", Version="1.0"'
-JT=$(curl -s -H "$JF" $J -d '{"Username":"captain","Pw":"goose-gander-1"}' $BASE/Users/AuthenticateByName | tee /dev/stderr | jq -r .AccessToken)
+JT=$(curl -s -H "$JF" $J -d '{"Username":"captain","Pw":"goose-gander-1"}' $BASE/Users/AuthenticateByName | jq -r .AccessToken)
 jf() { curl -s -H "X-Emby-Token: $JT" "$@"; }
 say "jf Users/Me"
 jf $BASE/Users/Me | jq -c '{Name,Id,Policy:{IsAdministrator:.Policy.IsAdministrator}}'
@@ -102,3 +109,6 @@ auth -X PATCH $J -d '{"imageStore":"media"}' -w ' %{http_code}\n' $BASE/api/v1/l
 auth -X PATCH $J -d '{"language":"en-US"}' $BASE/api/v1/libraries/$MOV/options | jq -c .
 say "refresh art (202)"
 auth -o /dev/null -w '%{http_code}\n' -X POST "$BASE/api/v1/libraries/$MOV/refresh-art?force=true"
+
+export BASE TOKEN MOV SHOWS WIRE HEAT JT JWIRE JHEAT
+"$(dirname "$0")/smoke-users.sh"

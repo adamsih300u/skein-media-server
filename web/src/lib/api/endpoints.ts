@@ -11,7 +11,11 @@ import {
   type LibraryOptions,
   type LibraryOptionsPatch,
   type ListItemsQuery,
+  type Account,
+  type AccountPatch,
+  type NewAccount,
   type Session,
+  type UserData,
   type SystemInfo,
   type User,
 } from "./client";
@@ -22,10 +26,10 @@ export const getSystemInfo = async (): Promise<SystemInfo> => unwrap(await api.G
 export const getSetupState = async (): Promise<boolean> =>
   unwrap(await api.GET("/setup")).needsSetup;
 
-export const completeSetup = async (username: string, password: string): Promise<Session> =>
+export const completeSetup = async (setupCode: string, username: string, pw: string): Promise<Session> =>
   unwrap(
     await api.POST("/setup", {
-      body: { username, password, deviceId: deviceId(), deviceName: deviceName() },
+      body: { setupCode, username, password: pw, deviceId: deviceId(), deviceName: deviceName() },
     }),
   );
 
@@ -65,3 +69,35 @@ export const listItems = async (query: ListItemsQuery): Promise<ItemPage> =>
 
 export const getItem = async (id: string): Promise<ItemDetail> =>
   unwrap(await api.GET("/items/{id}", { params: { path: { id } } }));
+
+// Your own watch state and favorites. Each call returns the item's new data.
+export const setPlayed = async (id: string, played: boolean): Promise<UserData> =>
+  unwrap(
+    played
+      ? await api.PUT("/items/{id}/played", { params: { path: { id } } })
+      : await api.DELETE("/items/{id}/played", { params: { path: { id } } }),
+  );
+
+export const setFavorite = async (id: string, favorite: boolean): Promise<UserData> =>
+  unwrap(
+    favorite
+      ? await api.PUT("/items/{id}/favorite", { params: { path: { id } } })
+      : await api.DELETE("/items/{id}/favorite", { params: { path: { id } } }),
+  );
+
+export const changePassword = async (currentPassword: string, newPassword: string): Promise<void> =>
+  ensureOk(await api.PUT("/account/password", { body: { currentPassword, newPassword } }));
+
+// Account administration (admin only).
+export const listUsers = async (): Promise<Account[]> => unwrap(await api.GET("/users"));
+
+export const createUser = async (body: NewAccount): Promise<Account> => unwrap(await api.POST("/users", { body }));
+
+export const updateUser = async (id: string, body: AccountPatch): Promise<Account> =>
+  unwrap(await api.PATCH("/users/{id}", { params: { path: { id } }, body }));
+
+export const deleteUser = async (id: string): Promise<void> =>
+  ensureOk(await api.DELETE("/users/{id}", { params: { path: { id } } }));
+
+export const resetPassword = async (id: string, pw: string): Promise<void> =>
+  ensureOk(await api.PUT("/users/{id}/password", { params: { path: { id } }, body: { password: pw } }));

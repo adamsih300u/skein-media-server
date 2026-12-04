@@ -30,13 +30,15 @@ type BaseItemDto struct {
 	UserData          UserItemData      `json:"UserData"`
 }
 
-// UserItemData is per-user state. Watch state arrives in a later milestone;
-// clients require the object to be present.
+// UserItemData is the caller's own state for an item. Clients require the
+// object to be present even when empty.
 type UserItemData struct {
 	PlaybackPositionTicks int64  `json:"PlaybackPositionTicks"`
 	PlayCount             int    `json:"PlayCount"`
 	IsFavorite            bool   `json:"IsFavorite"`
 	Played                bool   `json:"Played"`
+	LastPlayedDate        string `json:"LastPlayedDate,omitempty"`
+	UnplayedItemCount     *int64 `json:"UnplayedItemCount,omitempty"`
 	Key                   string `json:"Key"`
 	ItemID                string `json:"ItemId"`
 }

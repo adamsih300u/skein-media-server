@@ -75,9 +75,15 @@ func run() error {
 
 	svc := services.Services{
 		Info:    httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
-		Auth:    auth.NewService(pool),
+		Auth:    auth.NewService(pool, cfg.DataDir),
 		Catalog: catalog.NewStore(pool),
 		Art:     artwork.NewService(pool, cfg.DataDir),
+		Proxies: cfg.TrustedProxies,
+	}
+	if cfg.Roles.Has(roles.API) {
+		if err := svc.Auth.PrepareSetup(ctx); err != nil {
+			return err
+		}
 	}
 	// Every role exposes /healthz; only the api role serves clients.
 	return httpserver.Run(ctx, cfg.Listen, newHandler(svc))

@@ -3,6 +3,8 @@ package auth
 import (
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // tokenCache keeps recently validated sessions in memory so most requests
@@ -50,6 +52,18 @@ func (c *tokenCache) drop(hash string) {
 	c.mu.Lock()
 	delete(c.entries, hash)
 	c.mu.Unlock()
+}
+
+// dropUser forgets a user's cached sessions, except keep, so changes to the
+// account apply on this pod at once.
+func (c *tokenCache) dropUser(user, keep uuid.UUID) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for k, e := range c.entries {
+		if e.p.UserID == user && e.p.SessionID != keep {
+			delete(c.entries, k)
+		}
+	}
 }
 
 func (c *tokenCache) evictExpired() {

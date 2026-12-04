@@ -9,12 +9,16 @@ services:
       # Prefer `make image`: it also sets KEYS_ID so a key change rebuilds.
       secrets: [tmdb_key, fanart_key]
     command: ["--target=all"]
+    # Runs as this uid:gid so files in SKEIN_DATA/config belong to you.
+    user: "${SKEIN_UID:-1000}:${SKEIN_GID:-1000}"
     environment:
       SKEIN_SERVER_NAME: skein
       # Optional overrides of the built-in provider keys, and a fanart.tv personal key.
       SKEIN_TMDB_API_KEY: ${SKEIN_TMDB_API_KEY:-}
       SKEIN_FANART_API_KEY: ${SKEIN_FANART_API_KEY:-}
       SKEIN_FANART_CLIENT_KEY: ${SKEIN_FANART_CLIENT_KEY:-}
+      # Reverse proxies whose X-Forwarded-For is believed (login throttle, logs).
+      SKEIN_TRUSTED_PROXIES: ${SKEIN_TRUSTED_PROXIES:-}
       SKEIN_DATABASE_URL: postgres://skein:${SKEIN_DB_PASSWORD:-skein}@postgres:5432/skein?sslmode=disable
     ports:
       - "${SKEIN_PORT:-8096}:8096"

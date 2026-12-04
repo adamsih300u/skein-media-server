@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/roles"
 )
 
@@ -21,6 +22,9 @@ type Config struct {
 	DBMaxConns  int       // pool size per process; 0 = pgx default
 	ScanWorkers int       // concurrent ffprobe runs; 0 = NumCPU
 	FFprobe     string    // ffprobe binary
+	// TrustedProxies lists reverse proxies (IPs or CIDRs) whose X-Forwarded-For
+	// is believed when Skein works out a client's address.
+	TrustedProxies httpserver.TrustedProxies
 }
 
 // Load parses args (without the program name) over environment defaults.
@@ -35,6 +39,7 @@ func Load(args []string) (Config, error) {
 	dbMax := fs.Int("db-max-conns", envInt("SKEIN_DB_MAX_CONNS", 0), "Postgres pool size per process (0 = default)")
 	workers := fs.Int("scan-workers", envInt("SKEIN_SCAN_WORKERS", 0), "concurrent ffprobe processes (0 = CPU count)")
 	ffprobe := fs.String("ffprobe", env("SKEIN_FFPROBE", "ffprobe"), "ffprobe binary")
+	proxies := fs.String("trusted-proxies", env("SKEIN_TRUSTED_PROXIES", ""), "reverse proxies whose X-Forwarded-For is trusted (IPs/CIDRs, comma-separated)")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
 	}
@@ -45,12 +50,16 @@ func Load(args []string) (Config, error) {
 	if *name == "" {
 		*name = "Skein"
 	}
+	tp, err := httpserver.ParseTrustedProxies(*proxies)
+	if err != nil {
+		return Config{}, fmt.Errorf("--trusted-proxies: %w", err)
+	}
 	if *dbURL == "" {
 		return Config{}, fmt.Errorf("--database-url (SKEIN_DATABASE_URL) is required")
 	}
 	return Config{
 		Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set,
-		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe,
+		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
 	}, nil
 }
 

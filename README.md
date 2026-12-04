@@ -11,8 +11,10 @@ make image
 SKEIN_MEDIA=/path/to/media docker compose up -d
 ```
 
-Open http://localhost:8096/web/, create the admin account, then add a
-library under **Libraries**. Folders are paths as the container sees them
+Open http://localhost:8096/web/ and create the admin account. Setup asks
+for a one-time **setup code**, so nobody else on the network can claim a
+fresh server: it is in the log (`docker compose logs skein | grep setup_code`)
+and in `setup-code` in the data folder. Then add a library under **Admin**. Folders are paths as the container sees them
 (`/media/Movies`, `/media/TV`). Jellyfin apps can connect to the same
 address and sign in with the same account.
 
@@ -37,7 +39,7 @@ SKEIN_NFS_TV=/export/TV           # default /storage/TV
 | `cmd/skein` | The single binary. `--target` picks roles. |
 | `internal/db` | Postgres pool, embedded migrations (advisory-locked, safe from every pod), SQL in `queries/`, sqlc output in `dbq/`. |
 | `internal/media` | Shared domain vocabulary: item kinds, streams. |
-| `internal/auth` | argon2id passwords, hashed session tokens, short in-memory token cache. |
+| `internal/auth` | argon2id passwords, hashed session tokens, short in-memory token cache, setup code, account admin, login throttle. |
 | `internal/catalog` | The one read/write layer over libraries and items, used by every API surface. |
 | `internal/scanner` | Walk, name parsing, ffprobe pool, incremental diff, batched upserts, job queue. |
 | `internal/services` | The service bundle handed to each API surface. |
@@ -45,6 +47,22 @@ SKEIN_NFS_TV=/export/TV           # default /storage/TV
 | `internal/compat/jellyfin` | Jellyfin wire format adapter. Nothing Jellyfin-shaped leaks past it. |
 | `internal/webui` | Embeds the built web client and serves it at `/web/`. |
 | `web/` | Svelte 5 + TypeScript client. `src/lib/api/schema.gen.ts` is generated. |
+
+## Users and privacy
+
+- **Accounts.** Admins add users under **Admin > Users** and choose which libraries each one sees
+  (all by default, including libraries added later). Disabling a user or resetting their password
+  signs them out on every device; changing your own password signs out your other devices.
+- **Per-user data.** Watched state and favorites belong to one user. Nobody else, admins included,
+  sees or changes them through the API.
+- **Enforced by Postgres.** Every user request runs in a transaction as the `skein_user` role with
+  row-level security: hidden libraries, their items and other users' data are invisible to it, so a
+  missed filter in the code can't leak them. Items in hidden libraries answer 404, never 403.
+  Background workers (scanner, art) run as the owning role. The database user needs `CREATEROLE`
+  the first time migrations run (the stock Postgres image's user has it).
+- **Sign-in throttle.** 10 failures for one name from one address, or 50 from one address, in
+  15 minutes return 429 with `Retry-After`. Behind a reverse proxy, set `SKEIN_TRUSTED_PROXIES`
+  so the real client address is used.
 
 ## How it scales
 
@@ -64,6 +82,7 @@ Use `make GO=go ...` if Go is installed locally.
 make gen           # regenerate SQL, Go and TS code after editing queries or the OpenAPI spec
 make web           # type-check and build the web client
 make test          # go vet + go test
+make test-db       # database tests (RLS, accounts) against a throwaway Postgres
 make image         # build skein:dev
 make sample-media  # tiny test videos in data/media
 make smoke         # end-to-end run on :18096 (delete data/smoke first for a fresh database)
@@ -97,3 +116,5 @@ skein --target=transcode           # ffmpeg workers (Milestone 2)
 | `--db-max-conns` | `SKEIN_DB_MAX_CONNS` | pgx default |
 | `--scan-workers` | `SKEIN_SCAN_WORKERS` | CPU count |
 | `--ffprobe` | `SKEIN_FFPROBE` | `ffprobe` |
+| `--trusted-proxies` | `SKEIN_TRUSTED_PROXIES` | none |
+| (compose) | `SKEIN_UID` / `SKEIN_GID` | `1000` |

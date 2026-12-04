@@ -36,16 +36,20 @@ func (s *Server) GetSetupState(ctx context.Context, _ apitypes.GetSetupStateRequ
 
 // CompleteSetup creates the first admin and signs them in.
 func (s *Server) CompleteSetup(ctx context.Context, req apitypes.CompleteSetupRequestObject) (apitypes.CompleteSetupResponseObject, error) {
-	_, err := s.Auth.CreateFirstAdmin(ctx, req.Body.Username, req.Body.Password)
+	b := req.Body
+	_, err := s.Auth.CreateFirstAdmin(ctx, b.SetupCode, b.Username, b.Password)
 	switch {
 	case errors.Is(err, auth.ErrSetupDone):
 		return apitypes.CompleteSetup409JSONResponse(errBody(err.Error())), nil
+	case errors.Is(err, auth.ErrSetupCode):
+		return apitypes.CompleteSetup403JSONResponse(errBody(err.Error())), nil
 	case errors.Is(err, auth.ErrWeakInput):
 		return apitypes.CompleteSetup400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
 	case err != nil:
 		return nil, err
 	}
-	p, err := s.Auth.Login(ctx, req.Body.Username, req.Body.Password, device(*req.Body))
+	cred := apitypes.Credentials{Username: b.Username, Password: b.Password, DeviceId: b.DeviceId, DeviceName: b.DeviceName}
+	p, err := s.Auth.Login(ctx, s.credentials(ctx, cred))
 	if err != nil {
 		return nil, err
 	}
@@ -54,11 +58,17 @@ func (s *Server) CompleteSetup(ctx context.Context, req apitypes.CompleteSetupRe
 
 // Login opens a session.
 func (s *Server) Login(ctx context.Context, req apitypes.LoginRequestObject) (apitypes.LoginResponseObject, error) {
-	p, err := s.Auth.Login(ctx, req.Body.Username, req.Body.Password, device(*req.Body))
-	if errors.Is(err, auth.ErrInvalidCredentials) {
-		return apitypes.Login401JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
+	p, err := s.Auth.Login(ctx, s.credentials(ctx, *req.Body))
+	if wait, ok := auth.AsThrottled(err); ok {
+		secs := int(wait.Seconds()) + 1
+		return apitypes.Login429JSONResponse{Body: errBody(err.Error()), Headers: apitypes.Login429ResponseHeaders{RetryAfter: &secs}}, nil
 	}
-	if err != nil {
+	switch {
+	case errors.Is(err, auth.ErrInvalidCredentials):
+		return apitypes.Login401JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
+	case errors.Is(err, auth.ErrDisabled):
+		return apitypes.Login403JSONResponse(errBody(err.Error())), nil
+	case err != nil:
 		return nil, err
 	}
 	return apitypes.Login200JSONResponse{SessionJSONResponse: sessionBody(p)}, nil
@@ -76,7 +86,8 @@ func (s *Server) GetMe(ctx context.Context, _ apitypes.GetMeRequestObject) (apit
 	return apitypes.GetMe200JSONResponse(userBody(p)), nil
 }
 
-func device(c apitypes.Credentials) auth.Device {
+// credentials builds a login attempt, with the client address for the throttle.
+func (s *Server) credentials(ctx context.Context, c apitypes.Credentials) auth.Credentials {
 	d := auth.Device{Client: "Skein Web", Version: version.Version}
 	if c.DeviceId != nil {
 		d.ID = *c.DeviceId
@@ -84,7 +95,11 @@ func device(c apitypes.Credentials) auth.Device {
 	if c.DeviceName != nil {
 		d.Name = *c.DeviceName
 	}
-	return d
+	out := auth.Credentials{Name: c.Username, Password: c.Password, Device: d}
+	if r := requestFrom(ctx); r != nil {
+		out.ClientIP = s.Proxies.ClientIP(r)
+	}
+	return out
 }
 
 func userBody(p auth.Principal) apitypes.User {

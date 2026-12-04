@@ -32,7 +32,8 @@ func Register(mux *http.ServeMux, s services.Services) {
 	// Everything below needs a session.
 	mux.HandleFunc("GET /system/info", a.requireUser(a.systemInfo))
 	mux.HandleFunc("GET /users/me", a.requireUser(a.me))
-	mux.HandleFunc("GET /users/{userId}", a.requireUser(a.me))
+	mux.HandleFunc("GET /users/{userId}", a.requireUser(a.user))
+	mux.HandleFunc("GET /users", a.requireUser(a.users))
 	mux.HandleFunc("POST /sessions/logout", a.requireUser(a.logout))
 	mux.HandleFunc("POST /sessions/capabilities", a.requireUser(noContent))
 	mux.HandleFunc("POST /sessions/capabilities/full", a.requireUser(noContent))
@@ -50,7 +51,9 @@ func Register(mux *http.ServeMux, s services.Services) {
 	mux.HandleFunc("GET /shows/{seriesId}/seasons", a.requireUser(a.seasons))
 	mux.HandleFunc("GET /shows/{seriesId}/episodes", a.requireUser(a.episodes))
 
-	// Watch state lands with playback; until then these are honestly empty.
+	a.registerUserData(mux)
+
+	// Resume and next-up need playback positions (M2); honestly empty until then.
 	mux.HandleFunc("GET /shows/nextup", a.requireUser(emptyResult))
 	mux.HandleFunc("GET /useritems/resume", a.requireUser(emptyResult))
 	mux.HandleFunc("GET /users/{userId}/items/resume", a.requireUser(emptyResult))

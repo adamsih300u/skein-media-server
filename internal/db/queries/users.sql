@@ -20,10 +20,14 @@ INSERT INTO sessions (id, user_id, token_hash, device_id, device_name, client, c
 VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: GetSessionByToken :one
+-- Disabled users have no valid sessions. libraries is empty when the user
+-- sees all libraries.
 SELECT s.id AS session_id, s.device_id, s.device_name, s.client, s.client_version,
-       u.id AS user_id, u.name AS user_name, u.is_admin
+       u.id AS user_id, u.name AS user_name, u.is_admin, u.all_libraries,
+       coalesce((SELECT array_agg(a.library_id) FROM user_library_access a WHERE a.user_id = u.id),
+                '{}')::uuid[] AS libraries
 FROM sessions s JOIN users u ON u.id = s.user_id
-WHERE s.token_hash = $1;
+WHERE s.token_hash = $1 AND NOT u.disabled;
 
 -- name: TouchSession :exec
 UPDATE sessions SET last_seen = now() WHERE id = $1;

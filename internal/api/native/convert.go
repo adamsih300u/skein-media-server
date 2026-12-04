@@ -6,13 +6,15 @@ import (
 	"github.com/adamsih300u/skein/internal/media"
 )
 
-func itemBody(it catalog.Item, tags map[media.ImageKind]string) apitypes.Item {
+func itemBody(it catalog.Item, tags map[media.ImageKind]string, ud catalog.UserData) apitypes.Item {
 	b := apitypes.Item{
 		Id: it.ID, LibraryId: it.LibraryID, ParentId: it.ParentID, SeriesId: it.SeriesID,
 		Kind: apitypes.ItemKind(it.Kind), Name: it.Name, Year: intp(it.Year),
 		IndexNumber: intp(it.IndexNumber), ParentIndexNumber: intp(it.ParentIndexNumber),
 		DurationMs: it.DurationMs, Width: intp(it.Width), Height: intp(it.Height), DateAdded: it.DateAdded,
 	}
+	u := userDataBody(ud)
+	b.UserData = &u
 	if len(tags) > 0 {
 		t := make(apitypes.ImageTags, len(tags))
 		for k, v := range tags {
@@ -23,12 +25,12 @@ func itemBody(it catalog.Item, tags map[media.ImageKind]string) apitypes.Item {
 	return b
 }
 
-func detailBody(it catalog.Item, tags map[media.ImageKind]string, admin bool) apitypes.ItemDetail {
-	b := itemBody(it, tags)
+func detailBody(it catalog.Item, tags map[media.ImageKind]string, ud catalog.UserData, admin bool) apitypes.ItemDetail {
+	b := itemBody(it, tags, ud)
 	d := apitypes.ItemDetail{
 		Id: b.Id, LibraryId: b.LibraryId, ParentId: b.ParentId, SeriesId: b.SeriesId, Kind: b.Kind,
 		Name: b.Name, Year: b.Year, IndexNumber: b.IndexNumber, ParentIndexNumber: b.ParentIndexNumber,
-		DurationMs: b.DurationMs, Width: b.Width, Height: b.Height, DateAdded: b.DateAdded, ImageTags: b.ImageTags,
+		DurationMs: b.DurationMs, Width: b.Width, Height: b.Height, DateAdded: b.DateAdded, ImageTags: b.ImageTags, UserData: b.UserData,
 		Container: it.Container, SizeBytes: it.SizeBytes, Streams: streamsBody(it.Streams),
 	}
 	if admin {

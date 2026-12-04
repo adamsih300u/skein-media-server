@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
@@ -51,13 +52,22 @@ type Library struct {
 	Art       *ArtStatus
 }
 
-// Libraries lists every library.
+// Libraries lists the libraries the caller can see.
 func (s *Store) Libraries(ctx context.Context) ([]Library, error) {
-	rows, err := s.q.ListLibraries(ctx)
+	var out []Library
+	err := s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) (err error) {
+		out, err = libraries(ctx, q)
+		return err
+	})
+	return out, err
+}
+
+func libraries(ctx context.Context, q *dbq.Queries) ([]Library, error) {
+	rows, err := q.ListLibraries(ctx)
 	if err != nil {
 		return nil, err
 	}
-	scans, err := s.q.LatestScans(ctx)
+	scans, err := q.LatestScans(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +78,7 @@ func (s *Store) Libraries(ctx context.Context) ([]Library, error) {
 			FilesProbed: int(j.FilesProbed), FinishedAt: j.FinishedAt,
 		}
 	}
-	arts, err := s.q.LatestArtJobs(ctx)
+	arts, err := q.LatestArtJobs(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -87,9 +97,13 @@ func (s *Store) Libraries(ctx context.Context) ([]Library, error) {
 	return out, nil
 }
 
-// Library returns one library.
+// Library returns one library the caller can see.
 func (s *Store) Library(ctx context.Context, id uuid.UUID) (Library, error) {
-	r, err := s.q.GetLibrary(ctx, id)
+	var r dbq.Library
+	err := s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) (err error) {
+		r, err = q.GetLibrary(ctx, id)
+		return err
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Library{}, ErrNotFound
 	}

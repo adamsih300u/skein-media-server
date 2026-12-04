@@ -74,6 +74,12 @@ type Library struct {
 	Options   media.LibraryOptions
 }
 
+type LoginFailure struct {
+	Key         string
+	Count       int32
+	WindowStart time.Time
+}
+
 type ScanJob struct {
 	ID           int64
 	LibraryID    uuid.UUID
@@ -86,6 +92,12 @@ type ScanJob struct {
 	StartedAt    *time.Time
 	HeartbeatAt  *time.Time
 	FinishedAt   *time.Time
+}
+
+type ServerValue struct {
+	Name      string
+	Value     string
+	CreatedAt time.Time
 }
 
 type Session struct {
@@ -106,4 +118,23 @@ type User struct {
 	PasswordHash string
 	IsAdmin      bool
 	CreatedAt    time.Time
+	Disabled     bool
+	AllLibraries bool
+	AuthVersion  int32
+}
+
+type UserItemDatum struct {
+	UserID       uuid.UUID
+	ItemID       uuid.UUID
+	Played       bool
+	PlayCount    int32
+	PositionMs   int64
+	LastPlayedAt *time.Time
+	IsFavorite   bool
+	UpdatedAt    time.Time
+}
+
+type UserLibraryAccess struct {
+	UserID    uuid.UUID
+	LibraryID uuid.UUID
 }

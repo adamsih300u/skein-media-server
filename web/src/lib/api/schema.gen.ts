@@ -31,7 +31,10 @@ export interface paths {
         /** Whether the server still needs its first admin */
         get: operations["getSetupState"];
         put?: never;
-        /** Create the first admin and sign in */
+        /**
+         * Create the first admin and sign in
+         * @description Needs the setup code the server logs at startup and writes to setup-code in its data folder, so only someone with access to the server can claim it.
+         */
         post: operations["completeSetup"];
         delete?: never;
         options?: never;
@@ -80,6 +83,81 @@ export interface paths {
         };
         get: operations["getMe"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change your own password; your other sessions end */
+        put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every account with its library access (admin) */
+        get: operations["listUsers"];
+        put?: never;
+        /** Add an account (admin) */
+        post: operations["createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an account and its watch history (admin) */
+        delete: operations["deleteUser"];
+        options?: never;
+        head?: never;
+        /**
+         * Change an account (admin). Disabling ends its sessions.
+         * @description Answers 409 if no enabled admin would remain, or the name is taken.
+         */
+        patch: operations["updateUser"];
+        trace?: never;
+    };
+    "/users/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set an account's password (admin); all its sessions end */
+        put: operations["resetPassword"];
         post?: never;
         delete?: never;
         options?: never;
@@ -188,6 +266,44 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark watched for you; a series or season marks every episode */
+        put: operations["markPlayed"];
+        post?: never;
+        /** Mark unwatched for you */
+        delete: operations["markUnplayed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["addFavorite"];
+        post?: never;
+        delete: operations["removeFavorite"];
         options?: never;
         head?: never;
         patch?: never;
@@ -340,6 +456,61 @@ export interface components {
             deviceId?: string;
             deviceName?: string;
         };
+        SetupRequest: components["schemas"]["Credentials"] & {
+            /** @description From the server log or the setup-code file */
+            setupCode: string;
+        };
+        Account: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isAdmin: boolean;
+            disabled: boolean;
+            /** @description Sees every library */
+            allLibraries: boolean;
+            /** @description Libraries this account sees when allLibraries is false */
+            libraries: string[];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NewAccount: {
+            name: string;
+            password: string;
+            isAdmin?: boolean;
+            /** @description Defaults to true */
+            allLibraries?: boolean;
+            libraries?: string[];
+        };
+        AccountPatch: {
+            name?: string;
+            isAdmin?: boolean;
+            disabled?: boolean;
+            allLibraries?: boolean;
+            libraries?: string[];
+        };
+        PasswordReset: {
+            password: string;
+        };
+        PasswordChange: {
+            currentPassword: string;
+            newPassword: string;
+        };
+        /** @description The caller's own state for an item; never another user's */
+        UserData: {
+            /** @description For series and seasons */
+            played: boolean;
+            playCount: number;
+            isFavorite: boolean;
+            /** Format: int64 */
+            positionMs: number;
+            /** Format: date-time */
+            lastPlayedAt?: string;
+            /**
+             * Format: int64
+             * @description Series and seasons only
+             */
+            unplayedCount?: number;
+        };
         User: {
             /** Format: uuid */
             id: string;
@@ -405,6 +576,7 @@ export interface components {
             /** Format: date-time */
             dateAdded: string;
             imageTags?: components["schemas"]["ImageTags"];
+            userData?: components["schemas"]["UserData"];
         };
         ItemPage: {
             items: components["schemas"]["Item"][];
@@ -454,6 +626,15 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Session"];
+            };
+        };
+        /** @description Your data for the item after the change */
+        UserData: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["UserData"];
             };
         };
     };
@@ -513,12 +694,13 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Credentials"];
+                "application/json": components["schemas"]["SetupRequest"];
             };
         };
         responses: {
             200: components["responses"]["Session"];
             400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
             409: components["responses"]["Error"];
         };
     };
@@ -537,6 +719,18 @@ export interface operations {
         responses: {
             200: components["responses"]["Session"];
             401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            /** @description Too many failed sign-ins from this address */
+            429: {
+                headers: {
+                    /** @description Seconds to wait */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     logout: {
@@ -576,6 +770,164 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    listUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"][];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    createUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccount"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    deleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    updateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountPatch"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     listLibraries: {
@@ -739,6 +1091,10 @@ export interface operations {
                 seriesId?: string;
                 kinds?: components["schemas"]["ItemKind"][];
                 search?: string;
+                /** @description Only items you have (or haven't) watched */
+                played?: boolean;
+                /** @description Only your favorites (or non-favorites) */
+                favorite?: boolean;
                 sort?: components["schemas"]["SortField"];
                 desc?: boolean;
                 offset?: number;
@@ -782,6 +1138,70 @@ export interface operations {
                     "application/json": components["schemas"]["ItemDetail"];
                 };
             };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    markPlayed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["UserData"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    markUnplayed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["UserData"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    addFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["UserData"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    removeFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["UserData"];
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
         };

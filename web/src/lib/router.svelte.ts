@@ -8,6 +8,7 @@ export type Route =
   | { name: "item"; id: string }
   | { name: "search"; q: string }
   | { name: "admin" }
+  | { name: "account" }
   | { name: "notFound" };
 
 function parse(url: URL): Route {
@@ -24,6 +25,8 @@ function parse(url: URL): Route {
       return { name: "search", q: url.searchParams.get("q") ?? "" };
     case "admin":
       return { name: "admin" };
+    case "account":
+      return { name: "account" };
     default:
       return { name: "notFound" };
   }

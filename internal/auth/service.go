@@ -20,8 +20,10 @@ import (
 
 var (
 	ErrInvalidCredentials = errors.New("invalid user name or password")
+	ErrDisabled           = errors.New("this account is disabled")
 	ErrUnauthorized       = errors.New("unauthorized")
 	ErrSetupDone          = errors.New("setup already completed")
+	ErrSetupCode          = errors.New("wrong or missing setup code; it is in the server log and in setup-code in the data folder")
 	ErrWeakInput          = errors.New("user name and a password of at least 8 characters are required")
 )
 
@@ -31,75 +33,68 @@ var dummyHash, _ = HashPassword("skein-timing-equalizer")
 
 // Service authenticates users and manages sessions.
 type Service struct {
-	pool  *pgxpool.Pool
-	q     *dbq.Queries
-	cache *tokenCache
+	pool     *pgxpool.Pool
+	q        *dbq.Queries
+	cache    *tokenCache
+	throttle Throttle
+	dataDir  string
 }
 
-// NewService returns a Service backed by pool.
-func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool, q: dbq.New(pool), cache: newTokenCache(30*time.Second, 50_000)}
-}
-
-// NeedsSetup reports whether no user exists yet.
-func (s *Service) NeedsSetup(ctx context.Context) (bool, error) {
-	n, err := s.q.CountUsers(ctx)
-	return n == 0, err
-}
-
-// CreateFirstAdmin creates the initial admin. It fails once any user exists,
-// even when two setup requests race.
-func (s *Service) CreateFirstAdmin(ctx context.Context, name, password string) (dbq.User, error) {
-	var user dbq.User
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(7302)"); err != nil {
-			return err
-		}
-		q := s.q.WithTx(tx)
-		n, err := q.CountUsers(ctx)
-		if err != nil {
-			return err
-		}
-		if n > 0 {
-			return ErrSetupDone
-		}
-		user, err = createUser(ctx, q, name, password, true)
-		return err
-	})
-	return user, err
-}
-
-func createUser(ctx context.Context, q *dbq.Queries, name, password string, admin bool) (dbq.User, error) {
-	name = strings.TrimSpace(name)
-	if name == "" || len(password) < 8 {
-		return dbq.User{}, ErrWeakInput
+// NewService returns a Service backed by pool. dataDir holds the setup-code
+// file while setup is pending.
+func NewService(pool *pgxpool.Pool, dataDir string) *Service {
+	return &Service{
+		pool: pool, q: dbq.New(pool), cache: newTokenCache(30*time.Second, 50_000),
+		throttle: DefaultThrottle, dataDir: dataDir,
 	}
-	hash, err := HashPassword(password)
-	if err != nil {
-		return dbq.User{}, err
-	}
-	return q.CreateUser(ctx, dbq.CreateUserParams{ID: uuid.New(), Name: name, PasswordHash: hash, IsAdmin: admin})
 }
 
-// Login verifies credentials and opens a session for dev.
-func (s *Service) Login(ctx context.Context, name, password string, dev Device) (Principal, error) {
-	user, err := s.q.GetUserByName(ctx, name)
+// Credentials is one login attempt.
+type Credentials struct {
+	Name     string
+	Password string
+	Device   Device
+	ClientIP string // for the login throttle; see httpserver.ClientIP
+}
+
+// Login verifies credentials and opens a session for the device. Repeated
+// failures for a name and address return a *ThrottledError before any
+// password check.
+func (s *Service) Login(ctx context.Context, c Credentials) (Principal, error) {
+	if err := s.checkThrottle(ctx, c); err != nil {
+		return Principal{}, err
+	}
+	user, err := s.q.GetUserByName(ctx, c.Name)
 	if errors.Is(err, pgx.ErrNoRows) {
-		_, _ = VerifyPassword(password, dummyHash)
-		return Principal{}, ErrInvalidCredentials
+		_, _ = VerifyPassword(c.Password, dummyHash)
+		return Principal{}, s.failed(ctx, c)
 	}
 	if err != nil {
 		return Principal{}, err
 	}
-	ok, err := VerifyPassword(password, user.PasswordHash)
-	if err != nil || !ok {
-		return Principal{}, ErrInvalidCredentials
+	if ok, err := VerifyPassword(c.Password, user.PasswordHash); err != nil || !ok {
+		return Principal{}, s.failed(ctx, c)
+	}
+	s.succeeded(ctx, c)
+	if user.Disabled {
+		return Principal{}, ErrDisabled // only after the password, so it can't probe names
+	}
+	return s.openSession(ctx, user, c.Device)
+}
+
+func (s *Service) openSession(ctx context.Context, user dbq.User, dev Device) (Principal, error) {
+	libs, err := s.q.UserLibraries(ctx, user.ID)
+	if err != nil {
+		return Principal{}, err
 	}
 	token, hash, err := newToken()
 	if err != nil {
 		return Principal{}, err
 	}
-	p := Principal{SessionID: uuid.New(), UserID: user.ID, UserName: user.Name, IsAdmin: user.IsAdmin, Device: dev, Token: token}
+	p := Principal{
+		SessionID: uuid.New(), UserID: user.ID, UserName: user.Name, IsAdmin: user.IsAdmin,
+		AllLibraries: user.AllLibraries, Libraries: libs, Device: dev, Token: token,
+	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if err := q.DeleteDeviceSessions(ctx, dbq.DeleteDeviceSessionsParams{UserID: user.ID, DeviceID: dev.ID}); err != nil {
@@ -113,7 +108,8 @@ func (s *Service) Login(ctx context.Context, name, password string, dev Device) 
 	return p, err
 }
 
-// Validate resolves a raw token to its session.
+// Validate resolves a raw token to its session. Sessions of disabled users
+// don't resolve.
 func (s *Service) Validate(ctx context.Context, token string) (Principal, error) {
 	if token == "" {
 		return Principal{}, ErrUnauthorized
@@ -131,7 +127,8 @@ func (s *Service) Validate(ctx context.Context, token string) (Principal, error)
 		return Principal{}, err
 	}
 	p := Principal{
-		SessionID: row.SessionID, UserID: row.UserID, UserName: row.UserName, IsAdmin: row.IsAdmin, Token: token,
+		SessionID: row.SessionID, UserID: row.UserID, UserName: row.UserName, IsAdmin: row.IsAdmin,
+		AllLibraries: row.AllLibraries, Libraries: row.Libraries, Token: token,
 		Device: Device{ID: row.DeviceID, Name: row.DeviceName, Client: row.Client, Version: row.ClientVersion},
 	}
 	s.cache.put(key, p)
@@ -145,6 +142,14 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 	hash := hashToken(token)
 	s.cache.drop(string(hash))
 	return s.q.DeleteSessionByToken(ctx, hash)
+}
+
+// endSessions ends a user's sessions except keep (uuid.Nil ends all). Other
+// pods notice within the session cache TTL.
+func (s *Service) endSessions(ctx context.Context, q *dbq.Queries, user, keep uuid.UUID) error {
+	_, err := q.DeleteUserSessions(ctx, dbq.DeleteUserSessionsParams{UserID: user, Keep: keep})
+	s.cache.dropUser(user, keep)
+	return err
 }
 
 // newToken returns a 32-hex-char token (the shape Jellyfin clients expect)

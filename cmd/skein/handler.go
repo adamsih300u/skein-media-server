@@ -23,5 +23,5 @@ func newHandler(svc services.Services) http.Handler {
 	native.Register(mux, svc)
 	jellyfin.Register(mux, svc)
 	webui.Register(mux)
-	return jellyfin.CaseInsensitive(mux)
+	return httpserver.SecurityHeaders(webui.Prefix, jellyfin.CaseInsensitive(mux))
 }

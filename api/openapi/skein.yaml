@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Skein native API
-  version: 0.3.0
+  version: 0.4.0
   description: >
     The single source of truth for Skein's native API. Go types and the
     strict server interface (internal/apitypes) and TypeScript types
@@ -38,15 +38,20 @@ paths:
     post:
       operationId: completeSetup
       summary: Create the first admin and sign in
+      description: >
+        Needs the setup code the server logs at startup and writes to
+        setup-code in its data folder, so only someone with access to the
+        server can claim it.
       security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/Credentials" }
+            schema: { $ref: "#/components/schemas/SetupRequest" }
       responses:
         "200": { $ref: "#/components/responses/Session" }
         "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
   /auth/login:
     post:
@@ -60,6 +65,14 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Session" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429":
+          description: Too many failed sign-ins from this address
+          headers:
+            Retry-After: { schema: { type: integer }, description: Seconds to wait }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /auth/logout:
     post:
       operationId: logout
@@ -75,6 +88,101 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
         "401": { $ref: "#/components/responses/Error" }
+  /account/password:
+    put:
+      operationId: changePassword
+      summary: Change your own password; your other sessions end
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordChange" }
+      responses:
+        "204": { description: Changed }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /users:
+    get:
+      operationId: listUsers
+      summary: Every account with its library access (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Account" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createUser
+      summary: Add an account (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewAccount" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /users/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateUser
+      summary: Change an account (admin). Disabling ends its sessions.
+      description: Answers 409 if no enabled admin would remain, or the name is taken.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountPatch" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteUser
+      summary: Delete an account and its watch history (admin)
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /users/{id}/password:
+    put:
+      operationId: resetPassword
+      summary: Set an account's password (admin); all its sessions end
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordReset" }
+      responses:
+        "204": { description: Changed }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /libraries:
     get:
       operationId: listLibraries
@@ -183,6 +291,8 @@ paths:
             type: array
             items: { $ref: "#/components/schemas/ItemKind" }
         - { name: search, in: query, schema: { type: string } }
+        - { name: played, in: query, description: Only items you have (or haven't) watched, schema: { type: boolean } }
+        - { name: favorite, in: query, description: Only your favorites (or non-favorites), schema: { type: boolean } }
         - { name: sort, in: query, schema: { $ref: "#/components/schemas/SortField" } }
         - { name: desc, in: query, schema: { type: boolean } }
         - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
@@ -205,6 +315,38 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ItemDetail" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/played:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: markPlayed
+      summary: Mark watched for you; a series or season marks every episode
+      responses:
+        "200": { $ref: "#/components/responses/UserData" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: markUnplayed
+      summary: Mark unwatched for you
+      responses:
+        "200": { $ref: "#/components/responses/UserData" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/favorite:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: addFavorite
+      responses:
+        "200": { $ref: "#/components/responses/UserData" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: removeFavorite
+      responses:
+        "200": { $ref: "#/components/responses/UserData" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
   /items/{id}/images:
@@ -282,6 +424,11 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Session" }
+    UserData:
+      description: Your data for the item after the change
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/UserData" }
   schemas:
     SystemInfo:
       type: object
@@ -392,6 +539,72 @@ components:
         password: { type: string }
         deviceId: { type: string, description: Stable per-install id; a new login replaces the device's old session }
         deviceName: { type: string }
+    SetupRequest:
+      allOf:
+        - $ref: "#/components/schemas/Credentials"
+        - type: object
+          required: [setupCode]
+          properties:
+            setupCode: { type: string, description: From the server log or the setup-code file }
+    Account:
+      type: object
+      required: [id, name, isAdmin, disabled, allLibraries, libraries, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        isAdmin: { type: boolean }
+        disabled: { type: boolean }
+        allLibraries: { type: boolean, description: Sees every library, including ones added later }
+        libraries:
+          type: array
+          description: Libraries this account sees when allLibraries is false
+          items: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+    NewAccount:
+      type: object
+      required: [name, password]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        password: { type: string, minLength: 8 }
+        isAdmin: { type: boolean }
+        allLibraries: { type: boolean, description: Defaults to true }
+        libraries:
+          type: array
+          items: { type: string, format: uuid }
+    AccountPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        isAdmin: { type: boolean }
+        disabled: { type: boolean }
+        allLibraries: { type: boolean }
+        libraries:
+          type: array
+          items: { type: string, format: uuid }
+    PasswordReset:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 8 }
+    PasswordChange:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string }
+        newPassword: { type: string, minLength: 8 }
+    UserData:
+      type: object
+      description: The caller's own state for an item; never another user's
+      required: [played, playCount, isFavorite, positionMs]
+      properties:
+        played: { type: boolean, description: For series and seasons, every episode is played }
+        playCount: { type: integer }
+        isFavorite: { type: boolean }
+        positionMs: { type: integer, format: int64 }
+        lastPlayedAt: { type: string, format: date-time }
+        unplayedCount: { type: integer, format: int64, description: Series and seasons only }
     User:
       type: object
       required: [id, name, isAdmin]
@@ -468,6 +681,7 @@ components:
         childCount: { type: integer, format: int64 }
         dateAdded: { type: string, format: date-time }
         imageTags: { $ref: "#/components/schemas/ImageTags" }
+        userData: { $ref: "#/components/schemas/UserData" }
     ItemPage:
       type: object
       required: [items, total]

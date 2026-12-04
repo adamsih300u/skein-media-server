@@ -23,6 +23,7 @@ func (s *Server) ListItems(ctx context.Context, req apitypes.ListItemsRequestObj
 	if p.Search != nil {
 		q.Search = *p.Search
 	}
+	q.Played, q.Favorite = p.Played, p.Favorite
 	if p.Sort != nil {
 		q.Sort = catalog.SortField(*p.Sort)
 	}
@@ -44,7 +45,7 @@ func (s *Server) ListItems(ctx context.Context, req apitypes.ListItemsRequestObj
 	}
 	out := apitypes.ListItems200JSONResponse{Total: page.Total, Items: make([]apitypes.Item, len(page.Items))}
 	for i, it := range page.Items {
-		out.Items[i] = itemBody(it, tags[it.ID])
+		out.Items[i] = itemBody(it, tags[it.ID], page.UserData[it.ID])
 		if n, ok := page.ChildCount[it.ID]; ok {
 			out.Items[i].ChildCount = &n
 		}
@@ -65,5 +66,9 @@ func (s *Server) GetItem(ctx context.Context, req apitypes.GetItemRequestObject)
 	if err != nil {
 		return nil, err
 	}
-	return apitypes.GetItem200JSONResponse(detailBody(it, tags[it.ID], isAdmin(ctx))), nil
+	ud, err := s.Catalog.UserData(ctx, []catalog.Item{it})
+	if err != nil {
+		return nil, err
+	}
+	return apitypes.GetItem200JSONResponse(detailBody(it, tags[it.ID], ud[it.ID], isAdmin(ctx))), nil
 }

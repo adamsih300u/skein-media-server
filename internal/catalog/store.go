@@ -36,8 +36,13 @@ func NewStore(pool *pgxpool.Pool) *Store {
 }
 
 // Item returns one item by id.
+// An item in a library the caller can't see is ErrNotFound, so ids don't leak.
 func (s *Store) Item(ctx context.Context, id uuid.UUID) (Item, error) {
-	it, err := s.q.GetItem(ctx, id)
+	var it Item
+	err := s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) (err error) {
+		it, err = q.GetItem(ctx, id)
+		return err
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Item{}, ErrNotFound
 	}

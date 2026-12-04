@@ -30,6 +30,30 @@ var sortByName = map[string]catalog.SortField{
 	"indexnumber": catalog.SortIndex, "parentindexnumber": catalog.SortIndex,
 }
 
+// userFilters maps IsPlayed, IsFavorite and Filters=IsPlayed|IsUnplayed|IsFavorite.
+func userFilters(p params) (played, favorite *bool) {
+	flag := func(key string) *bool {
+		if p.str(key) == "" {
+			return nil
+		}
+		b := p.bool(key)
+		return &b
+	}
+	played, favorite = flag("IsPlayed"), flag("IsFavorite")
+	yes, no := true, false
+	for _, f := range p.list("Filters") {
+		switch strings.ToLower(f) {
+		case "isplayed":
+			played = &yes
+		case "isunplayed":
+			played = &no
+		case "isfavorite":
+			favorite = &yes
+		}
+	}
+	return played, favorite
+}
+
 // sortFrom maps the first recognised SortBy entry and SortOrder.
 func sortFrom(p params) (catalog.SortField, bool) {
 	desc := strings.HasPrefix(strings.ToLower(p.str("SortOrder")), "desc")

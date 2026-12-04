@@ -43,6 +43,7 @@ func (a *api) items(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	}
 	q := catalog.Query{Kinds: kinds, Search: ps.str("SearchTerm"), Offset: ps.int("StartIndex", 0), Limit: ps.int("Limit", 100)}
 	q.Sort, q.Desc = sortFrom(ps)
+	q.Played, q.Favorite = userFilters(ps)
 	recursive := ps.bool("Recursive")
 	if err := a.scopeToParent(r.Context(), &q, ps.id("ParentId"), recursive); err != nil {
 		if errors.Is(err, catalog.ErrNotFound) {
@@ -88,7 +89,7 @@ func (a *api) writePage(w http.ResponseWriter, r *http.Request, q catalog.Query)
 	if a.fail(w, r, err) {
 		return
 	}
-	dtos, err := a.dtos(r.Context(), page.Items, page.ChildCount)
+	dtos, err := a.dtos(r.Context(), page.Items, page.ChildCount, page.UserData)
 	if a.fail(w, r, err) {
 		return
 	}
@@ -123,7 +124,7 @@ func (a *api) item(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	if a.fail(w, r, err) {
 		return
 	}
-	dtos, err := a.dtos(r.Context(), []catalog.Item{it}, nil)
+	dtos, err := a.dtos(r.Context(), []catalog.Item{it}, nil, nil)
 	if a.fail(w, r, err) {
 		return
 	}
@@ -142,15 +143,16 @@ func (a *api) itemsByID(w http.ResponseWriter, r *http.Request, raw []string) {
 			items = append(items, it)
 		}
 	}
-	dtos, err := a.dtos(r.Context(), items, nil)
+	dtos, err := a.dtos(r.Context(), items, nil, nil)
 	if a.fail(w, r, err) {
 		return
 	}
 	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: dtos, TotalRecordCount: len(dtos)})
 }
 
-// dtos maps items, resolving series and season names in one query.
-func (a *api) dtos(ctx context.Context, items []catalog.Item, children map[uuid.UUID]int64) ([]BaseItemDto, error) {
+// dtos maps items, resolving series and season names in one query. ud is
+// the caller's data per item; nil means look it up.
+func (a *api) dtos(ctx context.Context, items []catalog.Item, children map[uuid.UUID]int64, ud map[uuid.UUID]catalog.UserData) ([]BaseItemDto, error) {
 	var ids []uuid.UUID
 	for _, it := range items {
 		if it.SeriesID != nil {
@@ -164,6 +166,11 @@ func (a *api) dtos(ctx context.Context, items []catalog.Item, children map[uuid.
 	if err != nil {
 		return nil, err
 	}
+	if ud == nil {
+		if ud, err = a.Catalog.UserData(ctx, items); err != nil {
+			return nil, err
+		}
+	}
 	var tags map[uuid.UUID]map[media.ImageKind]string
 	if a.Art != nil {
 		if tags, err = a.Art.Tags(ctx, items); err != nil {
@@ -173,6 +180,7 @@ func (a *api) dtos(ctx context.Context, items []catalog.Item, children map[uuid.
 	out := make([]BaseItemDto, len(items))
 	for i, it := range items {
 		out[i] = a.itemDto(it, names, children)
+		out[i].UserData = userDataDto(it.ID, ud[it.ID])
 		applyTags(&out[i], tags[it.ID])
 	}
 	return out, nil

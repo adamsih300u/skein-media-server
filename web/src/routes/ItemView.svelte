@@ -4,6 +4,7 @@
   import EpisodeList from "../lib/components/EpisodeList.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
   import StreamTable from "../lib/components/StreamTable.svelte";
+  import UserDataButtons from "../lib/components/UserDataButtons.svelte";
   import { bytes, duration, episodeCode, resolution } from "../lib/format";
   import { imageUrl } from "../lib/images";
   import { href } from "../lib/router.svelte";
@@ -63,6 +64,7 @@
       </div>
     </header>
     {#if poster && item.kind === "episode"}<img class="still" src={poster} alt="" />{/if}
+    <UserDataButtons itemId={item.id} data={item.userData} folder={item.kind === "series" || item.kind === "season"} />
 
     {#if item.kind === "series"}
       <h2>Seasons</h2>

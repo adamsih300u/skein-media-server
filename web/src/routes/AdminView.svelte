@@ -5,6 +5,7 @@
   import LibraryArt from "../lib/components/LibraryArt.svelte";
   import ScanBadge from "../lib/components/ScanBadge.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
+  import UsersAdmin from "../lib/components/UsersAdmin.svelte";
 
   let libraries = $state<Library[]>([]);
   let name = $state("");
@@ -96,6 +97,8 @@
     {#if error}<p class="error">{error}</p>{/if}
     <button class="primary" disabled={busy}>Add and scan</button>
   </form>
+
+  <UsersAdmin {libraries} />
 
   <h2>Server</h2>
   {#await info then server}

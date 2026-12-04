@@ -6,6 +6,7 @@
   const setupState = getSetupState();
   let username = $state("");
   let password = $state("");
+  let code = $state("");
   let busy = $state(false);
   let error = $state<string | null>(null);
 
@@ -14,7 +15,7 @@
     busy = true;
     error = null;
     try {
-      const s = firstRun ? await completeSetup(username, password) : await login(username, password);
+      const s = firstRun ? await completeSetup(code, username, password) : await login(username, password);
       session.signIn(s);
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
@@ -32,6 +33,11 @@
     <form onsubmit={(e) => submit(e, firstRun)}>
       {#if firstRun}
         <p>Welcome. Create the admin account to get started.</p>
+        <label>
+          Setup code
+          <input bind:value={code} autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" required />
+          <small>Shown in the server log, and saved as setup-code in Skein's data folder.</small>
+        </label>
       {/if}
       <label>
         User name
@@ -76,6 +82,9 @@
   }
   .muted {
     color: var(--muted);
+  }
+  small {
+    font-size: 0.8rem;
   }
   .error {
     color: var(--error);

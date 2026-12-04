@@ -4,10 +4,11 @@
 GO_IMAGE ?= golang:1.26-alpine
 SQLC_IMAGE ?= sqlc/sqlc:1.31.1
 UID_GID  := $(shell id -u):$(shell id -g)
-GO ?= docker run --rm -u $(UID_GID) \
+GO_RUN = docker run --rm -u $(UID_GID) \
 	-e HOME=/tmp -e CGO_ENABLED=0 \
 	-e GOCACHE=/src/.cache/go-build -e GOMODCACHE=/src/.cache/go-mod \
-	-v $(CURDIR):/src -w /src $(GO_IMAGE) go
+	-v $(CURDIR):/src -w /src
+GO ?= $(GO_RUN) $(GO_IMAGE) go
 
 # Explicit roots: ./... would walk data/, which Postgres owns at runtime.
 PKGS := ./cmd/... ./internal/...
@@ -16,7 +17,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/adamsih300u/skein/internal/version.Version=$(VERSION)
 IMAGE   ?= skein:dev
 
-.PHONY: all gen gen-sql gen-go gen-web web test vet build image run tidy clean sample-media smoke
+.PHONY: all gen gen-sql gen-go gen-web web test test-db vet build image run tidy clean sample-media smoke
 
 all: gen web test build
 
@@ -41,6 +42,16 @@ vet:
 
 test: vet
 	$(GO) test $(PKGS)
+
+## Database tests (RLS, migrations) against a throwaway Postgres
+TESTDB := skein-testdb
+test-db:
+	docker network create $(TESTDB) >/dev/null 2>&1 || true
+	docker run -d --rm --name $(TESTDB) --network $(TESTDB) -e POSTGRES_USER=skein \
+		-e POSTGRES_PASSWORD=test -e POSTGRES_DB=skein postgres:16-alpine >/dev/null
+	until docker exec $(TESTDB) pg_isready -U skein -d skein >/dev/null 2>&1; do sleep 1; done; sleep 1
+	$(GO_RUN) --network $(TESTDB) -e SKEIN_TEST_DATABASE_URL=postgres://skein:test@$(TESTDB):5432/skein?sslmode=disable \
+		$(GO_IMAGE) go test -count=1 -p 1 $(TESTFLAGS) $(PKGS); s=$$?; docker stop $(TESTDB) >/dev/null; exit $$s
 
 build:
 	$(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/skein ./cmd/skein

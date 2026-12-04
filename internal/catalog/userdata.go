@@ -1,0 +1,127 @@
+package catalog
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/adamsih300u/skein/internal/db/dbq"
+)
+
+// UserData is the caller's own state for one item. For series and seasons
+// Played means every episode is played, and UnplayedCount is set.
+type UserData struct {
+	Played        bool
+	PlayCount     int
+	PositionMs    int64
+	LastPlayedAt  *time.Time
+	IsFavorite    bool
+	UnplayedCount *int64
+}
+
+// Filter fragments for Query. Both run under RLS, and name the caller
+// explicitly too.
+const (
+	playedSQL = `(CASE WHEN items.kind IN ('movie', 'episode')
+	THEN EXISTS (SELECT 1 FROM user_item_data d WHERE d.item_id = items.id AND d.user_id = skein_user_id() AND d.played)
+	ELSE NOT EXISTS (SELECT 1 FROM items e LEFT JOIN user_item_data d ON d.item_id = e.id AND d.user_id = skein_user_id()
+		WHERE e.kind = 'episode' AND (e.series_id = items.id OR e.parent_id = items.id) AND NOT coalesce(d.played, false))
+	END)`
+	favoriteSQL = `EXISTS (SELECT 1 FROM user_item_data d WHERE d.item_id = items.id AND d.user_id = skein_user_id() AND d.is_favorite)`
+)
+
+func negate(cond string, not bool) string {
+	if not {
+		return "NOT " + cond
+	}
+	return cond
+}
+
+// UserData returns the caller's data for items.
+func (s *Store) UserData(ctx context.Context, items []Item) (map[uuid.UUID]UserData, error) {
+	var out map[uuid.UUID]UserData
+	err := s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) (err error) {
+		out, err = userData(ctx, q, items)
+		return err
+	})
+	return out, err
+}
+
+// SetPlayed marks an item (or every episode under a series or season)
+// played or unplayed for the caller, and returns the item's new data.
+func (s *Store) SetPlayed(ctx context.Context, id uuid.UUID, played bool) (UserData, error) {
+	return s.change(ctx, id, func(q *dbq.Queries) error {
+		_, err := q.SetPlayed(ctx, dbq.SetPlayedParams{Played: played, Root: id})
+		return err
+	})
+}
+
+// SetFavorite marks or unmarks an item as one of the caller's favorites.
+func (s *Store) SetFavorite(ctx context.Context, id uuid.UUID, fav bool) (UserData, error) {
+	return s.change(ctx, id, func(q *dbq.Queries) error {
+		_, err := q.SetFavorite(ctx, dbq.SetFavoriteParams{Favorite: fav, ItemID: id})
+		return err
+	})
+}
+
+// change applies fn to a visible item and reads back its data, all in one
+// transaction. Items the caller can't see are ErrNotFound.
+func (s *Store) change(ctx context.Context, id uuid.UUID, fn func(q *dbq.Queries) error) (UserData, error) {
+	var out UserData
+	err := s.write(ctx, func(q *dbq.Queries, _ pgx.Tx) error {
+		it, err := q.GetItem(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := fn(q); err != nil {
+			return err
+		}
+		m, err := userData(ctx, q, []Item{it})
+		out = m[id]
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return UserData{}, ErrNotFound
+	}
+	return out, err
+}
+
+func userData(ctx context.Context, q *dbq.Queries, items []Item) (map[uuid.UUID]UserData, error) {
+	out := make(map[uuid.UUID]UserData, len(items))
+	if len(items) == 0 {
+		return out, nil
+	}
+	ids := make([]uuid.UUID, len(items))
+	var folders []uuid.UUID
+	for i, it := range items {
+		ids[i] = it.ID
+		if !it.Kind.Playable() {
+			folders = append(folders, it.ID)
+		}
+	}
+	rows, err := q.UserDataForItems(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.ItemID] = UserData{Played: r.Played, PlayCount: int(r.PlayCount), PositionMs: r.PositionMs,
+			LastPlayedAt: r.LastPlayedAt, IsFavorite: r.IsFavorite}
+	}
+	if len(folders) == 0 {
+		return out, nil
+	}
+	counts, err := q.EpisodeCounts(ctx, folders)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range counts {
+		d := out[c.FolderID]
+		n := c.Unplayed
+		d.UnplayedCount, d.Played = &n, c.Total > 0 && c.Unplayed == 0
+		out[c.FolderID] = d
+	}
+	return out, nil
+}

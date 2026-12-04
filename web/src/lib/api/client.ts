@@ -23,6 +23,10 @@ export type ArtStatus = Schemas["ArtStatus"];
 export type ProviderStatus = Schemas["ProviderStatus"];
 export type LibraryOptions = Schemas["LibraryOptions"];
 export type LibraryOptionsPatch = Schemas["LibraryOptionsPatch"];
+export type UserData = Schemas["UserData"];
+export type Account = Schemas["Account"];
+export type NewAccount = Schemas["NewAccount"];
+export type AccountPatch = Schemas["AccountPatch"];
 
 /** Thrown for any non-2xx response, with the server's message. */
 export class ApiError extends Error {

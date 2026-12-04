@@ -20,11 +20,23 @@ var itemTypes = map[media.ItemKind]string{
 var collectionTypes = map[media.LibraryKind]string{media.Movies: "movies", media.Shows: "tvshows"}
 
 func (a *api) userDto(p auth.Principal) UserDto {
+	return a.accountDto(auth.UserInfo{ID: p.UserID, Name: p.UserName, IsAdmin: p.IsAdmin,
+		AllLibraries: p.AllLibraries, Libraries: p.Libraries})
+}
+
+// accountDto maps an account; Policy shows its real library access so
+// clients that gate UI on it behave.
+func (a *api) accountDto(u auth.UserInfo) UserDto {
+	folders := make([]string, len(u.Libraries))
+	for i, l := range u.Libraries {
+		folders[i] = formatID(l)
+	}
 	return UserDto{
-		Name: p.UserName, ServerID: a.serverID(), ID: formatID(p.UserID),
+		Name: u.Name, ServerID: a.serverID(), ID: formatID(u.ID),
 		HasPassword: true, HasConfiguredPassword: true,
 		Policy: UserPolicy{
-			IsAdministrator: p.IsAdmin, EnableAllFolders: true, EnabledFolders: []string{},
+			IsAdministrator: u.IsAdmin, IsDisabled: u.Disabled,
+			EnableAllFolders: u.IsAdmin || u.AllLibraries, EnabledFolders: folders,
 			EnableMediaPlayback: true, EnableAudioPlaybackTranscoding: true, EnableVideoPlaybackTranscoding: true,
 			EnablePlaybackRemuxing: true, EnableContentDownloading: true, EnableRemoteAccess: true,
 			SyncPlayAccess: "CreateAndJoinGroups", EnableUserPreferenceAccess: true,

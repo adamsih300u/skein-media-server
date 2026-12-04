@@ -35,7 +35,8 @@
     <input bind:this={input} bind:value={q} type="search" placeholder="Search  ( / )" aria-label="Search" />
   </form>
   <nav>
-    {#if session.user?.isAdmin}<a href={href("/admin")}>Libraries</a>{/if}
+    {#if session.user?.isAdmin}<a href={href("/admin")}>Admin</a>{/if}
+    <a href={href("/account")}>Account</a>
     <button class="link" onclick={signOut}>Sign out {session.user?.name}</button>
   </nav>
 </header>

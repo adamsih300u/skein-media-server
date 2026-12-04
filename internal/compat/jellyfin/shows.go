@@ -56,7 +56,7 @@ func (a *api) latest(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	if a.fail(w, r, err) {
 		return
 	}
-	dtos, err := a.dtos(r.Context(), page.Items, page.ChildCount)
+	dtos, err := a.dtos(r.Context(), page.Items, page.ChildCount, page.UserData)
 	if a.fail(w, r, err) {
 		return
 	}

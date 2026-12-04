@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
@@ -33,24 +34,38 @@ type Query struct {
 	TopLevel  bool // only items with no parent (library root)
 	Kinds     []media.ItemKind
 	Search    string
+	Played    *bool // the caller's watch state; folders count as played when every episode is
+	Favorite  *bool
 	Sort      SortField
 	Desc      bool
 	Offset    int
 	Limit     int
 }
 
-// Page is one page of items plus the total matching count.
+// Page is one page of items plus the total matching count, child counts
+// for folders and the caller's own data for each item.
 type Page struct {
 	Items      []Item
 	Total      int
 	ChildCount map[uuid.UUID]int64
+	UserData   map[uuid.UUID]UserData
 }
 
-// Items lists items matching q.
+// Items lists the items matching q that the caller can see, in one
+// transaction.
 func (s *Store) Items(ctx context.Context, q Query) (Page, error) {
+	var page Page
+	err := s.read(ctx, func(dq *dbq.Queries, tx pgx.Tx) (err error) {
+		page, err = items(ctx, dq, tx, q)
+		return err
+	})
+	return page, err
+}
+
+func items(ctx context.Context, dq *dbq.Queries, tx pgx.Tx, q Query) (Page, error) {
 	where, args := q.where()
 	var total int
-	if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM items"+where, args...).Scan(&total); err != nil {
+	if err := tx.QueryRow(ctx, "SELECT count(*) FROM items"+where, args...).Scan(&total); err != nil {
 		return Page{}, err
 	}
 	limit := q.Limit
@@ -59,22 +74,23 @@ func (s *Store) Items(ctx context.Context, q Query) (Page, error) {
 	}
 	sql := fmt.Sprintf("SELECT items.* FROM items%s ORDER BY %s LIMIT %d OFFSET %d",
 		where, q.orderBy(), limit, max(q.Offset, 0))
-	rows, err := s.pool.Query(ctx, sql, args...)
+	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
 		return Page{}, err
 	}
-	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Item])
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Item])
 	if err != nil {
 		return Page{}, err
 	}
-	counts, err := s.childCounts(ctx, items)
+	counts, err := childCounts(ctx, dq, list)
 	if err != nil {
 		return Page{}, err
 	}
-	return Page{Items: items, Total: total, ChildCount: counts}, nil
+	ud, err := userData(ctx, dq, list)
+	return Page{Items: list, Total: total, ChildCount: counts, UserData: ud}, err
 }
 
-func (s *Store) childCounts(ctx context.Context, items []Item) (map[uuid.UUID]int64, error) {
+func childCounts(ctx context.Context, dq *dbq.Queries, items []Item) (map[uuid.UUID]int64, error) {
 	var ids []uuid.UUID
 	for _, it := range items {
 		if !it.Kind.Playable() {
@@ -85,7 +101,7 @@ func (s *Store) childCounts(ctx context.Context, items []Item) (map[uuid.UUID]in
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := s.q.CountChildren(ctx, ids)
+	rows, err := dq.CountChildren(ctx, ids)
 	for _, r := range rows {
 		if r.ParentID != nil {
 			out[*r.ParentID] = r.N
@@ -122,6 +138,12 @@ func (q Query) where() (string, []any) {
 	}
 	if s := strings.TrimSpace(q.Search); s != "" {
 		add("name ILIKE $%d", "%"+escapeLike(s)+"%")
+	}
+	if q.Played != nil {
+		conds = append(conds, negate(playedSQL, !*q.Played))
+	}
+	if q.Favorite != nil {
+		conds = append(conds, negate(favoriteSQL, !*q.Favorite))
 	}
 	if len(conds) == 0 {
 		return "", nil

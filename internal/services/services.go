@@ -17,4 +17,6 @@ type Services struct {
 	Auth    *auth.Service
 	Catalog *catalog.Store
 	Art     *artwork.Service
+	// Proxies decides whose X-Forwarded-For is believed, for the login throttle.
+	Proxies httpserver.TrustedProxies
 }

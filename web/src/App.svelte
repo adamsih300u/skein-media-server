@@ -2,6 +2,7 @@
   import Header from "./lib/components/Header.svelte";
   import { router } from "./lib/router.svelte";
   import { session } from "./lib/session.svelte";
+  import AccountView from "./routes/AccountView.svelte";
   import AdminView from "./routes/AdminView.svelte";
   import Home from "./routes/Home.svelte";
   import ItemView from "./routes/ItemView.svelte";
@@ -26,6 +27,8 @@
     <SearchView q={route.q} />
   {:else if route.name === "admin"}
     <AdminView />
+  {:else if route.name === "account"}
+    <AccountView />
   {:else}
     <main class="nf"><h1>Not found</h1></main>
   {/if}

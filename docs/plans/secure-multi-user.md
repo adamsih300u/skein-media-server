@@ -30,15 +30,15 @@ Make Skein safe to run for a household or small group behind a public hostname: 
 
 ## Steps
 - [x] Debug: Movies library empty during scan (fixed in 89e64e7, scanner streams results)
-- [ ] Migration: users.disabled, users.auth_version, user_library_access (user_id, library_id), users.all_libraries bool default true, login_failures table (key, count, window_start)
-- [ ] auth: setup code (generated to /config/setup-code + logged at startup while setup is pending; constant-time compare)
-- [ ] auth: user admin service (create, update, disable, delete, reset password, last-admin guard) with session revocation and cache invalidation via auth_version
-- [ ] auth: login throttle in Postgres (shared across pods) + trusted-proxy client IP helper in httpserver
-- [ ] auth: Principal carries allowed library ids (or "all"); catalog.Query gets an Access filter applied in where() and in Item/Library lookups
-- [ ] native API: /api/v1/users CRUD, /api/v1/users/{id}/libraries, /api/v1/me/password; spec + regen
-- [ ] jellyfin: AuthenticateByName throttle, Items/Views/Latest/Shows respect access; GET /Users/{id} for another id = admin only; GET /Users (admin)
-- [ ] httpserver: security-headers middleware
-- [ ] web: setup asks for setup code; Admin > Users page (create, access checkboxes, disable, reset); Account > change password
-- [ ] compose: `user:` from SKEIN_UID/SKEIN_GID and README note on bind-dir ownership
-- [ ] Tests: unit tests for throttle, access where-clause, last-admin guard; smoke.sh extended with a second user + access checks
-- [ ] Rebuild, redeploy on Devbox, verify via skein.pilbeams.net, commit
+- [x] Migration: users.disabled, users.auth_version, user_library_access (user_id, library_id), users.all_libraries bool default true, login_failures table (key, count, window_start)
+- [x] auth: setup code (generated to /config/setup-code + logged at startup while setup is pending; constant-time compare)
+- [x] auth: user admin service (create, update, disable, delete, reset password, last-admin guard) with session revocation and cache invalidation via auth_version
+- [x] auth: login throttle in Postgres (shared across pods) + trusted-proxy client IP helper in httpserver
+- [x] auth: Principal carries allowed library ids (or "all"); catalog.Query gets an Access filter applied in where() and in Item/Library lookups
+- [x] native API: /api/v1/users CRUD, /api/v1/users/{id}/libraries, /api/v1/me/password; spec + regen
+- [x] jellyfin: AuthenticateByName throttle, Items/Views/Latest/Shows respect access; GET /Users/{id} for another id = admin only; GET /Users (admin)
+- [x] httpserver: security-headers middleware
+- [x] web: setup asks for setup code; Admin > Users page (create, access checkboxes, disable, reset); Account > change password
+- [x] compose: `user:` from SKEIN_UID/SKEIN_GID and README note on bind-dir ownership
+- [x] Tests: unit tests for throttle, access where-clause, last-admin guard; smoke.sh extended with a second user + access checks
+- [x] Rebuild, redeploy on Devbox, verify via skein.pilbeams.net, commit

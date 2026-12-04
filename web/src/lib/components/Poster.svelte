@@ -43,6 +43,11 @@
     {:else}
       <span>{item.name}</span>
     {/if}
+    {#if item.userData?.played}
+      <b class="badge" title="Watched" aria-label="Watched">&#10003;</b>
+    {:else if item.userData?.unplayedCount}
+      <b class="badge" title="Unwatched episodes">{item.userData.unplayedCount}</b>
+    {/if}
   </div>
   <div class="name">{item.name}</div>
   <div class="sub">{subtitle(item)}</div>
@@ -88,6 +93,21 @@
     line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+  .badge {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    padding: 0 0.3rem;
+    border-radius: 0.7rem;
+    display: grid;
+    place-items: center;
+    font-size: 0.75rem;
+    background: var(--accent);
+    color: #0b1220;
+    box-shadow: 0 1px 3px #0008;
   }
   .poster:hover .art,
   .poster:focus-visible .art {
