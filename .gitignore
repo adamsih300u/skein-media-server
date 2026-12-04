@@ -10,8 +10,9 @@
 /web/node_modules/
 /web/.svelte-check/
 
-# Local runtime data
+# Local runtime data and per-host Compose settings
 /data/
+/.env
 
 # Editors / agents
 .idea/

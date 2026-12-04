@@ -16,6 +16,19 @@ library under **Libraries**. Folders are paths as the container sees them
 (`/media/Movies`, `/media/TV`). Jellyfin apps can connect to the same
 address and sign in with the same account.
 
+### Media on NFS
+
+`compose.nfs.yaml` has Docker mount NFS exports read-only at `/mnt/movies`
+and `/mnt/tv`, so the host needs no fstab entries. Put this in `.env`
+(gitignored) and `docker compose up -d` uses it:
+
+```sh
+COMPOSE_FILE=compose.yaml:compose.nfs.yaml
+SKEIN_NFS_SERVER=nas.local
+SKEIN_NFS_MOVIES=/export/Movies   # default /storage/Movies
+SKEIN_NFS_TV=/export/TV           # default /storage/TV
+```
+
 ## Layout
 
 | Path | What |
