@@ -55,6 +55,19 @@ func (a *api) reportPlayback(record bool) authed {
 // resume lists the caller's unfinished movies and episodes.
 func (a *api) resume(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	page, err := a.Catalog.Resume(r.Context(), readParams(r).int("Limit", 0))
+	a.writeItems(w, r, page, err)
+}
+
+// nextUp is GET /Shows/NextUp: the next unwatched episode of each show the
+// caller is following, optionally for one SeriesId.
+func (a *api) nextUp(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	ps := readParams(r)
+	page, err := a.Catalog.NextUp(r.Context(), ps.id("SeriesId"), ps.int("Limit", 0))
+	a.writeItems(w, r, page, err)
+}
+
+// writeItems sends a playable-item page with metadata and media sources.
+func (a *api) writeItems(w http.ResponseWriter, r *http.Request, page catalog.Page, err error) {
 	if a.fail(w, r, err) {
 		return
 	}
@@ -96,6 +109,8 @@ func (a *api) registerPlayback(mux *http.ServeMux) {
 	mux.HandleFunc("POST /sessions/playing/progress", a.requireUser(a.reportPlayback(true)))
 	mux.HandleFunc("POST /sessions/playing/stopped", a.requireUser(a.reportPlayback(true)))
 	mux.HandleFunc("POST /sessions/playing/ping", a.requireUser(noContent))
+
+	mux.HandleFunc("GET /shows/nextup", a.requireUser(a.nextUp))
 
 	resume := a.requireUser(a.resume)
 	mux.HandleFunc("GET /useritems/resume", resume)

@@ -103,6 +103,25 @@ func (s *Store) Resume(ctx context.Context, limit int) (Page, error) {
 	return page, err
 }
 
+// NextUp lists, for each series the caller has watched, the next episode to
+// watch, most recently watched series first. A non-nil series limits it to
+// that one show.
+func (s *Store) NextUp(ctx context.Context, series *uuid.UUID, limit int) (Page, error) {
+	if limit <= 0 || limit > MaxLimit {
+		limit = DefaultLatest
+	}
+	var page Page
+	err := s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) (err error) {
+		if page.Items, err = q.NextUpItems(ctx, dbq.NextUpItemsParams{MaxRows: int32(limit), SeriesID: series}); err != nil {
+			return err
+		}
+		page.Total = len(page.Items)
+		page.UserData, err = userData(ctx, q, page.Items)
+		return err
+	})
+	return page, err
+}
+
 func deref[T any](p *T) T {
 	var zero T
 	if p == nil {

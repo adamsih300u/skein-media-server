@@ -49,6 +49,85 @@ func (q *Queries) EpisodeCounts(ctx context.Context, ids []uuid.UUID) ([]Episode
 	return items, nil
 }
 
+const nextUpItems = `-- name: NextUpItems :many
+WITH watched AS (
+    SELECT e.series_id, e.parent_index_number AS season, e.index_number AS number,
+           max(d.last_played_at) OVER (PARTITION BY e.series_id) AS last_at,
+           row_number() OVER (PARTITION BY e.series_id
+               ORDER BY coalesce(e.parent_index_number, 0) DESC, coalesce(e.index_number, 0) DESC) AS rn
+    FROM items e
+    JOIN user_item_data d ON d.item_id = e.id AND d.user_id = skein_user_id()
+    WHERE e.kind = 'episode' AND d.played AND e.series_id IS NOT NULL
+      AND ($2::uuid IS NULL OR e.series_id = $2::uuid)
+)
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags FROM watched w
+JOIN LATERAL (
+    SELECT n.id FROM items n
+    LEFT JOIN user_item_data nd ON nd.item_id = n.id AND nd.user_id = skein_user_id()
+    WHERE n.series_id = w.series_id AND n.kind = 'episode' AND NOT coalesce(nd.played, false)
+      AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0))
+        > (coalesce(w.season, 0), coalesce(w.number, 0))
+    ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0)
+    LIMIT 1
+) nx ON true
+JOIN items i ON i.id = nx.id
+WHERE w.rn = 1
+ORDER BY w.last_at DESC NULLS LAST, i.id
+LIMIT $1::int
+`
+
+type NextUpItemsParams struct {
+	MaxRows  int32
+	SeriesID *uuid.UUID
+}
+
+// For each series the caller has watched, the first unwatched episode after
+// the furthest one they have watched, most recently watched series first.
+func (q *Queries) NextUpItems(ctx context.Context, arg NextUpItemsParams) ([]Item, error) {
+	rows, err := q.db.Query(ctx, nextUpItems, arg.MaxRows, arg.SeriesID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Item{}
+	for rows.Next() {
+		var i Item
+		if err := rows.Scan(
+			&i.ID,
+			&i.LibraryID,
+			&i.ParentID,
+			&i.SeriesID,
+			&i.Kind,
+			&i.Key,
+			&i.Path,
+			&i.Name,
+			&i.SortName,
+			&i.Year,
+			&i.IndexNumber,
+			&i.ParentIndexNumber,
+			&i.SizeBytes,
+			&i.Mtime,
+			&i.DurationMs,
+			&i.Container,
+			&i.Width,
+			&i.Height,
+			&i.Streams,
+			&i.DateAdded,
+			&i.DateModified,
+			&i.ProviderIds,
+			&i.ArtCheckedAt,
+			&i.Tags,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const resumeItems = `-- name: ResumeItems :many
 SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags FROM items i
 JOIN user_item_data d ON d.item_id = i.id AND d.user_id = skein_user_id()

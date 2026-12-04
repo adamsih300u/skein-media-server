@@ -57,6 +57,34 @@ ON CONFLICT (user_id, item_id) DO UPDATE SET
                       THEN user_item_data.play_count + 1 ELSE user_item_data.play_count END,
     updated_at = now();
 
+-- name: NextUpItems :many
+-- For each series the caller has watched, the first unwatched episode after
+-- the furthest one they have watched, most recently watched series first.
+WITH watched AS (
+    SELECT e.series_id, e.parent_index_number AS season, e.index_number AS number,
+           max(d.last_played_at) OVER (PARTITION BY e.series_id) AS last_at,
+           row_number() OVER (PARTITION BY e.series_id
+               ORDER BY coalesce(e.parent_index_number, 0) DESC, coalesce(e.index_number, 0) DESC) AS rn
+    FROM items e
+    JOIN user_item_data d ON d.item_id = e.id AND d.user_id = skein_user_id()
+    WHERE e.kind = 'episode' AND d.played AND e.series_id IS NOT NULL
+      AND (sqlc.narg('series_id')::uuid IS NULL OR e.series_id = sqlc.narg('series_id')::uuid)
+)
+SELECT i.* FROM watched w
+JOIN LATERAL (
+    SELECT n.id FROM items n
+    LEFT JOIN user_item_data nd ON nd.item_id = n.id AND nd.user_id = skein_user_id()
+    WHERE n.series_id = w.series_id AND n.kind = 'episode' AND NOT coalesce(nd.played, false)
+      AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0))
+        > (coalesce(w.season, 0), coalesce(w.number, 0))
+    ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0)
+    LIMIT 1
+) nx ON true
+JOIN items i ON i.id = nx.id
+WHERE w.rn = 1
+ORDER BY w.last_at DESC NULLS LAST, i.id
+LIMIT @max_rows::int;
+
 -- name: ResumeItems :many
 -- The caller's unfinished titles, most recently watched first.
 SELECT i.* FROM items i
