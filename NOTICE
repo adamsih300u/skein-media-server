@@ -1,0 +1,77 @@
+Skein Media Server
+Copyright (C) 2026 Adam Pilbeam
+Licensed under the GNU Affero General Public License v3.0 (see LICENSE).
+
+Skein is an independent implementation. It contains no source code, web
+client code or assets from Jellyfin, Emby or Plex. It implements an API
+that is compatible with the published behaviour of those servers. Emby,
+Jellyfin and Plex are trademarks of their respective owners; Skein is not
+affiliated with or endorsed by them.
+
+-------------------------------------------------------------------------
+FFmpeg and encoders (Docker images only; separate process, not linked)
+-------------------------------------------------------------------------
+The Docker images ship an FFmpeg built by docker/build-ffmpeg.sh with
+--enable-gpl --enable-version3, so the ffmpeg and ffprobe binaries are
+licensed GPL-3.0-or-later. Skein runs them as separate programs. The
+corresponding source is the pinned commits below, and the build scripts
+and Dockerfile in this repository reproduce the binaries exactly.
+
+  FFmpeg (nyanmisaka/ffmpeg-rockchip, based on FFmpeg)
+    https://github.com/nyanmisaka/ffmpeg-rockchip
+    commit 9f4b3ed30399f2fb84579c4597482940638e0442
+    Licensed GPL-3.0-or-later (built with --enable-gpl --enable-version3).
+    FFmpeg is a trademark of Fabrice Bellard. https://ffmpeg.org
+  x264 (libx264)         GPL-2.0-or-later, from Debian packages
+  zimg (libzimg)         WTFPL v2, from Debian packages
+  libva, libdrm          MIT, from Debian packages
+
+Rockchip image only:
+  Rockchip MPP (nyanmisaka/mpp, branch jellyfin-mpp)
+    commit 848b885f95587994a53216e435f650041a894e31   Apache-2.0
+  Rockchip RGA (nyanmisaka/rk-mirrors, branch jellyfin-rga)
+    commit 1d330cc28551943bed3380261a5a9c6fbd58ff53   Apache-2.0
+
+The images are built without --enable-nonfree. Do not add non-free
+components (for example fdk-aac); that would make them non-redistributable.
+The base image is Debian GNU/Linux (bookworm-slim); its packages carry
+their own licenses under /usr/share/doc/*/copyright.
+
+-------------------------------------------------------------------------
+Go dependencies (linked into the skein binary)
+-------------------------------------------------------------------------
+  github.com/getkin/kin-openapi            MIT
+  github.com/google/uuid                   BSD-3-Clause
+  github.com/jackc/pgx/v5 (+ pgpassfile,
+    pgservicefile, puddle)                 MIT
+  github.com/oapi-codegen/runtime          Apache-2.0
+  golang.org/x/crypto, image, sync, sys,
+    text                                   BSD-3-Clause (The Go Authors)
+  Build-time only (not in the binary): oapi-codegen v2 (Apache-2.0), sqlc.
+Complete lists and versions: go.mod and go.sum.
+
+-------------------------------------------------------------------------
+Web client dependencies (bundled into the served JavaScript)
+-------------------------------------------------------------------------
+  hls.js            Apache-2.0   Copyright (c) 2017 Dailymotion
+  openapi-fetch     MIT
+  svelte            MIT
+Build-time only: vite, TypeScript, svelte-check, openapi-typescript.
+Complete lists and versions: web/package.json and web/package-lock.json.
+
+-------------------------------------------------------------------------
+Data providers and artwork
+-------------------------------------------------------------------------
+  This product uses the TMDB API but is not endorsed or certified by TMDB.
+  The TMDB logo (web/src/assets/tmdb-logo.svg) is a TMDB trademark, used
+  under TMDB's attribution rules and not covered by this project's license.
+  https://www.themoviedb.org
+
+  Artwork is also fetched from fanart.tv (https://fanart.tv). Artwork and
+  metadata remain the property of their owners and contributors.
+
+  Files under internal/providers/*/testdata are recorded API responses
+  kept as test fixtures only.
+
+  Each person running Skein supplies their own provider API keys and is
+  bound by the terms of those services.

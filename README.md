@@ -118,3 +118,10 @@ skein --target=transcode           # ffmpeg workers (Milestone 2)
 | `--ffprobe` | `SKEIN_FFPROBE` | `ffprobe` |
 | `--trusted-proxies` | `SKEIN_TRUSTED_PROXIES` | none |
 | (compose) | `SKEIN_UID` / `SKEIN_GID` | `1000` |
+
+## License
+
+Skein is licensed under the [GNU AGPL v3.0](LICENSE). If you run a modified
+version as a network service, the AGPL requires you to offer its source to
+your users. Third-party components, FFmpeg source pins and data-provider
+attribution are listed in [NOTICE](NOTICE).
