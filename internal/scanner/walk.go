@@ -69,7 +69,7 @@ func walk(ctx context.Context, root string) (walked, error) {
 			out.sidecars = append(out.sidecars, path)
 			return nil
 		}
-		if !videoExts[ext] || strings.Contains(strings.ToLower(name), "sample") {
+		if !videoExts[ext] || isExtra(strings.TrimSuffix(name, filepath.Ext(name))) {
 			return nil
 		}
 		info, err := d.Info()

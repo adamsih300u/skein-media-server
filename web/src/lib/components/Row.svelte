@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fly } from "svelte/transition";
   import type { Item } from "../api/client";
   import Poster from "./Poster.svelte";
 
@@ -8,6 +9,30 @@
     more?: string;
   }
   const { title, items, more }: Props = $props();
+
+  const CELL = 152; // 9.5rem poster column, px
+  const GAP = 16;
+
+  let width = $state(0);
+  let page = $state(0);
+  let dir = $state(1);
+  let touchX = 0;
+
+  const perPage = $derived(Math.max(1, Math.floor((width + GAP) / (CELL + GAP))));
+  const pages = $derived(Math.max(1, Math.ceil(items.length / perPage)));
+  const current = $derived(Math.min(page, pages - 1));
+  const visible = $derived(items.slice(current * perPage, (current + 1) * perPage));
+
+  function go(delta: number) {
+    const next = Math.min(pages - 1, Math.max(0, current + delta));
+    if (next === current) return;
+    dir = delta;
+    page = next;
+  }
+  function onTouchEnd(e: TouchEvent) {
+    const dx = (e.changedTouches[0]?.clientX ?? touchX) - touchX;
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+  }
 </script>
 
 {#if items.length > 0}
@@ -15,11 +40,28 @@
     <header>
       <h2>{title}</h2>
       {#if more}<a href={more}>See all</a>{/if}
+      {#if pages > 1}
+        <nav aria-label="{title} pages">
+          <button type="button" onclick={() => go(-1)} disabled={current === 0} aria-label="Previous page">‹</button>
+          <span>{current + 1} / {pages}</span>
+          <button type="button" onclick={() => go(1)} disabled={current === pages - 1} aria-label="Next page">›</button>
+        </nav>
+      {/if}
     </header>
-    <div class="row">
-      {#each items as item (item.id)}
-        <div class="cell"><Poster {item} /></div>
-      {/each}
+    <div
+      class="viewport"
+      bind:clientWidth={width}
+      ontouchstart={(e) => (touchX = e.touches[0]?.clientX ?? 0)}
+      ontouchend={onTouchEnd}
+      role="presentation"
+    >
+      {#key current}
+        <div class="page" in:fly={{ x: dir * 40, duration: 180 }}>
+          {#each visible as item (item.id)}
+            <div class="cell"><Poster {item} /></div>
+          {/each}
+        </div>
+      {/key}
     </div>
   </section>
 {/if}
@@ -41,16 +83,26 @@
     color: var(--muted);
     font-size: 0.85rem;
   }
-  .row {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 9.5rem;
-    gap: 1rem;
-    overflow-x: auto;
-    padding: 0.25rem 0.25rem 0.75rem;
-    scroll-snap-type: x proximity;
+  nav {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
   }
-  .cell {
-    scroll-snap-align: start;
+  nav button {
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: 0.15rem 0.6rem;
+  }
+  .viewport {
+    overflow: hidden;
+    padding: 0.25rem 0.25rem 0.75rem;
+  }
+  .page {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 9.5rem);
+    gap: 1rem;
   }
 </style>
