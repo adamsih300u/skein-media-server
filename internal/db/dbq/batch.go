@@ -19,6 +19,120 @@ var (
 	ErrBatchAlreadyClosed = errors.New("batch already closed")
 )
 
+const setProviderIDs = `-- name: SetProviderIDs :batchexec
+UPDATE items SET provider_ids = $2 WHERE id = $1
+`
+
+type SetProviderIDsBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type SetProviderIDsParams struct {
+	ID          uuid.UUID
+	ProviderIds media.ProviderIDs
+}
+
+func (q *Queries) SetProviderIDs(ctx context.Context, arg []SetProviderIDsParams) *SetProviderIDsBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ID,
+			a.ProviderIds,
+		}
+		batch.Queue(setProviderIDs, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &SetProviderIDsBatchResults{br, len(arg), false}
+}
+
+func (b *SetProviderIDsBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *SetProviderIDsBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const upsertLocalImage = `-- name: UpsertLocalImage :batchexec
+INSERT INTO item_images (item_id, kind, idx, source, location, path)
+VALUES ($1, $2, $3, 'local', 'local', $4)
+ON CONFLICT (item_id, kind, idx) DO UPDATE SET
+    source = 'local', location = 'local', path = EXCLUDED.path, remote_url = '',
+    width = NULL, height = NULL, updated_at = now()
+WHERE NOT item_images.locked
+  AND item_images.path <> EXCLUDED.path
+  AND (item_images.source = 'local' OR $5::boolean)
+`
+
+type UpsertLocalImageBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type UpsertLocalImageParams struct {
+	ItemID      uuid.UUID
+	Kind        media.ImageKind
+	Idx         int32
+	Path        string
+	PreferLocal bool
+}
+
+// A sidecar the scanner found. Never replaces a locked image, keeps a row
+// that already points at the same file (Skein's own media-side writes), and
+// replaces provider art only when the library prefers local art.
+func (q *Queries) UpsertLocalImage(ctx context.Context, arg []UpsertLocalImageParams) *UpsertLocalImageBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ItemID,
+			a.Kind,
+			a.Idx,
+			a.Path,
+			a.PreferLocal,
+		}
+		batch.Queue(upsertLocalImage, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &UpsertLocalImageBatchResults{br, len(arg), false}
+}
+
+func (b *UpsertLocalImageBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *UpsertLocalImageBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const upsertMedia = `-- name: UpsertMedia :batchexec
 INSERT INTO items (id, library_id, parent_id, series_id, kind, key, path, name, sort_name,
                    year, index_number, parent_index_number, size_bytes, mtime, duration_ms,

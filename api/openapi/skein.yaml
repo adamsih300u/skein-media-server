@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Skein native API
-  version: 0.2.0
+  version: 0.3.0
   description: >
     The single source of truth for Skein's native API. Go types and the
     strict server interface (internal/apitypes) and TypeScript types
@@ -115,6 +115,59 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /libraries/{id}/options:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getLibraryOptions
+      summary: Metadata and artwork settings (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryOptions" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateLibraryOptions
+      summary: Change some settings (admin). Unknown keys are rejected.
+      description: >
+        Choosing imageStore=media checks that every library folder is
+        writable and answers 409 if one isn't, so the setting can't fail
+        silently on a read-only mount.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LibraryOptionsPatch" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryOptions" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /libraries/{id}/refresh-art:
+    post:
+      operationId: refreshLibraryArt
+      summary: Queue an art refresh (admin). Locked images are never replaced.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: force
+          in: query
+          description: Re-check every item, not only those not checked in the last 30 days
+          schema: { type: boolean }
+      responses:
+        "202": { description: Queued }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items:
     get:
       operationId: listItems
@@ -154,6 +207,65 @@ paths:
               schema: { $ref: "#/components/schemas/ItemDetail" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/images:
+    get:
+      operationId: listItemImages
+      summary: The item's own images and where each came from
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ItemImage" }
+        "401": { $ref: "#/components/responses/Error" }
+  /items/{id}/images/{kind}:
+    get:
+      operationId: getItemImage
+      summary: An item image, resized to fit maxWidth x maxHeight
+      description: >
+        Public like Jellyfin's image endpoint, so <img> tags work without a
+        token; item ids are unguessable. Seasons and episodes fall back to
+        their series' art. With tag set the response is cacheable forever.
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: kind, in: path, required: true, schema: { $ref: "#/components/schemas/ImageKind" } }
+        - { name: index, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: maxWidth, in: query, schema: { type: integer, minimum: 1, maximum: 4096 } }
+        - { name: maxHeight, in: query, schema: { type: integer, minimum: 1, maximum: 4096 } }
+        - { name: quality, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: tag, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: The image
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        "304": { description: Not modified }
+        "404": { description: No such image }
+  /items/{id}/images/{kind}/lock:
+    put:
+      operationId: setItemImageLock
+      summary: Lock an image so refreshes never replace it (admin)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: kind, in: path, required: true, schema: { $ref: "#/components/schemas/ImageKind" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImageLock" }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearerAuth:
@@ -173,7 +285,7 @@ components:
   schemas:
     SystemInfo:
       type: object
-      required: [id, name, product, version, jellyfinCompat, roles]
+      required: [id, name, product, version, jellyfinCompat, roles, providers]
       properties:
         id: { type: string, description: Stable 32-char hex server id }
         name: { type: string }
@@ -183,6 +295,82 @@ components:
         roles:
           type: array
           items: { $ref: "#/components/schemas/Role" }
+        providers:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderStatus" }
+    ProviderStatus:
+      type: object
+      description: A metadata provider's state. Never includes the key itself.
+      required: [name, enabled, keySource]
+      properties:
+        name: { $ref: "#/components/schemas/ArtProvider" }
+        enabled: { type: boolean }
+        keySource: { type: string, enum: [env, builtin, none] }
+        personalKey: { type: boolean, description: fanart.tv only; a personal key is set }
+    ArtProvider:
+      type: string
+      enum: [tmdb, fanarttv]
+    ImageKind:
+      type: string
+      enum: [primary, backdrop, logo, thumb, banner, art, disc]
+    ImageTags:
+      type: object
+      description: Image tag per kind; use as the tag query parameter of the image URL
+      additionalProperties: { type: string }
+    ItemImage:
+      type: object
+      required: [kind, index, source, location, locked, tag]
+      properties:
+        kind: { $ref: "#/components/schemas/ImageKind" }
+        index: { type: integer }
+        source: { type: string, enum: [local, tmdb, fanarttv] }
+        location: { type: string, enum: [local, central, media] }
+        locked: { type: boolean }
+        tag: { type: string }
+        width: { type: integer }
+        height: { type: integer }
+    ImageLock:
+      type: object
+      required: [locked]
+      properties:
+        locked: { type: boolean }
+    ImageStore:
+      type: string
+      enum: [central, media]
+    LibraryOptions:
+      type: object
+      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo]
+      properties:
+        preferLocalArt: { type: boolean, description: Sidecar art (poster.jpg...) wins over provider art }
+        fetchMissingArt: { type: boolean, description: Fill gaps from online providers }
+        imageStore: { $ref: "#/components/schemas/ImageStore" }
+        providers:
+          type: array
+          description: Providers to use, in order of preference
+          items: { $ref: "#/components/schemas/ArtProvider" }
+        language: { type: string, description: "ISO 639-1, e.g. en or en-US" }
+        readNfo: { type: boolean, description: Read tmdb/imdb/tvdb ids from .nfo files }
+    LibraryOptionsPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        preferLocalArt: { type: boolean }
+        fetchMissingArt: { type: boolean }
+        imageStore: { $ref: "#/components/schemas/ImageStore" }
+        providers:
+          type: array
+          items: { $ref: "#/components/schemas/ArtProvider" }
+        language: { type: string }
+        readNfo: { type: boolean }
+    ArtStatus:
+      type: object
+      required: [state, itemsDone, imagesSaved]
+      properties:
+        state: { $ref: "#/components/schemas/ScanState" }
+        error: { type: string }
+        itemsDone: { type: integer }
+        imagesSaved: { type: integer }
+        finishedAt: { type: string, format: date-time }
     Role:
       type: string
       enum: [api, catalog, scanner, transcode]
@@ -244,6 +432,7 @@ components:
           items: { type: string }
         itemCount: { type: integer, format: int64 }
         scan: { $ref: "#/components/schemas/ScanStatus" }
+        art: { $ref: "#/components/schemas/ArtStatus" }
     NewLibrary:
       type: object
       required: [name, kind, paths]
@@ -278,6 +467,7 @@ components:
         height: { type: integer }
         childCount: { type: integer, format: int64 }
         dateAdded: { type: string, format: date-time }
+        imageTags: { $ref: "#/components/schemas/ImageTags" }
     ItemPage:
       type: object
       required: [items, total]

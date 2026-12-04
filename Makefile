@@ -48,8 +48,17 @@ build:
 tidy:
 	$(GO) mod tidy
 
+# Built-in provider keys come from SKEIN_BUILD_* in the gitignored .env and
+# are passed as BuildKit secrets. NOKEYS=1 builds an image without them.
 image:
-	docker build --build-arg VERSION=$(VERSION) -t $(IMAGE) .
+	@set -a; [ ! -f .env ] || . ./.env; set +a; S=""; \
+	if [ -z "$(NOKEYS)" ]; then \
+	  [ -z "$$SKEIN_BUILD_TMDB_KEY" ] || S="$$S --secret id=tmdb_key,env=SKEIN_BUILD_TMDB_KEY"; \
+	  [ -z "$$SKEIN_BUILD_FANART_KEY" ] || S="$$S --secret id=fanart_key,env=SKEIN_BUILD_FANART_KEY"; \
+	fi; \
+	ID=none; [ -z "$$S" ] || ID=$$(printf '%s|%s' "$$SKEIN_BUILD_TMDB_KEY" "$$SKEIN_BUILD_FANART_KEY" | sha256sum | cut -c1-12); \
+	echo "docker build$$(echo $$S | sed 's/,env=[A-Z_]*//g') --build-arg KEYS_ID=$$ID -t $(IMAGE) ."; \
+	docker build --build-arg VERSION=$(VERSION) --build-arg KEYS_ID=$$ID $$S -t $(IMAGE) .
 
 run: image
 	docker compose up

@@ -10,12 +10,124 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for ArtProvider.
+const (
+	ArtProviderFanarttv ArtProvider = "fanarttv"
+	ArtProviderTmdb     ArtProvider = "tmdb"
+)
+
+// Valid indicates whether the value is a known member of the ArtProvider enum.
+func (e ArtProvider) Valid() bool {
+	switch e {
+	case ArtProviderFanarttv:
+		return true
+	case ArtProviderTmdb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImageKind.
+const (
+	Art      ImageKind = "art"
+	Backdrop ImageKind = "backdrop"
+	Banner   ImageKind = "banner"
+	Disc     ImageKind = "disc"
+	Logo     ImageKind = "logo"
+	Primary  ImageKind = "primary"
+	Thumb    ImageKind = "thumb"
+)
+
+// Valid indicates whether the value is a known member of the ImageKind enum.
+func (e ImageKind) Valid() bool {
+	switch e {
+	case Art:
+		return true
+	case Backdrop:
+		return true
+	case Banner:
+		return true
+	case Disc:
+		return true
+	case Logo:
+		return true
+	case Primary:
+		return true
+	case Thumb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImageStore.
+const (
+	ImageStoreCentral ImageStore = "central"
+	ImageStoreMedia   ImageStore = "media"
+)
+
+// Valid indicates whether the value is a known member of the ImageStore enum.
+func (e ImageStore) Valid() bool {
+	switch e {
+	case ImageStoreCentral:
+		return true
+	case ImageStoreMedia:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ItemImageLocation.
+const (
+	ItemImageLocationCentral ItemImageLocation = "central"
+	ItemImageLocationLocal   ItemImageLocation = "local"
+	ItemImageLocationMedia   ItemImageLocation = "media"
+)
+
+// Valid indicates whether the value is a known member of the ItemImageLocation enum.
+func (e ItemImageLocation) Valid() bool {
+	switch e {
+	case ItemImageLocationCentral:
+		return true
+	case ItemImageLocationLocal:
+		return true
+	case ItemImageLocationMedia:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ItemImageSource.
+const (
+	ItemImageSourceFanarttv ItemImageSource = "fanarttv"
+	ItemImageSourceLocal    ItemImageSource = "local"
+	ItemImageSourceTmdb     ItemImageSource = "tmdb"
+)
+
+// Valid indicates whether the value is a known member of the ItemImageSource enum.
+func (e ItemImageSource) Valid() bool {
+	switch e {
+	case ItemImageSourceFanarttv:
+		return true
+	case ItemImageSourceLocal:
+		return true
+	case ItemImageSourceTmdb:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for ItemKind.
 const (
@@ -74,6 +186,27 @@ func (e MediaStreamType) Valid() bool {
 	case Subtitle:
 		return true
 	case Video:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderStatusKeySource.
+const (
+	Builtin ProviderStatusKeySource = "builtin"
+	Env     ProviderStatusKeySource = "env"
+	None    ProviderStatusKeySource = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProviderStatusKeySource enum.
+func (e ProviderStatusKeySource) Valid() bool {
+	switch e {
+	case Builtin:
+		return true
+	case Env:
+		return true
+	case None:
 		return true
 	default:
 		return false
@@ -155,6 +288,18 @@ func (e SortField) Valid() bool {
 	}
 }
 
+// ArtProvider defines model for ArtProvider.
+type ArtProvider string
+
+// ArtStatus defines model for ArtStatus.
+type ArtStatus struct {
+	Error       *string    `json:"error,omitempty"`
+	FinishedAt  *time.Time `json:"finishedAt,omitempty"`
+	ImagesSaved int        `json:"imagesSaved"`
+	ItemsDone   int        `json:"itemsDone"`
+	State       ScanState  `json:"state"`
+}
+
 // Credentials defines model for Credentials.
 type Credentials struct {
 	// DeviceId Stable per-install id; a new login replaces the device's old session
@@ -169,13 +314,30 @@ type Error struct {
 	Message string `json:"message"`
 }
 
+// ImageKind defines model for ImageKind.
+type ImageKind string
+
+// ImageLock defines model for ImageLock.
+type ImageLock struct {
+	Locked bool `json:"locked"`
+}
+
+// ImageStore defines model for ImageStore.
+type ImageStore string
+
+// ImageTags Image tag per kind; use as the tag query parameter of the image URL
+type ImageTags map[string]string
+
 // Item defines model for Item.
 type Item struct {
-	ChildCount        *int64              `json:"childCount,omitempty"`
-	DateAdded         time.Time           `json:"dateAdded"`
-	DurationMs        *int64              `json:"durationMs,omitempty"`
-	Height            *int                `json:"height,omitempty"`
-	Id                openapi_types.UUID  `json:"id"`
+	ChildCount *int64             `json:"childCount,omitempty"`
+	DateAdded  time.Time          `json:"dateAdded"`
+	DurationMs *int64             `json:"durationMs,omitempty"`
+	Height     *int               `json:"height,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// ImageTags Image tag per kind; use as the tag query parameter of the image URL
+	ImageTags         *ImageTags          `json:"imageTags,omitempty"`
 	IndexNumber       *int                `json:"indexNumber,omitempty"`
 	Kind              ItemKind            `json:"kind"`
 	LibraryId         openapi_types.UUID  `json:"libraryId"`
@@ -189,12 +351,15 @@ type Item struct {
 
 // ItemDetail defines model for ItemDetail.
 type ItemDetail struct {
-	ChildCount        *int64              `json:"childCount,omitempty"`
-	Container         *string             `json:"container,omitempty"`
-	DateAdded         time.Time           `json:"dateAdded"`
-	DurationMs        *int64              `json:"durationMs,omitempty"`
-	Height            *int                `json:"height,omitempty"`
-	Id                openapi_types.UUID  `json:"id"`
+	ChildCount *int64             `json:"childCount,omitempty"`
+	Container  *string            `json:"container,omitempty"`
+	DateAdded  time.Time          `json:"dateAdded"`
+	DurationMs *int64             `json:"durationMs,omitempty"`
+	Height     *int               `json:"height,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// ImageTags Image tag per kind; use as the tag query parameter of the image URL
+	ImageTags         *ImageTags          `json:"imageTags,omitempty"`
 	IndexNumber       *int                `json:"indexNumber,omitempty"`
 	Kind              ItemKind            `json:"kind"`
 	LibraryId         openapi_types.UUID  `json:"libraryId"`
@@ -211,6 +376,24 @@ type ItemDetail struct {
 	Year      *int                `json:"year,omitempty"`
 }
 
+// ItemImage defines model for ItemImage.
+type ItemImage struct {
+	Height   *int              `json:"height,omitempty"`
+	Index    int               `json:"index"`
+	Kind     ImageKind         `json:"kind"`
+	Location ItemImageLocation `json:"location"`
+	Locked   bool              `json:"locked"`
+	Source   ItemImageSource   `json:"source"`
+	Tag      string            `json:"tag"`
+	Width    *int              `json:"width,omitempty"`
+}
+
+// ItemImageLocation defines model for ItemImage.Location.
+type ItemImageLocation string
+
+// ItemImageSource defines model for ItemImage.Source.
+type ItemImageSource string
+
 // ItemKind defines model for ItemKind.
 type ItemKind string
 
@@ -222,6 +405,7 @@ type ItemPage struct {
 
 // Library defines model for Library.
 type Library struct {
+	Art       *ArtStatus         `json:"art,omitempty"`
 	Id        openapi_types.UUID `json:"id"`
 	ItemCount int64              `json:"itemCount"`
 	Kind      LibraryKind        `json:"kind"`
@@ -232,6 +416,35 @@ type Library struct {
 
 // LibraryKind defines model for LibraryKind.
 type LibraryKind string
+
+// LibraryOptions defines model for LibraryOptions.
+type LibraryOptions struct {
+	// FetchMissingArt Fill gaps from online providers
+	FetchMissingArt bool       `json:"fetchMissingArt"`
+	ImageStore      ImageStore `json:"imageStore"`
+
+	// Language ISO 639-1, e.g. en or en-US
+	Language string `json:"language"`
+
+	// PreferLocalArt Sidecar art (poster.jpg...) wins over provider art
+	PreferLocalArt bool `json:"preferLocalArt"`
+
+	// Providers Providers to use, in order of preference
+	Providers []ArtProvider `json:"providers"`
+
+	// ReadNfo Read tmdb/imdb/tvdb ids from .nfo files
+	ReadNfo bool `json:"readNfo"`
+}
+
+// LibraryOptionsPatch defines model for LibraryOptionsPatch.
+type LibraryOptionsPatch struct {
+	FetchMissingArt *bool          `json:"fetchMissingArt,omitempty"`
+	ImageStore      *ImageStore    `json:"imageStore,omitempty"`
+	Language        *string        `json:"language,omitempty"`
+	PreferLocalArt  *bool          `json:"preferLocalArt,omitempty"`
+	Providers       *[]ArtProvider `json:"providers,omitempty"`
+	ReadNfo         *bool          `json:"readNfo,omitempty"`
+}
 
 // MediaStream defines model for MediaStream.
 type MediaStream struct {
@@ -260,6 +473,19 @@ type NewLibrary struct {
 	Name  string      `json:"name"`
 	Paths []string    `json:"paths"`
 }
+
+// ProviderStatus A metadata provider's state. Never includes the key itself.
+type ProviderStatus struct {
+	Enabled   bool                    `json:"enabled"`
+	KeySource ProviderStatusKeySource `json:"keySource"`
+	Name      ArtProvider             `json:"name"`
+
+	// PersonalKey fanart.tv only; a personal key is set
+	PersonalKey *bool `json:"personalKey,omitempty"`
+}
+
+// ProviderStatusKeySource defines model for ProviderStatus.KeySource.
+type ProviderStatusKeySource string
 
 // Role defines model for Role.
 type Role string
@@ -296,11 +522,12 @@ type SystemInfo struct {
 	Id string `json:"id"`
 
 	// JellyfinCompat Jellyfin server version reported to Jellyfin clients
-	JellyfinCompat string `json:"jellyfinCompat"`
-	Name           string `json:"name"`
-	Product        string `json:"product"`
-	Roles          []Role `json:"roles"`
-	Version        string `json:"version"`
+	JellyfinCompat string           `json:"jellyfinCompat"`
+	Name           string           `json:"name"`
+	Product        string           `json:"product"`
+	Providers      []ProviderStatus `json:"providers"`
+	Roles          []Role           `json:"roles"`
+	Version        string           `json:"version"`
 }
 
 // User defines model for User.
@@ -323,11 +550,32 @@ type ListItemsParams struct {
 	Limit     *int                `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetItemImageParams defines parameters for GetItemImage.
+type GetItemImageParams struct {
+	Index     *int    `form:"index,omitempty" json:"index,omitempty"`
+	MaxWidth  *int    `form:"maxWidth,omitempty" json:"maxWidth,omitempty"`
+	MaxHeight *int    `form:"maxHeight,omitempty" json:"maxHeight,omitempty"`
+	Quality   *int    `form:"quality,omitempty" json:"quality,omitempty"`
+	Tag       *string `form:"tag,omitempty" json:"tag,omitempty"`
+}
+
+// RefreshLibraryArtParams defines parameters for RefreshLibraryArt.
+type RefreshLibraryArtParams struct {
+	// Force Re-check every item, not only those not checked in the last 30 days
+	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = Credentials
 
+// SetItemImageLockJSONRequestBody defines body for SetItemImageLock for application/json ContentType.
+type SetItemImageLockJSONRequestBody = ImageLock
+
 // CreateLibraryJSONRequestBody defines body for CreateLibrary for application/json ContentType.
 type CreateLibraryJSONRequestBody = NewLibrary
+
+// UpdateLibraryOptionsJSONRequestBody defines body for UpdateLibraryOptions for application/json ContentType.
+type UpdateLibraryOptionsJSONRequestBody = LibraryOptionsPatch
 
 // CompleteSetupJSONRequestBody defines body for CompleteSetup for application/json ContentType.
 type CompleteSetupJSONRequestBody = Credentials
@@ -346,12 +594,30 @@ type ServerInterface interface {
 
 	// (GET /items/{id})
 	GetItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListItemImages The item's own images and where each came from
+	// (GET /items/{id}/images)
+	ListItemImages(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetItemImage An item image, resized to fit maxWidth x maxHeight
+	// (GET /items/{id}/images/{kind})
+	GetItemImage(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, kind ImageKind, params GetItemImageParams)
+	// SetItemImageLock Lock an image so refreshes never replace it (admin)
+	// (PUT /items/{id}/images/{kind}/lock)
+	SetItemImageLock(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, kind ImageKind)
 
 	// (GET /libraries)
 	ListLibraries(w http.ResponseWriter, r *http.Request)
 	// CreateLibrary Add a library (admin) and queue its first scan
 	// (POST /libraries)
 	CreateLibrary(w http.ResponseWriter, r *http.Request)
+	// GetLibraryOptions Metadata and artwork settings (admin)
+	// (GET /libraries/{id}/options)
+	GetLibraryOptions(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// UpdateLibraryOptions Change some settings (admin). Unknown keys are rejected.
+	// (PATCH /libraries/{id}/options)
+	UpdateLibraryOptions(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// RefreshLibraryArt Queue an art refresh (admin). Locked images are never replaced.
+	// (POST /libraries/{id}/refresh-art)
+	RefreshLibraryArt(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params RefreshLibraryArtParams)
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -569,6 +835,170 @@ func (siw *ServerInterfaceWrapper) GetItem(w http.ResponseWriter, r *http.Reques
 	handler.ServeHTTP(w, r)
 }
 
+// ListItemImages operation middleware
+func (siw *ServerInterfaceWrapper) ListItemImages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListItemImages(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetItemImage operation middleware
+func (siw *ServerInterfaceWrapper) GetItemImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind ImageKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", r.PathValue("kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetItemImageParams
+
+	// ------------- Optional query parameter "index" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "index", r.URL.Query(), &params.Index, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "index"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "index", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "maxWidth" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "maxWidth", r.URL.Query(), &params.MaxWidth, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "maxWidth"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "maxWidth", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "maxHeight" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "maxHeight", r.URL.Query(), &params.MaxHeight, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "maxHeight"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "maxHeight", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "quality" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "quality", r.URL.Query(), &params.Quality, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "quality"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quality", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "tag" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tag", r.URL.Query(), &params.Tag, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tag"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetItemImage(w, r, id, kind, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetItemImageLock operation middleware
+func (siw *ServerInterfaceWrapper) SetItemImageLock(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind ImageKind
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", r.PathValue("kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetItemImageLock(w, r, id, kind)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListLibraries operation middleware
 func (siw *ServerInterfaceWrapper) ListLibraries(w http.ResponseWriter, r *http.Request) {
 
@@ -588,6 +1018,100 @@ func (siw *ServerInterfaceWrapper) CreateLibrary(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateLibrary(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLibraryOptions operation middleware
+func (siw *ServerInterfaceWrapper) GetLibraryOptions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLibraryOptions(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateLibraryOptions operation middleware
+func (siw *ServerInterfaceWrapper) UpdateLibraryOptions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateLibraryOptions(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefreshLibraryArt operation middleware
+func (siw *ServerInterfaceWrapper) RefreshLibraryArt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RefreshLibraryArtParams
+
+	// ------------- Optional query parameter "force" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "force", r.URL.Query(), &params.Force, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "force"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "force", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshLibraryArt(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -808,8 +1332,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries", wrapper.ListLibraries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries", wrapper.CreateLibrary)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/scan", wrapper.ScanLibrary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries/{id}/options", wrapper.GetLibraryOptions)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/libraries/{id}/options", wrapper.UpdateLibraryOptions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/refresh-art", wrapper.RefreshLibraryArt)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images", wrapper.ListItemImages)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images/{kind}", wrapper.GetItemImage)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/images/{kind}/lock", wrapper.SetItemImageLock)
 
 	return m
 }
@@ -955,6 +1485,168 @@ func (response GetItem404JSONResponse) VisitGetItemResponse(w http.ResponseWrite
 	return err
 }
 
+type ListItemImagesRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ListItemImagesResponseObject interface {
+	VisitListItemImagesResponse(w http.ResponseWriter) error
+}
+
+type ListItemImages200JSONResponse []ItemImage
+
+func (response ListItemImages200JSONResponse) VisitListItemImagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListItemImages401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListItemImages401JSONResponse) VisitListItemImagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemImageRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Kind   ImageKind          `json:"kind"`
+	Params GetItemImageParams
+}
+
+type GetItemImageResponseObject interface {
+	VisitGetItemImageResponse(w http.ResponseWriter) error
+}
+
+type GetItemImage200ImagejpegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetItemImage200ImagejpegResponse) VisitGetItemImageResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetItemImage200ImagepngResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetItemImage200ImagepngResponse) VisitGetItemImageResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/png")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetItemImage304Response struct {
+}
+
+func (response GetItemImage304Response) VisitGetItemImageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetItemImage404Response struct {
+}
+
+func (response GetItemImage404Response) VisitGetItemImageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type SetItemImageLockRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Kind ImageKind          `json:"kind"`
+	Body *SetItemImageLockJSONRequestBody
+}
+
+type SetItemImageLockResponseObject interface {
+	VisitSetItemImageLockResponse(w http.ResponseWriter) error
+}
+
+type SetItemImageLock204Response struct {
+}
+
+func (response SetItemImageLock204Response) VisitSetItemImageLockResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetItemImageLock401JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetItemImageLock401JSONResponse) VisitSetItemImageLockResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemImageLock403JSONResponse Error
+
+func (response SetItemImageLock403JSONResponse) VisitSetItemImageLockResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemImageLock404JSONResponse Error
+
+func (response SetItemImageLock404JSONResponse) VisitSetItemImageLockResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListLibrariesRequestObject struct {
 }
 
@@ -1050,6 +1742,222 @@ func (response CreateLibrary403JSONResponse) VisitCreateLibraryResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLibraryOptionsRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetLibraryOptionsResponseObject interface {
+	VisitGetLibraryOptionsResponse(w http.ResponseWriter) error
+}
+
+type GetLibraryOptions200JSONResponse LibraryOptions
+
+func (response GetLibraryOptions200JSONResponse) VisitGetLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLibraryOptions401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetLibraryOptions401JSONResponse) VisitGetLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLibraryOptions403JSONResponse Error
+
+func (response GetLibraryOptions403JSONResponse) VisitGetLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLibraryOptions404JSONResponse Error
+
+func (response GetLibraryOptions404JSONResponse) VisitGetLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLibraryOptionsRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdateLibraryOptionsJSONRequestBody
+}
+
+type UpdateLibraryOptionsResponseObject interface {
+	VisitUpdateLibraryOptionsResponse(w http.ResponseWriter) error
+}
+
+type UpdateLibraryOptions200JSONResponse LibraryOptions
+
+func (response UpdateLibraryOptions200JSONResponse) VisitUpdateLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLibraryOptions400JSONResponse struct{ ErrorJSONResponse }
+
+func (response UpdateLibraryOptions400JSONResponse) VisitUpdateLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLibraryOptions401JSONResponse Error
+
+func (response UpdateLibraryOptions401JSONResponse) VisitUpdateLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLibraryOptions403JSONResponse Error
+
+func (response UpdateLibraryOptions403JSONResponse) VisitUpdateLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLibraryOptions404JSONResponse Error
+
+func (response UpdateLibraryOptions404JSONResponse) VisitUpdateLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLibraryOptions409JSONResponse Error
+
+func (response UpdateLibraryOptions409JSONResponse) VisitUpdateLibraryOptionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshLibraryArtRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params RefreshLibraryArtParams
+}
+
+type RefreshLibraryArtResponseObject interface {
+	VisitRefreshLibraryArtResponse(w http.ResponseWriter) error
+}
+
+type RefreshLibraryArt202Response struct {
+}
+
+func (response RefreshLibraryArt202Response) VisitRefreshLibraryArtResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type RefreshLibraryArt401JSONResponse struct{ ErrorJSONResponse }
+
+func (response RefreshLibraryArt401JSONResponse) VisitRefreshLibraryArtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshLibraryArt403JSONResponse Error
+
+func (response RefreshLibraryArt403JSONResponse) VisitRefreshLibraryArtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshLibraryArt404JSONResponse Error
+
+func (response RefreshLibraryArt404JSONResponse) VisitRefreshLibraryArtResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1253,12 +2161,30 @@ type StrictServerInterface interface {
 
 	// (GET /items/{id})
 	GetItem(ctx context.Context, request GetItemRequestObject) (GetItemResponseObject, error)
+	// ListItemImages The item's own images and where each came from
+	// (GET /items/{id}/images)
+	ListItemImages(ctx context.Context, request ListItemImagesRequestObject) (ListItemImagesResponseObject, error)
+	// GetItemImage An item image, resized to fit maxWidth x maxHeight
+	// (GET /items/{id}/images/{kind})
+	GetItemImage(ctx context.Context, request GetItemImageRequestObject) (GetItemImageResponseObject, error)
+	// SetItemImageLock Lock an image so refreshes never replace it (admin)
+	// (PUT /items/{id}/images/{kind}/lock)
+	SetItemImageLock(ctx context.Context, request SetItemImageLockRequestObject) (SetItemImageLockResponseObject, error)
 
 	// (GET /libraries)
 	ListLibraries(ctx context.Context, request ListLibrariesRequestObject) (ListLibrariesResponseObject, error)
 	// CreateLibrary Add a library (admin) and queue its first scan
 	// (POST /libraries)
 	CreateLibrary(ctx context.Context, request CreateLibraryRequestObject) (CreateLibraryResponseObject, error)
+	// GetLibraryOptions Metadata and artwork settings (admin)
+	// (GET /libraries/{id}/options)
+	GetLibraryOptions(ctx context.Context, request GetLibraryOptionsRequestObject) (GetLibraryOptionsResponseObject, error)
+	// UpdateLibraryOptions Change some settings (admin). Unknown keys are rejected.
+	// (PATCH /libraries/{id}/options)
+	UpdateLibraryOptions(ctx context.Context, request UpdateLibraryOptionsRequestObject) (UpdateLibraryOptionsResponseObject, error)
+	// RefreshLibraryArt Queue an art refresh (admin). Locked images are never replaced.
+	// (POST /libraries/{id}/refresh-art)
+	RefreshLibraryArt(ctx context.Context, request RefreshLibraryArtRequestObject) (RefreshLibraryArtResponseObject, error)
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(ctx context.Context, request ScanLibraryRequestObject) (ScanLibraryResponseObject, error)
@@ -1425,6 +2351,94 @@ func (sh *strictHandler) GetItem(w http.ResponseWriter, r *http.Request, id open
 	}
 }
 
+// ListItemImages operation middleware
+func (sh *strictHandler) ListItemImages(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ListItemImagesRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListItemImages(ctx, request.(ListItemImagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListItemImages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListItemImagesResponseObject); ok {
+		if err := validResponse.VisitListItemImagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetItemImage operation middleware
+func (sh *strictHandler) GetItemImage(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, kind ImageKind, params GetItemImageParams) {
+	var request GetItemImageRequestObject
+
+	request.Id = id
+	request.Kind = kind
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetItemImage(ctx, request.(GetItemImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetItemImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetItemImageResponseObject); ok {
+		if err := validResponse.VisitGetItemImageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetItemImageLock operation middleware
+func (sh *strictHandler) SetItemImageLock(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, kind ImageKind) {
+	var request SetItemImageLockRequestObject
+
+	request.Id = id
+	request.Kind = kind
+
+	var body SetItemImageLockJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetItemImageLock(ctx, request.(SetItemImageLockRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetItemImageLock")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetItemImageLockResponseObject); ok {
+		if err := validResponse.VisitSetItemImageLockResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListLibraries operation middleware
 func (sh *strictHandler) ListLibraries(w http.ResponseWriter, r *http.Request) {
 	var request ListLibrariesRequestObject
@@ -1473,6 +2487,92 @@ func (sh *strictHandler) CreateLibrary(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateLibraryResponseObject); ok {
 		if err := validResponse.VisitCreateLibraryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLibraryOptions operation middleware
+func (sh *strictHandler) GetLibraryOptions(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetLibraryOptionsRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLibraryOptions(ctx, request.(GetLibraryOptionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLibraryOptions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLibraryOptionsResponseObject); ok {
+		if err := validResponse.VisitGetLibraryOptionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateLibraryOptions operation middleware
+func (sh *strictHandler) UpdateLibraryOptions(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdateLibraryOptionsRequestObject
+
+	request.Id = id
+
+	var body UpdateLibraryOptionsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateLibraryOptions(ctx, request.(UpdateLibraryOptionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateLibraryOptions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateLibraryOptionsResponseObject); ok {
+		if err := validResponse.VisitUpdateLibraryOptionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefreshLibraryArt operation middleware
+func (sh *strictHandler) RefreshLibraryArt(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params RefreshLibraryArtParams) {
+	var request RefreshLibraryArtRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RefreshLibraryArt(ctx, request.(RefreshLibraryArtRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefreshLibraryArt")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefreshLibraryArtResponseObject); ok {
+		if err := validResponse.VisitRefreshLibraryArtResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

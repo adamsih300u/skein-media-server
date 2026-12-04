@@ -1,0 +1,110 @@
+package media
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+)
+
+// ImageStore picks where downloaded art is saved.
+type ImageStore string
+
+const (
+	StoreCentral ImageStore = "central" // /config/metadata
+	StoreMedia   ImageStore = "media"   // next to the media files
+)
+
+// LibraryOptions are a library's metadata and artwork settings, stored as
+// libraries.options jsonb. Missing keys take the defaults, so rows written
+// before an option existed read back with its default.
+type LibraryOptions struct {
+	PreferLocalArt  bool          `json:"prefer_local_art"`
+	FetchMissingArt bool          `json:"fetch_missing_art"`
+	ImageStore      ImageStore    `json:"image_store"`
+	Providers       []ImageSource `json:"providers"`
+	Language        string        `json:"language"`
+	ReadNFO         bool          `json:"read_nfo"`
+}
+
+// DefaultLibraryOptions are the settings of a new library.
+func DefaultLibraryOptions() LibraryOptions {
+	return LibraryOptions{
+		PreferLocalArt: true, FetchMissingArt: true, ImageStore: StoreCentral,
+		Providers: []ImageSource{SourceTMDB, SourceFanart}, Language: "en", ReadNFO: true,
+	}
+}
+
+// UnmarshalJSON fills defaults first, then applies the stored keys.
+func (o *LibraryOptions) UnmarshalJSON(b []byte) error {
+	type plain LibraryOptions
+	p := plain(DefaultLibraryOptions())
+	if err := json.Unmarshal(b, &p); err != nil {
+		return err
+	}
+	*o = LibraryOptions(p)
+	return nil
+}
+
+// ErrBadOptions marks options a caller must fix.
+var ErrBadOptions = errors.New("invalid library options")
+
+// Validate checks every field.
+func (o LibraryOptions) Validate() error {
+	if o.ImageStore != StoreCentral && o.ImageStore != StoreMedia {
+		return fmt.Errorf("%w: image_store must be central or media", ErrBadOptions)
+	}
+	for i, p := range o.Providers {
+		if p != SourceTMDB && p != SourceFanart {
+			return fmt.Errorf("%w: unknown provider %q (want tmdb, fanarttv)", ErrBadOptions, p)
+		}
+		if slices.Contains(o.Providers[:i], p) {
+			return fmt.Errorf("%w: provider %q listed twice", ErrBadOptions, p)
+		}
+	}
+	if n := len(o.Language); n != 2 && n != 5 {
+		return fmt.Errorf("%w: language must be an ISO 639-1 code like en or en-US", ErrBadOptions)
+	}
+	return nil
+}
+
+// OptionsPatch changes some options; nil fields are left alone.
+type OptionsPatch struct {
+	PreferLocalArt  *bool          `json:"preferLocalArt"`
+	FetchMissingArt *bool          `json:"fetchMissingArt"`
+	ImageStore      *ImageStore    `json:"imageStore"`
+	Providers       *[]ImageSource `json:"providers"`
+	Language        *string        `json:"language"`
+	ReadNFO         *bool          `json:"readNfo"`
+}
+
+// DecodeOptionsPatch parses a patch body, rejecting unknown keys.
+func DecodeOptionsPatch(body []byte) (OptionsPatch, error) {
+	var p OptionsPatch
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&p); err != nil {
+		return p, fmt.Errorf("%w: %v", ErrBadOptions, err)
+	}
+	return p, nil
+}
+
+// Apply returns o with the patch's non-nil fields applied.
+func (p OptionsPatch) Apply(o LibraryOptions) LibraryOptions {
+	set(&o.PreferLocalArt, p.PreferLocalArt)
+	set(&o.FetchMissingArt, p.FetchMissingArt)
+	set(&o.ImageStore, p.ImageStore)
+	set(&o.Language, p.Language)
+	set(&o.ReadNFO, p.ReadNFO)
+	if p.Providers != nil {
+		o.Providers = slices.Clone(*p.Providers)
+	}
+	return o
+}
+
+func set[T any](dst *T, v *T) {
+	if v != nil {
+		*dst = *v
+	}
+}

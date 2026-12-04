@@ -25,6 +25,9 @@ func Register(mux *http.ServeMux, s services.Services) {
 	mux.HandleFunc("GET /quickconnect/enabled", falseJSON)
 	mux.HandleFunc("GET /users/public", publicUsers)
 	mux.HandleFunc("POST /users/authenticatebyname", a.authenticateByName)
+	// Images are public in Jellyfin too; GET patterns also answer HEAD.
+	mux.HandleFunc("GET /items/{itemId}/images/{imageType}", a.image)
+	mux.HandleFunc("GET /items/{itemId}/images/{imageType}/{imageIndex}", a.image)
 
 	// Everything below needs a session.
 	mux.HandleFunc("GET /system/info", a.requireUser(a.systemInfo))

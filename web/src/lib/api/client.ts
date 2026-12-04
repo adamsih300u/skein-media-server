@@ -17,6 +17,12 @@ export type ItemDetail = Schemas["ItemDetail"];
 export type ItemPage = Schemas["ItemPage"];
 export type SortField = Schemas["SortField"];
 export type ListItemsQuery = NonNullable<paths["/items"]["get"]["parameters"]["query"]>;
+export type ImageKind = Schemas["ImageKind"];
+export type ArtProvider = Schemas["ArtProvider"];
+export type ArtStatus = Schemas["ArtStatus"];
+export type ProviderStatus = Schemas["ProviderStatus"];
+export type LibraryOptions = Schemas["LibraryOptions"];
+export type LibraryOptionsPatch = Schemas["LibraryOptionsPatch"];
 
 /** Thrown for any non-2xx response, with the server's message. */
 export class ApiError extends Error {

@@ -121,6 +121,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/libraries/{id}/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Metadata and artwork settings (admin) */
+        get: operations["getLibraryOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change some settings (admin). Unknown keys are rejected.
+         * @description Choosing imageStore=media checks that every library folder is writable and answers 409 if one isn't, so the setting can't fail silently on a read-only mount.
+         */
+        patch: operations["updateLibraryOptions"];
+        trace?: never;
+    };
+    "/libraries/{id}/refresh-art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue an art refresh (admin). Locked images are never replaced. */
+        post: operations["refreshLibraryArt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items": {
         parameters: {
             query?: never;
@@ -153,6 +193,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The item's own images and where each came from */
+        get: operations["listItemImages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An item image, resized to fit maxWidth x maxHeight
+         * @description Public like Jellyfin's image endpoint, so <img> tags work without a token; item ids are unguessable. Seasons and episodes fall back to their series' art. With tag set the response is cacheable forever.
+         */
+        get: operations["getItemImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/images/{kind}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lock an image so refreshes never replace it (admin) */
+        put: operations["setItemImageLock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -166,6 +260,70 @@ export interface components {
             /** @description Jellyfin server version reported to Jellyfin clients */
             jellyfinCompat: string;
             roles: components["schemas"]["Role"][];
+            providers: components["schemas"]["ProviderStatus"][];
+        };
+        /** @description A metadata provider's state. Never includes the key itself. */
+        ProviderStatus: {
+            name: components["schemas"]["ArtProvider"];
+            enabled: boolean;
+            /** @enum {string} */
+            keySource: "env" | "builtin" | "none";
+            /** @description fanart.tv only; a personal key is set */
+            personalKey?: boolean;
+        };
+        /** @enum {string} */
+        ArtProvider: "tmdb" | "fanarttv";
+        /** @enum {string} */
+        ImageKind: "primary" | "backdrop" | "logo" | "thumb" | "banner" | "art" | "disc";
+        /** @description Image tag per kind; use as the tag query parameter of the image URL */
+        ImageTags: {
+            [key: string]: string;
+        };
+        ItemImage: {
+            kind: components["schemas"]["ImageKind"];
+            index: number;
+            /** @enum {string} */
+            source: "local" | "tmdb" | "fanarttv";
+            /** @enum {string} */
+            location: "local" | "central" | "media";
+            locked: boolean;
+            tag: string;
+            width?: number;
+            height?: number;
+        };
+        ImageLock: {
+            locked: boolean;
+        };
+        /** @enum {string} */
+        ImageStore: "central" | "media";
+        LibraryOptions: {
+            /** @description Sidecar art (poster.jpg...) wins over provider art */
+            preferLocalArt: boolean;
+            /** @description Fill gaps from online providers */
+            fetchMissingArt: boolean;
+            imageStore: components["schemas"]["ImageStore"];
+            /** @description Providers to use, in order of preference */
+            providers: components["schemas"]["ArtProvider"][];
+            /** @description ISO 639-1, e.g. en or en-US */
+            language: string;
+            /** @description Read tmdb/imdb/tvdb ids from .nfo files */
+            readNfo: boolean;
+        };
+        LibraryOptionsPatch: {
+            preferLocalArt?: boolean;
+            fetchMissingArt?: boolean;
+            imageStore?: components["schemas"]["ImageStore"];
+            providers?: components["schemas"]["ArtProvider"][];
+            language?: string;
+            readNfo?: boolean;
+        };
+        ArtStatus: {
+            state: components["schemas"]["ScanState"];
+            error?: string;
+            itemsDone: number;
+            imagesSaved: number;
+            /** Format: date-time */
+            finishedAt?: string;
         };
         /** @enum {string} */
         Role: "api" | "catalog" | "scanner" | "transcode";
@@ -213,6 +371,7 @@ export interface components {
             /** Format: int64 */
             itemCount: number;
             scan?: components["schemas"]["ScanStatus"];
+            art?: components["schemas"]["ArtStatus"];
         };
         NewLibrary: {
             name: string;
@@ -245,6 +404,7 @@ export interface components {
             childCount?: number;
             /** Format: date-time */
             dateAdded: string;
+            imageTags?: components["schemas"]["ImageTags"];
         };
         ItemPage: {
             items: components["schemas"]["Item"][];
@@ -489,6 +649,88 @@ export interface operations {
             404: components["responses"]["Error"];
         };
     };
+    getLibraryOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryOptions"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateLibraryOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryOptionsPatch"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryOptions"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    refreshLibraryArt: {
+        parameters: {
+            query?: {
+                /** @description Re-check every item, not only those not checked in the last 30 days */
+                force?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     listItems: {
         parameters: {
             query?: {
@@ -541,6 +783,101 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listItemImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemImage"][];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getItemImage: {
+        parameters: {
+            query?: {
+                index?: number;
+                maxWidth?: number;
+                maxHeight?: number;
+                quality?: number;
+                tag?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                kind: components["schemas"]["ImageKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            /** @description Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such image */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setItemImageLock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                kind: components["schemas"]["ImageKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageLock"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
             404: components["responses"]["Error"];
         };
     };

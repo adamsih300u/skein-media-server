@@ -3,10 +3,18 @@
 services:
   skein:
     image: skein:dev
-    build: .
+    build:
+      context: .
+      # Built-in provider keys (see .env.example); BuildKit secrets, never build args.
+      # Prefer `make image`: it also sets KEYS_ID so a key change rebuilds.
+      secrets: [tmdb_key, fanart_key]
     command: ["--target=all"]
     environment:
       SKEIN_SERVER_NAME: skein
+      # Optional overrides of the built-in provider keys, and a fanart.tv personal key.
+      SKEIN_TMDB_API_KEY: ${SKEIN_TMDB_API_KEY:-}
+      SKEIN_FANART_API_KEY: ${SKEIN_FANART_API_KEY:-}
+      SKEIN_FANART_CLIENT_KEY: ${SKEIN_FANART_CLIENT_KEY:-}
       SKEIN_DATABASE_URL: postgres://skein:${SKEIN_DB_PASSWORD:-skein}@postgres:5432/skein?sslmode=disable
     ports:
       - "${SKEIN_PORT:-8096}:8096"
@@ -32,3 +40,11 @@ services:
       timeout: 3s
       retries: 30
     restart: unless-stopped
+
+# Build-time secrets for the built-in provider keys. Empty when unset, which
+# builds an image with those providers off.
+secrets:
+  tmdb_key:
+    environment: SKEIN_BUILD_TMDB_KEY
+  fanart_key:
+    environment: SKEIN_BUILD_FANART_KEY

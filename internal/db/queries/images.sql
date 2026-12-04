@@ -1,0 +1,46 @@
+-- name: UpsertLocalImage :batchexec
+-- A sidecar the scanner found. Never replaces a locked image, keeps a row
+-- that already points at the same file (Skein's own media-side writes), and
+-- replaces provider art only when the library prefers local art.
+INSERT INTO item_images (item_id, kind, idx, source, location, path)
+VALUES ($1, $2, $3, 'local', 'local', $4)
+ON CONFLICT (item_id, kind, idx) DO UPDATE SET
+    source = 'local', location = 'local', path = EXCLUDED.path, remote_url = '',
+    width = NULL, height = NULL, updated_at = now()
+WHERE NOT item_images.locked
+  AND item_images.path <> EXCLUDED.path
+  AND (item_images.source = 'local' OR @prefer_local::boolean);
+
+-- name: DeleteStaleLocalImages :execrows
+-- Sidecars that disappeared from disk since the last scan.
+DELETE FROM item_images ii
+USING items i
+WHERE ii.item_id = i.id AND i.library_id = $1
+  AND ii.location = 'local' AND NOT ii.locked
+  AND NOT (ii.path = ANY(@keep::text[]));
+
+-- name: UpsertImage :exec
+-- Provider art saved by the art worker. Locked images are never replaced.
+INSERT INTO item_images (item_id, kind, idx, source, location, path, remote_url, width, height)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+ON CONFLICT (item_id, kind, idx) DO UPDATE SET
+    source = EXCLUDED.source, location = EXCLUDED.location, path = EXCLUDED.path,
+    remote_url = EXCLUDED.remote_url, width = EXCLUDED.width, height = EXCLUDED.height,
+    updated_at = now()
+WHERE NOT item_images.locked;
+
+-- name: GetImage :one
+SELECT * FROM item_images WHERE item_id = $1 AND kind = $2 AND idx = $3;
+
+-- name: ListImages :many
+SELECT * FROM item_images WHERE item_id = $1 ORDER BY kind, idx;
+
+-- name: ImagesForItems :many
+SELECT * FROM item_images WHERE item_id = ANY(@ids::uuid[]) ORDER BY item_id, kind, idx;
+
+-- name: SetImageLock :execrows
+UPDATE item_images SET locked = $4 WHERE item_id = $1 AND kind = $2 AND idx = $3;
+
+-- name: MediaImageAt :one
+-- Whether Skein itself wrote a file at path, so it may overwrite it.
+SELECT count(*)::bigint FROM item_images WHERE path = $1 AND location = 'media';

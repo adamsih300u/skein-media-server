@@ -2,6 +2,7 @@
 # End-to-end smoke test against a fresh Skein (empty database) on $BASE,
 # with media from scripts/sample-media.sh mounted at /media. Needs curl + jq.
 BASE=${BASE:-http://localhost:18096}
+OUT=${SMOKE_OUT:-data/smoke}  # scratch files
 J='-H Content-Type:application/json'
 say() { printf '\n== %s\n' "$1"; }
 
@@ -74,3 +75,30 @@ jf "$BASE/USERS/x/ITEMS/$DASHED" | jq -c '[.Name,.Type,.IsFolder]'
 say "jf api_key query + no token"
 curl -s -o /dev/null -w '%{http_code} ' "$BASE/Items?api_key=$JT"
 curl -s -o /dev/null -w '%{http_code}\n' "$BASE/Items"
+
+say "ARTWORK: provider status (no key text)"
+curl -s $BASE/api/v1/system/info | jq -c '.providers'
+HEAT=$(auth "$BASE/api/v1/items?libraryId=$MOV&search=heat" | jq -r '.items[0].id')
+say "heat imageTags (sidecar poster)"
+auth "$BASE/api/v1/items/$HEAT" | jq -c '.imageTags'
+TAG=$(auth "$BASE/api/v1/items/$HEAT" | jq -r '.imageTags.primary')
+IMG="$BASE/api/v1/items/$HEAT/images/primary?maxWidth=300&tag=$TAG"
+say "native image: first (miss), second (hit), If-None-Match (304)"
+curl -s -o "$OUT/a.jpg" -D - "$IMG" | grep -iE '^(HTTP|content-type|etag|cache-control|x-skein-image)' | tr -d '\r'
+curl -s -o /dev/null -D - "$IMG" | grep -iE '^x-skein-image' | tr -d '\r'
+ETAG=$(curl -s -o /dev/null -D - "$IMG" | grep -i '^etag' | cut -d' ' -f2 | tr -d '\r')
+curl -s -o /dev/null -w '%{http_code}\n' -H "If-None-Match: $ETAG" "$IMG"
+say "jellyfin image: same bytes, same ETag"
+JHEAT=$(echo $HEAT | tr -d -)
+curl -s -o "$OUT/b.jpg" -D - "$BASE/Items/$JHEAT/Images/Primary?maxWidth=300&tag=$TAG" | grep -iE '^(HTTP|etag|x-skein-image)' | tr -d '\r'
+cmp -s "$OUT/a.jpg" "$OUT/b.jpg" && echo "identical bytes" || echo "BYTES DIFFER"
+say "jellyfin BaseItemDto ImageTags"
+jf "$BASE/Items/$JHEAT" | jq -c '{ImageTags,BackdropImageTags}'
+say "missing image (expect 404)"
+curl -s -o /dev/null -w "%{http_code}\n" "$BASE/api/v1/items/00000000-0000-7000-8000-000000000000/images/primary?maxWidth=300"
+say "options: unknown key (400), media store on read-only /media (409), valid patch (200)"
+auth -o /dev/null -w '%{http_code}\n' -X PATCH $J -d '{"bogus":true}' $BASE/api/v1/libraries/$MOV/options
+auth -X PATCH $J -d '{"imageStore":"media"}' -w ' %{http_code}\n' $BASE/api/v1/libraries/$MOV/options
+auth -X PATCH $J -d '{"language":"en-US"}' $BASE/api/v1/libraries/$MOV/options | jq -c .
+say "refresh art (202)"
+auth -o /dev/null -w '%{http_code}\n' -X POST "$BASE/api/v1/libraries/$MOV/refresh-art?force=true"

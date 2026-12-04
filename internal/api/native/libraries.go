@@ -70,5 +70,13 @@ func libraryBody(l catalog.Library, admin bool) apitypes.Library {
 			out.Scan.Error = &sc.Error
 		}
 	}
+	if a := l.Art; a != nil {
+		out.Art = &apitypes.ArtStatus{
+			State: apitypes.ScanState(a.State), ItemsDone: a.ItemsDone, ImagesSaved: a.ImagesSaved, FinishedAt: a.FinishedAt,
+		}
+		if a.Error != "" {
+			out.Art.Error = &a.Error
+		}
+	}
 	return out
 }

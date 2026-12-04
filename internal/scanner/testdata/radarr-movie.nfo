@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<movie>
+  <title>Heat</title>
+  <uniqueid type="tmdb" default="true">949</uniqueid>
+  <uniqueid type="imdb">tt0113277</uniqueid>
+  <tmdbid>949</tmdbid>
+  <imdbid>tt0113277</imdbid>
+  <set><name>Heat Collection</name><tmdbid>999999</tmdbid></set>
+  <actor><name>Al Pacino</name><tmdbid>1158</tmdbid></actor>
+</movie>

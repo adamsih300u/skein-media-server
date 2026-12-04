@@ -23,7 +23,7 @@ var _ apitypes.StrictServerInterface = (*Server)(nil)
 // Register mounts the native API on mux.
 func Register(mux *http.ServeMux, deps services.Services) {
 	strict := apitypes.NewStrictHandlerWithOptions(&Server{deps},
-		[]apitypes.StrictMiddlewareFunc{requireAuth},
+		[]apitypes.StrictMiddlewareFunc{requireAuth, keepRequest},
 		apitypes.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  badRequest,
 			ResponseErrorHandlerFunc: serverError,
@@ -31,7 +31,7 @@ func Register(mux *http.ServeMux, deps services.Services) {
 	apitypes.HandlerWithOptions(strict, apitypes.StdHTTPServerOptions{
 		BaseURL:          Prefix,
 		BaseRouter:       mux,
-		Middlewares:      []apitypes.MiddlewareFunc{bearer(deps.Auth)},
+		Middlewares:      []apitypes.MiddlewareFunc{bearer(deps.Auth), strictOptions},
 		ErrorHandlerFunc: badRequest,
 	})
 }

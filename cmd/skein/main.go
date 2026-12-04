@@ -11,12 +11,16 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/config"
 	"github.com/adamsih300u/skein/internal/db"
+	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/identity"
+	"github.com/adamsih300u/skein/internal/providers/httpx"
+	"github.com/adamsih300u/skein/internal/providers/keys"
 	"github.com/adamsih300u/skein/internal/roles"
 	"github.com/adamsih300u/skein/internal/scanner"
 	"github.com/adamsih300u/skein/internal/services"
@@ -53,6 +57,14 @@ func run() error {
 		return err
 	}
 
+	ks := keys.Load(nil)
+	if cfg.Roles.Has(roles.Catalog) {
+		ref := &artwork.Refresher{
+			Providers: newProviders(ks), Store: dbq.New(pool), DataDir: cfg.DataDir,
+			HTTP: httpx.New(httpx.Options{Name: "images", Rate: 20, Burst: 10, Secrets: ks.Secrets()}),
+		}
+		go artwork.NewWorker(pool, ref).Run(ctx)
+	}
 	if cfg.Roles.Has(roles.Scanner) {
 		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
@@ -62,9 +74,10 @@ func run() error {
 	}
 
 	svc := services.Services{
-		Info:    httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles},
+		Info:    httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
 		Auth:    auth.NewService(pool),
 		Catalog: catalog.NewStore(pool),
+		Art:     artwork.NewService(pool, cfg.DataDir),
 	}
 	// Every role exposes /healthz; only the api role serves clients.
 	return httpserver.Run(ctx, cfg.Listen, newHandler(svc))

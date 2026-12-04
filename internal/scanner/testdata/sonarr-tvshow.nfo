@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<tvshow>
+  <title>The Wire</title>
+  <tvdbid>79126</tvdbid>
+  <uniqueid type="tvdb" default="true">79126</uniqueid>
+  <uniqueid type="imdb">tt0306414</uniqueid>
+  <id>tt0306414</id>
+</tvshow>

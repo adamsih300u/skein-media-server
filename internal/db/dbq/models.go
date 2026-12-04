@@ -11,6 +11,20 @@ import (
 	"github.com/google/uuid"
 )
 
+type ArtJob struct {
+	ID          int64
+	LibraryID   uuid.UUID
+	State       string
+	Force       bool
+	Error       string
+	ItemsDone   int32
+	ImagesSaved int32
+	CreatedAt   time.Time
+	StartedAt   *time.Time
+	HeartbeatAt *time.Time
+	FinishedAt  *time.Time
+}
+
 type Item struct {
 	ID                uuid.UUID
 	LibraryID         uuid.UUID
@@ -33,6 +47,22 @@ type Item struct {
 	Streams           media.Streams
 	DateAdded         time.Time
 	DateModified      time.Time
+	ProviderIds       media.ProviderIDs
+	ArtCheckedAt      *time.Time
+}
+
+type ItemImage struct {
+	ItemID    uuid.UUID
+	Kind      media.ImageKind
+	Idx       int32
+	Source    media.ImageSource
+	Location  media.ImageLocation
+	Path      string
+	RemoteUrl string
+	Width     *int32
+	Height    *int32
+	Locked    bool
+	UpdatedAt time.Time
 }
 
 type Library struct {
@@ -41,6 +71,7 @@ type Library struct {
 	Kind      media.LibraryKind
 	Paths     []string
 	CreatedAt time.Time
+	Options   media.LibraryOptions
 }
 
 type ScanJob struct {

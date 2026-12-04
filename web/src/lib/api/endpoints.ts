@@ -8,6 +8,8 @@ import {
   type ItemPage,
   type Library,
   type LibraryKind,
+  type LibraryOptions,
+  type LibraryOptionsPatch,
   type ListItemsQuery,
   type Session,
   type SystemInfo,
@@ -48,6 +50,15 @@ export const createLibrary = async (
 
 export const scanLibrary = async (id: string): Promise<void> =>
   ensureOk(await api.POST("/libraries/{id}/scan", { params: { path: { id } } }));
+
+export const getLibraryOptions = async (id: string): Promise<LibraryOptions> =>
+  unwrap(await api.GET("/libraries/{id}/options", { params: { path: { id } } }));
+
+export const updateLibraryOptions = async (id: string, body: LibraryOptionsPatch): Promise<LibraryOptions> =>
+  unwrap(await api.PATCH("/libraries/{id}/options", { params: { path: { id } }, body }));
+
+export const refreshLibraryArt = async (id: string, force: boolean): Promise<void> =>
+  ensureOk(await api.POST("/libraries/{id}/refresh-art", { params: { path: { id }, query: { force } } }));
 
 export const listItems = async (query: ListItemsQuery): Promise<ItemPage> =>
   unwrap(await api.GET("/items", { params: { query } }));

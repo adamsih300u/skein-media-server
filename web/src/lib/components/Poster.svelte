@@ -1,6 +1,7 @@
 <script lang="ts">
-  import type { Item } from "../api/client";
+  import type { ImageKind, Item } from "../api/client";
   import { subtitle } from "../format";
+  import { imageSrcset, imageTag, imageUrl } from "../images";
   import { href } from "../router.svelte";
 
   interface Props {
@@ -9,7 +10,16 @@
   }
   const { item, wide = false }: Props = $props();
 
-  // Until artwork arrives (M3), a stable colour per title keeps grids scannable.
+  // Wide cards show an episode still, or a landscape thumb, else a backdrop.
+  const kind = $derived<ImageKind>(
+    !wide || item.kind === "episode" ? "primary" : imageTag(item, "thumb") ? "thumb" : "backdrop",
+  );
+  const widths = $derived(wide ? [320, 640] : [180, 360]);
+  const src = $derived(imageUrl(item, kind, widths[0] ?? 180));
+  const srcset = $derived(imageSrcset(item, kind, widths));
+  let failed = $state(false);
+
+  // Without art, a stable colour per title keeps grids scannable.
   function hue(s: string): number {
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
@@ -20,7 +30,19 @@
 
 <a class="poster" class:wide href={href(`/item/${item.id}`)} title={item.name}>
   <div class="art" style:--h={h}>
-    <span>{item.name}</span>
+    {#if src && !failed}
+      <img
+        {src}
+        {srcset}
+        sizes={wide ? "16rem" : "10rem"}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onerror={() => (failed = true)}
+      />
+    {:else}
+      <span>{item.name}</span>
+    {/if}
   </div>
   <div class="name">{item.name}</div>
   <div class="sub">{subtitle(item)}</div>
@@ -35,6 +57,7 @@
     contain-intrinsic-size: 10rem 18rem;
   }
   .art {
+    position: relative;
     aspect-ratio: 2 / 3;
     border-radius: 0.4rem;
     display: grid;
@@ -47,6 +70,13 @@
   }
   .wide .art {
     aspect-ratio: 16 / 9;
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
   .art span {
     font-weight: 650;

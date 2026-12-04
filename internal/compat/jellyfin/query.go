@@ -26,7 +26,7 @@ var sortByName = map[string]catalog.SortField{
 	"sortname": catalog.SortName, "name": catalog.SortName,
 	"datecreated": catalog.SortDateAdded, "dateadded": catalog.SortDateAdded,
 	"productionyear": catalog.SortYear, "premieredate": catalog.SortYear,
-	"random": catalog.SortRandom,
+	"random":      catalog.SortRandom,
 	"indexnumber": catalog.SortIndex, "parentindexnumber": catalog.SortIndex,
 }
 

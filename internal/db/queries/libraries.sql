@@ -13,5 +13,8 @@ SELECT l.*,
 FROM libraries l
 ORDER BY lower(l.name);
 
+-- name: UpdateLibraryOptions :execrows
+UPDATE libraries SET options = $2 WHERE id = $1;
+
 -- name: DeleteLibrary :execrows
 DELETE FROM libraries WHERE id = $1;

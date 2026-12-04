@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Library, LibraryKind } from "../lib/api/client";
   import { createLibrary, getSystemInfo, listLibraries, scanLibrary } from "../lib/api/endpoints";
+  import Attribution from "../lib/components/Attribution.svelte";
+  import LibraryArt from "../lib/components/LibraryArt.svelte";
   import ScanBadge from "../lib/components/ScanBadge.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
 
@@ -10,6 +12,7 @@
   let paths = $state("");
   let error = $state<string | null>(null);
   let busy = $state(false);
+  let open = $state<string | null>(null);
   const info = getSystemInfo();
 
   async function refresh(): Promise<void> {
@@ -38,7 +41,10 @@
     await refresh();
   }
 
-  const active = $derived(libraries.some((l) => l.scan?.state === "queued" || l.scan?.state === "running"));
+  const busyStates = ["queued", "running"];
+  const active = $derived(
+    libraries.some((l) => busyStates.includes(l.scan?.state ?? "") || busyStates.includes(l.art?.state ?? "")),
+  );
   $effect(() => {
     void refresh();
   });
@@ -59,8 +65,16 @@
           <td class="muted">{lib.paths.join(", ")}</td>
           <td>{lib.itemCount}</td>
           <td><ScanBadge scan={lib.scan} /></td>
-          <td><button onclick={() => scan(lib.id)}>Scan</button></td>
+          <td class="actions">
+            <button onclick={() => scan(lib.id)}>Scan</button>
+            <button onclick={() => (open = open === lib.id ? null : lib.id)}>Art</button>
+          </td>
         </tr>
+        {#if open === lib.id}
+          <tr>
+            <td colspan="5"><LibraryArt libraryId={lib.id} art={lib.art} onchange={refresh} /></td>
+          </tr>
+        {/if}
       {/each}
     </tbody>
   </table>
@@ -84,7 +98,10 @@
   </form>
 
   <h2>Server</h2>
-  {#await info then server}<ServerCard {server} />{/await}
+  {#await info then server}
+    <ServerCard {server} />
+    <Attribution providers={server.providers} />
+  {/await}
 </main>
 
 <style>
@@ -100,6 +117,9 @@
     padding: 0.6rem 0.75rem 0.6rem 0;
     border-bottom: 1px solid var(--line);
     vertical-align: top;
+  }
+  .actions {
+    white-space: nowrap;
   }
   form {
     display: grid;

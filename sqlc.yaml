@@ -33,3 +33,13 @@ sql:
             go_type: github.com/adamsih300u/skein/internal/media.ItemKind
           - column: libraries.kind
             go_type: github.com/adamsih300u/skein/internal/media.LibraryKind
+          - column: libraries.options
+            go_type: github.com/adamsih300u/skein/internal/media.LibraryOptions
+          - column: items.provider_ids
+            go_type: github.com/adamsih300u/skein/internal/media.ProviderIDs
+          - column: item_images.kind
+            go_type: github.com/adamsih300u/skein/internal/media.ImageKind
+          - column: item_images.source
+            go_type: github.com/adamsih300u/skein/internal/media.ImageSource
+          - column: item_images.location
+            go_type: github.com/adamsih300u/skein/internal/media.ImageLocation

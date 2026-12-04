@@ -2,6 +2,8 @@
 .cache
 .bastion
 .bastion-scratch
+.env
+.env.*
 bin
 data
 web/node_modules

@@ -30,14 +30,25 @@ type ScanStatus struct {
 	FinishedAt  *time.Time
 }
 
-// Library is a library with its top-level item count and latest scan.
+// ArtStatus is the latest art job of a library.
+type ArtStatus struct {
+	State       ScanState
+	Error       string
+	ItemsDone   int
+	ImagesSaved int
+	FinishedAt  *time.Time
+}
+
+// Library is a library with its top-level item count and latest jobs.
 type Library struct {
 	ID        uuid.UUID
 	Name      string
 	Kind      media.LibraryKind
 	Paths     []string
+	Options   media.LibraryOptions
 	ItemCount int64
 	Scan      *ScanStatus
+	Art       *ArtStatus
 }
 
 // Libraries lists every library.
@@ -57,9 +68,21 @@ func (s *Store) Libraries(ctx context.Context) ([]Library, error) {
 			FilesProbed: int(j.FilesProbed), FinishedAt: j.FinishedAt,
 		}
 	}
+	arts, err := s.q.LatestArtJobs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	artBy := make(map[uuid.UUID]*ArtStatus, len(arts))
+	for _, j := range arts {
+		artBy[j.LibraryID] = &ArtStatus{
+			State: ScanState(j.State), Error: j.Error, ItemsDone: int(j.ItemsDone),
+			ImagesSaved: int(j.ImagesSaved), FinishedAt: j.FinishedAt,
+		}
+	}
 	out := make([]Library, len(rows))
 	for i, r := range rows {
-		out[i] = Library{ID: r.ID, Name: r.Name, Kind: r.Kind, Paths: r.Paths, ItemCount: r.ItemCount, Scan: byLib[r.ID]}
+		out[i] = Library{ID: r.ID, Name: r.Name, Kind: r.Kind, Paths: r.Paths, Options: r.Options,
+			ItemCount: r.ItemCount, Scan: byLib[r.ID], Art: artBy[r.ID]}
 	}
 	return out, nil
 }
@@ -73,5 +96,5 @@ func (s *Store) Library(ctx context.Context, id uuid.UUID) (Library, error) {
 	if err != nil {
 		return Library{}, err
 	}
-	return Library{ID: r.ID, Name: r.Name, Kind: r.Kind, Paths: r.Paths}, nil
+	return Library{ID: r.ID, Name: r.Name, Kind: r.Kind, Paths: r.Paths, Options: r.Options}, nil
 }

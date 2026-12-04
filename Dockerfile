@@ -18,8 +18,22 @@ RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
 COPY --from=web /src/internal/webui/dist ./internal/webui/dist
-RUN go build -trimpath \
-    -ldflags "-s -w -X github.com/adamsih300u/skein/internal/version.Version=${VERSION}" \
+# Skein's own TMDB and fanart.tv project keys arrive as BuildKit secrets
+# (never build args), so they reach only the binary: no layer, history or
+# image config holds them. Without the secrets those providers are off
+# unless SKEIN_TMDB_API_KEY / SKEIN_FANART_API_KEY are set at runtime.
+# BuildKit's cache ignores secret contents, so KEYS_ID (a short one-way
+# fingerprint of the keys, set by `make image`) keys the cache instead:
+# changing or removing a key rebuilds this step.
+ARG KEYS_ID=unset
+RUN --mount=type=secret,id=tmdb_key,required=false \
+    --mount=type=secret,id=fanart_key,required=false \
+    echo "provider keys: ${KEYS_ID}"; \
+    K=github.com/adamsih300u/skein/internal/providers/keys; \
+    TMDB=$(cat /run/secrets/tmdb_key 2>/dev/null | tr -d ' \r\n"'"'"); \
+    FANART=$(cat /run/secrets/fanart_key 2>/dev/null | tr -d ' \r\n"'"'"); \
+    go build -trimpath \
+    -ldflags "-s -w -X github.com/adamsih300u/skein/internal/version.Version=${VERSION} -X $K.builtinTMDB=$TMDB -X $K.builtinFanart=$FANART" \
     -o /out/skein ./cmd/skein
 
 FROM alpine:3

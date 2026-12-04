@@ -5,6 +5,7 @@
   import PosterGrid from "../lib/components/PosterGrid.svelte";
   import StreamTable from "../lib/components/StreamTable.svelte";
   import { bytes, duration, episodeCode, resolution } from "../lib/format";
+  import { imageUrl } from "../lib/images";
   import { href } from "../lib/router.svelte";
 
   interface Props {
@@ -23,6 +24,10 @@
       (e: unknown) => (error = e instanceof Error ? e.message : String(e)),
     );
   });
+
+  const backdrop = $derived(item ? imageUrl(item, "backdrop", 1920) : undefined);
+  const logo = $derived(item ? imageUrl(item, "logo", 800) : undefined);
+  const poster = $derived(item ? imageUrl(item, "primary", 400) : undefined);
 
   const loadSeasons = $derived((offset: number, limit: number) =>
     listItems({ parentId: id, sort: "index", offset, limit }),
@@ -44,11 +49,20 @@
   {#if error}
     <p class="error">{error}</p>
   {:else if item}
+    {#if backdrop}<div class="backdrop" style:background-image={`url("${backdrop}")`}></div>{/if}
     {#if item.seriesId}
       <a class="crumb" href={href(`/item/${item.seriesId}`)}>Back to series</a>
     {/if}
-    <h1>{item.name}</h1>
-    {#if facts.length}<p class="facts">{facts.join("  ·  ")}</p>{/if}
+    <header>
+      {#if poster && item.kind !== "episode"}<img class="poster" src={poster} alt="" />{/if}
+      <div>
+        <h1>
+          {#if logo}<img class="logo" src={logo} alt={item.name} />{:else}{item.name}{/if}
+        </h1>
+        {#if facts.length}<p class="facts">{facts.join("  ·  ")}</p>{/if}
+      </div>
+    </header>
+    {#if poster && item.kind === "episode"}<img class="still" src={poster} alt="" />{/if}
 
     {#if item.kind === "series"}
       <h2>Seasons</h2>
@@ -67,8 +81,43 @@
 
 <style>
   main {
+    position: relative;
     padding: 1.5rem 2rem;
     max-width: 72rem;
+  }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-size: cover;
+    background-position: center top;
+    opacity: 0.22;
+    mask-image: linear-gradient(#000 30%, transparent 85%);
+  }
+  header {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-end;
+    margin-bottom: 1rem;
+  }
+  .poster {
+    width: 10rem;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 0.4rem;
+    box-shadow: 0 6px 20px #0009;
+  }
+  .logo {
+    max-width: min(26rem, 80vw);
+    max-height: 7rem;
+    display: block;
+  }
+  .still {
+    width: min(32rem, 100%);
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 0.4rem;
+    margin-bottom: 1rem;
   }
   .crumb {
     color: var(--muted);

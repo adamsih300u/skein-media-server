@@ -15,9 +15,16 @@ func (s *Server) GetSystemInfo(context.Context, apitypes.GetSystemInfoRequestObj
 	for _, r := range s.Info.Roles.Strings() {
 		roles = append(roles, apitypes.Role(r))
 	}
+	providers := make([]apitypes.ProviderStatus, len(s.Info.Providers))
+	for i, p := range s.Info.Providers {
+		providers[i] = apitypes.ProviderStatus{
+			Name: apitypes.ArtProvider(p.Name), Enabled: p.Enabled,
+			KeySource: apitypes.ProviderStatusKeySource(p.KeySource), PersonalKey: p.PersonalKey,
+		}
+	}
 	return apitypes.GetSystemInfo200JSONResponse{
 		Id: string(s.Info.ID), Name: s.Info.Name, Product: version.ProductName,
-		Version: version.Version, JellyfinCompat: version.JellyfinCompat, Roles: roles,
+		Version: version.Version, JellyfinCompat: version.JellyfinCompat, Roles: roles, Providers: providers,
 	}, nil
 }
 

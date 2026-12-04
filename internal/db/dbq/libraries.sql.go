@@ -16,7 +16,7 @@ import (
 const createLibrary = `-- name: CreateLibrary :one
 INSERT INTO libraries (id, name, kind, paths)
 VALUES ($1, $2, $3, $4)
-RETURNING id, name, kind, paths, created_at
+RETURNING id, name, kind, paths, created_at, options
 `
 
 type CreateLibraryParams struct {
@@ -40,6 +40,7 @@ func (q *Queries) CreateLibrary(ctx context.Context, arg CreateLibraryParams) (L
 		&i.Kind,
 		&i.Paths,
 		&i.CreatedAt,
+		&i.Options,
 	)
 	return i, err
 }
@@ -57,7 +58,7 @@ func (q *Queries) DeleteLibrary(ctx context.Context, id uuid.UUID) (int64, error
 }
 
 const getLibrary = `-- name: GetLibrary :one
-SELECT id, name, kind, paths, created_at FROM libraries WHERE id = $1
+SELECT id, name, kind, paths, created_at, options FROM libraries WHERE id = $1
 `
 
 func (q *Queries) GetLibrary(ctx context.Context, id uuid.UUID) (Library, error) {
@@ -69,12 +70,13 @@ func (q *Queries) GetLibrary(ctx context.Context, id uuid.UUID) (Library, error)
 		&i.Kind,
 		&i.Paths,
 		&i.CreatedAt,
+		&i.Options,
 	)
 	return i, err
 }
 
 const listLibraries = `-- name: ListLibraries :many
-SELECT l.id, l.name, l.kind, l.paths, l.created_at,
+SELECT l.id, l.name, l.kind, l.paths, l.created_at, l.options,
        (SELECT count(*) FROM items i
          WHERE i.library_id = l.id AND i.kind IN ('movie', 'series'))::bigint AS item_count
 FROM libraries l
@@ -87,6 +89,7 @@ type ListLibrariesRow struct {
 	Kind      media.LibraryKind
 	Paths     []string
 	CreatedAt time.Time
+	Options   media.LibraryOptions
 	ItemCount int64
 }
 
@@ -105,6 +108,7 @@ func (q *Queries) ListLibraries(ctx context.Context) ([]ListLibrariesRow, error)
 			&i.Kind,
 			&i.Paths,
 			&i.CreatedAt,
+			&i.Options,
 			&i.ItemCount,
 		); err != nil {
 			return nil, err
@@ -115,4 +119,21 @@ func (q *Queries) ListLibraries(ctx context.Context) ([]ListLibrariesRow, error)
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateLibraryOptions = `-- name: UpdateLibraryOptions :execrows
+UPDATE libraries SET options = $2 WHERE id = $1
+`
+
+type UpdateLibraryOptionsParams struct {
+	ID      uuid.UUID
+	Options media.LibraryOptions
+}
+
+func (q *Queries) UpdateLibraryOptions(ctx context.Context, arg UpdateLibraryOptionsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateLibraryOptions, arg.ID, arg.Options)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

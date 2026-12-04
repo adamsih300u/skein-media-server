@@ -15,6 +15,9 @@ var videoExts = map[string]bool{
 	".m2ts": true, ".webm": true, ".wmv": true, ".mpg": true, ".mpeg": true, ".flv": true,
 }
 
+// sidecarExts are artwork and metadata files that sit next to media.
+var sidecarExts = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".webp": true, ".nfo": true}
+
 // skipDirs are folders that never hold main features or episodes.
 var skipDirs = map[string]bool{
 	"@eadir": true, "#recycle": true, "$recycle.bin": true, "lost+found": true,
@@ -30,10 +33,16 @@ type file struct {
 	mtime time.Time
 }
 
-// walk lists media files under root. Unreadable folders are logged and
-// skipped so one bad permission doesn't fail the whole scan.
-func walk(ctx context.Context, root string) ([]file, error) {
-	var out []file
+// walked is everything one walk of a library root found.
+type walked struct {
+	files    []file
+	sidecars []string // artwork and .nfo paths; no stat, so no extra NFS calls
+}
+
+// walk lists media files and sidecars under root. Unreadable folders are
+// logged and skipped so one bad permission doesn't fail the whole scan.
+func walk(ctx context.Context, root string) (walked, error) {
+	var out walked
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
@@ -52,17 +61,22 @@ func walk(ctx context.Context, root string) ([]file, error) {
 			}
 			return nil
 		}
-		if strings.HasPrefix(name, ".") || !videoExts[strings.ToLower(filepath.Ext(name))] {
+		if strings.HasPrefix(name, ".") {
 			return nil
 		}
-		if strings.Contains(strings.ToLower(name), "sample") {
+		ext := strings.ToLower(filepath.Ext(name))
+		if sidecarExts[ext] {
+			out.sidecars = append(out.sidecars, path)
+			return nil
+		}
+		if !videoExts[ext] || strings.Contains(strings.ToLower(name), "sample") {
 			return nil
 		}
 		info, err := d.Info()
 		if err != nil {
 			return nil
 		}
-		out = append(out, file{root: root, path: path, size: info.Size(), mtime: info.ModTime().UTC().Truncate(time.Microsecond)})
+		out.files = append(out.files, file{root: root, path: path, size: info.Size(), mtime: info.ModTime().UTC().Truncate(time.Microsecond)})
 		return nil
 	})
 	return out, err

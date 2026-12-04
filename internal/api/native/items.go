@@ -38,9 +38,13 @@ func (s *Server) ListItems(ctx context.Context, req apitypes.ListItemsRequestObj
 	if err != nil {
 		return nil, err
 	}
+	tags, err := s.Art.Tags(ctx, page.Items)
+	if err != nil {
+		return nil, err
+	}
 	out := apitypes.ListItems200JSONResponse{Total: page.Total, Items: make([]apitypes.Item, len(page.Items))}
 	for i, it := range page.Items {
-		out.Items[i] = itemBody(it)
+		out.Items[i] = itemBody(it, tags[it.ID])
 		if n, ok := page.ChildCount[it.ID]; ok {
 			out.Items[i].ChildCount = &n
 		}
@@ -57,5 +61,9 @@ func (s *Server) GetItem(ctx context.Context, req apitypes.GetItemRequestObject)
 	if err != nil {
 		return nil, err
 	}
-	return apitypes.GetItem200JSONResponse(detailBody(it, isAdmin(ctx))), nil
+	tags, err := s.Art.Tags(ctx, []catalog.Item{it})
+	if err != nil {
+		return nil, err
+	}
+	return apitypes.GetItem200JSONResponse(detailBody(it, tags[it.ID], isAdmin(ctx))), nil
 }

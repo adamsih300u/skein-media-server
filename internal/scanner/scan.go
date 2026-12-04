@@ -60,12 +60,14 @@ type existing struct {
 func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) error {
 	start := time.Now()
 	var files []file
+	var sidecars []string
 	for _, root := range lib.Paths {
 		found, err := walk(ctx, root)
 		if err != nil {
 			return fmt.Errorf("walk %s: %w", root, err)
 		}
-		files = append(files, found...)
+		files = append(files, found.files...)
+		sidecars = append(sidecars, found.sidecars...)
 	}
 	prog.Seen.Store(int64(len(files)))
 
@@ -99,7 +101,14 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 		return err
 	}
 	prog.Removed = removed
-	slog.Info("scan finished", "library", lib.Name, "files", len(files), "probed", prog.Probed.Load(),
+	// Art problems never fail a scan; the catalog is already up to date.
+	if err := s.writeArt(ctx, lib, files, sidecars); err != nil && ctx.Err() == nil {
+		slog.Warn("scan: sidecar art", "library", lib.Name, "err", err)
+	}
+	if err := s.q.EnqueueArt(ctx, dbq.EnqueueArtParams{LibraryID: lib.ID}); err != nil && ctx.Err() == nil {
+		slog.Warn("scan: queue art job", "library", lib.Name, "err", err)
+	}
+	slog.Info("scan finished", "library", lib.Name, "files", len(files), "sidecars", len(sidecars), "probed", prog.Probed.Load(),
 		"written", len(changed), "removed", removed, "took", time.Since(start).Round(time.Millisecond))
 	return nil
 }

@@ -164,9 +164,16 @@ func (a *api) dtos(ctx context.Context, items []catalog.Item, children map[uuid.
 	if err != nil {
 		return nil, err
 	}
+	var tags map[uuid.UUID]map[media.ImageKind]string
+	if a.Art != nil {
+		if tags, err = a.Art.Tags(ctx, items); err != nil {
+			return nil, err
+		}
+	}
 	out := make([]BaseItemDto, len(items))
 	for i, it := range items {
 		out[i] = a.itemDto(it, names, children)
+		applyTags(&out[i], tags[it.ID])
 	}
 	return out, nil
 }
