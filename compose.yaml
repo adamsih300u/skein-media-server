@@ -1,0 +1,15 @@
+# All-in-one Skein for a single host. Postgres, NATS and split roles
+# arrive in later milestones; see deploy/ for cluster shapes.
+services:
+  skein:
+    image: skein:dev
+    build: .
+    command: ["--target=all"]
+    environment:
+      SKEIN_SERVER_NAME: skein
+    ports:
+      - "8096:8096"
+    volumes:
+      - ./data/config:/config
+      # - /path/to/media:/media:ro
+    restart: unless-stopped

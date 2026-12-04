@@ -1,0 +1,20 @@
+# Build output
+/bin/
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep
+
+# Tool caches (Go runs in Docker, caches live here)
+/.cache/
+
+# Web
+/web/node_modules/
+/web/.svelte-check/
+
+# Local runtime data
+/data/
+
+# Editors / agents
+.idea/
+.vscode/
+.bastion/
+.bastion-scratch/

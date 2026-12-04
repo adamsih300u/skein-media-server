@@ -1,0 +1,9 @@
+.git
+.cache
+.bastion
+.bastion-scratch
+bin
+data
+web/node_modules
+internal/webui/dist/assets
+internal/webui/dist/index.html
