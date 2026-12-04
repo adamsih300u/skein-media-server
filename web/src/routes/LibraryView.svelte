@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { Library, SortField } from "../lib/api/client";
   import { listItems, listLibraries } from "../lib/api/endpoints";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
@@ -11,9 +12,30 @@
   let library = $state<Library | null>(null);
   let sort = $state<SortField>("name");
   let total = $state<number | null>(null);
+  let version = $state(0); // bump to reload the grid
+  const reload = (): void => untrack(() => void version++);
 
+  async function refreshLibrary(): Promise<void> {
+    library = (await listLibraries()).find((l) => l.id === id) ?? null;
+  }
   $effect(() => {
-    void listLibraries().then((libs) => (library = libs.find((l) => l.id === id) ?? null));
+    void refreshLibrary();
+  });
+
+  // While a scan runs, items arrive in batches. Reload a short grid on its
+  // own; on a long one, offer the new items so scrolling never jumps.
+  const scanning = $derived(library?.scan?.state === "queued" || library?.scan?.state === "running");
+  const fresh = $derived(library && total !== null ? Math.max(library.itemCount - total, 0) : 0);
+  $effect(() => {
+    if (!scanning) return;
+    const t = setInterval(() => void refreshLibrary(), 3000);
+    return () => {
+      clearInterval(t);
+      reload(); // scan ended or page left: pick up the final batch
+    };
+  });
+  $effect(() => {
+    if (fresh > 0 && (total ?? 0) < 120) reload();
   });
 
   const sorts: { value: SortField; label: string; desc: boolean }[] = [
@@ -25,6 +47,7 @@
 
   // A new function identity tells the grid to reload.
   const load = $derived.by(() => {
+    void version;
     const field = sort;
     const desc = sorts.find((x) => x.value === field)?.desc ?? false;
     return async (offset: number, limit: number) => {
@@ -39,6 +62,7 @@
   <header>
     <h1>{library?.name ?? ""}</h1>
     {#if total !== null}<span class="count">{total}</span>{/if}
+    {#if fresh > 0}<button class="fresh" onclick={reload}>{fresh} new, show</button>{/if}
     <label>
       Sort
       <select bind:value={sort}>
@@ -65,6 +89,9 @@
   }
   .count {
     color: var(--muted);
+  }
+  .fresh {
+    font-size: 0.8rem;
   }
   label {
     margin-left: auto;

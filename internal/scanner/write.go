@@ -13,8 +13,9 @@ import (
 	"github.com/adamsih300u/skein/internal/media"
 )
 
-// batchSize is how many items go to Postgres in one pipelined round trip.
-const batchSize = 500
+// batchSize is the most items committed in one transaction. Small enough
+// that new items show up in clients within seconds during a long scan.
+const batchSize = 200
 
 // writer persists one scan's changes.
 type writer struct {
@@ -25,32 +26,27 @@ type writer struct {
 	ids   map[*folder]uuid.UUID
 }
 
-func (w *writer) write(ctx context.Context, entries []entry, probed []probeResult) error {
-	for start := 0; start < len(entries); start += batchSize {
-		end := min(start+batchSize, len(entries))
-		err := pgx.BeginFunc(ctx, w.pool, func(tx pgx.Tx) error {
-			q := w.q.WithTx(tx)
-			params := make([]dbq.UpsertMediaParams, 0, end-start)
-			for i := start; i < end; i++ {
-				p, err := w.params(ctx, q, entries[i], probed[i])
-				if err != nil {
-					return err
-				}
-				params = append(params, p)
+// write commits one batch in a single transaction with pipelined upserts.
+// Only drain calls it, from one goroutine, so w.ids needs no lock.
+func (w *writer) write(ctx context.Context, batch []probed) error {
+	return pgx.BeginFunc(ctx, w.pool, func(tx pgx.Tx) error {
+		q := w.q.WithTx(tx)
+		params := make([]dbq.UpsertMediaParams, 0, len(batch))
+		for _, b := range batch {
+			p, err := w.params(ctx, q, b.e, b.r)
+			if err != nil {
+				return err
 			}
-			var batchErr error
-			q.UpsertMedia(ctx, params).Exec(func(_ int, err error) {
-				if err != nil && batchErr == nil {
-					batchErr = err
-				}
-			})
-			return batchErr
-		})
-		if err != nil {
-			return err
+			params = append(params, p)
 		}
-	}
-	return nil
+		var batchErr error
+		q.UpsertMedia(ctx, params).Exec(func(_ int, err error) {
+			if err != nil && batchErr == nil {
+				batchErr = err
+			}
+		})
+		return batchErr
+	})
 }
 
 func (w *writer) params(ctx context.Context, q *dbq.Queries, e entry, pr probeResult) (dbq.UpsertMediaParams, error) {

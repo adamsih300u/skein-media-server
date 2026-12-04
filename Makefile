@@ -9,6 +9,9 @@ GO ?= docker run --rm -u $(UID_GID) \
 	-e GOCACHE=/src/.cache/go-build -e GOMODCACHE=/src/.cache/go-mod \
 	-v $(CURDIR):/src -w /src $(GO_IMAGE) go
 
+# Explicit roots: ./... would walk data/, which Postgres owns at runtime.
+PKGS := ./cmd/... ./internal/...
+
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/adamsih300u/skein/internal/version.Version=$(VERSION)
 IMAGE   ?= skein:dev
@@ -34,10 +37,10 @@ web:
 	cd web && npm ci && npm run check && npm run build
 
 vet:
-	$(GO) vet ./...
+	$(GO) vet $(PKGS)
 
 test: vet
-	$(GO) test ./...
+	$(GO) test $(PKGS)
 
 build:
 	$(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/skein ./cmd/skein

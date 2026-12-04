@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log/slog"
 	"runtime"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -91,9 +90,8 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 		changed = append(changed, e)
 	}
 
-	probed := s.probeAll(ctx, changed, prog)
 	w := writer{q: s.q, pool: s.pool, lib: lib.ID, known: known, ids: map[*folder]uuid.UUID{}}
-	if err := w.write(ctx, changed, probed); err != nil {
+	if err := s.probeAndWrite(ctx, changed, prog, &w); err != nil {
 		return err
 	}
 	removed, err := w.removeMissing(ctx, seen)
@@ -108,33 +106,4 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 
 func unchanged(old existing, f file) bool {
 	return old.size != nil && old.mtime != nil && *old.size == f.size && old.mtime.Equal(f.mtime)
-}
-
-// probeAll runs ffprobe over entries with a bounded worker pool. A file that
-// fails to probe is still cataloged, without stream details.
-func (s *Scanner) probeAll(ctx context.Context, entries []entry, prog *Progress) []probeResult {
-	out := make([]probeResult, len(entries))
-	jobs := make(chan int)
-	var wg sync.WaitGroup
-	for range min(s.opts.Workers, max(len(entries), 1)) {
-		wg.Go(func() {
-			for i := range jobs {
-				r, err := probe(ctx, s.opts.FFprobe, entries[i].path)
-				if err != nil {
-					slog.Warn("scan: probe failed", "path", entries[i].path, "err", err)
-				}
-				out[i] = r
-				prog.Probed.Add(1)
-			}
-		})
-	}
-	for i := range entries {
-		if ctx.Err() != nil {
-			break
-		}
-		jobs <- i
-	}
-	close(jobs)
-	wg.Wait()
-	return out
 }
