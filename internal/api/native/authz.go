@@ -3,7 +3,6 @@ package native
 import (
 	"context"
 	"net/http"
-	"strings"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/auth"
@@ -25,9 +24,9 @@ var publicOps = map[string]bool{
 func bearer(svc *auth.Service) apitypes.MiddlewareFunc {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+			token, ok := streamToken(r)
 			if ok && svc != nil {
-				p, err := svc.Validate(r.Context(), strings.TrimSpace(token))
+				p, err := svc.Validate(r.Context(), token)
 				if err == nil {
 					r = r.WithContext(auth.WithPrincipal(r.Context(), p))
 				}

@@ -1,0 +1,88 @@
+package playback
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/adamsih300u/skein/internal/media"
+)
+
+// Decide picks the lightest way to deliver src to a client with caps:
+//
+//   - Direct: container, video and the starting audio track all play as is.
+//   - Remux: the video plays, but the container or audio doesn't.
+//   - Transcode: the video itself can't be decoded.
+//
+// A browser plays only the file's primary audio track, so that is the one
+// judged; choosing another track is a remux or transcode job.
+func Decide(src Source, caps Caps) Plan {
+	plan := Plan{Container: Family(src.Container), AudioIdx: -1}
+	video, hasVideo := src.Streams.First(media.Video)
+	audio, hasAudio := src.Streams.PrimaryAudio()
+	if hasAudio {
+		plan.AudioIdx = audio.Index
+	}
+	if !hasVideo {
+		plan.Mode, plan.Reasons = Transcode, []Reason{{"video", "none"}}
+		return plan
+	}
+	if why := caps.videoLimit(video); why != "" {
+		plan.Mode, plan.Reasons = Transcode, []Reason{{"video", why}}
+		return plan
+	}
+	if !caps.decodes(video.Codec, func(p Profile) []string { return p.Video }) {
+		plan.Mode, plan.Reasons = Transcode, []Reason{{"video", video.Codec}}
+		return plan
+	}
+
+	audioOK := !hasAudio || caps.decodes(audio.Codec, func(p Profile) []string { return p.Audio })
+	if !audioOK {
+		plan.Reasons = append(plan.Reasons, Reason{"audio", audio.Codec})
+	}
+	if why := caps.containerFit(plan.Container, video, audio, hasAudio && audioOK); why != "" {
+		plan.Reasons = append(plan.Reasons, Reason{"container", why})
+	}
+	plan.Mode = Direct
+	if len(plan.Reasons) > 0 {
+		plan.Mode = Remux
+	}
+	return plan
+}
+
+// containerFit explains why the client can't play this video (and audio,
+// when checkAudio) inside the source's own container, or returns "".
+func (c Caps) containerFit(family string, v, a media.Stream, checkAudio bool) string {
+	i := slices.IndexFunc(c.Profiles, func(p Profile) bool { return p.Container == family })
+	switch {
+	case i < 0:
+		return family
+	case !slices.Contains(c.Profiles[i].Video, v.Codec):
+		return fmt.Sprintf("%s in %s", v.Codec, family)
+	case checkAudio && !slices.Contains(c.Profiles[i].Audio, a.Codec):
+		return fmt.Sprintf("%s in %s", a.Codec, family)
+	}
+	return ""
+}
+
+// decodes reports whether any profile lists codec: the client can decode it
+// from some container, which is all a remux needs.
+func (c Caps) decodes(codec string, list func(Profile) []string) bool {
+	return slices.ContainsFunc(c.Profiles, func(p Profile) bool { return slices.Contains(list(p), codec) })
+}
+
+// videoLimit explains which cap v exceeds, or returns "".
+func (c Caps) videoLimit(v media.Stream) string {
+	for _, l := range c.Limits {
+		if !strings.EqualFold(l.Codec, v.Codec) {
+			continue
+		}
+		if l.MaxBitDepth > 0 && v.Depth() > l.MaxBitDepth {
+			return fmt.Sprintf("%s %d-bit", v.Codec, v.Depth())
+		}
+		if l.MaxHeight > 0 && v.Height > l.MaxHeight {
+			return fmt.Sprintf("%s %dp", v.Codec, v.Height)
+		}
+	}
+	return ""
+}

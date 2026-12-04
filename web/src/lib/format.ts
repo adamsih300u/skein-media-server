@@ -55,3 +55,11 @@ export function bytes(n: number | undefined): string {
 const childNoun = (item: Item): string => (item.kind === "series" ? "season" : "episode");
 const plural = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const pad = (n: number): string => String(n).padStart(2, "0");
+
+/** A playback position: 1:05:09 or 4:30. */
+export function clock(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+}

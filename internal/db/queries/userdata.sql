@@ -42,3 +42,25 @@ JOIN items e ON e.kind = 'episode' AND (e.series_id = r.id OR e.parent_id = r.id
 LEFT JOIN user_item_data d ON d.item_id = e.id AND d.user_id = skein_user_id()
 WHERE r.id = ANY(@ids::uuid[])
 GROUP BY r.id;
+
+-- name: SaveProgress :exec
+-- Stores where the caller stopped. A watched title also bumps play_count,
+-- once: re-reporting a played title leaves the count alone.
+INSERT INTO user_item_data (user_id, item_id, position_ms, last_played_at, played, play_count)
+VALUES (skein_user_id(), @item_id::uuid, @position_ms::bigint, now(), @watched::boolean,
+        CASE WHEN @watched::boolean THEN 1 ELSE 0 END)
+ON CONFLICT (user_id, item_id) DO UPDATE SET
+    position_ms = EXCLUDED.position_ms,
+    last_played_at = now(),
+    played = user_item_data.played OR EXCLUDED.played,
+    play_count = CASE WHEN EXCLUDED.played AND NOT user_item_data.played
+                      THEN user_item_data.play_count + 1 ELSE user_item_data.play_count END,
+    updated_at = now();
+
+-- name: ResumeItems :many
+-- The caller's unfinished titles, most recently watched first.
+SELECT i.* FROM items i
+JOIN user_item_data d ON d.item_id = i.id AND d.user_id = skein_user_id()
+WHERE d.position_ms > 0
+ORDER BY d.last_played_at DESC NULLS LAST, i.id
+LIMIT @max_rows::int;

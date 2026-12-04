@@ -275,6 +275,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your unfinished movies and episodes, most recently watched first */
+        get: operations["resumeItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}": {
         parameters: {
             query?: never;
@@ -302,6 +319,66 @@ export interface paths {
         get: operations["listItemExtras"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/playback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How to play an item (or extra) on this client
+         * @description Send what the client can decode; the server compares it with the file's streams. Mode `direct` comes with a streamUrl. `remux` and `transcode` say why direct play isn't possible and have no streamUrl until the server can produce those.
+         */
+        post: operations["planPlayback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The file itself, with byte-range support (direct play)
+         * @description A media element can't send headers, so a session token may also be given as `api_key`; this is the only operation that accepts one.
+         */
+        get: operations["getItemStream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Where you are in a movie or episode
+         * @description Past 90% the item becomes watched and its resume point clears; stops in the first 30 seconds don't count. Reports for extras are accepted and ignored.
+         */
+        post: operations["reportProgress"];
         delete?: never;
         options?: never;
         head?: never;
@@ -607,6 +684,69 @@ export interface components {
             container?: string;
             /** Format: int64 */
             sizeBytes?: number;
+        };
+        /** @description A container the client plays directly, and the codecs it plays inside it (ffprobe names) */
+        CodecProfile: {
+            /** @example mp4 */
+            container: string;
+            /**
+             * @example [
+             *       "h264",
+             *       "av1"
+             *     ]
+             */
+            video: string[];
+            /**
+             * @example [
+             *       "aac",
+             *       "opus"
+             *     ]
+             */
+            audio: string[];
+        };
+        /** @description A cap on one video codec; omitted fields are unlimited */
+        CodecLimit: {
+            codec: string;
+            maxBitDepth?: number;
+            maxHeight?: number;
+        };
+        PlaybackCaps: {
+            profiles: components["schemas"]["CodecProfile"][];
+            limits?: components["schemas"]["CodecLimit"][];
+        };
+        PlaybackRequest: {
+            capabilities: components["schemas"]["PlaybackCaps"];
+        };
+        /** @enum {string} */
+        PlaybackMode: "direct" | "remux" | "transcode";
+        /** @description Which part of the file the client can't take as is */
+        PlaybackReason: {
+            /** @enum {string} */
+            part: "container" | "video" | "audio";
+            /** @example hevc */
+            value: string;
+        };
+        PlaybackPlan: {
+            mode: components["schemas"]["PlaybackMode"];
+            /** @description The file's container family */
+            container: string;
+            mimeType?: string;
+            /** @description Direct play only; relative to the server root */
+            streamUrl?: string;
+            /** Format: int64 */
+            durationMs?: number;
+            /**
+             * Format: int64
+             * @description Where you left off; 0 starts at the beginning
+             */
+            resumeMs?: number;
+            /** @description Stream index of the audio the player starts with */
+            audioIndex?: number;
+            reasons: components["schemas"]["PlaybackReason"][];
+        };
+        ProgressReport: {
+            /** Format: int64 */
+            positionMs: number;
         };
         /** @enum {string} */
         SortField: "name" | "dateAdded" | "year" | "index" | "random";
@@ -1206,6 +1346,29 @@ export interface operations {
             401: components["responses"]["Error"];
         };
     };
+    resumeItems: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
     getItem: {
         parameters: {
             query?: never;
@@ -1250,6 +1413,99 @@ export interface operations {
                     "application/json": components["schemas"]["Extra"][];
                 };
             };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    planPlayback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaybackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackPlan"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getItemStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The whole file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description The requested byte range */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            /** @description No such file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Range not satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reportProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressReport"];
+            };
+        };
+        responses: {
+            200: components["responses"]["UserData"];
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
         };

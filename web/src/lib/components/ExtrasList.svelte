@@ -6,8 +6,9 @@
 
   interface Props {
     movieId: string;
+    onplay: (extra: Extra) => void;
   }
-  const { movieId }: Props = $props();
+  const { movieId, onplay }: Props = $props();
 
   let extras = $state<Extra[]>([]);
 
@@ -28,7 +29,7 @@
     <ul>
       {#each group.items as x (x.id)}
         <li>
-          <span class="name">{x.name}</span>
+          <button class="name" type="button" onclick={() => onplay(x)}>&#9654; {x.name}</button>
           <span class="facts">{[duration(x.durationMs), resolution(x.width, x.height)].filter(Boolean).join("  ·  ")}</span>
         </li>
       {/each}
@@ -53,6 +54,18 @@
     gap: 1rem;
     padding: 0.5rem 0;
     border-bottom: 1px solid var(--line);
+  }
+  .name {
+    text-align: left;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+  }
+  .name:hover,
+  .name:focus-visible {
+    color: var(--accent);
   }
   .facts {
     color: var(--muted);

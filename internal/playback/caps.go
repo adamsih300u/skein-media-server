@@ -1,0 +1,61 @@
+// Package playback decides how a file reaches a client: straight from disk
+// (direct play), repackaged (remux) or re-encoded (transcode). Every API
+// feeds it the same Caps and gets the same answer, so a browser and a TV
+// app can't be treated differently by accident.
+//
+// Codec and container names are ffprobe's ("h264", "hevc", "aac", "ac3"),
+// lower-case.
+package playback
+
+import "github.com/adamsih300u/skein/internal/media"
+
+// Mode is how a file is delivered.
+type Mode string
+
+const (
+	Direct    Mode = "direct"    // the file as it is
+	Remux     Mode = "remux"     // same video, new container (and maybe new audio)
+	Transcode Mode = "transcode" // video re-encoded
+)
+
+// Profile is a container a client plays directly, with the codecs it plays
+// inside that container.
+type Profile struct {
+	Container string
+	Video     []string
+	Audio     []string
+}
+
+// Limit caps what a client can decode for one video codec. Zero means no cap.
+type Limit struct {
+	Codec       string
+	MaxBitDepth int
+	MaxHeight   int
+}
+
+// Caps is what a client says it can play.
+type Caps struct {
+	Profiles []Profile
+	Limits   []Limit
+}
+
+// Reason says why direct play wasn't possible: which part of the file
+// ("container", "video" or "audio") the client can't take, and its value.
+type Reason struct {
+	Part  string
+	Value string
+}
+
+// Source is the file being played.
+type Source struct {
+	Container string // file extension as the scanner stores it
+	Streams   media.Streams
+}
+
+// Plan is the decision.
+type Plan struct {
+	Mode      Mode
+	Container string // container family of the source ("mp4", "matroska", ...)
+	AudioIdx  int    // stream index of the audio a player starts with, -1 for none
+	Reasons   []Reason
+}

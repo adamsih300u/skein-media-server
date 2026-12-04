@@ -16,6 +16,8 @@ import {
   type Account,
   type AccountPatch,
   type NewAccount,
+  type PlaybackCaps,
+  type PlaybackPlan,
   type Session,
   type UserData,
   type SystemInfo,
@@ -79,6 +81,18 @@ export const getItem = async (id: string): Promise<ItemDetail> =>
 /** A movie's trailers and other bonus videos, trailers first. */
 export const listItemExtras = async (id: string): Promise<Extra[]> =>
   unwrap(await api.GET("/items/{id}/extras", { params: { path: { id } } }));
+
+/** How to play an item or extra here: direct, or why not. */
+export const planPlayback = async (id: string, capabilities: PlaybackCaps): Promise<PlaybackPlan> =>
+  unwrap(await api.POST("/items/{id}/playback", { params: { path: { id } }, body: { capabilities } }));
+
+/** Where you are in a movie or episode. `keepalive` lets it finish as the page closes. */
+export const reportProgress = async (id: string, positionMs: number, keepalive = false): Promise<UserData> =>
+  unwrap(await api.POST("/items/{id}/progress", { params: { path: { id } }, body: { positionMs }, keepalive }));
+
+/** Your unfinished movies and episodes, most recently watched first. */
+export const resumeItems = async (limit = 24): Promise<ItemPage> =>
+  unwrap(await api.GET("/items/resume", { params: { query: { limit } } }));
 
 // Your own watch state and favorites. Each call returns the item's new data.
 export const setPlayed = async (id: string, played: boolean): Promise<UserData> =>

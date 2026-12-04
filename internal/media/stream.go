@@ -1,5 +1,7 @@
 package media
 
+import "strings"
+
 // StreamType is the kind of an elementary stream inside a media file.
 type StreamType string
 
@@ -29,6 +31,42 @@ type Stream struct {
 	PixFmt     string     `json:"pixFmt,omitempty"`
 	BitDepth   int        `json:"bitDepth,omitempty"`
 	ColorTrans string     `json:"colorTransfer,omitempty"`
+}
+
+// Depth is the video bit depth: the probed value, else read from the pixel
+// format ("yuv420p10le" is 10-bit), else 8.
+func (s Stream) Depth() int {
+	if s.BitDepth > 0 {
+		return s.BitDepth
+	}
+	f := strings.TrimSuffix(strings.TrimSuffix(s.PixFmt, "le"), "be")
+	for _, d := range []struct {
+		suffix string
+		bits   int
+	}{{"p10", 10}, {"p12", 12}, {"p14", 14}, {"p16", 16}} {
+		if strings.HasSuffix(f, d.suffix) {
+			return d.bits
+		}
+	}
+	return 8
+}
+
+// PrimaryAudio is the audio stream a player starts with: the one flagged
+// default, else the first.
+func (s Streams) PrimaryAudio() (Stream, bool) {
+	first, found := Stream{}, false
+	for _, st := range s {
+		if st.Type != Audio {
+			continue
+		}
+		if st.Default {
+			return st, true
+		}
+		if !found {
+			first, found = st, true
+		}
+	}
+	return first, found
 }
 
 // Streams is the ordered stream list of a file.

@@ -1,0 +1,112 @@
+package catalog
+
+import (
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/media"
+)
+
+// File is what a player needs from a playable item or extra: where it is,
+// what is in it, and where the caller left off.
+type File struct {
+	ID         uuid.UUID
+	Path       string
+	Container  string
+	Streams    media.Streams
+	DurationMs int64
+	ResumeMs   int64
+	Extra      bool // a trailer or other bonus video; it has no watch state
+}
+
+// File finds the playable file behind id, which is a movie, an episode or
+// an extra. Series, seasons and anything in a hidden library are
+// ErrNotFound.
+func (s *Store) File(ctx context.Context, id uuid.UUID) (File, error) {
+	var f File
+	err := s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) error {
+		var err error
+		f, err = file(ctx, q, id)
+		return err
+	})
+	return f, err
+}
+
+func file(ctx context.Context, q *dbq.Queries, id uuid.UUID) (File, error) {
+	it, err := q.GetItem(ctx, id)
+	if err == nil {
+		if !it.Kind.Playable() || it.Path == nil {
+			return File{}, ErrNotFound
+		}
+		f := File{ID: it.ID, Path: *it.Path, Container: deref(it.Container), Streams: it.Streams, DurationMs: deref(it.DurationMs)}
+		rows, err := q.UserDataForItems(ctx, []uuid.UUID{id})
+		if err == nil && len(rows) > 0 {
+			f.ResumeMs = rows[0].PositionMs
+		}
+		return f, err
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return File{}, err
+	}
+	x, err := q.GetExtra(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return File{}, ErrNotFound
+	}
+	return File{ID: x.ID, Path: x.Path, Container: deref(x.Container), Streams: x.Streams, DurationMs: deref(x.DurationMs), Extra: true}, err
+}
+
+// ReportProgress records where the caller is in a movie or episode. Past
+// media.WatchedFraction the title becomes watched and its resume point
+// clears; stops before media.MinResume don't count as progress. Extras have
+// no watch state, so reports for them are accepted and dropped.
+func (s *Store) ReportProgress(ctx context.Context, id uuid.UUID, positionMs int64) (UserData, error) {
+	var out UserData
+	err := s.write(ctx, func(q *dbq.Queries, _ pgx.Tx) error {
+		f, err := file(ctx, q, id)
+		if err != nil || f.Extra {
+			return err
+		}
+		resume, watched := media.Settle(positionMs, f.DurationMs)
+		if err := q.SaveProgress(ctx, dbq.SaveProgressParams{ItemID: id, PositionMs: resume, Watched: watched}); err != nil {
+			return err
+		}
+		it, err := q.GetItem(ctx, id)
+		if err != nil {
+			return err
+		}
+		m, err := userData(ctx, q, []Item{it})
+		out = m[id]
+		return err
+	})
+	return out, err
+}
+
+// Resume lists the caller's unfinished movies and episodes, most recently
+// watched first.
+func (s *Store) Resume(ctx context.Context, limit int) (Page, error) {
+	if limit <= 0 || limit > MaxLimit {
+		limit = DefaultLatest
+	}
+	var page Page
+	err := s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) (err error) {
+		if page.Items, err = q.ResumeItems(ctx, int32(limit)); err != nil {
+			return err
+		}
+		page.Total = len(page.Items)
+		page.UserData, err = userData(ctx, q, page.Items)
+		return err
+	})
+	return page, err
+}
+
+func deref[T any](p *T) T {
+	var zero T
+	if p == nil {
+		return zero
+	}
+	return *p
+}

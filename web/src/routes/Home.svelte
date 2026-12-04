@@ -1,20 +1,22 @@
 <script lang="ts">
   import type { Item, Library } from "../lib/api/client";
-  import { latestItems, listLibraries } from "../lib/api/endpoints";
+  import { latestItems, listLibraries, resumeItems } from "../lib/api/endpoints";
   import Row from "../lib/components/Row.svelte";
   import LibraryTile from "../lib/components/LibraryTile.svelte";
   import { href } from "../lib/router.svelte";
   import { session } from "../lib/session.svelte";
 
   let libraries = $state<Library[]>([]);
+  let resuming = $state<Item[]>([]);
   let recentMovies = $state<Item[]>([]);
   let recentEpisodes = $state<Item[]>([]);
   let loaded = $state(false);
 
   async function refresh(): Promise<void> {
     const recent = (kind: "movie" | "episode") => latestItems({ kinds: [kind], limit: 24 }).then((p) => p.items);
-    [libraries, recentMovies, recentEpisodes] = await Promise.all([
+    [libraries, resuming, recentMovies, recentEpisodes] = await Promise.all([
       listLibraries(),
+      resumeItems().then((p) => p.items),
       recent("movie"),
       recent("episode"),
     ]);
@@ -50,6 +52,7 @@
         <LibraryTile {lib} admin={session.user?.isAdmin === true} onchange={() => void refresh()} />
       {/each}
     </nav>
+    <Row title="Continue watching" items={resuming} />
     <Row title="Recently added movies" items={recentMovies} />
     <Row title="New episodes" items={recentEpisodes} />
   {/if}

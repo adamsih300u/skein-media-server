@@ -25,6 +25,10 @@
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return h % 360;
   }
+  // How far into an unfinished movie or episode the viewer is, as a percentage.
+  const progress = $derived(
+    item.userData?.positionMs && item.durationMs ? Math.min(100, (item.userData.positionMs / item.durationMs) * 100) : 0,
+  );
   const label = $derived(title(item));
   const h = $derived(hue(label));
 </script>
@@ -51,6 +55,7 @@
     {:else if item.userData?.unplayedCount}
       <b class="badge" title="Unwatched episodes">{item.userData.unplayedCount}</b>
     {/if}
+    {#if progress > 0}<i class="progress" style:width="{progress}%"></i>{/if}
   </div>
   <div class="name">{label}</div>
   <div class="sub">{subtitle(item)}</div>
@@ -111,6 +116,13 @@
     background: var(--accent);
     color: #0b1220;
     box-shadow: 0 1px 3px #0008;
+  }
+  .progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 0.25rem;
+    background: var(--accent);
   }
   .poster:hover .art,
   .poster:focus-visible .art {

@@ -30,6 +30,11 @@ export type UserData = Schemas["UserData"];
 export type Account = Schemas["Account"];
 export type NewAccount = Schemas["NewAccount"];
 export type AccountPatch = Schemas["AccountPatch"];
+export type PlaybackCaps = Schemas["PlaybackCaps"];
+export type CodecProfile = Schemas["CodecProfile"];
+export type CodecLimit = Schemas["CodecLimit"];
+export type PlaybackPlan = Schemas["PlaybackPlan"];
+export type PlaybackReason = Schemas["PlaybackReason"];
 
 /** Thrown for any non-2xx response, with the server's message. */
 export class ApiError extends Error {
@@ -52,6 +57,14 @@ export function configureAuth(initialToken: string | null, unauthorized: () => v
 
 export function setToken(t: string | null): void {
   token = t;
+}
+
+/**
+ * A media element can't send headers, so a stream URL carries the session
+ * token as `api_key`. The server accepts that on the stream route only.
+ */
+export function withStreamToken(path: string): string {
+  return token ? `${path}?api_key=${encodeURIComponent(token)}` : path;
 }
 
 const auth: Middleware = {

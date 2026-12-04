@@ -3,8 +3,6 @@ package native
 import (
 	"context"
 
-	"github.com/google/uuid"
-
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/media"
@@ -35,13 +33,7 @@ func (s *Server) LatestItems(ctx context.Context, req apitypes.LatestItemsReques
 	if err != nil {
 		return nil, err
 	}
-	var seriesIDs []uuid.UUID
-	for _, it := range page.Items {
-		if it.Kind == media.Episode && it.SeriesID != nil {
-			seriesIDs = append(seriesIDs, *it.SeriesID)
-		}
-	}
-	names, err := s.Catalog.Names(ctx, seriesIDs)
+	names, err := s.seriesNames(ctx, page.Items)
 	if err != nil {
 		return nil, err
 	}

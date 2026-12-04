@@ -212,19 +212,61 @@ func (e LibraryKind) Valid() bool {
 
 // Defines values for MediaStreamType.
 const (
-	Audio    MediaStreamType = "audio"
-	Subtitle MediaStreamType = "subtitle"
-	Video    MediaStreamType = "video"
+	MediaStreamTypeAudio    MediaStreamType = "audio"
+	MediaStreamTypeSubtitle MediaStreamType = "subtitle"
+	MediaStreamTypeVideo    MediaStreamType = "video"
 )
 
 // Valid indicates whether the value is a known member of the MediaStreamType enum.
 func (e MediaStreamType) Valid() bool {
 	switch e {
-	case Audio:
+	case MediaStreamTypeAudio:
 		return true
-	case Subtitle:
+	case MediaStreamTypeSubtitle:
 		return true
-	case Video:
+	case MediaStreamTypeVideo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlaybackMode.
+const (
+	PlaybackModeDirect    PlaybackMode = "direct"
+	PlaybackModeRemux     PlaybackMode = "remux"
+	PlaybackModeTranscode PlaybackMode = "transcode"
+)
+
+// Valid indicates whether the value is a known member of the PlaybackMode enum.
+func (e PlaybackMode) Valid() bool {
+	switch e {
+	case PlaybackModeDirect:
+		return true
+	case PlaybackModeRemux:
+		return true
+	case PlaybackModeTranscode:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlaybackReasonPart.
+const (
+	PlaybackReasonPartAudio     PlaybackReasonPart = "audio"
+	PlaybackReasonPartContainer PlaybackReasonPart = "container"
+	PlaybackReasonPartVideo     PlaybackReasonPart = "video"
+)
+
+// Valid indicates whether the value is a known member of the PlaybackReasonPart enum.
+func (e PlaybackReasonPart) Valid() bool {
+	switch e {
+	case PlaybackReasonPartAudio:
+		return true
+	case PlaybackReasonPartContainer:
+		return true
+	case PlaybackReasonPartVideo:
 		return true
 	default:
 		return false
@@ -254,22 +296,22 @@ func (e ProviderStatusKeySource) Valid() bool {
 
 // Defines values for Role.
 const (
-	Api       Role = "api"
-	Catalog   Role = "catalog"
-	Scanner   Role = "scanner"
-	Transcode Role = "transcode"
+	RoleApi       Role = "api"
+	RoleCatalog   Role = "catalog"
+	RoleScanner   Role = "scanner"
+	RoleTranscode Role = "transcode"
 )
 
 // Valid indicates whether the value is a known member of the Role enum.
 func (e Role) Valid() bool {
 	switch e {
-	case Api:
+	case RoleApi:
 		return true
-	case Catalog:
+	case RoleCatalog:
 		return true
-	case Scanner:
+	case RoleScanner:
 		return true
-	case Transcode:
+	case RoleTranscode:
 		return true
 	default:
 		return false
@@ -360,6 +402,25 @@ type ArtStatus struct {
 	ImagesSaved int        `json:"imagesSaved"`
 	ItemsDone   int        `json:"itemsDone"`
 	State       ScanState  `json:"state"`
+}
+
+// CodecLimit A cap on one video codec; omitted fields are unlimited
+type CodecLimit struct {
+	Codec       string `json:"codec"`
+	MaxBitDepth *int   `json:"maxBitDepth,omitempty"`
+	MaxHeight   *int   `json:"maxHeight,omitempty"`
+}
+
+// CodecProfile A container the client plays directly, and the codecs it plays inside it (ffprobe names)
+type CodecProfile struct {
+	// Audio Example: ["aac","opus"]
+	Audio []string `json:"audio"`
+
+	// Container Example: mp4
+	Container string `json:"container"`
+
+	// Video Example: ["h264","av1"]
+	Video []string `json:"video"`
 }
 
 // Credentials defines model for Credentials.
@@ -593,6 +654,55 @@ type PasswordReset struct {
 	Password string `json:"password"`
 }
 
+// PlaybackCaps defines model for PlaybackCaps.
+type PlaybackCaps struct {
+	Limits   *[]CodecLimit  `json:"limits,omitempty"`
+	Profiles []CodecProfile `json:"profiles"`
+}
+
+// PlaybackMode defines model for PlaybackMode.
+type PlaybackMode string
+
+// PlaybackPlan defines model for PlaybackPlan.
+type PlaybackPlan struct {
+	// AudioIndex Stream index of the audio the player starts with
+	AudioIndex *int `json:"audioIndex,omitempty"`
+
+	// Container The file's container family
+	Container  string           `json:"container"`
+	DurationMs *int64           `json:"durationMs,omitempty"`
+	MimeType   *string          `json:"mimeType,omitempty"`
+	Mode       PlaybackMode     `json:"mode"`
+	Reasons    []PlaybackReason `json:"reasons"`
+
+	// ResumeMs Where you left off; 0 starts at the beginning
+	ResumeMs *int64 `json:"resumeMs,omitempty"`
+
+	// StreamUrl Direct play only; relative to the server root
+	StreamUrl *string `json:"streamUrl,omitempty"`
+}
+
+// PlaybackReason Which part of the file the client can't take as is
+type PlaybackReason struct {
+	Part PlaybackReasonPart `json:"part"`
+
+	// Value Example: hevc
+	Value string `json:"value"`
+}
+
+// PlaybackReasonPart defines model for PlaybackReason.Part.
+type PlaybackReasonPart string
+
+// PlaybackRequest defines model for PlaybackRequest.
+type PlaybackRequest struct {
+	Capabilities PlaybackCaps `json:"capabilities"`
+}
+
+// ProgressReport defines model for ProgressReport.
+type ProgressReport struct {
+	PositionMs int64 `json:"positionMs"`
+}
+
 // ProviderStatus A metadata provider's state. Never includes the key itself.
 type ProviderStatus struct {
 	Enabled   bool                    `json:"enabled"`
@@ -711,6 +821,11 @@ type LatestItemsParams struct {
 	Limit         *int  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ResumeItemsParams defines parameters for ResumeItems.
+type ResumeItemsParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetItemImageParams defines parameters for GetItemImage.
 type GetItemImageParams struct {
 	Index     *int    `form:"index,omitempty" json:"index,omitempty"`
@@ -734,6 +849,12 @@ type LoginJSONRequestBody = Credentials
 
 // SetItemImageLockJSONRequestBody defines body for SetItemImageLock for application/json ContentType.
 type SetItemImageLockJSONRequestBody = ImageLock
+
+// PlanPlaybackJSONRequestBody defines body for PlanPlayback for application/json ContentType.
+type PlanPlaybackJSONRequestBody = PlaybackRequest
+
+// ReportProgressJSONRequestBody defines body for ReportProgress for application/json ContentType.
+type ReportProgressJSONRequestBody = ProgressReport
 
 // CreateLibraryJSONRequestBody defines body for CreateLibrary for application/json ContentType.
 type CreateLibraryJSONRequestBody = NewLibrary
@@ -770,6 +891,9 @@ type ServerInterface interface {
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(w http.ResponseWriter, r *http.Request, params LatestItemsParams)
+	// ResumeItems Your unfinished movies and episodes, most recently watched first
+	// (GET /items/resume)
+	ResumeItems(w http.ResponseWriter, r *http.Request, params ResumeItemsParams)
 
 	// (GET /items/{id})
 	GetItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -791,12 +915,21 @@ type ServerInterface interface {
 	// SetItemImageLock Lock an image so refreshes never replace it (admin)
 	// (PUT /items/{id}/images/{kind}/lock)
 	SetItemImageLock(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, kind ImageKind)
+	// PlanPlayback How to play an item (or extra) on this client
+	// (POST /items/{id}/playback)
+	PlanPlayback(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// MarkUnplayed Mark unwatched for you
 	// (DELETE /items/{id}/played)
 	MarkUnplayed(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// MarkPlayed Mark watched for you; a series or season marks every episode
 	// (PUT /items/{id}/played)
 	MarkPlayed(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ReportProgress Where you are in a movie or episode
+	// (POST /items/{id}/progress)
+	ReportProgress(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetItemStream The file itself, with byte-range support (direct play)
+	// (GET /items/{id}/stream)
+	GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 
 	// (GET /libraries)
 	ListLibraries(w http.ResponseWriter, r *http.Request)
@@ -1130,6 +1263,39 @@ func (siw *ServerInterfaceWrapper) LatestItems(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ResumeItems operation middleware
+func (siw *ServerInterfaceWrapper) ResumeItems(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ResumeItemsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResumeItems(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetItem operation middleware
 func (siw *ServerInterfaceWrapper) GetItem(w http.ResponseWriter, r *http.Request) {
 
@@ -1398,6 +1564,32 @@ func (siw *ServerInterfaceWrapper) SetItemImageLock(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// PlanPlayback operation middleware
+func (siw *ServerInterfaceWrapper) PlanPlayback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PlanPlayback(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MarkUnplayed operation middleware
 func (siw *ServerInterfaceWrapper) MarkUnplayed(w http.ResponseWriter, r *http.Request) {
 
@@ -1441,6 +1633,58 @@ func (siw *ServerInterfaceWrapper) MarkPlayed(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MarkPlayed(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportProgress operation middleware
+func (siw *ServerInterfaceWrapper) ReportProgress(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportProgress(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetItemStream operation middleware
+func (siw *ServerInterfaceWrapper) GetItemStream(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetItemStream(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1900,8 +2144,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/refresh-art", wrapper.RefreshLibraryArt)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/resume", wrapper.ResumeItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/extras", wrapper.ListItemExtras)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/playback", wrapper.PlanPlayback)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/stream", wrapper.GetItemStream)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/progress", wrapper.ReportProgress)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkUnplayed)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkPlayed)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/items/{id}/favorite", wrapper.RemoveFavorite)
@@ -2133,6 +2381,42 @@ func (response LatestItems200JSONResponse) VisitLatestItemsResponse(w http.Respo
 type LatestItems401JSONResponse struct{ ErrorJSONResponse }
 
 func (response LatestItems401JSONResponse) VisitLatestItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeItemsRequestObject struct {
+	Params ResumeItemsParams
+}
+
+type ResumeItemsResponseObject interface {
+	VisitResumeItemsResponse(w http.ResponseWriter) error
+}
+
+type ResumeItems200JSONResponse ItemPage
+
+func (response ResumeItems200JSONResponse) VisitResumeItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeItems401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ResumeItems401JSONResponse) VisitResumeItemsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
@@ -2506,6 +2790,57 @@ func (response SetItemImageLock404JSONResponse) VisitSetItemImageLockResponse(w 
 	return err
 }
 
+type PlanPlaybackRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *PlanPlaybackJSONRequestBody
+}
+
+type PlanPlaybackResponseObject interface {
+	VisitPlanPlaybackResponse(w http.ResponseWriter) error
+}
+
+type PlanPlayback200JSONResponse PlaybackPlan
+
+func (response PlanPlayback200JSONResponse) VisitPlanPlaybackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlanPlayback401JSONResponse struct{ ErrorJSONResponse }
+
+func (response PlanPlayback401JSONResponse) VisitPlanPlaybackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlanPlayback404JSONResponse Error
+
+func (response PlanPlayback404JSONResponse) VisitPlanPlaybackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type MarkUnplayedRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -2604,6 +2939,137 @@ func (response MarkPlayed404JSONResponse) VisitMarkPlayedResponse(w http.Respons
 	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type ReportProgressRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *ReportProgressJSONRequestBody
+}
+
+type ReportProgressResponseObject interface {
+	VisitReportProgressResponse(w http.ResponseWriter) error
+}
+
+type ReportProgress200JSONResponse struct{ UserDataJSONResponse }
+
+func (response ReportProgress200JSONResponse) VisitReportProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UserDataJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportProgress400JSONResponse struct{ ErrorJSONResponse }
+
+func (response ReportProgress400JSONResponse) VisitReportProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportProgress401JSONResponse Error
+
+func (response ReportProgress401JSONResponse) VisitReportProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportProgress404JSONResponse Error
+
+func (response ReportProgress404JSONResponse) VisitReportProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemStreamRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetItemStreamResponseObject interface {
+	VisitGetItemStreamResponse(w http.ResponseWriter) error
+}
+
+type GetItemStream200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetItemStream200ApplicationoctetStreamResponse) VisitGetItemStreamResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetItemStream206Response struct {
+}
+
+func (response GetItemStream206Response) VisitGetItemStreamResponse(w http.ResponseWriter) error {
+	w.WriteHeader(206)
+	return nil
+}
+
+type GetItemStream401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetItemStream401JSONResponse) VisitGetItemStreamResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemStream404Response struct {
+}
+
+func (response GetItemStream404Response) VisitGetItemStreamResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type GetItemStream416Response struct {
+}
+
+func (response GetItemStream416Response) VisitGetItemStreamResponse(w http.ResponseWriter) error {
+	w.WriteHeader(416)
+	return nil
 }
 
 type ListLibrariesRequestObject struct {
@@ -3502,6 +3968,9 @@ type StrictServerInterface interface {
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(ctx context.Context, request LatestItemsRequestObject) (LatestItemsResponseObject, error)
+	// ResumeItems Your unfinished movies and episodes, most recently watched first
+	// (GET /items/resume)
+	ResumeItems(ctx context.Context, request ResumeItemsRequestObject) (ResumeItemsResponseObject, error)
 
 	// (GET /items/{id})
 	GetItem(ctx context.Context, request GetItemRequestObject) (GetItemResponseObject, error)
@@ -3523,12 +3992,21 @@ type StrictServerInterface interface {
 	// SetItemImageLock Lock an image so refreshes never replace it (admin)
 	// (PUT /items/{id}/images/{kind}/lock)
 	SetItemImageLock(ctx context.Context, request SetItemImageLockRequestObject) (SetItemImageLockResponseObject, error)
+	// PlanPlayback How to play an item (or extra) on this client
+	// (POST /items/{id}/playback)
+	PlanPlayback(ctx context.Context, request PlanPlaybackRequestObject) (PlanPlaybackResponseObject, error)
 	// MarkUnplayed Mark unwatched for you
 	// (DELETE /items/{id}/played)
 	MarkUnplayed(ctx context.Context, request MarkUnplayedRequestObject) (MarkUnplayedResponseObject, error)
 	// MarkPlayed Mark watched for you; a series or season marks every episode
 	// (PUT /items/{id}/played)
 	MarkPlayed(ctx context.Context, request MarkPlayedRequestObject) (MarkPlayedResponseObject, error)
+	// ReportProgress Where you are in a movie or episode
+	// (POST /items/{id}/progress)
+	ReportProgress(ctx context.Context, request ReportProgressRequestObject) (ReportProgressResponseObject, error)
+	// GetItemStream The file itself, with byte-range support (direct play)
+	// (GET /items/{id}/stream)
+	GetItemStream(ctx context.Context, request GetItemStreamRequestObject) (GetItemStreamResponseObject, error)
 
 	// (GET /libraries)
 	ListLibraries(ctx context.Context, request ListLibrariesRequestObject) (ListLibrariesResponseObject, error)
@@ -3756,6 +4234,32 @@ func (sh *strictHandler) LatestItems(w http.ResponseWriter, r *http.Request, par
 	}
 }
 
+// ResumeItems operation middleware
+func (sh *strictHandler) ResumeItems(w http.ResponseWriter, r *http.Request, params ResumeItemsParams) {
+	var request ResumeItemsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ResumeItems(ctx, request.(ResumeItemsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResumeItems")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResumeItemsResponseObject); ok {
+		if err := validResponse.VisitResumeItemsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetItem operation middleware
 func (sh *strictHandler) GetItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	var request GetItemRequestObject
@@ -3948,6 +4452,39 @@ func (sh *strictHandler) SetItemImageLock(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// PlanPlayback operation middleware
+func (sh *strictHandler) PlanPlayback(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request PlanPlaybackRequestObject
+
+	request.Id = id
+
+	var body PlanPlaybackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PlanPlayback(ctx, request.(PlanPlaybackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PlanPlayback")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PlanPlaybackResponseObject); ok {
+		if err := validResponse.VisitPlanPlaybackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // MarkUnplayed operation middleware
 func (sh *strictHandler) MarkUnplayed(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	var request MarkUnplayedRequestObject
@@ -3993,6 +4530,65 @@ func (sh *strictHandler) MarkPlayed(w http.ResponseWriter, r *http.Request, id o
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MarkPlayedResponseObject); ok {
 		if err := validResponse.VisitMarkPlayedResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReportProgress operation middleware
+func (sh *strictHandler) ReportProgress(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ReportProgressRequestObject
+
+	request.Id = id
+
+	var body ReportProgressJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReportProgress(ctx, request.(ReportProgressRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReportProgress")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReportProgressResponseObject); ok {
+		if err := validResponse.VisitReportProgressResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetItemStream operation middleware
+func (sh *strictHandler) GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetItemStreamRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetItemStream(ctx, request.(GetItemStreamRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetItemStream")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetItemStreamResponseObject); ok {
+		if err := validResponse.VisitGetItemStreamResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Skein native API
-  version: 0.4.0
+  version: 0.5.0
   description: >
     The single source of truth for Skein's native API. Go types and the
     strict server interface (internal/apitypes) and TypeScript types
@@ -330,6 +330,19 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ItemPage" }
         "401": { $ref: "#/components/responses/Error" }
+  /items/resume:
+    get:
+      operationId: resumeItems
+      summary: Your unfinished movies and episodes, most recently watched first
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemPage" }
+        "401": { $ref: "#/components/responses/Error" }
   /items/{id}:
     get:
       operationId: getItem
@@ -357,6 +370,72 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/Extra" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/playback:
+    post:
+      operationId: planPlayback
+      summary: How to play an item (or extra) on this client
+      description: >
+        Send what the client can decode; the server compares it with the
+        file's streams. Mode `direct` comes with a streamUrl. `remux` and
+        `transcode` say why direct play isn't possible and have no streamUrl
+        until the server can produce those.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaybackRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlaybackPlan" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/stream:
+    get:
+      operationId: getItemStream
+      summary: The file itself, with byte-range support (direct play)
+      description: >
+        A media element can't send headers, so a session token may also be
+        given as `api_key`; this is the only operation that accepts one.
+      security:
+        - bearerAuth: []
+        - apiKeyQuery: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The whole file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "206": { description: The requested byte range }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { description: No such file }
+        "416": { description: Range not satisfiable }
+  /items/{id}/progress:
+    post:
+      operationId: reportProgress
+      summary: Where you are in a movie or episode
+      description: >
+        Past 90% the item becomes watched and its resume point clears; stops
+        in the first 30 seconds don't count. Reports for extras are accepted
+        and ignored.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProgressReport" }
+      responses:
+        "200": { $ref: "#/components/responses/UserData" }
+        "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
   /items/{id}/played:
@@ -455,6 +534,10 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
+    apiKeyQuery:
+      type: apiKey
+      in: query
+      name: api_key
   responses:
     Error:
       description: Error
@@ -717,6 +800,66 @@ components:
         height: { type: integer }
         container: { type: string }
         sizeBytes: { type: integer, format: int64 }
+    CodecProfile:
+      type: object
+      description: A container the client plays directly, and the codecs it plays inside it (ffprobe names)
+      required: [container, video, audio]
+      properties:
+        container: { type: string, example: mp4 }
+        video: { type: array, items: { type: string }, example: [h264, av1] }
+        audio: { type: array, items: { type: string }, example: [aac, opus] }
+    CodecLimit:
+      type: object
+      description: A cap on one video codec; omitted fields are unlimited
+      required: [codec]
+      properties:
+        codec: { type: string }
+        maxBitDepth: { type: integer }
+        maxHeight: { type: integer }
+    PlaybackCaps:
+      type: object
+      required: [profiles]
+      properties:
+        profiles:
+          type: array
+          items: { $ref: "#/components/schemas/CodecProfile" }
+        limits:
+          type: array
+          items: { $ref: "#/components/schemas/CodecLimit" }
+    PlaybackRequest:
+      type: object
+      required: [capabilities]
+      properties:
+        capabilities: { $ref: "#/components/schemas/PlaybackCaps" }
+    PlaybackMode:
+      type: string
+      enum: [direct, remux, transcode]
+    PlaybackReason:
+      type: object
+      description: Which part of the file the client can't take as is
+      required: [part, value]
+      properties:
+        part: { type: string, enum: [container, video, audio] }
+        value: { type: string, example: hevc }
+    PlaybackPlan:
+      type: object
+      required: [mode, container, reasons]
+      properties:
+        mode: { $ref: "#/components/schemas/PlaybackMode" }
+        container: { type: string, description: The file's container family }
+        mimeType: { type: string }
+        streamUrl: { type: string, description: Direct play only; relative to the server root }
+        durationMs: { type: integer, format: int64 }
+        resumeMs: { type: integer, format: int64, description: Where you left off; 0 starts at the beginning }
+        audioIndex: { type: integer, description: Stream index of the audio the player starts with }
+        reasons:
+          type: array
+          items: { $ref: "#/components/schemas/PlaybackReason" }
+    ProgressReport:
+      type: object
+      required: [positionMs]
+      properties:
+        positionMs: { type: integer, format: int64, minimum: 0 }
     SortField:
       type: string
       enum: [name, dateAdded, year, index, random]

@@ -3,10 +3,11 @@
   import { getItem, listItems } from "../lib/api/endpoints";
   import EpisodeList from "../lib/components/EpisodeList.svelte";
   import ExtrasList from "../lib/components/ExtrasList.svelte";
+  import Player from "../lib/components/Player.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
   import StreamTable from "../lib/components/StreamTable.svelte";
   import UserDataButtons from "../lib/components/UserDataButtons.svelte";
-  import { bytes, duration, episodeCode, resolution } from "../lib/format";
+  import { bytes, clock, duration, episodeCode, resolution } from "../lib/format";
   import { imageUrl } from "../lib/images";
   import { href } from "../lib/router.svelte";
 
@@ -15,8 +16,17 @@
   }
   const { id }: Props = $props();
 
+  /** What is playing: the item itself, or one of its extras. */
+  interface Playing {
+    id: string;
+    name: string;
+    extra: boolean;
+    fromStart: boolean;
+  }
+
   let item = $state<ItemDetail | null>(null);
   let error = $state<string | null>(null);
+  let playing = $state<Playing | null>(null);
 
   $effect(() => {
     item = null;
@@ -26,6 +36,19 @@
       (e: unknown) => (error = e instanceof Error ? e.message : String(e)),
     );
   });
+
+  // After the player closes, pick up the new resume point and watched state.
+  function closePlayer(): void {
+    playing = null;
+    getItem(id).then(
+      (it) => (item = it),
+      () => {}, // the page keeps its old data
+    );
+  }
+  const resumeMs = $derived(item?.userData?.positionMs ?? 0);
+  function play(fromStart: boolean): void {
+    if (item) playing = { id: item.id, name: item.name, extra: false, fromStart };
+  }
 
   const backdrop = $derived(item ? imageUrl(item, "backdrop", 1920) : undefined);
   const logo = $derived(item ? imageUrl(item, "logo", 800) : undefined);
@@ -65,6 +88,16 @@
       </div>
     </header>
     {#if poster && item.kind === "episode"}<img class="still" src={poster} alt="" />{/if}
+    {#if item.kind === "movie" || item.kind === "episode"}
+      <div class="play">
+        <button class="primary" onclick={() => play(false)}>
+          {resumeMs > 0 ? `Resume from ${clock(resumeMs)}` : "Play"}
+        </button>
+        {#if resumeMs > 0}
+          <button onclick={() => play(true)}>Start over</button>
+        {/if}
+      </div>
+    {/if}
     <UserDataButtons itemId={item.id} data={item.userData} folder={item.kind === "series" || item.kind === "season"} />
 
     {#if item.kind === "series"}
@@ -73,13 +106,19 @@
     {:else if item.kind === "season"}
       <EpisodeList seasonId={item.id} />
     {:else}
-      <p class="note">Playback arrives in the next milestone.</p>
       <StreamTable streams={item.streams} />
-      {#if item.kind === "movie"}<ExtrasList movieId={item.id} />{/if}
+      {#if item.kind === "movie"}
+        <ExtrasList movieId={item.id} onplay={(x) => (playing = { id: x.id, name: x.name, extra: true, fromStart: true })} />
+      {/if}
       {#if item.path}<p class="path"><code>{item.path}</code></p>{/if}
     {/if}
   {:else}
     <div class="ghost"></div>
+  {/if}
+  {#if playing}
+    {#key playing}
+      <Player id={playing.id} name={playing.name} report={!playing.extra} fromStart={playing.fromStart} onclose={closePlayer} />
+    {/key}
   {/if}
 </main>
 
@@ -137,9 +176,10 @@
     color: var(--muted);
     margin: 0 0 1.5rem;
   }
-  .note {
-    color: var(--muted);
-    font-style: italic;
+  .play {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
   }
   .path {
     color: var(--muted);

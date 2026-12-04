@@ -49,6 +49,85 @@ func (q *Queries) EpisodeCounts(ctx context.Context, ids []uuid.UUID) ([]Episode
 	return items, nil
 }
 
+const resumeItems = `-- name: ResumeItems :many
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at FROM items i
+JOIN user_item_data d ON d.item_id = i.id AND d.user_id = skein_user_id()
+WHERE d.position_ms > 0
+ORDER BY d.last_played_at DESC NULLS LAST, i.id
+LIMIT $1::int
+`
+
+// The caller's unfinished titles, most recently watched first.
+func (q *Queries) ResumeItems(ctx context.Context, maxRows int32) ([]Item, error) {
+	rows, err := q.db.Query(ctx, resumeItems, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Item{}
+	for rows.Next() {
+		var i Item
+		if err := rows.Scan(
+			&i.ID,
+			&i.LibraryID,
+			&i.ParentID,
+			&i.SeriesID,
+			&i.Kind,
+			&i.Key,
+			&i.Path,
+			&i.Name,
+			&i.SortName,
+			&i.Year,
+			&i.IndexNumber,
+			&i.ParentIndexNumber,
+			&i.SizeBytes,
+			&i.Mtime,
+			&i.DurationMs,
+			&i.Container,
+			&i.Width,
+			&i.Height,
+			&i.Streams,
+			&i.DateAdded,
+			&i.DateModified,
+			&i.ProviderIds,
+			&i.ArtCheckedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const saveProgress = `-- name: SaveProgress :exec
+INSERT INTO user_item_data (user_id, item_id, position_ms, last_played_at, played, play_count)
+VALUES (skein_user_id(), $1::uuid, $2::bigint, now(), $3::boolean,
+        CASE WHEN $3::boolean THEN 1 ELSE 0 END)
+ON CONFLICT (user_id, item_id) DO UPDATE SET
+    position_ms = EXCLUDED.position_ms,
+    last_played_at = now(),
+    played = user_item_data.played OR EXCLUDED.played,
+    play_count = CASE WHEN EXCLUDED.played AND NOT user_item_data.played
+                      THEN user_item_data.play_count + 1 ELSE user_item_data.play_count END,
+    updated_at = now()
+`
+
+type SaveProgressParams struct {
+	ItemID     uuid.UUID
+	PositionMs int64
+	Watched    bool
+}
+
+// Stores where the caller stopped. A watched title also bumps play_count,
+// once: re-reporting a played title leaves the count alone.
+func (q *Queries) SaveProgress(ctx context.Context, arg SaveProgressParams) error {
+	_, err := q.db.Exec(ctx, saveProgress, arg.ItemID, arg.PositionMs, arg.Watched)
+	return err
+}
+
 const setFavorite = `-- name: SetFavorite :execrows
 INSERT INTO user_item_data (user_id, item_id, is_favorite)
 SELECT skein_user_id(), i.id, $1::boolean FROM items i WHERE i.id = $2::uuid

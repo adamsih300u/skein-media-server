@@ -118,5 +118,6 @@ auth -X PATCH $J -d '{"language":"en-US"}' $BASE/api/v1/libraries/$MOV/options |
 say "refresh art (202)"
 auth -o /dev/null -w '%{http_code}\n' -X POST "$BASE/api/v1/libraries/$MOV/refresh-art?force=true"
 
-export BASE TOKEN MOV SHOWS WIRE HEAT JT JWIRE JHEAT
+export BASE TOKEN MOV SHOWS WIRE HEAT EP JT JWIRE JHEAT
+"$(dirname "$0")/smoke-playback.sh"
 "$(dirname "$0")/smoke-users.sh"

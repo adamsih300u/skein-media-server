@@ -27,6 +27,10 @@ kid $BASE/api/v1/libraries | jq -c '[.[].name]'
 kid "$BASE/api/v1/items?libraryId=$SHOWS" | jq -c .total
 code -H "Authorization: Bearer $KT" $BASE/api/v1/items/$WIRE
 kid "$BASE/api/v1/items?search=wire&kinds=series,episode" | jq -c .total
+say "ACCESS playback: kid's plan, stream and progress for a Wire episode (expect 404 404 404)"
+code -H "Authorization: Bearer $KT" $J -d '{"capabilities":{"profiles":[]}}' "$BASE/api/v1/items/$EP/playback"
+code "$BASE/api/v1/items/$EP/stream?api_key=$KT"
+code -H "Authorization: Bearer $KT" $J -d '{"positionMs":1000}' "$BASE/api/v1/items/$EP/progress"; echo
 say "ACCESS jellyfin: views, wire 404, episodes 0, latest only movies, other user 403"
 KJT=$(curl -s -H "$JF" $J -d '{"Username":"kid","Pw":"duckling-99"}' $BASE/Users/AuthenticateByName | jq -r .AccessToken)
 kjf() { curl -s -H "X-Emby-Token: $KJT" "$@"; }
