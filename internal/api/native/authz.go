@@ -1,0 +1,59 @@
+package native
+
+import (
+	"context"
+	"net/http"
+	"strings"
+
+	"github.com/adamsih300u/skein/internal/apitypes"
+	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/httpserver"
+)
+
+// publicOps are the operations with `security: []` in the spec. A test
+// checks this list against the spec so the two can't drift.
+var publicOps = map[string]bool{
+	"GetSystemInfo": true,
+	"GetSetupState": true,
+	"CompleteSetup": true,
+	"Login":         true,
+}
+
+// bearer resolves an `Authorization: Bearer` token to a principal when one
+// is sent. It never rejects; requireAuth decides per operation.
+func bearer(svc *auth.Service) apitypes.MiddlewareFunc {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+			if ok && svc != nil {
+				p, err := svc.Validate(r.Context(), strings.TrimSpace(token))
+				if err == nil {
+					r = r.WithContext(auth.WithPrincipal(r.Context(), p))
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// requireAuth rejects non-public operations without a valid session.
+func requireAuth(next apitypes.StrictHandlerFunc, op string) apitypes.StrictHandlerFunc {
+	if publicOps[op] {
+		return next
+	}
+	return func(ctx context.Context, w http.ResponseWriter, r *http.Request, req any) (any, error) {
+		if _, ok := auth.FromContext(ctx); !ok {
+			httpserver.WriteJSON(w, http.StatusUnauthorized, apitypes.Error{Message: "sign in required"})
+			return nil, nil
+		}
+		return next(ctx, w, r, req)
+	}
+}
+
+// isAdmin reports whether the caller is an admin.
+func isAdmin(ctx context.Context) bool {
+	p, ok := auth.FromContext(ctx)
+	return ok && p.IsAdmin
+}
+
+func errBody(msg string) apitypes.Error { return apitypes.Error{Message: msg} }

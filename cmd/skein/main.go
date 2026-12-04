@@ -11,10 +11,15 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/config"
+	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/identity"
 	"github.com/adamsih300u/skein/internal/roles"
+	"github.com/adamsih300u/skein/internal/scanner"
+	"github.com/adamsih300u/skein/internal/services"
 	"github.com/adamsih300u/skein/internal/version"
 )
 
@@ -34,17 +39,33 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	info := httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles}
 	slog.Info("starting skein", "version", version.Version, "id", id, "roles", cfg.Roles.Strings())
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	for _, r := range cfg.Roles.List() {
-		if r != roles.API {
-			slog.Warn("role not implemented yet", "role", r)
-		}
+	pool, err := db.Open(ctx, cfg.DatabaseURL, int32(cfg.DBMaxConns))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if err := db.Migrate(ctx, pool); err != nil {
+		return err
+	}
+
+	if cfg.Roles.Has(roles.Scanner) {
+		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, Workers: cfg.ScanWorkers})
+		go sc.Run(ctx)
+	}
+	if cfg.Roles.Has(roles.Transcode) {
+		slog.Warn("role not implemented yet", "role", roles.Transcode)
+	}
+
+	svc := services.Services{
+		Info:    httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles},
+		Auth:    auth.NewService(pool),
+		Catalog: catalog.NewStore(pool),
 	}
 	// Every role exposes /healthz; only the api role serves clients.
-	return httpserver.Run(ctx, cfg.Listen, newHandler(info))
+	return httpserver.Run(ctx, cfg.Listen, newHandler(svc))
 }

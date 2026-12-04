@@ -1,0 +1,51 @@
+import type { Item } from "./api/client";
+
+export function duration(ms: number | undefined): string {
+  if (!ms) return "";
+  const min = Math.round(ms / 60000);
+  const h = Math.floor(min / 60);
+  return h > 0 ? `${h}h ${min % 60}m` : `${min}m`;
+}
+
+export function resolution(width?: number, height?: number): string {
+  if (!width || !height) return "";
+  if (width >= 3800) return "4K";
+  if (width >= 1900) return "1080p";
+  if (width >= 1200) return "720p";
+  return "SD";
+}
+
+/** Secondary line under a poster or row title. */
+export function subtitle(item: Item): string {
+  switch (item.kind) {
+    case "episode":
+      return episodeCode(item);
+    case "series":
+    case "season":
+      return item.childCount !== undefined ? plural(item.childCount, childNoun(item)) : "";
+    default:
+      return item.year ? String(item.year) : "";
+  }
+}
+
+export function episodeCode(item: Item): string {
+  const s = item.parentIndexNumber;
+  const e = item.indexNumber;
+  if (s === undefined || e === undefined) return "";
+  return `S${pad(s)}E${pad(e)}`;
+}
+
+export function bytes(n: number | undefined): string {
+  if (!n) return "";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024;
+    i++;
+  }
+  return `${n.toFixed(i > 1 ? 1 : 0)} ${units[i]}`;
+}
+
+const childNoun = (item: Item): string => (item.kind === "series" ? "season" : "episode");
+const plural = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const pad = (n: number): string => String(n).padStart(2, "0");

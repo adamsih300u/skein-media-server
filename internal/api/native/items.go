@@ -1,0 +1,61 @@
+package native
+
+import (
+	"context"
+	"errors"
+
+	"github.com/adamsih300u/skein/internal/apitypes"
+	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/media"
+)
+
+// ListItems lists items. With libraryId and no parent it returns the
+// library's top level (movies, or series).
+func (s *Server) ListItems(ctx context.Context, req apitypes.ListItemsRequestObject) (apitypes.ListItemsResponseObject, error) {
+	p := req.Params
+	q := catalog.Query{LibraryID: p.LibraryId, ParentID: p.ParentId, SeriesID: p.SeriesId}
+	if p.Kinds != nil {
+		for _, k := range *p.Kinds {
+			q.Kinds = append(q.Kinds, media.ItemKind(k))
+		}
+	}
+	q.TopLevel = p.LibraryId != nil && p.ParentId == nil && p.SeriesId == nil && len(q.Kinds) == 0
+	if p.Search != nil {
+		q.Search = *p.Search
+	}
+	if p.Sort != nil {
+		q.Sort = catalog.SortField(*p.Sort)
+	}
+	q.Desc = p.Desc != nil && *p.Desc
+	if p.Offset != nil {
+		q.Offset = *p.Offset
+	}
+	q.Limit = 100
+	if p.Limit != nil {
+		q.Limit = *p.Limit
+	}
+	page, err := s.Catalog.Items(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	out := apitypes.ListItems200JSONResponse{Total: page.Total, Items: make([]apitypes.Item, len(page.Items))}
+	for i, it := range page.Items {
+		out.Items[i] = itemBody(it)
+		if n, ok := page.ChildCount[it.ID]; ok {
+			out.Items[i].ChildCount = &n
+		}
+	}
+	return out, nil
+}
+
+// GetItem returns one item with its streams.
+func (s *Server) GetItem(ctx context.Context, req apitypes.GetItemRequestObject) (apitypes.GetItemResponseObject, error) {
+	it, err := s.Catalog.Item(ctx, req.Id)
+	if errors.Is(err, catalog.ErrNotFound) {
+		return apitypes.GetItem404JSONResponse(errBody("item not found")), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return apitypes.GetItem200JSONResponse(detailBody(it, isAdmin(ctx))), nil
+}

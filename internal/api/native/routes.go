@@ -1,37 +1,46 @@
-// Package native serves Skein's own API under /api/v1. Response types come
-// from internal/apitypes, generated from api/openapi/skein.yaml.
+// Package native serves Skein's own API under /api/v1. Request and response
+// types and the handler interface are generated from api/openapi/skein.yaml
+// (internal/apitypes), so a handler that drifts from the spec won't compile.
 package native
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/httpserver"
-	"github.com/adamsih300u/skein/internal/version"
+	"github.com/adamsih300u/skein/internal/services"
 )
 
 // Prefix is where the native API is mounted.
 const Prefix = "/api/v1"
 
+// Server implements the generated strict server interface.
+type Server struct{ services.Services }
+
+var _ apitypes.StrictServerInterface = (*Server)(nil)
+
 // Register mounts the native API on mux.
-func Register(mux *http.ServeMux, info httpserver.ServerInfo) {
-	mux.HandleFunc("GET "+Prefix+"/system/info", systemInfo(info))
+func Register(mux *http.ServeMux, deps services.Services) {
+	strict := apitypes.NewStrictHandlerWithOptions(&Server{deps},
+		[]apitypes.StrictMiddlewareFunc{requireAuth},
+		apitypes.StrictHTTPServerOptions{
+			RequestErrorHandlerFunc:  badRequest,
+			ResponseErrorHandlerFunc: serverError,
+		})
+	apitypes.HandlerWithOptions(strict, apitypes.StdHTTPServerOptions{
+		BaseURL:          Prefix,
+		BaseRouter:       mux,
+		Middlewares:      []apitypes.MiddlewareFunc{bearer(deps.Auth)},
+		ErrorHandlerFunc: badRequest,
+	})
 }
 
-func systemInfo(info httpserver.ServerInfo) http.HandlerFunc {
-	roles := make([]apitypes.Role, 0, len(info.Roles.Strings()))
-	for _, r := range info.Roles.Strings() {
-		roles = append(roles, apitypes.Role(r))
-	}
-	body := apitypes.SystemInfo{
-		Id:             string(info.ID),
-		Name:           info.Name,
-		Product:        version.ProductName,
-		Version:        version.Version,
-		JellyfinCompat: version.JellyfinCompat,
-		Roles:          roles,
-	}
-	return func(w http.ResponseWriter, _ *http.Request) {
-		httpserver.WriteJSON(w, http.StatusOK, body)
-	}
+func badRequest(w http.ResponseWriter, _ *http.Request, err error) {
+	httpserver.WriteJSON(w, http.StatusBadRequest, apitypes.Error{Message: err.Error()})
+}
+
+func serverError(w http.ResponseWriter, r *http.Request, err error) {
+	slog.Error("native api", "path", r.URL.Path, "err", err)
+	httpserver.WriteJSON(w, http.StatusInternalServerError, apitypes.Error{Message: "internal error"})
 }

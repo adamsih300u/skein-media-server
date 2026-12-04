@@ -1,0 +1,83 @@
+<script lang="ts">
+  import type { Item } from "../api/client";
+  import { subtitle } from "../format";
+  import { href } from "../router.svelte";
+
+  interface Props {
+    item: Item;
+    wide?: boolean;
+  }
+  const { item, wide = false }: Props = $props();
+
+  // Until artwork arrives (M3), a stable colour per title keeps grids scannable.
+  function hue(s: string): number {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h % 360;
+  }
+  const h = $derived(hue(item.name));
+</script>
+
+<a class="poster" class:wide href={href(`/item/${item.id}`)} title={item.name}>
+  <div class="art" style:--h={h}>
+    <span>{item.name}</span>
+  </div>
+  <div class="name">{item.name}</div>
+  <div class="sub">{subtitle(item)}</div>
+</a>
+
+<style>
+  .poster {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    content-visibility: auto;
+    contain-intrinsic-size: 10rem 18rem;
+  }
+  .art {
+    aspect-ratio: 2 / 3;
+    border-radius: 0.4rem;
+    display: grid;
+    place-items: end start;
+    padding: 0.6rem;
+    background: linear-gradient(160deg, hsl(var(--h) 45% 32%), hsl(calc(var(--h) + 40) 50% 14%));
+    box-shadow: 0 1px 3px #0006;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+    overflow: hidden;
+  }
+  .wide .art {
+    aspect-ratio: 16 / 9;
+  }
+  .art span {
+    font-weight: 650;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    text-shadow: 0 1px 2px #0008;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .poster:hover .art,
+  .poster:focus-visible .art {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 2px var(--accent), 0 6px 16px #0008;
+  }
+  .poster:focus-visible {
+    outline: none;
+  }
+  .name,
+  .sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.85rem;
+    margin-top: 0.35rem;
+  }
+  .sub {
+    color: var(--muted);
+    margin-top: 0.1rem;
+    min-height: 1em;
+  }
+</style>

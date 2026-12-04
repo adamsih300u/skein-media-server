@@ -1,0 +1,153 @@
+package catalog
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/adamsih300u/skein/internal/media"
+)
+
+// SortField is a whitelisted ordering for item listings.
+type SortField string
+
+const (
+	SortName      SortField = "name"
+	SortDateAdded SortField = "dateAdded"
+	SortYear      SortField = "year"
+	SortIndex     SortField = "index" // season/episode order
+	SortRandom    SortField = "random"
+)
+
+// MaxLimit caps one page so a client can't ask for the whole library at once.
+const MaxLimit = 500
+
+// Query filters an item listing. Zero values mean "no filter".
+type Query struct {
+	LibraryID *uuid.UUID
+	ParentID  *uuid.UUID
+	SeriesID  *uuid.UUID
+	TopLevel  bool // only items with no parent (library root)
+	Kinds     []media.ItemKind
+	Search    string
+	Sort      SortField
+	Desc      bool
+	Offset    int
+	Limit     int
+}
+
+// Page is one page of items plus the total matching count.
+type Page struct {
+	Items      []Item
+	Total      int
+	ChildCount map[uuid.UUID]int64
+}
+
+// Items lists items matching q.
+func (s *Store) Items(ctx context.Context, q Query) (Page, error) {
+	where, args := q.where()
+	var total int
+	if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM items"+where, args...).Scan(&total); err != nil {
+		return Page{}, err
+	}
+	limit := q.Limit
+	if limit <= 0 || limit > MaxLimit {
+		limit = MaxLimit
+	}
+	sql := fmt.Sprintf("SELECT items.* FROM items%s ORDER BY %s LIMIT %d OFFSET %d",
+		where, q.orderBy(), limit, max(q.Offset, 0))
+	rows, err := s.pool.Query(ctx, sql, args...)
+	if err != nil {
+		return Page{}, err
+	}
+	items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Item])
+	if err != nil {
+		return Page{}, err
+	}
+	counts, err := s.childCounts(ctx, items)
+	if err != nil {
+		return Page{}, err
+	}
+	return Page{Items: items, Total: total, ChildCount: counts}, nil
+}
+
+func (s *Store) childCounts(ctx context.Context, items []Item) (map[uuid.UUID]int64, error) {
+	var ids []uuid.UUID
+	for _, it := range items {
+		if !it.Kind.Playable() {
+			ids = append(ids, it.ID)
+		}
+	}
+	out := make(map[uuid.UUID]int64, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.q.CountChildren(ctx, ids)
+	for _, r := range rows {
+		if r.ParentID != nil {
+			out[*r.ParentID] = r.N
+		}
+	}
+	return out, err
+}
+
+func (q Query) where() (string, []any) {
+	var conds []string
+	var args []any
+	add := func(cond string, v any) {
+		args = append(args, v)
+		conds = append(conds, fmt.Sprintf(cond, len(args)))
+	}
+	if q.LibraryID != nil {
+		add("library_id = $%d", *q.LibraryID)
+	}
+	if q.ParentID != nil {
+		add("parent_id = $%d", *q.ParentID)
+	}
+	if q.SeriesID != nil {
+		add("series_id = $%d", *q.SeriesID)
+	}
+	if q.TopLevel {
+		conds = append(conds, "parent_id IS NULL")
+	}
+	if len(q.Kinds) > 0 {
+		kinds := make([]string, len(q.Kinds))
+		for i, k := range q.Kinds {
+			kinds[i] = string(k)
+		}
+		add("kind = ANY($%d)", kinds)
+	}
+	if s := strings.TrimSpace(q.Search); s != "" {
+		add("name ILIKE $%d", "%"+escapeLike(s)+"%")
+	}
+	if len(conds) == 0 {
+		return "", nil
+	}
+	return " WHERE " + strings.Join(conds, " AND "), args
+}
+
+func (q Query) orderBy() string {
+	dir := "ASC"
+	if q.Desc {
+		dir = "DESC"
+	}
+	switch q.Sort {
+	case SortDateAdded:
+		return "date_added " + dir + ", id"
+	case SortYear:
+		return "year " + dir + " NULLS LAST, sort_name, id"
+	case SortIndex:
+		return "parent_index_number " + dir + " NULLS FIRST, index_number " + dir + " NULLS LAST, sort_name, id"
+	case SortRandom:
+		return "random()"
+	default:
+		return "sort_name " + dir + ", id"
+	}
+}
+
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(s)
+}

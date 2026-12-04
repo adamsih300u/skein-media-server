@@ -1,19 +1,74 @@
 // Typed client for the native API. Paths, params and bodies are checked
 // against schema.gen.ts, which is generated from api/openapi/skein.yaml,
 // so the client cannot drift from the server contract.
-import createClient from "openapi-fetch";
+import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema.gen";
 
-export const api = createClient<paths>({ baseUrl: "/api/v1" });
+type Schemas = components["schemas"];
+export type SystemInfo = Schemas["SystemInfo"];
+export type Role = Schemas["Role"];
+export type User = Schemas["User"];
+export type Session = Schemas["Session"];
+export type Library = Schemas["Library"];
+export type LibraryKind = Schemas["LibraryKind"];
+export type Item = Schemas["Item"];
+export type ItemKind = Schemas["ItemKind"];
+export type ItemDetail = Schemas["ItemDetail"];
+export type ItemPage = Schemas["ItemPage"];
+export type SortField = Schemas["SortField"];
+export type ListItemsQuery = NonNullable<paths["/items"]["get"]["parameters"]["query"]>;
 
-export type SystemInfo = components["schemas"]["SystemInfo"];
-export type Role = components["schemas"]["Role"];
-
-/** Fetch server identity; throws with a readable message on failure. */
-export async function getSystemInfo(): Promise<SystemInfo> {
-  const res = await api.GET("/system/info");
-  if (res.data === undefined) {
-    throw new Error(`system info failed: HTTP ${res.response.status}`);
+/** Thrown for any non-2xx response, with the server's message. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
   }
-  return res.data;
+}
+
+let token: string | null = null;
+let onUnauthorized: () => void = () => {};
+
+/** Wire the session store in without a circular import. */
+export function configureAuth(initialToken: string | null, unauthorized: () => void): void {
+  token = initialToken;
+  onUnauthorized = unauthorized;
+}
+
+export function setToken(t: string | null): void {
+  token = t;
+}
+
+const auth: Middleware = {
+  onRequest({ request }) {
+    if (token) request.headers.set("Authorization", `Bearer ${token}`);
+    return request;
+  },
+  onResponse({ response }) {
+    if (response.status === 401 && token) onUnauthorized();
+    return response;
+  },
+};
+
+export const api = createClient<paths>({
+  baseUrl: "/api/v1",
+  // The spec declares arrays as form + explode:false, i.e. kinds=movie,series.
+  querySerializer: { array: { style: "form", explode: false } },
+});
+api.use(auth);
+
+/** Unwrap an openapi-fetch result, throwing ApiError on failure. */
+export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
+  if (res.data !== undefined) return res.data;
+  const msg = (res.error as { message?: string } | undefined)?.message;
+  throw new ApiError(res.response.status, msg ?? `HTTP ${res.response.status}`);
+}
+
+/** Unwrap a response with no body (204/202). */
+export function ensureOk(res: { error?: unknown; response: Response }): void {
+  if (res.response.ok) return;
+  const msg = (res.error as { message?: string } | undefined)?.message;
+  throw new ApiError(res.response.status, msg ?? `HTTP ${res.response.status}`);
 }

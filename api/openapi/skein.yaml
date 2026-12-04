@@ -1,47 +1,188 @@
 openapi: 3.0.3
 info:
   title: Skein native API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    The single source of truth for Skein's native API. Go types
-    (internal/apitypes) and TypeScript types (web/src/lib/api/schema.gen.ts)
-    are generated from this file; never edit the generated files by hand.
+    The single source of truth for Skein's native API. Go types and the
+    strict server interface (internal/apitypes) and TypeScript types
+    (web/src/lib/api/schema.gen.ts) are generated from this file; never edit
+    the generated files by hand. Operations with a security block require
+    a session token: `Authorization: Bearer <token>`.
 servers:
   - url: /api/v1
+security:
+  - bearerAuth: []
 paths:
   /system/info:
     get:
       operationId: getSystemInfo
       summary: Server identity, version and running roles
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SystemInfo" }
+  /setup:
+    get:
+      operationId: getSetupState
+      summary: Whether the server still needs its first admin
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SetupState" }
+    post:
+      operationId: completeSetup
+      summary: Create the first admin and sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /auth/login:
+    post:
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        "401": { $ref: "#/components/responses/Error" }
+  /auth/logout:
+    post:
+      operationId: logout
+      responses:
+        "204": { description: Signed out }
+  /users/me:
+    get:
+      operationId: getMe
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Error" }
+  /libraries:
+    get:
+      operationId: listLibraries
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SystemInfo"
+                type: array
+                items: { $ref: "#/components/schemas/Library" }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createLibrary
+      summary: Add a library (admin) and queue its first scan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewLibrary" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Library" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /libraries/{id}/scan:
+    post:
+      operationId: scanLibrary
+      summary: Queue a scan (admin); coalesces with one already queued
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "202": { description: Queued }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items:
+    get:
+      operationId: listItems
+      parameters:
+        - { name: libraryId, in: query, schema: { type: string, format: uuid } }
+        - { name: parentId, in: query, schema: { type: string, format: uuid } }
+        - { name: seriesId, in: query, schema: { type: string, format: uuid } }
+        - name: kinds
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: "#/components/schemas/ItemKind" }
+        - { name: search, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { $ref: "#/components/schemas/SortField" } }
+        - { name: desc, in: query, schema: { type: boolean } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemPage" }
+        "401": { $ref: "#/components/responses/Error" }
+  /items/{id}:
+    get:
+      operationId: getItem
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemDetail" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Session:
+      description: Signed in
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Session" }
   schemas:
     SystemInfo:
       type: object
       required: [id, name, product, version, jellyfinCompat, roles]
       properties:
-        id:
-          type: string
-          description: Stable 32-char hex server id
-        name:
-          type: string
-        product:
-          type: string
-        version:
-          type: string
-        jellyfinCompat:
-          type: string
-          description: Jellyfin server version reported to Jellyfin clients
+        id: { type: string, description: Stable 32-char hex server id }
+        name: { type: string }
+        product: { type: string }
+        version: { type: string }
+        jellyfinCompat: { type: string, description: Jellyfin server version reported to Jellyfin clients }
         roles:
           type: array
-          items:
-            $ref: "#/components/schemas/Role"
+          items: { $ref: "#/components/schemas/Role" }
     Role:
       type: string
       enum: [api, catalog, scanner, transcode]
@@ -49,5 +190,129 @@ components:
       type: object
       required: [message]
       properties:
-        message:
-          type: string
+        message: { type: string }
+    SetupState:
+      type: object
+      required: [needsSetup]
+      properties:
+        needsSetup: { type: boolean }
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+        deviceId: { type: string, description: Stable per-install id; a new login replaces the device's old session }
+        deviceName: { type: string }
+    User:
+      type: object
+      required: [id, name, isAdmin]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        isAdmin: { type: boolean }
+    Session:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string }
+        user: { $ref: "#/components/schemas/User" }
+    LibraryKind:
+      type: string
+      enum: [movies, shows]
+    ScanState:
+      type: string
+      enum: [queued, running, done, failed]
+    ScanStatus:
+      type: object
+      required: [state, filesSeen, filesProbed]
+      properties:
+        state: { $ref: "#/components/schemas/ScanState" }
+        error: { type: string }
+        filesSeen: { type: integer }
+        filesProbed: { type: integer }
+        finishedAt: { type: string, format: date-time }
+    Library:
+      type: object
+      required: [id, name, kind, paths, itemCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { $ref: "#/components/schemas/LibraryKind" }
+        paths:
+          type: array
+          items: { type: string }
+        itemCount: { type: integer, format: int64 }
+        scan: { $ref: "#/components/schemas/ScanStatus" }
+    NewLibrary:
+      type: object
+      required: [name, kind, paths]
+      properties:
+        name: { type: string }
+        kind: { $ref: "#/components/schemas/LibraryKind" }
+        paths:
+          type: array
+          minItems: 1
+          items: { type: string }
+    ItemKind:
+      type: string
+      enum: [movie, series, season, episode]
+    SortField:
+      type: string
+      enum: [name, dateAdded, year, index, random]
+    Item:
+      type: object
+      required: [id, libraryId, kind, name, dateAdded]
+      properties:
+        id: { type: string, format: uuid }
+        libraryId: { type: string, format: uuid }
+        parentId: { type: string, format: uuid }
+        seriesId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ItemKind" }
+        name: { type: string }
+        year: { type: integer }
+        indexNumber: { type: integer }
+        parentIndexNumber: { type: integer }
+        durationMs: { type: integer, format: int64 }
+        width: { type: integer }
+        height: { type: integer }
+        childCount: { type: integer, format: int64 }
+        dateAdded: { type: string, format: date-time }
+    ItemPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        total: { type: integer }
+    MediaStream:
+      type: object
+      required: [index, type, codec]
+      properties:
+        index: { type: integer }
+        type: { type: string, enum: [video, audio, subtitle] }
+        codec: { type: string }
+        profile: { type: string }
+        language: { type: string }
+        title: { type: string }
+        default: { type: boolean }
+        forced: { type: boolean }
+        width: { type: integer }
+        height: { type: integer }
+        frameRate: { type: number }
+        bitRate: { type: integer, format: int64 }
+        channels: { type: integer }
+        bitDepth: { type: integer }
+    ItemDetail:
+      allOf:
+        - $ref: "#/components/schemas/Item"
+        - type: object
+          required: [streams]
+          properties:
+            container: { type: string }
+            sizeBytes: { type: integer, format: int64 }
+            path: { type: string, description: Only shown to admins }
+            streams:
+              type: array
+              items: { $ref: "#/components/schemas/MediaStream" }

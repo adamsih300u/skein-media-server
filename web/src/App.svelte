@@ -1,41 +1,38 @@
 <script lang="ts">
-  import { getSystemInfo } from "./lib/api/client";
-  import ServerCard from "./lib/components/ServerCard.svelte";
+  import Header from "./lib/components/Header.svelte";
+  import { router } from "./lib/router.svelte";
+  import { session } from "./lib/session.svelte";
+  import AdminView from "./routes/AdminView.svelte";
+  import Home from "./routes/Home.svelte";
+  import ItemView from "./routes/ItemView.svelte";
+  import LibraryView from "./routes/LibraryView.svelte";
+  import SearchView from "./routes/SearchView.svelte";
+  import Welcome from "./routes/Welcome.svelte";
 
-  const info = getSystemInfo();
+  const route = $derived(router.route);
 </script>
 
-<header>
-  <h1>Skein</h1>
-</header>
-
-<main>
-  {#await info}
-    <p class="muted">Connecting to server...</p>
-  {:then server}
-    <ServerCard {server} />
-  {:catch err}
-    <p class="error">{err instanceof Error ? err.message : String(err)}</p>
-  {/await}
-</main>
+{#if !session.current}
+  <Welcome />
+{:else}
+  <Header />
+  {#if route.name === "home"}
+    <Home />
+  {:else if route.name === "library"}
+    {#key route.id}<LibraryView id={route.id} />{/key}
+  {:else if route.name === "item"}
+    {#key route.id}<ItemView id={route.id} />{/key}
+  {:else if route.name === "search"}
+    <SearchView q={route.q} />
+  {:else if route.name === "admin"}
+    <AdminView />
+  {:else}
+    <main class="nf"><h1>Not found</h1></main>
+  {/if}
+{/if}
 
 <style>
-  header {
-    padding: 1rem 2rem;
-    border-bottom: 1px solid var(--line);
-  }
-  h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    letter-spacing: 0.05em;
-  }
-  main {
+  .nf {
     padding: 2rem;
-  }
-  .muted {
-    color: var(--muted);
-  }
-  .error {
-    color: var(--error);
   }
 </style>

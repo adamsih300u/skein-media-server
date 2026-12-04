@@ -6,16 +6,21 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strconv"
 
 	"github.com/adamsih300u/skein/internal/roles"
 )
 
 // Config is the full runtime configuration for one Skein process.
 type Config struct {
-	Listen     string    // HTTP listen address; 8096 matches Jellyfin so clients find us
-	DataDir    string    // persistent state: server identity, later SQLite/caches
-	ServerName string    // friendly name shown to clients
-	Roles      roles.Set // services this process runs
+	Listen      string    // HTTP listen address; 8096 matches Jellyfin so clients find us
+	DataDir     string    // persistent state: server identity, later caches
+	ServerName  string    // friendly name shown to clients
+	Roles       roles.Set // services this process runs
+	DatabaseURL string    // Postgres connection string
+	DBMaxConns  int       // pool size per process; 0 = pgx default
+	ScanWorkers int       // concurrent ffprobe runs; 0 = NumCPU
+	FFprobe     string    // ffprobe binary
 }
 
 // Load parses args (without the program name) over environment defaults.
@@ -26,6 +31,10 @@ func Load(args []string) (Config, error) {
 	dataDir := fs.String("data-dir", env("SKEIN_DATA_DIR", "/config"), "persistent data directory")
 	name := fs.String("server-name", env("SKEIN_SERVER_NAME", host), "server name shown to clients")
 	target := fs.String("target", env("SKEIN_TARGET", "all"), "roles to run: all or a list of api,catalog,scanner,transcode")
+	dbURL := fs.String("database-url", env("SKEIN_DATABASE_URL", ""), "Postgres URL, e.g. postgres://skein:pw@db:5432/skein")
+	dbMax := fs.Int("db-max-conns", envInt("SKEIN_DB_MAX_CONNS", 0), "Postgres pool size per process (0 = default)")
+	workers := fs.Int("scan-workers", envInt("SKEIN_SCAN_WORKERS", 0), "concurrent ffprobe processes (0 = CPU count)")
+	ffprobe := fs.String("ffprobe", env("SKEIN_FFPROBE", "ffprobe"), "ffprobe binary")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
 	}
@@ -36,12 +45,25 @@ func Load(args []string) (Config, error) {
 	if *name == "" {
 		*name = "Skein"
 	}
-	return Config{Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set}, nil
+	if *dbURL == "" {
+		return Config{}, fmt.Errorf("--database-url (SKEIN_DATABASE_URL) is required")
+	}
+	return Config{
+		Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set,
+		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe,
+	}, nil
 }
 
 func env(key, fallback string) string {
 	if v, ok := os.LookupEnv(key); ok && v != "" {
 		return v
+	}
+	return fallback
+}
+
+func envInt(key string, fallback int) int {
+	if n, err := strconv.Atoi(os.Getenv(key)); err == nil {
+		return n
 	}
 	return fallback
 }

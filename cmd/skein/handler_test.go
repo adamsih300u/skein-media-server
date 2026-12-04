@@ -7,6 +7,7 @@ import (
 
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/roles"
+	"github.com/adamsih300u/skein/internal/services"
 )
 
 func TestHandlerByRole(t *testing.T) {
@@ -27,7 +28,7 @@ func TestHandlerByRole(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		h := newHandler(httpserver.ServerInfo{ID: "0123456789abcdef0123456789abcdef", Name: "t", Roles: set})
+		h := newHandler(services.Services{Info: httpserver.ServerInfo{ID: "0123456789abcdef0123456789abcdef", Name: "t", Roles: set}})
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
 		if rec.Code != tc.want {

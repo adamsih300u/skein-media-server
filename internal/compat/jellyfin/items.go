@@ -1,0 +1,182 @@
+package jellyfin
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"github.com/google/uuid"
+
+	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/httpserver"
+	"github.com/adamsih300u/skein/internal/media"
+)
+
+const maxIDs = 100
+
+// userViews lists libraries as CollectionFolders.
+func (a *api) userViews(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	libs, err := a.Catalog.Libraries(r.Context())
+	if a.fail(w, r, err) {
+		return
+	}
+	out := make([]BaseItemDto, len(libs))
+	for i, l := range libs {
+		out[i] = a.libraryDto(l)
+	}
+	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: out, TotalRecordCount: len(out)})
+}
+
+// items is GET /Items, the workhorse browse endpoint.
+func (a *api) items(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	ps := readParams(r)
+	if ids := ps.list("Ids"); len(ids) > 0 {
+		a.itemsByID(w, r, ids)
+		return
+	}
+	kinds, ok := kindsFrom(ps.list("IncludeItemTypes"))
+	if !ok {
+		httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: []BaseItemDto{}})
+		return
+	}
+	q := catalog.Query{Kinds: kinds, Search: ps.str("SearchTerm"), Offset: ps.int("StartIndex", 0), Limit: ps.int("Limit", 100)}
+	q.Sort, q.Desc = sortFrom(ps)
+	recursive := ps.bool("Recursive")
+	if err := a.scopeToParent(r.Context(), &q, ps.id("ParentId"), recursive); err != nil {
+		if errors.Is(err, catalog.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		a.fail(w, r, err)
+		return
+	}
+	a.writePage(w, r, q)
+}
+
+// scopeToParent applies ParentId, which may name a library or an item.
+func (a *api) scopeToParent(ctx context.Context, q *catalog.Query, parent *uuid.UUID, recursive bool) error {
+	if parent == nil {
+		q.TopLevel = len(q.Kinds) == 0 && q.Search == ""
+		return nil
+	}
+	if lib, err := a.Catalog.Library(ctx, *parent); err == nil {
+		q.LibraryID = &lib.ID
+		q.TopLevel = !recursive || len(q.Kinds) == 0
+		return nil
+	} else if !errors.Is(err, catalog.ErrNotFound) {
+		return err
+	}
+	it, err := a.Catalog.Item(ctx, *parent)
+	if err != nil {
+		return err
+	}
+	if recursive && it.Kind == media.Series {
+		q.SeriesID = &it.ID
+	} else {
+		q.ParentID = &it.ID
+	}
+	if it.Kind != media.Movie && q.Sort == catalog.SortName {
+		q.Sort = catalog.SortIndex
+	}
+	return nil
+}
+
+func (a *api) writePage(w http.ResponseWriter, r *http.Request, q catalog.Query) {
+	page, err := a.Catalog.Items(r.Context(), q)
+	if a.fail(w, r, err) {
+		return
+	}
+	dtos, err := a.dtos(r.Context(), page.Items, page.ChildCount)
+	if a.fail(w, r, err) {
+		return
+	}
+	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: dtos, TotalRecordCount: page.Total, StartIndex: q.Offset})
+}
+
+// item is GET /Items/{id}; the id may be a library.
+func (a *api) item(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	id, err := parseID(r.PathValue("itemId"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if lib, err := a.Catalog.Library(r.Context(), id); err == nil {
+		libs, err := a.Catalog.Libraries(r.Context()) // for the item count
+		if a.fail(w, r, err) {
+			return
+		}
+		for _, l := range libs {
+			if l.ID == lib.ID {
+				lib = l
+			}
+		}
+		httpserver.WriteJSON(w, http.StatusOK, a.libraryDto(lib))
+		return
+	}
+	it, err := a.Catalog.Item(r.Context(), id)
+	if errors.Is(err, catalog.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if a.fail(w, r, err) {
+		return
+	}
+	dtos, err := a.dtos(r.Context(), []catalog.Item{it}, nil)
+	if a.fail(w, r, err) {
+		return
+	}
+	httpserver.WriteJSON(w, http.StatusOK, dtos[0])
+}
+
+func (a *api) itemsByID(w http.ResponseWriter, r *http.Request, raw []string) {
+	items := make([]catalog.Item, 0, len(raw))
+	for _, s := range raw[:min(len(raw), maxIDs)] {
+		id, err := parseID(s)
+		if err != nil {
+			continue
+		}
+		it, err := a.Catalog.Item(r.Context(), id)
+		if err == nil {
+			items = append(items, it)
+		}
+	}
+	dtos, err := a.dtos(r.Context(), items, nil)
+	if a.fail(w, r, err) {
+		return
+	}
+	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: dtos, TotalRecordCount: len(dtos)})
+}
+
+// dtos maps items, resolving series and season names in one query.
+func (a *api) dtos(ctx context.Context, items []catalog.Item, children map[uuid.UUID]int64) ([]BaseItemDto, error) {
+	var ids []uuid.UUID
+	for _, it := range items {
+		if it.SeriesID != nil {
+			ids = append(ids, *it.SeriesID)
+		}
+		if it.Kind == media.Episode && it.ParentID != nil {
+			ids = append(ids, *it.ParentID)
+		}
+	}
+	names, err := a.Catalog.Names(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]BaseItemDto, len(items))
+	for i, it := range items {
+		out[i] = a.itemDto(it, names, children)
+	}
+	return out, nil
+}
+
+// fail writes a 500 for err and reports whether it did.
+func (a *api) fail(w http.ResponseWriter, r *http.Request, err error) bool {
+	if err == nil {
+		return false
+	}
+	slog.Error("jellyfin compat", "path", r.URL.Path, "err", err)
+	http.Error(w, "internal error", http.StatusInternalServerError)
+	return true
+}

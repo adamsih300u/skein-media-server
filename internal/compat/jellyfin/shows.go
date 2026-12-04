@@ -1,0 +1,64 @@
+package jellyfin
+
+import (
+	"net/http"
+
+	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/httpserver"
+	"github.com/adamsih300u/skein/internal/media"
+)
+
+// latestLimit matches Jellyfin's default for the "Latest" home rows.
+const latestLimit = 20
+
+// seasons is GET /Shows/{seriesId}/Seasons.
+func (a *api) seasons(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	id, err := parseID(r.PathValue("seriesId"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	a.writePage(w, r, catalog.Query{ParentID: &id, Kinds: []media.ItemKind{media.Season}, Sort: catalog.SortIndex})
+}
+
+// episodes is GET /Shows/{seriesId}/Episodes, optionally for one SeasonId.
+func (a *api) episodes(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	id, err := parseID(r.PathValue("seriesId"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	ps := readParams(r)
+	q := catalog.Query{
+		Kinds: []media.ItemKind{media.Episode}, Sort: catalog.SortIndex,
+		Offset: ps.int("StartIndex", 0), Limit: ps.int("Limit", catalog.MaxLimit),
+	}
+	if season := ps.id("SeasonId"); season != nil {
+		q.ParentID = season
+	} else {
+		q.SeriesID = &id
+	}
+	a.writePage(w, r, q)
+}
+
+// latest is GET /Items/Latest: a bare array, not a QueryResult.
+func (a *api) latest(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	ps := readParams(r)
+	q := catalog.Query{
+		LibraryID: ps.id("ParentId"), Sort: catalog.SortDateAdded, Desc: true,
+		Kinds: []media.ItemKind{media.Movie, media.Episode}, Limit: ps.int("Limit", latestLimit),
+	}
+	if kinds, ok := kindsFrom(ps.list("IncludeItemTypes")); ok && len(kinds) > 0 {
+		q.Kinds = kinds
+	}
+	page, err := a.Catalog.Items(r.Context(), q)
+	if a.fail(w, r, err) {
+		return
+	}
+	dtos, err := a.dtos(r.Context(), page.Items, page.ChildCount)
+	if a.fail(w, r, err) {
+		return
+	}
+	httpserver.WriteJSON(w, http.StatusOK, dtos)
+}

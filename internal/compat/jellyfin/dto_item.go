@@ -1,0 +1,49 @@
+package jellyfin
+
+// BaseItemDto mirrors the parts of Jellyfin's BaseItemDto that browsing
+// clients read. Pointer fields are omitted when unknown, like Jellyfin does.
+type BaseItemDto struct {
+	Name              string            `json:"Name"`
+	ServerID          string            `json:"ServerId"`
+	ID                string            `json:"Id"`
+	Type              string            `json:"Type"`
+	IsFolder          bool              `json:"IsFolder"`
+	CollectionType    string            `json:"CollectionType,omitempty"`
+	MediaType         string            `json:"MediaType"`
+	ParentID          string            `json:"ParentId,omitempty"`
+	SeriesID          string            `json:"SeriesId,omitempty"`
+	SeriesName        string            `json:"SeriesName,omitempty"`
+	SeasonID          string            `json:"SeasonId,omitempty"`
+	SeasonName        string            `json:"SeasonName,omitempty"`
+	IndexNumber       *int32            `json:"IndexNumber,omitempty"`
+	ParentIndexNumber *int32            `json:"ParentIndexNumber,omitempty"`
+	ProductionYear    *int32            `json:"ProductionYear,omitempty"`
+	RunTimeTicks      *int64            `json:"RunTimeTicks,omitempty"`
+	Container         string            `json:"Container,omitempty"`
+	Width             *int32            `json:"Width,omitempty"`
+	Height            *int32            `json:"Height,omitempty"`
+	ChildCount        *int64            `json:"ChildCount,omitempty"`
+	DateCreated       string            `json:"DateCreated,omitempty"`
+	LocationType      string            `json:"LocationType"`
+	ImageTags         map[string]string `json:"ImageTags"`
+	BackdropImageTags []string          `json:"BackdropImageTags"`
+	UserData          UserItemData      `json:"UserData"`
+}
+
+// UserItemData is per-user state. Watch state arrives in a later milestone;
+// clients require the object to be present.
+type UserItemData struct {
+	PlaybackPositionTicks int64  `json:"PlaybackPositionTicks"`
+	PlayCount             int    `json:"PlayCount"`
+	IsFavorite            bool   `json:"IsFavorite"`
+	Played                bool   `json:"Played"`
+	Key                   string `json:"Key"`
+	ItemID                string `json:"ItemId"`
+}
+
+// QueryResult is Jellyfin's paged list envelope.
+type QueryResult[T any] struct {
+	Items            []T `json:"Items"`
+	TotalRecordCount int `json:"TotalRecordCount"`
+	StartIndex       int `json:"StartIndex"`
+}
