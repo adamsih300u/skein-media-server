@@ -133,6 +133,40 @@ type MusicInfo struct {
 	RgAlbumPeak *float32
 }
 
+type Playlist struct {
+	ID          uuid.UUID
+	OwnerID     uuid.UUID
+	Name        string
+	Description string
+	Share       string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type PlaylistEntry struct {
+	ID         uuid.UUID
+	PlaylistID uuid.UUID
+	ItemID     uuid.UUID
+	Position   int32
+	AddedAt    time.Time
+}
+
+type PlaylistShare struct {
+	PlaylistID uuid.UUID
+	UserID     uuid.UUID
+	CanEdit    bool
+}
+
+type RadioStation struct {
+	ID        uuid.UUID
+	OwnerID   *uuid.UUID
+	Name      string
+	StreamUrl string
+	Homepage  string
+	Tags      []string
+	CreatedAt time.Time
+}
+
 type Recommendation struct {
 	ID          uuid.UUID
 	ItemID      uuid.UUID

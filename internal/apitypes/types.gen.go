@@ -330,6 +330,42 @@ func (e PlaybackReasonPart) Valid() bool {
 	}
 }
 
+// Defines values for PlaylistShare.
+const (
+	PlaylistShareAll     PlaylistShare = "all"
+	PlaylistSharePrivate PlaylistShare = "private"
+)
+
+// Valid indicates whether the value is a known member of the PlaylistShare enum.
+func (e PlaylistShare) Valid() bool {
+	switch e {
+	case PlaylistShareAll:
+		return true
+	case PlaylistSharePrivate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlaylistUpdateShare.
+const (
+	PlaylistUpdateShareAll     PlaylistUpdateShare = "all"
+	PlaylistUpdateSharePrivate PlaylistUpdateShare = "private"
+)
+
+// Valid indicates whether the value is a known member of the PlaylistUpdateShare enum.
+func (e PlaylistUpdateShare) Valid() bool {
+	switch e {
+	case PlaylistUpdateShareAll:
+		return true
+	case PlaylistUpdateSharePrivate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProviderStatusKeySource.
 const (
 	ProviderStatusKeySourceBuiltin ProviderStatusKeySource = "builtin"
@@ -991,6 +1027,74 @@ type PlaybackRequest struct {
 	Capabilities PlaybackCaps `json:"capabilities"`
 }
 
+// Playlist defines model for Playlist.
+type Playlist struct {
+	// CanEdit Whether you may add or remove tracks
+	CanEdit     bool               `json:"canEdit"`
+	Description string             `json:"description"`
+	DurationMs  int64              `json:"durationMs"`
+	Id          openapi_types.UUID `json:"id"`
+	Mine        bool               `json:"mine"`
+	Name        string             `json:"name"`
+	OwnerName   string             `json:"ownerName"`
+	Share       PlaylistShare      `json:"share"`
+	TrackCount  int64              `json:"trackCount"`
+	UpdatedAt   time.Time          `json:"updatedAt"`
+}
+
+// PlaylistShare defines model for Playlist.Share.
+type PlaylistShare string
+
+// PlaylistAdd defines model for PlaylistAdd.
+type PlaylistAdd struct {
+	ItemIds []openapi_types.UUID `json:"itemIds"`
+}
+
+// PlaylistCreate defines model for PlaylistCreate.
+type PlaylistCreate struct {
+	Description *string               `json:"description,omitempty"`
+	ItemIds     *[]openapi_types.UUID `json:"itemIds,omitempty"`
+	Name        string                `json:"name"`
+}
+
+// PlaylistDetail defines model for PlaylistDetail.
+type PlaylistDetail struct {
+	Entries  []PlaylistEntry `json:"entries"`
+	Playlist Playlist        `json:"playlist"`
+}
+
+// PlaylistEntry defines model for PlaylistEntry.
+type PlaylistEntry struct {
+	EntryId openapi_types.UUID `json:"entryId"`
+	Item    Item               `json:"item"`
+}
+
+// PlaylistGrant defines model for PlaylistGrant.
+type PlaylistGrant struct {
+	CanEdit bool               `json:"canEdit"`
+	Name    string             `json:"name"`
+	UserId  openapi_types.UUID `json:"userId"`
+}
+
+// PlaylistGrantInput defines model for PlaylistGrantInput.
+type PlaylistGrantInput struct {
+	CanEdit *bool `json:"canEdit,omitempty"`
+
+	// Name Ignored on input
+	Name   *string            `json:"name,omitempty"`
+	UserId openapi_types.UUID `json:"userId"`
+}
+
+// PlaylistUpdate defines model for PlaylistUpdate.
+type PlaylistUpdate struct {
+	Description *string              `json:"description,omitempty"`
+	Name        *string              `json:"name,omitempty"`
+	Share       *PlaylistUpdateShare `json:"share,omitempty"`
+}
+
+// PlaylistUpdateShare defines model for PlaylistUpdate.Share.
+type PlaylistUpdateShare string
+
 // PosterRef A poster to show on a library tile; the image URL needs the tag.
 type PosterRef struct {
 	ItemId openapi_types.UUID `json:"itemId"`
@@ -1113,6 +1217,31 @@ type SetupState struct {
 
 // SortField defines model for SortField.
 type SortField string
+
+// Station defines model for Station.
+type Station struct {
+	Homepage string             `json:"homepage"`
+	Id       openapi_types.UUID `json:"id"`
+	Name     string             `json:"name"`
+	Shared   bool               `json:"shared"`
+
+	// StreamUrl The station's own address; play through the server's stream URL
+	StreamUrl string   `json:"streamUrl"`
+	Tags      []string `json:"tags"`
+}
+
+// StationInput defines model for StationInput.
+type StationInput struct {
+	Homepage *string `json:"homepage,omitempty"`
+	Name     string  `json:"name"`
+
+	// Shared Admin only; a station every user may see
+	Shared    *bool  `json:"shared,omitempty"`
+	StreamUrl string `json:"streamUrl"`
+
+	// Tags Shared stations only; the usual tag rules decide who sees it
+	Tags *[]string `json:"tags,omitempty"`
+}
 
 // StreamAction What happens to one stream on its way to the client
 type StreamAction string
@@ -1244,6 +1373,14 @@ type RefreshLibraryArtParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
 
+// OrderPlaylistEntriesJSONBody defines body for OrderPlaylistEntries for application/json ContentType.
+type OrderPlaylistEntriesJSONBody struct {
+	EntryIds []openapi_types.UUID `json:"entryIds"`
+}
+
+// SetPlaylistSharesJSONBody defines body for SetPlaylistShares for application/json ContentType.
+type SetPlaylistSharesJSONBody = []PlaylistGrantInput
+
 // ListRecommendationsParams defines parameters for ListRecommendations.
 type ListRecommendationsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -1281,6 +1418,27 @@ type CreateLibraryJSONRequestBody = NewLibrary
 
 // UpdateLibraryOptionsJSONRequestBody defines body for UpdateLibraryOptions for application/json ContentType.
 type UpdateLibraryOptionsJSONRequestBody = LibraryOptionsPatch
+
+// CreatePlaylistJSONRequestBody defines body for CreatePlaylist for application/json ContentType.
+type CreatePlaylistJSONRequestBody = PlaylistCreate
+
+// UpdatePlaylistJSONRequestBody defines body for UpdatePlaylist for application/json ContentType.
+type UpdatePlaylistJSONRequestBody = PlaylistUpdate
+
+// AddPlaylistEntriesJSONRequestBody defines body for AddPlaylistEntries for application/json ContentType.
+type AddPlaylistEntriesJSONRequestBody = PlaylistAdd
+
+// OrderPlaylistEntriesJSONRequestBody defines body for OrderPlaylistEntries for application/json ContentType.
+type OrderPlaylistEntriesJSONRequestBody OrderPlaylistEntriesJSONBody
+
+// SetPlaylistSharesJSONRequestBody defines body for SetPlaylistShares for application/json ContentType.
+type SetPlaylistSharesJSONRequestBody = SetPlaylistSharesJSONBody
+
+// CreateStationJSONRequestBody defines body for CreateStation for application/json ContentType.
+type CreateStationJSONRequestBody = StationInput
+
+// UpdateStationJSONRequestBody defines body for UpdateStation for application/json ContentType.
+type UpdateStationJSONRequestBody = StationInput
 
 // CompleteSetupJSONRequestBody defines body for CompleteSetup for application/json ContentType.
 type CompleteSetupJSONRequestBody = SetupRequest
@@ -1323,6 +1481,9 @@ type ServerInterface interface {
 
 	// (POST /auth/logout)
 	Logout(w http.ResponseWriter, r *http.Request)
+	// ListShareableUsers Other accounts a playlist can be shared with
+	// (GET /directory/users)
+	ListShareableUsers(w http.ResponseWriter, r *http.Request)
 
 	// (GET /items)
 	ListItems(w http.ResponseWriter, r *http.Request, params ListItemsParams)
@@ -1416,6 +1577,51 @@ type ServerInterface interface {
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListPlaylists Your playlists and the ones shared with you
+	// (GET /playlists)
+	ListPlaylists(w http.ResponseWriter, r *http.Request)
+
+	// (POST /playlists)
+	CreatePlaylist(w http.ResponseWriter, r *http.Request)
+
+	// (DELETE /playlists/{id})
+	DeletePlaylist(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+
+	// (GET /playlists/{id})
+	GetPlaylist(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// UpdatePlaylist Rename, describe or share with everyone (owner)
+	// (PATCH /playlists/{id})
+	UpdatePlaylist(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// AddPlaylistEntries Append tracks (owner or editor)
+	// (POST /playlists/{id}/entries)
+	AddPlaylistEntries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// OrderPlaylistEntries Put the named entries first, in this order (owner or editor)
+	// (PUT /playlists/{id}/entries)
+	OrderPlaylistEntries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+
+	// (DELETE /playlists/{id}/entries/{entryId})
+	RemovePlaylistEntry(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, entryId openapi_types.UUID)
+	// GetPlaylistShares Who the playlist is shared with (owner)
+	// (GET /playlists/{id}/shares)
+	GetPlaylistShares(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// SetPlaylistShares Replace who the playlist is shared with (owner)
+	// (PUT /playlists/{id}/shares)
+	SetPlaylistShares(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListStations Your stations and the shared ones you may use
+	// (GET /radio)
+	ListStations(w http.ResponseWriter, r *http.Request)
+	// CreateStation Add a station (personal; admins may add a shared one)
+	// (POST /radio)
+	CreateStation(w http.ResponseWriter, r *http.Request)
+
+	// (DELETE /radio/{id})
+	DeleteStation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+
+	// (PUT /radio/{id})
+	UpdateStation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetStationStream The station's audio, relayed by the server
+	// (GET /radio/{id}/stream)
+	GetStationStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListRecommendations What others have recommended to you, newest first
 	// (GET /recommendations)
 	ListRecommendations(w http.ResponseWriter, r *http.Request, params ListRecommendationsParams)
@@ -1572,6 +1778,20 @@ func (siw *ServerInterfaceWrapper) Logout(w http.ResponseWriter, r *http.Request
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Logout(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListShareableUsers operation middleware
+func (siw *ServerInterfaceWrapper) ListShareableUsers(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListShareableUsers(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2743,6 +2963,357 @@ func (siw *ServerInterfaceWrapper) ScanLibrary(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListPlaylists operation middleware
+func (siw *ServerInterfaceWrapper) ListPlaylists(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPlaylists(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePlaylist operation middleware
+func (siw *ServerInterfaceWrapper) CreatePlaylist(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePlaylist(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePlaylist operation middleware
+func (siw *ServerInterfaceWrapper) DeletePlaylist(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePlaylist(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPlaylist operation middleware
+func (siw *ServerInterfaceWrapper) GetPlaylist(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPlaylist(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePlaylist operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePlaylist(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePlaylist(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddPlaylistEntries operation middleware
+func (siw *ServerInterfaceWrapper) AddPlaylistEntries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddPlaylistEntries(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OrderPlaylistEntries operation middleware
+func (siw *ServerInterfaceWrapper) OrderPlaylistEntries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OrderPlaylistEntries(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemovePlaylistEntry operation middleware
+func (siw *ServerInterfaceWrapper) RemovePlaylistEntry(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "entryId" -------------
+	var entryId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entryId", r.PathValue("entryId"), &entryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemovePlaylistEntry(w, r, id, entryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPlaylistShares operation middleware
+func (siw *ServerInterfaceWrapper) GetPlaylistShares(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPlaylistShares(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetPlaylistShares operation middleware
+func (siw *ServerInterfaceWrapper) SetPlaylistShares(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetPlaylistShares(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStations operation middleware
+func (siw *ServerInterfaceWrapper) ListStations(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStations(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateStation operation middleware
+func (siw *ServerInterfaceWrapper) CreateStation(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateStation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteStation operation middleware
+func (siw *ServerInterfaceWrapper) DeleteStation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteStation(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateStation operation middleware
+func (siw *ServerInterfaceWrapper) UpdateStation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateStation(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStationStream operation middleware
+func (siw *ServerInterfaceWrapper) GetStationStream(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStationStream(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListRecommendations operation middleware
 func (siw *ServerInterfaceWrapper) ListRecommendations(w http.ResponseWriter, r *http.Request) {
 
@@ -3185,6 +3756,22 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/stream", wrapper.GetItemStream)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/audio", wrapper.GetTrackAudio)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/scrobble", wrapper.ScrobbleTrack)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/playlists", wrapper.ListPlaylists)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/playlists", wrapper.CreatePlaylist)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/playlists/{id}", wrapper.DeletePlaylist)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/playlists/{id}", wrapper.GetPlaylist)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/playlists/{id}", wrapper.UpdatePlaylist)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/playlists/{id}/entries", wrapper.AddPlaylistEntries)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/playlists/{id}/entries", wrapper.OrderPlaylistEntries)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/playlists/{id}/entries/{entryId}", wrapper.RemovePlaylistEntry)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/playlists/{id}/shares", wrapper.GetPlaylistShares)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/playlists/{id}/shares", wrapper.SetPlaylistShares)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/directory/users", wrapper.ListShareableUsers)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/radio", wrapper.ListStations)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/radio", wrapper.CreateStation)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/radio/{id}", wrapper.DeleteStation)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/radio/{id}", wrapper.UpdateStation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/radio/{id}/stream", wrapper.GetStationStream)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/subtitles/{index}", wrapper.GetSubtitle)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/chapters", wrapper.ListChapters)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/hls/{session}/{name}", wrapper.GetHlsFile)
@@ -3555,6 +4142,41 @@ type Logout204Response struct {
 func (response Logout204Response) VisitLogoutResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type ListShareableUsersRequestObject struct {
+}
+
+type ListShareableUsersResponseObject interface {
+	VisitListShareableUsersResponse(w http.ResponseWriter) error
+}
+
+type ListShareableUsers200JSONResponse []PlaylistGrantInput
+
+func (response ListShareableUsers200JSONResponse) VisitListShareableUsersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListShareableUsers401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListShareableUsers401JSONResponse) VisitListShareableUsersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ListItemsRequestObject struct {
@@ -5309,6 +5931,930 @@ func (response ScanLibrary404JSONResponse) VisitScanLibraryResponse(w http.Respo
 	return err
 }
 
+type ListPlaylistsRequestObject struct {
+}
+
+type ListPlaylistsResponseObject interface {
+	VisitListPlaylistsResponse(w http.ResponseWriter) error
+}
+
+type ListPlaylists200JSONResponse []Playlist
+
+func (response ListPlaylists200JSONResponse) VisitListPlaylistsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPlaylists401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListPlaylists401JSONResponse) VisitListPlaylistsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlaylistRequestObject struct {
+	Body *CreatePlaylistJSONRequestBody
+}
+
+type CreatePlaylistResponseObject interface {
+	VisitCreatePlaylistResponse(w http.ResponseWriter) error
+}
+
+type CreatePlaylist201JSONResponse Playlist
+
+func (response CreatePlaylist201JSONResponse) VisitCreatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlaylist400JSONResponse struct{ ErrorJSONResponse }
+
+func (response CreatePlaylist400JSONResponse) VisitCreatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePlaylist401JSONResponse Error
+
+func (response CreatePlaylist401JSONResponse) VisitCreatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePlaylistRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DeletePlaylistResponseObject interface {
+	VisitDeletePlaylistResponse(w http.ResponseWriter) error
+}
+
+type DeletePlaylist204Response struct {
+}
+
+func (response DeletePlaylist204Response) VisitDeletePlaylistResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeletePlaylist401JSONResponse struct{ ErrorJSONResponse }
+
+func (response DeletePlaylist401JSONResponse) VisitDeletePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePlaylist403JSONResponse Error
+
+func (response DeletePlaylist403JSONResponse) VisitDeletePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePlaylist404JSONResponse Error
+
+func (response DeletePlaylist404JSONResponse) VisitDeletePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPlaylistRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetPlaylistResponseObject interface {
+	VisitGetPlaylistResponse(w http.ResponseWriter) error
+}
+
+type GetPlaylist200JSONResponse PlaylistDetail
+
+func (response GetPlaylist200JSONResponse) VisitGetPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPlaylist401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetPlaylist401JSONResponse) VisitGetPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPlaylist404JSONResponse Error
+
+func (response GetPlaylist404JSONResponse) VisitGetPlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaylistRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdatePlaylistJSONRequestBody
+}
+
+type UpdatePlaylistResponseObject interface {
+	VisitUpdatePlaylistResponse(w http.ResponseWriter) error
+}
+
+type UpdatePlaylist200JSONResponse Playlist
+
+func (response UpdatePlaylist200JSONResponse) VisitUpdatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaylist400JSONResponse struct{ ErrorJSONResponse }
+
+func (response UpdatePlaylist400JSONResponse) VisitUpdatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaylist401JSONResponse Error
+
+func (response UpdatePlaylist401JSONResponse) VisitUpdatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaylist403JSONResponse Error
+
+func (response UpdatePlaylist403JSONResponse) VisitUpdatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePlaylist404JSONResponse Error
+
+func (response UpdatePlaylist404JSONResponse) VisitUpdatePlaylistResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddPlaylistEntriesRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *AddPlaylistEntriesJSONRequestBody
+}
+
+type AddPlaylistEntriesResponseObject interface {
+	VisitAddPlaylistEntriesResponse(w http.ResponseWriter) error
+}
+
+type AddPlaylistEntries200JSONResponse struct {
+	Added int `json:"added"`
+}
+
+func (response AddPlaylistEntries200JSONResponse) VisitAddPlaylistEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddPlaylistEntries400JSONResponse struct{ ErrorJSONResponse }
+
+func (response AddPlaylistEntries400JSONResponse) VisitAddPlaylistEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddPlaylistEntries401JSONResponse Error
+
+func (response AddPlaylistEntries401JSONResponse) VisitAddPlaylistEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddPlaylistEntries403JSONResponse Error
+
+func (response AddPlaylistEntries403JSONResponse) VisitAddPlaylistEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddPlaylistEntries404JSONResponse Error
+
+func (response AddPlaylistEntries404JSONResponse) VisitAddPlaylistEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrderPlaylistEntriesRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *OrderPlaylistEntriesJSONRequestBody
+}
+
+type OrderPlaylistEntriesResponseObject interface {
+	VisitOrderPlaylistEntriesResponse(w http.ResponseWriter) error
+}
+
+type OrderPlaylistEntries204Response struct {
+}
+
+func (response OrderPlaylistEntries204Response) VisitOrderPlaylistEntriesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type OrderPlaylistEntries400JSONResponse struct{ ErrorJSONResponse }
+
+func (response OrderPlaylistEntries400JSONResponse) VisitOrderPlaylistEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrderPlaylistEntries401JSONResponse Error
+
+func (response OrderPlaylistEntries401JSONResponse) VisitOrderPlaylistEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrderPlaylistEntries403JSONResponse Error
+
+func (response OrderPlaylistEntries403JSONResponse) VisitOrderPlaylistEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OrderPlaylistEntries404JSONResponse Error
+
+func (response OrderPlaylistEntries404JSONResponse) VisitOrderPlaylistEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemovePlaylistEntryRequestObject struct {
+	Id      openapi_types.UUID `json:"id"`
+	EntryId openapi_types.UUID `json:"entryId"`
+}
+
+type RemovePlaylistEntryResponseObject interface {
+	VisitRemovePlaylistEntryResponse(w http.ResponseWriter) error
+}
+
+type RemovePlaylistEntry204Response struct {
+}
+
+func (response RemovePlaylistEntry204Response) VisitRemovePlaylistEntryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemovePlaylistEntry401JSONResponse struct{ ErrorJSONResponse }
+
+func (response RemovePlaylistEntry401JSONResponse) VisitRemovePlaylistEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemovePlaylistEntry403JSONResponse Error
+
+func (response RemovePlaylistEntry403JSONResponse) VisitRemovePlaylistEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemovePlaylistEntry404JSONResponse Error
+
+func (response RemovePlaylistEntry404JSONResponse) VisitRemovePlaylistEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPlaylistSharesRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetPlaylistSharesResponseObject interface {
+	VisitGetPlaylistSharesResponse(w http.ResponseWriter) error
+}
+
+type GetPlaylistShares200JSONResponse []PlaylistGrant
+
+func (response GetPlaylistShares200JSONResponse) VisitGetPlaylistSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPlaylistShares401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetPlaylistShares401JSONResponse) VisitGetPlaylistSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPlaylistShares403JSONResponse Error
+
+func (response GetPlaylistShares403JSONResponse) VisitGetPlaylistSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPlaylistShares404JSONResponse Error
+
+func (response GetPlaylistShares404JSONResponse) VisitGetPlaylistSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPlaylistSharesRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *SetPlaylistSharesJSONRequestBody
+}
+
+type SetPlaylistSharesResponseObject interface {
+	VisitSetPlaylistSharesResponse(w http.ResponseWriter) error
+}
+
+type SetPlaylistShares204Response struct {
+}
+
+func (response SetPlaylistShares204Response) VisitSetPlaylistSharesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetPlaylistShares400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetPlaylistShares400JSONResponse) VisitSetPlaylistSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPlaylistShares401JSONResponse Error
+
+func (response SetPlaylistShares401JSONResponse) VisitSetPlaylistSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPlaylistShares403JSONResponse Error
+
+func (response SetPlaylistShares403JSONResponse) VisitSetPlaylistSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPlaylistShares404JSONResponse Error
+
+func (response SetPlaylistShares404JSONResponse) VisitSetPlaylistSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStationsRequestObject struct {
+}
+
+type ListStationsResponseObject interface {
+	VisitListStationsResponse(w http.ResponseWriter) error
+}
+
+type ListStations200JSONResponse []Station
+
+func (response ListStations200JSONResponse) VisitListStationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStations401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListStations401JSONResponse) VisitListStationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStationRequestObject struct {
+	Body *CreateStationJSONRequestBody
+}
+
+type CreateStationResponseObject interface {
+	VisitCreateStationResponse(w http.ResponseWriter) error
+}
+
+type CreateStation201JSONResponse Station
+
+func (response CreateStation201JSONResponse) VisitCreateStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStation400JSONResponse struct{ ErrorJSONResponse }
+
+func (response CreateStation400JSONResponse) VisitCreateStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStation401JSONResponse Error
+
+func (response CreateStation401JSONResponse) VisitCreateStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateStation403JSONResponse Error
+
+func (response CreateStation403JSONResponse) VisitCreateStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStationRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DeleteStationResponseObject interface {
+	VisitDeleteStationResponse(w http.ResponseWriter) error
+}
+
+type DeleteStation204Response struct {
+}
+
+func (response DeleteStation204Response) VisitDeleteStationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteStation401JSONResponse struct{ ErrorJSONResponse }
+
+func (response DeleteStation401JSONResponse) VisitDeleteStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStation403JSONResponse Error
+
+func (response DeleteStation403JSONResponse) VisitDeleteStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStation404JSONResponse Error
+
+func (response DeleteStation404JSONResponse) VisitDeleteStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStationRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdateStationJSONRequestBody
+}
+
+type UpdateStationResponseObject interface {
+	VisitUpdateStationResponse(w http.ResponseWriter) error
+}
+
+type UpdateStation200JSONResponse Station
+
+func (response UpdateStation200JSONResponse) VisitUpdateStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStation400JSONResponse struct{ ErrorJSONResponse }
+
+func (response UpdateStation400JSONResponse) VisitUpdateStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStation401JSONResponse Error
+
+func (response UpdateStation401JSONResponse) VisitUpdateStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStation403JSONResponse Error
+
+func (response UpdateStation403JSONResponse) VisitUpdateStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateStation404JSONResponse Error
+
+func (response UpdateStation404JSONResponse) VisitUpdateStationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStationStreamRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetStationStreamResponseObject interface {
+	VisitGetStationStreamResponse(w http.ResponseWriter) error
+}
+
+type GetStationStream200AudiompegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetStationStream200AudiompegResponse) VisitGetStationStreamResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "audio/mpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetStationStream401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetStationStream401JSONResponse) VisitGetStationStreamResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStationStream404Response struct {
+}
+
+func (response GetStationStream404Response) VisitGetStationStreamResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type GetStationStream502Response struct {
+}
+
+func (response GetStationStream502Response) VisitGetStationStreamResponse(w http.ResponseWriter) error {
+	w.WriteHeader(502)
+	return nil
+}
+
+type GetStationStream503Response struct {
+}
+
+func (response GetStationStream503Response) VisitGetStationStreamResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
 type ListRecommendationsRequestObject struct {
 	Params ListRecommendationsParams
 }
@@ -6121,6 +7667,9 @@ type StrictServerInterface interface {
 
 	// (POST /auth/logout)
 	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
+	// ListShareableUsers Other accounts a playlist can be shared with
+	// (GET /directory/users)
+	ListShareableUsers(ctx context.Context, request ListShareableUsersRequestObject) (ListShareableUsersResponseObject, error)
 
 	// (GET /items)
 	ListItems(ctx context.Context, request ListItemsRequestObject) (ListItemsResponseObject, error)
@@ -6214,6 +7763,51 @@ type StrictServerInterface interface {
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(ctx context.Context, request ScanLibraryRequestObject) (ScanLibraryResponseObject, error)
+	// ListPlaylists Your playlists and the ones shared with you
+	// (GET /playlists)
+	ListPlaylists(ctx context.Context, request ListPlaylistsRequestObject) (ListPlaylistsResponseObject, error)
+
+	// (POST /playlists)
+	CreatePlaylist(ctx context.Context, request CreatePlaylistRequestObject) (CreatePlaylistResponseObject, error)
+
+	// (DELETE /playlists/{id})
+	DeletePlaylist(ctx context.Context, request DeletePlaylistRequestObject) (DeletePlaylistResponseObject, error)
+
+	// (GET /playlists/{id})
+	GetPlaylist(ctx context.Context, request GetPlaylistRequestObject) (GetPlaylistResponseObject, error)
+	// UpdatePlaylist Rename, describe or share with everyone (owner)
+	// (PATCH /playlists/{id})
+	UpdatePlaylist(ctx context.Context, request UpdatePlaylistRequestObject) (UpdatePlaylistResponseObject, error)
+	// AddPlaylistEntries Append tracks (owner or editor)
+	// (POST /playlists/{id}/entries)
+	AddPlaylistEntries(ctx context.Context, request AddPlaylistEntriesRequestObject) (AddPlaylistEntriesResponseObject, error)
+	// OrderPlaylistEntries Put the named entries first, in this order (owner or editor)
+	// (PUT /playlists/{id}/entries)
+	OrderPlaylistEntries(ctx context.Context, request OrderPlaylistEntriesRequestObject) (OrderPlaylistEntriesResponseObject, error)
+
+	// (DELETE /playlists/{id}/entries/{entryId})
+	RemovePlaylistEntry(ctx context.Context, request RemovePlaylistEntryRequestObject) (RemovePlaylistEntryResponseObject, error)
+	// GetPlaylistShares Who the playlist is shared with (owner)
+	// (GET /playlists/{id}/shares)
+	GetPlaylistShares(ctx context.Context, request GetPlaylistSharesRequestObject) (GetPlaylistSharesResponseObject, error)
+	// SetPlaylistShares Replace who the playlist is shared with (owner)
+	// (PUT /playlists/{id}/shares)
+	SetPlaylistShares(ctx context.Context, request SetPlaylistSharesRequestObject) (SetPlaylistSharesResponseObject, error)
+	// ListStations Your stations and the shared ones you may use
+	// (GET /radio)
+	ListStations(ctx context.Context, request ListStationsRequestObject) (ListStationsResponseObject, error)
+	// CreateStation Add a station (personal; admins may add a shared one)
+	// (POST /radio)
+	CreateStation(ctx context.Context, request CreateStationRequestObject) (CreateStationResponseObject, error)
+
+	// (DELETE /radio/{id})
+	DeleteStation(ctx context.Context, request DeleteStationRequestObject) (DeleteStationResponseObject, error)
+
+	// (PUT /radio/{id})
+	UpdateStation(ctx context.Context, request UpdateStationRequestObject) (UpdateStationResponseObject, error)
+	// GetStationStream The station's audio, relayed by the server
+	// (GET /radio/{id}/stream)
+	GetStationStream(ctx context.Context, request GetStationStreamRequestObject) (GetStationStreamResponseObject, error)
 	// ListRecommendations What others have recommended to you, newest first
 	// (GET /recommendations)
 	ListRecommendations(ctx context.Context, request ListRecommendationsRequestObject) (ListRecommendationsResponseObject, error)
@@ -6513,6 +8107,30 @@ func (sh *strictHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(LogoutResponseObject); ok {
 		if err := validResponse.VisitLogoutResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListShareableUsers operation middleware
+func (sh *strictHandler) ListShareableUsers(w http.ResponseWriter, r *http.Request) {
+	var request ListShareableUsersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListShareableUsers(ctx, request.(ListShareableUsersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListShareableUsers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListShareableUsersResponseObject); ok {
+		if err := validResponse.VisitListShareableUsersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7374,6 +8992,438 @@ func (sh *strictHandler) ScanLibrary(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ScanLibraryResponseObject); ok {
 		if err := validResponse.VisitScanLibraryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPlaylists operation middleware
+func (sh *strictHandler) ListPlaylists(w http.ResponseWriter, r *http.Request) {
+	var request ListPlaylistsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListPlaylists(ctx, request.(ListPlaylistsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPlaylists")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPlaylistsResponseObject); ok {
+		if err := validResponse.VisitListPlaylistsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePlaylist operation middleware
+func (sh *strictHandler) CreatePlaylist(w http.ResponseWriter, r *http.Request) {
+	var request CreatePlaylistRequestObject
+
+	var body CreatePlaylistJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreatePlaylist(ctx, request.(CreatePlaylistRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePlaylist")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePlaylistResponseObject); ok {
+		if err := validResponse.VisitCreatePlaylistResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeletePlaylist operation middleware
+func (sh *strictHandler) DeletePlaylist(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DeletePlaylistRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeletePlaylist(ctx, request.(DeletePlaylistRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePlaylist")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeletePlaylistResponseObject); ok {
+		if err := validResponse.VisitDeletePlaylistResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPlaylist operation middleware
+func (sh *strictHandler) GetPlaylist(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetPlaylistRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPlaylist(ctx, request.(GetPlaylistRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPlaylist")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPlaylistResponseObject); ok {
+		if err := validResponse.VisitGetPlaylistResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePlaylist operation middleware
+func (sh *strictHandler) UpdatePlaylist(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdatePlaylistRequestObject
+
+	request.Id = id
+
+	var body UpdatePlaylistJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdatePlaylist(ctx, request.(UpdatePlaylistRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePlaylist")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePlaylistResponseObject); ok {
+		if err := validResponse.VisitUpdatePlaylistResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddPlaylistEntries operation middleware
+func (sh *strictHandler) AddPlaylistEntries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request AddPlaylistEntriesRequestObject
+
+	request.Id = id
+
+	var body AddPlaylistEntriesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddPlaylistEntries(ctx, request.(AddPlaylistEntriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddPlaylistEntries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddPlaylistEntriesResponseObject); ok {
+		if err := validResponse.VisitAddPlaylistEntriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OrderPlaylistEntries operation middleware
+func (sh *strictHandler) OrderPlaylistEntries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request OrderPlaylistEntriesRequestObject
+
+	request.Id = id
+
+	var body OrderPlaylistEntriesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.OrderPlaylistEntries(ctx, request.(OrderPlaylistEntriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OrderPlaylistEntries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OrderPlaylistEntriesResponseObject); ok {
+		if err := validResponse.VisitOrderPlaylistEntriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemovePlaylistEntry operation middleware
+func (sh *strictHandler) RemovePlaylistEntry(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, entryId openapi_types.UUID) {
+	var request RemovePlaylistEntryRequestObject
+
+	request.Id = id
+	request.EntryId = entryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemovePlaylistEntry(ctx, request.(RemovePlaylistEntryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemovePlaylistEntry")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemovePlaylistEntryResponseObject); ok {
+		if err := validResponse.VisitRemovePlaylistEntryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPlaylistShares operation middleware
+func (sh *strictHandler) GetPlaylistShares(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetPlaylistSharesRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPlaylistShares(ctx, request.(GetPlaylistSharesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPlaylistShares")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPlaylistSharesResponseObject); ok {
+		if err := validResponse.VisitGetPlaylistSharesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetPlaylistShares operation middleware
+func (sh *strictHandler) SetPlaylistShares(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request SetPlaylistSharesRequestObject
+
+	request.Id = id
+
+	var body SetPlaylistSharesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetPlaylistShares(ctx, request.(SetPlaylistSharesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetPlaylistShares")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetPlaylistSharesResponseObject); ok {
+		if err := validResponse.VisitSetPlaylistSharesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStations operation middleware
+func (sh *strictHandler) ListStations(w http.ResponseWriter, r *http.Request) {
+	var request ListStationsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStations(ctx, request.(ListStationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStationsResponseObject); ok {
+		if err := validResponse.VisitListStationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateStation operation middleware
+func (sh *strictHandler) CreateStation(w http.ResponseWriter, r *http.Request) {
+	var request CreateStationRequestObject
+
+	var body CreateStationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateStation(ctx, request.(CreateStationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateStation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateStationResponseObject); ok {
+		if err := validResponse.VisitCreateStationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteStation operation middleware
+func (sh *strictHandler) DeleteStation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DeleteStationRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteStation(ctx, request.(DeleteStationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteStation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteStationResponseObject); ok {
+		if err := validResponse.VisitDeleteStationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateStation operation middleware
+func (sh *strictHandler) UpdateStation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdateStationRequestObject
+
+	request.Id = id
+
+	var body UpdateStationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateStation(ctx, request.(UpdateStationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateStation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateStationResponseObject); ok {
+		if err := validResponse.VisitUpdateStationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStationStream operation middleware
+func (sh *strictHandler) GetStationStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetStationStreamRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStationStream(ctx, request.(GetStationStreamRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStationStream")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStationStreamResponseObject); ok {
+		if err := validResponse.VisitGetStationStreamResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

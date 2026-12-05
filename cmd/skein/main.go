@@ -24,6 +24,7 @@ import (
 	"github.com/adamsih300u/skein/internal/identity"
 	"github.com/adamsih300u/skein/internal/providers/httpx"
 	"github.com/adamsih300u/skein/internal/providers/keys"
+	"github.com/adamsih300u/skein/internal/radio"
 	"github.com/adamsih300u/skein/internal/roles"
 	"github.com/adamsih300u/skein/internal/scanner"
 	"github.com/adamsih300u/skein/internal/services"
@@ -93,6 +94,7 @@ func run() error {
 		Transcode:  tc,
 		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
+		Radio:      radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),
 	}
 	if cfg.Roles.Has(roles.API) {
 		if err := svc.Auth.PrepareSetup(ctx); err != nil {

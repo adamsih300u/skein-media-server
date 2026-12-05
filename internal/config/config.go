@@ -34,6 +34,10 @@ type Config struct {
 	// TrustedProxies lists reverse proxies (IPs or CIDRs) whose X-Forwarded-For
 	// is believed when Skein works out a client's address.
 	TrustedProxies httpserver.TrustedProxies
+	// RadioAllowPrivate lets radio stations point at private, loopback and
+	// link-local addresses, for a station on the home network. Off by default:
+	// a station URL is typed in by a user.
+	RadioAllowPrivate bool
 }
 
 // Load parses args (without the program name) over environment defaults.
@@ -53,6 +57,7 @@ func Load(args []string) (Config, error) {
 	tcIdle := fs.Duration("transcode-idle", 60*time.Second, "stop a transcode session unused for this long")
 	venc := fs.String("video-encoder", env("SKEIN_VIDEO_ENCODER", "auto"), "H.264 encoder: auto, software, or an encoder name like h264_rkmpp")
 	proxies := fs.String("trusted-proxies", env("SKEIN_TRUSTED_PROXIES", ""), "reverse proxies whose X-Forwarded-For is trusted (IPs/CIDRs, comma-separated)")
+	radioPrivate := fs.Bool("radio-allow-private", env("SKEIN_RADIO_ALLOW_PRIVATE", "") == "true", "let radio stations reach private network addresses")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
 	}
@@ -74,6 +79,7 @@ func Load(args []string) (Config, error) {
 		Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set,
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
 		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, VideoEncoder: *venc,
+		RadioAllowPrivate: *radioPrivate,
 	}, nil
 }
 

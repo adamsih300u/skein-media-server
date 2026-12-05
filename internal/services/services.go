@@ -10,6 +10,7 @@ import (
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
+	"github.com/adamsih300u/skein/internal/radio"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
 
@@ -30,4 +31,6 @@ type Services struct {
 	Encoders *hwenc.Reporter
 	// Proxies decides whose X-Forwarded-For is believed, for the login throttle.
 	Proxies httpserver.TrustedProxies
+	// Radio relays internet radio streams.
+	Radio *radio.Proxy
 }

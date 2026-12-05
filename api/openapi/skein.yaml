@@ -601,6 +601,253 @@ paths:
         "200": { $ref: "#/components/responses/UserData" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /playlists:
+    get:
+      operationId: listPlaylists
+      summary: Your playlists and the ones shared with you
+      description: Counts and lengths cover only the tracks you can see.
+      responses:
+        "200":
+          description: Playlists
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Playlist" }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPlaylist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistCreate" }
+      responses:
+        "201":
+          description: The new playlist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /playlists/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPlaylist
+      responses:
+        "200":
+          description: The playlist with the tracks you can see
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlaylistDetail" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updatePlaylist
+      summary: Rename, describe or share with everyone (owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistUpdate" }
+      responses:
+        "200":
+          description: The playlist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deletePlaylist
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /playlists/{id}/entries:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: addPlaylistEntries
+      summary: Append tracks (owner or editor)
+      description: Ids that are not tracks you can see are skipped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistAdd" }
+      responses:
+        "200":
+          description: How many tracks were added
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [added]
+                properties:
+                  added: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: orderPlaylistEntries
+      summary: Put the named entries first, in this order (owner or editor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entryIds]
+              properties:
+                entryIds: { type: array, items: { type: string, format: uuid } }
+      responses:
+        "204": { description: Reordered }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /playlists/{id}/entries/{entryId}:
+    delete:
+      operationId: removePlaylistEntry
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /playlists/{id}/shares:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getPlaylistShares
+      summary: Who the playlist is shared with (owner)
+      responses:
+        "200":
+          description: The shares
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlaylistGrant" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setPlaylistShares
+      summary: Replace who the playlist is shared with (owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: "#/components/schemas/PlaylistGrantInput" }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /directory/users:
+    get:
+      operationId: listShareableUsers
+      summary: Other accounts a playlist can be shared with
+      responses:
+        "200":
+          description: Names and ids only
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlaylistGrantInput" }
+        "401": { $ref: "#/components/responses/Error" }
+  /radio:
+    get:
+      operationId: listStations
+      summary: Your stations and the shared ones you may use
+      responses:
+        "200":
+          description: Stations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Station" }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createStation
+      summary: Add a station (personal; admins may add a shared one)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StationInput" }
+      responses:
+        "201":
+          description: The station
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Station" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /radio/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updateStation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StationInput" }
+      responses:
+        "200":
+          description: The station
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Station" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteStation
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /radio/{id}/stream:
+    get:
+      operationId: getStationStream
+      summary: The station's audio, relayed by the server
+      description: >
+        ICY headers pass through, so a client can read "now playing" from the
+        stream. Accepts `api_key` like the media stream.
+      security:
+        - bearerAuth: []
+        - apiKeyQuery: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Live audio
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { description: No such station }
+        "502": { description: The station could not be reached or did not send audio }
+        "503": { description: Radio is not available or too busy }
   /items/{id}/subtitles/{index}:
     get:
       operationId: getSubtitle
@@ -1498,6 +1745,83 @@ components:
         trackPeak: { type: number }
         albumGain: { type: number }
         albumPeak: { type: number }
+    Playlist:
+      type: object
+      required: [id, name, description, share, mine, canEdit, ownerName, trackCount, durationMs, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        share: { type: string, enum: [private, all] }
+        mine: { type: boolean }
+        canEdit: { type: boolean, description: Whether you may add or remove tracks }
+        ownerName: { type: string }
+        trackCount: { type: integer, format: int64 }
+        durationMs: { type: integer, format: int64 }
+        updatedAt: { type: string, format: date-time }
+    PlaylistCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        itemIds: { type: array, items: { type: string, format: uuid } }
+    PlaylistUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        share: { type: string, enum: [private, all] }
+    PlaylistAdd:
+      type: object
+      required: [itemIds]
+      properties:
+        itemIds: { type: array, items: { type: string, format: uuid } }
+    PlaylistEntry:
+      type: object
+      required: [entryId, item]
+      properties:
+        entryId: { type: string, format: uuid }
+        item: { $ref: "#/components/schemas/Item" }
+    PlaylistDetail:
+      type: object
+      required: [playlist, entries]
+      properties:
+        playlist: { $ref: "#/components/schemas/Playlist" }
+        entries: { type: array, items: { $ref: "#/components/schemas/PlaylistEntry" } }
+    PlaylistGrant:
+      type: object
+      required: [userId, name, canEdit]
+      properties:
+        userId: { type: string, format: uuid }
+        name: { type: string }
+        canEdit: { type: boolean }
+    PlaylistGrantInput:
+      type: object
+      required: [userId]
+      properties:
+        userId: { type: string, format: uuid }
+        name: { type: string, description: Ignored on input }
+        canEdit: { type: boolean }
+    Station:
+      type: object
+      required: [id, name, streamUrl, homepage, shared, tags]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        streamUrl: { type: string, description: The station's own address; play through the server's stream URL }
+        homepage: { type: string }
+        shared: { type: boolean }
+        tags: { type: array, items: { type: string } }
+    StationInput:
+      type: object
+      required: [name, streamUrl]
+      properties:
+        name: { type: string }
+        streamUrl: { type: string }
+        homepage: { type: string }
+        shared: { type: boolean, description: Admin only; a station every user may see }
+        tags: { type: array, items: { type: string }, description: Shared stations only; the usual tag rules decide who sees it }
     AdminTags:
       type: object
       required: [tags]
