@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import type { Library, SortField } from "../lib/api/client";
   import { listItems, listLibraries } from "../lib/api/endpoints";
+  import AudiobookLibrary from "../lib/components/AudiobookLibrary.svelte";
   import MusicLibrary from "../lib/components/MusicLibrary.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
 
@@ -61,6 +62,8 @@
 
 {#if library?.kind === "music"}
   <MusicLibrary {library} />
+{:else if library?.kind === "audiobooks"}
+  <AudiobookLibrary {library} />
 {:else}
 <main>
   <header>

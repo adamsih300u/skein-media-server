@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ItemDetail } from "../lib/api/client";
   import { getItem, listItems } from "../lib/api/endpoints";
+  import BookSection from "../lib/components/BookSection.svelte";
   import CastList from "../lib/components/CastList.svelte";
   import EpisodeList from "../lib/components/EpisodeList.svelte";
   import ExtrasList from "../lib/components/ExtrasList.svelte";
@@ -72,6 +73,8 @@
 
     {#if item.kind === "artist" || item.kind === "album" || item.kind === "track"}
       <MusicSection {item} />
+    {:else if item.kind === "author" || item.kind === "book"}
+      <BookSection {item} />
     {:else if item.kind === "series"}
       <h2>Seasons</h2>
       <PosterGrid load={loadSeasons} />

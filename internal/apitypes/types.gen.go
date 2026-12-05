@@ -196,8 +196,11 @@ func (e ItemImageSource) Valid() bool {
 const (
 	Album   ItemKind = "album"
 	Artist  ItemKind = "artist"
+	Author  ItemKind = "author"
+	Book    ItemKind = "book"
 	Episode ItemKind = "episode"
 	Movie   ItemKind = "movie"
+	Part    ItemKind = "part"
 	Season  ItemKind = "season"
 	Series  ItemKind = "series"
 	Track   ItemKind = "track"
@@ -210,9 +213,15 @@ func (e ItemKind) Valid() bool {
 		return true
 	case Artist:
 		return true
+	case Author:
+		return true
+	case Book:
+		return true
 	case Episode:
 		return true
 	case Movie:
+		return true
+	case Part:
 		return true
 	case Season:
 		return true

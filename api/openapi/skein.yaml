@@ -1523,7 +1523,7 @@ components:
           items: { type: string }
     ItemKind:
       type: string
-      enum: [movie, series, season, episode, artist, album, track]
+      enum: [movie, series, season, episode, artist, album, track, author, book, part]
     ExtraKind:
       type: string
       enum: [trailer, behindthescenes, deletedscene, featurette, interview, scene, short, clip, other]

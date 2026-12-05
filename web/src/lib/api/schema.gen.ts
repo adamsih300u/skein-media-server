@@ -1257,7 +1257,7 @@ export interface components {
             paths: string[];
         };
         /** @enum {string} */
-        ItemKind: "movie" | "series" | "season" | "episode" | "artist" | "album" | "track";
+        ItemKind: "movie" | "series" | "season" | "episode" | "artist" | "album" | "track" | "author" | "book" | "part";
         /** @enum {string} */
         ExtraKind: "trailer" | "behindthescenes" | "deletedscene" | "featurette" | "interview" | "scene" | "short" | "clip" | "other";
         Extra: {
