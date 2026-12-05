@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build && touch ../internal/webui/dist/.gitkeep",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "gen": "openapi-typescript ../api/openapi/skein.yaml -o src/lib/api/schema.gen.ts"
+    "gen": "openapi-typescript ../api/openapi/skein.yaml -o src/lib/api/schema.gen.ts",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
@@ -16,7 +17,8 @@
     "svelte": "^5.60.2",
     "svelte-check": "^4.7.9",
     "typescript": "^5.9.3",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "hls.js": "^1.7.4",
