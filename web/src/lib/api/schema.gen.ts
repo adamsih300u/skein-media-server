@@ -1190,7 +1190,7 @@ export interface components {
             user: components["schemas"]["User"];
         };
         /** @enum {string} */
-        LibraryKind: "movies" | "shows";
+        LibraryKind: "movies" | "shows" | "music";
         /** @enum {string} */
         ScanState: "queued" | "running" | "done" | "failed";
         ScanStatus: {

@@ -228,6 +228,7 @@ func (e ItemKind) Valid() bool {
 // Defines values for LibraryKind.
 const (
 	Movies LibraryKind = "movies"
+	Music  LibraryKind = "music"
 	Shows  LibraryKind = "shows"
 )
 
@@ -235,6 +236,8 @@ const (
 func (e LibraryKind) Valid() bool {
 	switch e {
 	case Movies:
+		return true
+	case Music:
 		return true
 	case Shows:
 		return true

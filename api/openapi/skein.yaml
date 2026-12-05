@@ -1431,7 +1431,7 @@ components:
         user: { $ref: "#/components/schemas/User" }
     LibraryKind:
       type: string
-      enum: [movies, shows]
+      enum: [movies, shows, music]
     ScanState:
       type: string
       enum: [queued, running, done, failed]
