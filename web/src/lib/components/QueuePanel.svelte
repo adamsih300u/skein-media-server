@@ -9,6 +9,15 @@
   }
   const { onclose }: Props = $props();
 
+  // Drag to reorder: the grip starts the drag, the row under the pointer is the target.
+  let dragFrom = $state<number | null>(null);
+  let dragOver = $state<number | null>(null);
+
+  function drop(to: number): void {
+    if (dragFrom !== null && dragFrom !== to) music.move(dragFrom, to);
+    dragFrom = dragOver = null;
+  }
+
   const left = $derived(music.queue.slice(music.index + 1).reduce((n, e) => n + (e.durationMs ?? 0), 0) / 1000);
 </script>
 
@@ -20,7 +29,34 @@
   </header>
   <ol>
     {#each music.queue as e, i (e.key)}
-      <li class:now={i === music.index} class:past={i < music.index}>
+      <li
+        class:now={i === music.index}
+        class:past={i < music.index}
+        class:dragging={dragFrom === i}
+        class:over={dragOver === i && dragFrom !== i}
+        class:after={dragFrom !== null && dragFrom < i}
+        ondragover={(ev) => {
+          if (dragFrom === null) return;
+          ev.preventDefault();
+          dragOver = i;
+        }}
+        ondrop={(ev) => {
+          ev.preventDefault();
+          drop(i);
+        }}
+      >
+        <span
+          class="grip"
+          role="button"
+          tabindex="-1"
+          aria-label="Drag to reorder"
+          draggable="true"
+          ondragstart={(ev) => {
+            dragFrom = i;
+            ev.dataTransfer?.setData("text/plain", e.key);
+            if (ev.dataTransfer) ev.dataTransfer.effectAllowed = "move";
+          }}
+          ondragend={() => (dragFrom = dragOver = null)}>⠿</span>
         <button class="row" onclick={() => music.jump(i)}>
           <span class="n">{i === music.index ? (music.paused ? "❚❚" : "♪") : i + 1}</span>
           <span class="t"><strong>{e.title}</strong><small>{e.line}</small></span>
@@ -80,6 +116,22 @@
   }
   li:hover {
     background: #ffffff0d;
+  }
+  .grip {
+    cursor: grab;
+    padding: 0 0.4rem;
+    color: var(--muted);
+    user-select: none;
+  }
+  li.dragging {
+    opacity: 0.4;
+  }
+  /* A line on the side of the target the dragged row will land on. */
+  li.over {
+    box-shadow: 0 -2px 0 var(--accent);
+  }
+  li.over.after {
+    box-shadow: 0 2px 0 var(--accent);
   }
   li.past {
     opacity: 0.55;
