@@ -82,7 +82,14 @@ func planBook(u bookUnit, results []probeResult, meta *media.BookMeta) plannedBo
 		folder = media.ParseBookFolder(folderName, b.series[0].Name)
 		b.series = planSeries(meta, tags, seriesDir, folder.Sequence)
 	}
-	b.title = firstNonEmpty(meta.Title, folder.Title, tags.Album, tags.Title, "Unknown Book")
+	metaTitle := meta.Title
+	if metaTitle != "" && len(b.series) > 0 {
+		// Curated titles often repeat the series: "Series 3 - Title (1959)".
+		if t := media.ParseBookFolder(metaTitle, b.series[0].Name).Title; t != "" {
+			metaTitle = t
+		}
+	}
+	b.title = firstNonEmpty(metaTitle, folder.Title, tags.Album, tags.Title, "Unknown Book")
 	b.author = firstNonEmpty(authorFolder(rel), tags.Author, firstString(meta.Authors), "Unknown Author")
 	b.narrator = firstNonEmpty(strings.Join(meta.Narrators, ", "), folder.Narrator, tags.Narrator)
 	b.year = firstYear(meta.Year, folder.Year, tags.Year)

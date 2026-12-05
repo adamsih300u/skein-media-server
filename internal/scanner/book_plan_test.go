@@ -92,6 +92,15 @@ func TestPlanBookStripsSeriesPrefixFromTagSeries(t *testing.T) {
 	}
 }
 
+func TestPlanBookMetadataTitleLosesSeriesPrefix(t *testing.T) {
+	u := bookUnit{root: "/lib", dir: "/lib/C/Nancy Drew/Nancy Drew 2 - The Hidden Staircase (1959)",
+		files: bookFiles("/lib", "C/Nancy Drew/Nancy Drew 2 - The Hidden Staircase (1959)/a.mp3")}
+	meta := &media.BookMeta{Title: "Nancy Drew 2 - The Hidden Staircase (1959)"}
+	if b := planBook(u, results(1, 1000), meta); b.title != "The Hidden Staircase" {
+		t.Fatalf("%q", b.title)
+	}
+}
+
 func TestPlanChaptersMultiFile(t *testing.T) {
 	files := bookFiles("/lib", "A/B/Part 1.mp3", "A/B/Part 2.mp3", "A/B/Part 10.mp3")
 	u := bookUnit{root: "/lib", dir: "/lib/A/B", files: files}
