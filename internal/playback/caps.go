@@ -73,4 +73,6 @@ type Plan struct {
 	Video     Action
 	Audio     Action
 	Reasons   []Reason
+	// Target is the codec an audio-only Encode ends as (see DecideAudio).
+	Target string
 }

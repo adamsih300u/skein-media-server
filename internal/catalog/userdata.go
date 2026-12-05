@@ -59,6 +59,18 @@ func (s *Store) SetPlayed(ctx context.Context, id uuid.UUID, played bool) (UserD
 	})
 }
 
+// Scrobble counts one play of a track for the caller. Anything that is not a
+// visible track is ErrNotFound.
+func (s *Store) Scrobble(ctx context.Context, id uuid.UUID) (UserData, error) {
+	return s.change(ctx, id, func(q *dbq.Queries) error {
+		n, err := q.ScrobbleTrack(ctx, id)
+		if err == nil && n == 0 {
+			err = pgx.ErrNoRows
+		}
+		return err
+	})
+}
+
 // SetFavorite marks or unmarks an item as one of the caller's favorites.
 func (s *Store) SetFavorite(ctx context.Context, id uuid.UUID, fav bool) (UserData, error) {
 	return s.change(ctx, id, func(q *dbq.Queries) error {

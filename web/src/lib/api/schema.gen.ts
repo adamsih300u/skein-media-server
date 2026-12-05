@@ -473,6 +473,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A music track converted for a client that can't play the file
+         * @description Use the URL a playback plan gives. There is no range support: to jump, ask again with `start`. Like the stream, it accepts `api_key`.
+         */
+        get: operations["getTrackAudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/scrobble": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count one play of a track
+         * @description Call once per play, after the listener is well into the track. It adds to the play count and last-played time, and never sets a resume point.
+         */
+        post: operations["scrobbleTrack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/subtitles/{index}": {
         parameters: {
             query?: never;
@@ -2167,6 +2207,66 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    getTrackAudio: {
+        parameters: {
+            query: {
+                codec: "flac" | "aac";
+                /** @description Start offset in milliseconds */
+                start?: number;
+                /** @description AAC kbit/s */
+                bitrate?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The converted audio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/flac": string;
+                    "audio/aac": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description No such track */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Music conversion is not available or too busy */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    scrobbleTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["UserData"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     getSubtitle: {

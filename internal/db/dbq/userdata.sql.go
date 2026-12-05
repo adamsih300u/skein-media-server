@@ -208,6 +208,22 @@ func (q *Queries) SaveProgress(ctx context.Context, arg SaveProgressParams) erro
 	return err
 }
 
+const scrobbleTrack = `-- name: ScrobbleTrack :execrows
+INSERT INTO user_item_data (user_id, item_id, played, play_count, last_played_at)
+SELECT skein_user_id(), i.id, true, 1, now() FROM items i WHERE i.id = $1::uuid AND i.kind = 'track'
+ON CONFLICT (user_id, item_id) DO UPDATE SET
+    played = true, play_count = user_item_data.play_count + 1, last_played_at = now(), updated_at = now()
+`
+
+// One play of a track: count and time only. Music has no resume point.
+func (q *Queries) ScrobbleTrack(ctx context.Context, itemID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, scrobbleTrack, itemID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setFavorite = `-- name: SetFavorite :execrows
 INSERT INTO user_item_data (user_id, item_id, is_favorite)
 SELECT skein_user_id(), i.id, $1::boolean FROM items i WHERE i.id = $2::uuid
@@ -234,7 +250,7 @@ SELECT skein_user_id(), e.id, $1::boolean,
        CASE WHEN $1::boolean THEN 1 ELSE 0 END,
        CASE WHEN $1::boolean THEN now() END
 FROM items e
-WHERE e.kind IN ('movie', 'episode')
+WHERE e.kind IN ('movie', 'episode', 'track')
   AND (e.id = $2::uuid OR e.series_id = $2::uuid OR e.parent_id = $2::uuid)
 ON CONFLICT (user_id, item_id) DO UPDATE SET
     played = EXCLUDED.played,
@@ -252,7 +268,8 @@ type SetPlayedParams struct {
 	Root   uuid.UUID
 }
 
-// Marks a movie or episode, or every episode under a series or season.
+// Marks a movie, episode or track, or everything under a series, season,
+// artist or album.
 // Items come from a SELECT on items, so hidden items are never touched.
 func (q *Queries) SetPlayed(ctx context.Context, arg SetPlayedParams) (int64, error) {
 	result, err := q.db.Exec(ctx, setPlayed, arg.Played, arg.Root)

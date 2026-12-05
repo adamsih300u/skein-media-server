@@ -76,9 +76,11 @@ func (s *Server) SetItemImageLock(ctx context.Context, req apitypes.SetItemImage
 	return apitypes.SetItemImageLock204Response{}, nil
 }
 
-func val(p *int) int {
+// val is the value p points to, or the zero value for an absent parameter.
+func val[T any](p *T) T {
+	var zero T
 	if p == nil {
-		return 0
+		return zero
 	}
 	return *p
 }

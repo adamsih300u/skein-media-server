@@ -562,6 +562,45 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "404": { description: No such file }
         "416": { description: Range not satisfiable }
+  /items/{id}/audio:
+    get:
+      operationId: getTrackAudio
+      summary: A music track converted for a client that can't play the file
+      description: >
+        Use the URL a playback plan gives. There is no range support: to jump,
+        ask again with `start`. Like the stream, it accepts `api_key`.
+      security:
+        - bearerAuth: []
+        - apiKeyQuery: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: codec, in: query, required: true, schema: { type: string, enum: [flac, aac] } }
+        - { name: start, in: query, description: Start offset in milliseconds, schema: { type: integer, format: int64, minimum: 0 } }
+        - { name: bitrate, in: query, description: AAC kbit/s, 64 to 512, schema: { type: integer } }
+      responses:
+        "200":
+          description: The converted audio
+          content:
+            audio/flac:
+              schema: { type: string, format: binary }
+            audio/aac:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { description: No such track }
+        "503": { description: Music conversion is not available or too busy }
+  /items/{id}/scrobble:
+    post:
+      operationId: scrobbleTrack
+      summary: Count one play of a track
+      description: >
+        Call once per play, after the listener is well into the track. It adds
+        to the play count and last-played time, and never sets a resume point.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { $ref: "#/components/responses/UserData" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items/{id}/subtitles/{index}:
     get:
       operationId: getSubtitle

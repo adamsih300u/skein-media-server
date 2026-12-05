@@ -465,6 +465,24 @@ func (e TileStyle) Valid() bool {
 	}
 }
 
+// Defines values for GetTrackAudioParamsCodec.
+const (
+	Aac  GetTrackAudioParamsCodec = "aac"
+	Flac GetTrackAudioParamsCodec = "flac"
+)
+
+// Valid indicates whether the value is a known member of the GetTrackAudioParamsCodec enum.
+func (e GetTrackAudioParamsCodec) Valid() bool {
+	switch e {
+	case Aac:
+		return true
+	case Flac:
+		return true
+	default:
+		return false
+	}
+}
+
 // Account defines model for Account.
 type Account struct {
 	// AllLibraries Sees every library
@@ -1192,6 +1210,20 @@ type ResumeItemsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetTrackAudioParams defines parameters for GetTrackAudio.
+type GetTrackAudioParams struct {
+	Codec GetTrackAudioParamsCodec `form:"codec" json:"codec"`
+
+	// Start Start offset in milliseconds
+	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
+
+	// Bitrate AAC kbit/s
+	Bitrate *int `form:"bitrate,omitempty" json:"bitrate,omitempty"`
+}
+
+// GetTrackAudioParamsCodec defines parameters for GetTrackAudio.
+type GetTrackAudioParamsCodec string
+
 // GetItemImageParams defines parameters for GetItemImage.
 type GetItemImageParams struct {
 	Index     *int    `form:"index,omitempty" json:"index,omitempty"`
@@ -1309,6 +1341,9 @@ type ServerInterface interface {
 	// SetAdminTags Replace the admin-set tags of an item (admin)
 	// (PUT /items/{id}/admin-tags)
 	SetAdminTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetTrackAudio A music track converted for a client that can't play the file
+	// (GET /items/{id}/audio)
+	GetTrackAudio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetTrackAudioParams)
 	// ListChapters The chapter marks of a movie, episode or extra
 	// (GET /items/{id}/chapters)
 	ListChapters(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -1351,6 +1386,9 @@ type ServerInterface interface {
 	// RecommendItem Recommend the item to another user
 	// (POST /items/{id}/recommendations)
 	RecommendItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ScrobbleTrack Count one play of a track
+	// (POST /items/{id}/scrobble)
+	ScrobbleTrack(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -1889,6 +1927,74 @@ func (siw *ServerInterfaceWrapper) SetAdminTags(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetTrackAudio operation middleware
+func (siw *ServerInterfaceWrapper) GetTrackAudio(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetTrackAudioParams
+
+	// ------------- Required query parameter "codec" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "codec", r.URL.Query(), &params.Codec, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "codec"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "codec", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "start" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "start", r.URL.Query(), &params.Start, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "start"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "start", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bitrate" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bitrate", r.URL.Query(), &params.Bitrate, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bitrate"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bitrate", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTrackAudio(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListChapters operation middleware
 func (siw *ServerInterfaceWrapper) ListChapters(w http.ResponseWriter, r *http.Request) {
 
@@ -2348,6 +2454,32 @@ func (siw *ServerInterfaceWrapper) RecommendItem(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RecommendItem(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScrobbleTrack operation middleware
+func (siw *ServerInterfaceWrapper) ScrobbleTrack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScrobbleTrack(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3051,6 +3183,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/extras", wrapper.ListItemExtras)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/playback", wrapper.PlanPlayback)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/stream", wrapper.GetItemStream)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/audio", wrapper.GetTrackAudio)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/scrobble", wrapper.ScrobbleTrack)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/subtitles/{index}", wrapper.GetSubtitle)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/chapters", wrapper.ListChapters)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/hls/{session}/{name}", wrapper.GetHlsFile)
@@ -3722,6 +3856,85 @@ func (response SetAdminTags404JSONResponse) VisitSetAdminTagsResponse(w http.Res
 	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetTrackAudioRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params GetTrackAudioParams
+}
+
+type GetTrackAudioResponseObject interface {
+	VisitGetTrackAudioResponse(w http.ResponseWriter) error
+}
+
+type GetTrackAudio200AudioaacResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetTrackAudio200AudioaacResponse) VisitGetTrackAudioResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "audio/aac")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetTrackAudio200AudioflacResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetTrackAudio200AudioflacResponse) VisitGetTrackAudioResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "audio/flac")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetTrackAudio401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetTrackAudio401JSONResponse) VisitGetTrackAudioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrackAudio404Response struct {
+}
+
+func (response GetTrackAudio404Response) VisitGetTrackAudioResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type GetTrackAudio503Response struct {
+}
+
+func (response GetTrackAudio503Response) VisitGetTrackAudioResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
 }
 
 type ListChaptersRequestObject struct {
@@ -4487,6 +4700,56 @@ func (response RecommendItem429JSONResponse) VisitRecommendItemResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScrobbleTrackRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ScrobbleTrackResponseObject interface {
+	VisitScrobbleTrackResponse(w http.ResponseWriter) error
+}
+
+type ScrobbleTrack200JSONResponse struct{ UserDataJSONResponse }
+
+func (response ScrobbleTrack200JSONResponse) VisitScrobbleTrackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UserDataJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScrobbleTrack401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScrobbleTrack401JSONResponse) VisitScrobbleTrackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScrobbleTrack404JSONResponse Error
+
+func (response ScrobbleTrack404JSONResponse) VisitScrobbleTrackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -5876,6 +6139,9 @@ type StrictServerInterface interface {
 	// SetAdminTags Replace the admin-set tags of an item (admin)
 	// (PUT /items/{id}/admin-tags)
 	SetAdminTags(ctx context.Context, request SetAdminTagsRequestObject) (SetAdminTagsResponseObject, error)
+	// GetTrackAudio A music track converted for a client that can't play the file
+	// (GET /items/{id}/audio)
+	GetTrackAudio(ctx context.Context, request GetTrackAudioRequestObject) (GetTrackAudioResponseObject, error)
 	// ListChapters The chapter marks of a movie, episode or extra
 	// (GET /items/{id}/chapters)
 	ListChapters(ctx context.Context, request ListChaptersRequestObject) (ListChaptersResponseObject, error)
@@ -5918,6 +6184,9 @@ type StrictServerInterface interface {
 	// RecommendItem Recommend the item to another user
 	// (POST /items/{id}/recommendations)
 	RecommendItem(ctx context.Context, request RecommendItemRequestObject) (RecommendItemResponseObject, error)
+	// ScrobbleTrack Count one play of a track
+	// (POST /items/{id}/scrobble)
+	ScrobbleTrack(ctx context.Context, request ScrobbleTrackRequestObject) (ScrobbleTrackResponseObject, error)
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(ctx context.Context, request GetItemStreamRequestObject) (GetItemStreamResponseObject, error)
@@ -6414,6 +6683,33 @@ func (sh *strictHandler) SetAdminTags(w http.ResponseWriter, r *http.Request, id
 	}
 }
 
+// GetTrackAudio operation middleware
+func (sh *strictHandler) GetTrackAudio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetTrackAudioParams) {
+	var request GetTrackAudioRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTrackAudio(ctx, request.(GetTrackAudioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTrackAudio")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTrackAudioResponseObject); ok {
+		if err := validResponse.VisitGetTrackAudioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListChapters operation middleware
 func (sh *strictHandler) ListChapters(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	var request ListChaptersRequestObject
@@ -6804,6 +7100,32 @@ func (sh *strictHandler) RecommendItem(w http.ResponseWriter, r *http.Request, i
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RecommendItemResponseObject); ok {
 		if err := validResponse.VisitRecommendItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScrobbleTrack operation middleware
+func (sh *strictHandler) ScrobbleTrack(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ScrobbleTrackRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScrobbleTrack(ctx, request.(ScrobbleTrackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScrobbleTrack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScrobbleTrackResponseObject); ok {
+		if err := validResponse.VisitScrobbleTrackResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

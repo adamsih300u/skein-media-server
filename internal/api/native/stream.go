@@ -62,5 +62,5 @@ func isStreamRequest(r *http.Request) bool {
 		return false
 	}
 	parts := strings.Split(rest, "/")
-	return (len(parts) == 2 && parts[1] == "stream") || (len(parts) == 4 && parts[1] == "hls")
+	return (len(parts) == 2 && (parts[1] == "stream" || parts[1] == "audio")) || (len(parts) == 4 && parts[1] == "hls")
 }

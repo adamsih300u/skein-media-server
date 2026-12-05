@@ -14,6 +14,7 @@ import (
 // File is what a player needs from a playable item or extra: where it is,
 // what is in it, and where the caller left off.
 type File struct {
+	Kind       media.ItemKind // empty for an extra
 	ID         uuid.UUID
 	Path       string
 	Container  string
@@ -42,7 +43,7 @@ func file(ctx context.Context, q *dbq.Queries, id uuid.UUID) (File, error) {
 		if !it.Kind.Playable() || it.Path == nil {
 			return File{}, ErrNotFound
 		}
-		f := File{ID: it.ID, Path: *it.Path, Container: deref(it.Container), Streams: it.Streams, DurationMs: deref(it.DurationMs)}
+		f := File{Kind: it.Kind, ID: it.ID, Path: *it.Path, Container: deref(it.Container), Streams: it.Streams, DurationMs: deref(it.DurationMs)}
 		rows, err := q.UserDataForItems(ctx, []uuid.UUID{id})
 		if err == nil && len(rows) > 0 {
 			f.ResumeMs = rows[0].PositionMs
@@ -68,6 +69,15 @@ func (s *Store) ReportProgress(ctx context.Context, id uuid.UUID, positionMs int
 	err := s.write(ctx, func(q *dbq.Queries, _ pgx.Tx) error {
 		f, err := file(ctx, q, id)
 		if err != nil {
+			return err
+		}
+		if f.Kind == media.Track { // music has no resume point and no viewing time
+			it, err := q.GetItem(ctx, id)
+			if err != nil {
+				return err
+			}
+			m, err := userData(ctx, q, []Item{it})
+			out = m[id]
 			return err
 		}
 		if err := recordWatch(ctx, q, id, positionMs); err != nil || f.Extra {

@@ -25,6 +25,8 @@ type Manager struct {
 	Root    string
 	Command Command
 	IdleMax time.Duration // a session unused this long is stopped and removed
+	// Audio converts music tracks on the fly; it shares Command.
+	Audio *AudioServer
 
 	ctx      context.Context
 	mu       sync.Mutex
@@ -48,7 +50,7 @@ func (m *Manager) Encoder() string { return m.enc.get() }
 
 // NewManager starts the idle reaper; it and every session end with ctx.
 func NewManager(ctx context.Context, root string, command Command, idleMax time.Duration) *Manager {
-	m := &Manager{Root: root, Command: command, IdleMax: idleMax, ctx: ctx, sessions: map[string]*Session{}, subSlots: make(chan struct{}, subtitleSlots)}
+	m := &Manager{Root: root, Command: command, Audio: NewAudioServer(command), IdleMax: idleMax, ctx: ctx, sessions: map[string]*Session{}, subSlots: make(chan struct{}, subtitleSlots)}
 	go m.reap()
 	return m
 }

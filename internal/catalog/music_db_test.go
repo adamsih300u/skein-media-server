@@ -54,8 +54,22 @@ func TestAdminTagsHideMusic(t *testing.T) {
 	if info, err := s.MusicInfo(blocked, []Item{{ID: track, Kind: "track"}}); err != nil || len(info) != 0 {
 		t.Errorf("blocked user music info = %v, %v", info, err)
 	}
+	if _, err := s.Scrobble(blocked, track); !errors.Is(err, ErrNotFound) {
+		t.Errorf("scrobble of a hidden track: %v, want ErrNotFound", err)
+	}
+	if _, err := s.File(blocked, track); !errors.Is(err, ErrNotFound) {
+		t.Errorf("file of a hidden track: %v, want ErrNotFound", err)
+	}
 	if _, err := s.SetAdminTags(ctx, artist, nil); err != nil {
 		t.Fatal(err)
+	}
+	for range 2 {
+		if _, err := s.Scrobble(blocked, track); err != nil {
+			t.Fatalf("scrobble: %v", err)
+		}
+	}
+	if ud, err := s.Scrobble(blocked, movie); !errors.Is(err, ErrNotFound) {
+		t.Errorf("scrobble of a movie: %v %v, want ErrNotFound", ud, err)
 	}
 	it, err := s.Item(blocked, track)
 	if err != nil {

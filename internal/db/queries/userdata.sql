@@ -7,14 +7,15 @@ SELECT * FROM user_item_data
 WHERE user_id = skein_user_id() AND item_id = ANY(@ids::uuid[]);
 
 -- name: SetPlayed :execrows
--- Marks a movie or episode, or every episode under a series or season.
+-- Marks a movie, episode or track, or everything under a series, season,
+-- artist or album.
 -- Items come from a SELECT on items, so hidden items are never touched.
 INSERT INTO user_item_data (user_id, item_id, played, play_count, last_played_at)
 SELECT skein_user_id(), e.id, @played::boolean,
        CASE WHEN @played::boolean THEN 1 ELSE 0 END,
        CASE WHEN @played::boolean THEN now() END
 FROM items e
-WHERE e.kind IN ('movie', 'episode')
+WHERE e.kind IN ('movie', 'episode', 'track')
   AND (e.id = @root::uuid OR e.series_id = @root::uuid OR e.parent_id = @root::uuid)
 ON CONFLICT (user_id, item_id) DO UPDATE SET
     played = EXCLUDED.played,
@@ -92,3 +93,10 @@ JOIN user_item_data d ON d.item_id = i.id AND d.user_id = skein_user_id()
 WHERE d.position_ms > 0
 ORDER BY d.last_played_at DESC NULLS LAST, i.id
 LIMIT @max_rows::int;
+
+-- name: ScrobbleTrack :execrows
+-- One play of a track: count and time only. Music has no resume point.
+INSERT INTO user_item_data (user_id, item_id, played, play_count, last_played_at)
+SELECT skein_user_id(), i.id, true, 1, now() FROM items i WHERE i.id = @item_id::uuid AND i.kind = 'track'
+ON CONFLICT (user_id, item_id) DO UPDATE SET
+    played = true, play_count = user_item_data.play_count + 1, last_played_at = now(), updated_at = now();
