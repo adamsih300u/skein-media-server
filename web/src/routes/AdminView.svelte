@@ -5,6 +5,7 @@
   import Attribution from "../lib/components/Attribution.svelte";
   import LibrariesAdmin from "../lib/components/LibrariesAdmin.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
+  import TranscodeAdmin from "../lib/components/TranscodeAdmin.svelte";
   import TabBar, { type Tab } from "../lib/components/TabBar.svelte";
   import UsersAdmin from "../lib/components/UsersAdmin.svelte";
   import { type AdminTab, href } from "../lib/router.svelte";
@@ -18,6 +19,7 @@
     libraries: "Libraries",
     users: "Users",
     appearance: "Appearance",
+    transcode: "Transcode",
     server: "Server",
   };
   const tabs: Tab[] = (Object.keys(labels) as AdminTab[]).map((id) => ({
@@ -57,6 +59,8 @@
     <UsersAdmin {libraries} />
   {:else if tab === "appearance"}
     <AppearanceAdmin />
+  {:else if tab === "transcode"}
+    <TranscodeAdmin />
   {:else}
     {#await info then server}
       <ServerCard {server} />

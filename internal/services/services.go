@@ -9,6 +9,7 @@ import (
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
+	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
 
@@ -24,6 +25,9 @@ type Services struct {
 	// Transcode runs ffmpeg for remux and transcode plans; nil when this
 	// pod doesn't have the transcode role.
 	Transcode *transcode.Manager
+	// Encoders reports the video encoders this server's ffmpeg has; nil
+	// without the transcode role.
+	Encoders *hwenc.Reporter
 	// Proxies decides whose X-Forwarded-For is believed, for the login throttle.
 	Proxies httpserver.TrustedProxies
 }

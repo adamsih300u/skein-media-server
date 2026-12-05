@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/adamsih300u/skein/internal/appearance"
 	"github.com/adamsih300u/skein/internal/artwork"
@@ -19,6 +20,7 @@ import (
 	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/httpserver"
+	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/identity"
 	"github.com/adamsih300u/skein/internal/providers/httpx"
 	"github.com/adamsih300u/skein/internal/providers/keys"
@@ -28,6 +30,9 @@ import (
 	"github.com/adamsih300u/skein/internal/transcode"
 	"github.com/adamsih300u/skein/internal/version"
 )
+
+// ffmpegPins is where the image build records the FFmpeg source commits.
+const ffmpegPins = "/etc/skein-ffmpeg-pins"
 
 func main() {
 	if err := run(); err != nil {
@@ -72,8 +77,10 @@ func run() error {
 		go sc.Run(ctx)
 	}
 	var tc *transcode.Manager
+	var enc *hwenc.Reporter
 	if cfg.Roles.Has(roles.Transcode) {
 		tc = transcode.NewManager(ctx, cfg.TranscodeDir, transcode.FFmpeg(cfg.FFmpeg), cfg.TranscodeIdle)
+		enc = &hwenc.Reporter{Run: hwenc.FFmpeg(cfg.FFmpeg), PinsFile: ffmpegPins, TTL: 10 * time.Minute}
 	}
 
 	svc := services.Services{
@@ -83,6 +90,7 @@ func run() error {
 		Art:        artwork.NewService(pool, cfg.DataDir),
 		Appearance: appearance.NewStore(pool),
 		Transcode:  tc,
+		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
 	}
 	if cfg.Roles.Has(roles.API) {

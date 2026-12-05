@@ -22,6 +22,7 @@ import {
   type PlaybackCaps,
   type PlaybackPlan,
   type Session,
+  type TranscodeReport,
   type UserData,
   type SystemInfo,
   type User,
@@ -29,6 +30,9 @@ import {
 import { deviceId, deviceName } from "../device";
 
 export const getSystemInfo = async (): Promise<SystemInfo> => unwrap(await api.GET("/system/info"));
+
+export const getTranscodeReport = async (): Promise<TranscodeReport> =>
+  unwrap(await api.GET("/transcode"));
 
 /** The theme and tile style. Public, so the sign-in page can wear it. */
 export const getAppearance = async (): Promise<Appearance> => unwrap(await api.GET("/appearance"));

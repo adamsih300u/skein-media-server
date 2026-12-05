@@ -42,6 +42,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transcode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which video encoders this server has, and whether they work (admin)
+         * @description Reads the server's ffmpeg: its version and pinned sources, the encoders per codec (software and hardware), a test-encode result for each hardware encoder that can be tested, and the device nodes that hardware needs. The report is cached briefly because probing runs real encodes.
+         */
+        get: operations["getTranscodeReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/setup": {
         parameters: {
             query?: never;
@@ -701,6 +721,39 @@ export interface components {
             /** @description From the server log or the setup-code file */
             setupCode: string;
         };
+        TranscodeReport: {
+            /** @description ffmpeg version */
+            version: string;
+            /** @description Exact source commits of a pinned build; empty for other builds */
+            pins: {
+                [key: string]: string;
+            };
+            codecs: components["schemas"]["CodecEncoders"][];
+            devices: components["schemas"]["EncoderDevice"][];
+        };
+        CodecEncoders: {
+            /** @description ffprobe codec name: h264, hevc, av1, vp9 */
+            codec: string;
+            encoders: components["schemas"]["EncoderStatus"][];
+        };
+        EncoderStatus: {
+            /** @description ffmpeg encoder name */
+            name: string;
+            /** @description software, rockchip, vaapi, qsv, nvenc, ... */
+            family: string;
+            hardware: boolean;
+            /**
+             * @description ready = a test encode worked; untested = needs device setup to test
+             * @enum {string}
+             */
+            status: "ready" | "failed" | "untested" | "builtin";
+            /** @description ffmpeg's last line when a test failed */
+            detail?: string;
+        };
+        EncoderDevice: {
+            path: string;
+            present: boolean;
+        };
         Account: {
             /** Format: uuid */
             id: string;
@@ -1105,6 +1158,29 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+        };
+    };
+    getTranscodeReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscodeReport"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     getSetupState: {

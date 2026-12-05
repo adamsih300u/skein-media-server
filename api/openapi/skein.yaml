@@ -56,6 +56,25 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /transcode:
+    get:
+      operationId: getTranscodeReport
+      summary: Which video encoders this server has, and whether they work (admin)
+      description: >
+        Reads the server's ffmpeg: its version and pinned sources, the
+        encoders per codec (software and hardware), a test-encode result for
+        each hardware encoder that can be tested, and the device nodes that
+        hardware needs. The report is cached briefly because probing runs
+        real encodes.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TranscodeReport" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /setup:
     get:
       operationId: getSetupState
@@ -814,6 +833,47 @@ components:
           required: [setupCode]
           properties:
             setupCode: { type: string, description: From the server log or the setup-code file }
+    TranscodeReport:
+      type: object
+      required: [version, pins, codecs, devices]
+      properties:
+        version: { type: string, description: ffmpeg version, empty if unknown }
+        pins:
+          type: object
+          description: Exact source commits of a pinned build; empty for other builds
+          additionalProperties: { type: string }
+        codecs:
+          type: array
+          items: { $ref: "#/components/schemas/CodecEncoders" }
+        devices:
+          type: array
+          items: { $ref: "#/components/schemas/EncoderDevice" }
+    CodecEncoders:
+      type: object
+      required: [codec, encoders]
+      properties:
+        codec: { type: string, description: "ffprobe codec name: h264, hevc, av1, vp9" }
+        encoders:
+          type: array
+          items: { $ref: "#/components/schemas/EncoderStatus" }
+    EncoderStatus:
+      type: object
+      required: [name, family, hardware, status]
+      properties:
+        name: { type: string, description: ffmpeg encoder name, e.g. h264_rkmpp }
+        family: { type: string, description: "software, rockchip, vaapi, qsv, nvenc, ..." }
+        hardware: { type: boolean }
+        status:
+          type: string
+          enum: [ready, failed, untested, builtin]
+          description: ready = a test encode worked; untested = needs device setup to test
+        detail: { type: string, description: ffmpeg's last line when a test failed }
+    EncoderDevice:
+      type: object
+      required: [path, present]
+      properties:
+        path: { type: string }
+        present: { type: boolean }
     Account:
       type: object
       required: [id, name, isAdmin, disabled, allLibraries, libraries, allowTags, blockTags, createdAt]

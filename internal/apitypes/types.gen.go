@@ -36,6 +36,30 @@ func (e ArtProvider) Valid() bool {
 	}
 }
 
+// Defines values for EncoderStatusStatus.
+const (
+	EncoderStatusStatusBuiltin  EncoderStatusStatus = "builtin"
+	EncoderStatusStatusFailed   EncoderStatusStatus = "failed"
+	EncoderStatusStatusReady    EncoderStatusStatus = "ready"
+	EncoderStatusStatusUntested EncoderStatusStatus = "untested"
+)
+
+// Valid indicates whether the value is a known member of the EncoderStatusStatus enum.
+func (e EncoderStatusStatus) Valid() bool {
+	switch e {
+	case EncoderStatusStatusBuiltin:
+		return true
+	case EncoderStatusStatusFailed:
+		return true
+	case EncoderStatusStatusReady:
+		return true
+	case EncoderStatusStatusUntested:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExtraKind.
 const (
 	Behindthescenes ExtraKind = "behindthescenes"
@@ -344,22 +368,22 @@ func (e Role) Valid() bool {
 
 // Defines values for ScanState.
 const (
-	Done    ScanState = "done"
-	Failed  ScanState = "failed"
-	Queued  ScanState = "queued"
-	Running ScanState = "running"
+	ScanStateDone    ScanState = "done"
+	ScanStateFailed  ScanState = "failed"
+	ScanStateQueued  ScanState = "queued"
+	ScanStateRunning ScanState = "running"
 )
 
 // Valid indicates whether the value is a known member of the ScanState enum.
 func (e ScanState) Valid() bool {
 	switch e {
-	case Done:
+	case ScanStateDone:
 		return true
-	case Failed:
+	case ScanStateFailed:
 		return true
-	case Queued:
+	case ScanStateQueued:
 		return true
-	case Running:
+	case ScanStateRunning:
 		return true
 	default:
 		return false
@@ -498,6 +522,13 @@ type Chapter struct {
 	Title string `json:"title"`
 }
 
+// CodecEncoders defines model for CodecEncoders.
+type CodecEncoders struct {
+	// Codec ffprobe codec name: h264, hevc, av1, vp9
+	Codec    string          `json:"codec"`
+	Encoders []EncoderStatus `json:"encoders"`
+}
+
 // CodecLimit A cap on one video codec; omitted fields are unlimited
 type CodecLimit struct {
 	Codec       string `json:"codec"`
@@ -525,6 +556,31 @@ type Credentials struct {
 	Password   string  `json:"password"`
 	Username   string  `json:"username"`
 }
+
+// EncoderDevice defines model for EncoderDevice.
+type EncoderDevice struct {
+	Path    string `json:"path"`
+	Present bool   `json:"present"`
+}
+
+// EncoderStatus defines model for EncoderStatus.
+type EncoderStatus struct {
+	// Detail ffmpeg's last line when a test failed
+	Detail *string `json:"detail,omitempty"`
+
+	// Family software, rockchip, vaapi, qsv, nvenc, ...
+	Family   string `json:"family"`
+	Hardware bool   `json:"hardware"`
+
+	// Name ffmpeg encoder name
+	Name string `json:"name"`
+
+	// Status ready = a test encode worked; untested = needs device setup to test
+	Status EncoderStatusStatus `json:"status"`
+}
+
+// EncoderStatusStatus ready = a test encode worked; untested = needs device setup to test
+type EncoderStatusStatus string
 
 // Error defines model for Error.
 type Error struct {
@@ -955,6 +1011,18 @@ type Theme struct {
 // TileStyle What a library tile shows: a fan of the library's own posters, or a solid theme color.
 type TileStyle string
 
+// TranscodeReport defines model for TranscodeReport.
+type TranscodeReport struct {
+	Codecs  []CodecEncoders `json:"codecs"`
+	Devices []EncoderDevice `json:"devices"`
+
+	// Pins Exact source commits of a pinned build; empty for other builds
+	Pins map[string]string `json:"pins"`
+
+	// Version ffmpeg version
+	Version string `json:"version"`
+}
+
 // User defines model for User.
 type User struct {
 	Id      openapi_types.UUID `json:"id"`
@@ -1167,6 +1235,9 @@ type ServerInterface interface {
 	// GetSystemInfo Server identity, version and running roles
 	// (GET /system/info)
 	GetSystemInfo(w http.ResponseWriter, r *http.Request)
+	// GetTranscodeReport Which video encoders this server has, and whether they work (admin)
+	// (GET /transcode)
+	GetTranscodeReport(w http.ResponseWriter, r *http.Request)
 	// ListUsers Every account with its library access (admin)
 	// (GET /users)
 	ListUsers(w http.ResponseWriter, r *http.Request)
@@ -2272,6 +2343,20 @@ func (siw *ServerInterfaceWrapper) GetSystemInfo(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetTranscodeReport operation middleware
+func (siw *ServerInterfaceWrapper) GetTranscodeReport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTranscodeReport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListUsers operation middleware
 func (siw *ServerInterfaceWrapper) ListUsers(w http.ResponseWriter, r *http.Request) {
 
@@ -2515,6 +2600,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/system/info", wrapper.GetSystemInfo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/appearance", wrapper.GetAppearance)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/appearance", wrapper.SetAppearance)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transcode", wrapper.GetTranscodeReport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/setup", wrapper.GetSetupState)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/setup", wrapper.CompleteSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
@@ -4248,6 +4334,69 @@ func (response GetSystemInfo200JSONResponse) VisitGetSystemInfoResponse(w http.R
 	return err
 }
 
+type GetTranscodeReportRequestObject struct {
+}
+
+type GetTranscodeReportResponseObject interface {
+	VisitGetTranscodeReportResponse(w http.ResponseWriter) error
+}
+
+type GetTranscodeReport200JSONResponse TranscodeReport
+
+func (response GetTranscodeReport200JSONResponse) VisitGetTranscodeReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTranscodeReport401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetTranscodeReport401JSONResponse) VisitGetTranscodeReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTranscodeReport403JSONResponse Error
+
+func (response GetTranscodeReport403JSONResponse) VisitGetTranscodeReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTranscodeReport404JSONResponse Error
+
+func (response GetTranscodeReport404JSONResponse) VisitGetTranscodeReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListUsersRequestObject struct {
 }
 
@@ -4749,6 +4898,9 @@ type StrictServerInterface interface {
 	// GetSystemInfo Server identity, version and running roles
 	// (GET /system/info)
 	GetSystemInfo(ctx context.Context, request GetSystemInfoRequestObject) (GetSystemInfoResponseObject, error)
+	// GetTranscodeReport Which video encoders this server has, and whether they work (admin)
+	// (GET /transcode)
+	GetTranscodeReport(ctx context.Context, request GetTranscodeReportRequestObject) (GetTranscodeReportResponseObject, error)
 	// ListUsers Every account with its library access (admin)
 	// (GET /users)
 	ListUsers(ctx context.Context, request ListUsersRequestObject) (ListUsersResponseObject, error)
@@ -5714,6 +5866,30 @@ func (sh *strictHandler) GetSystemInfo(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSystemInfoResponseObject); ok {
 		if err := validResponse.VisitGetSystemInfoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTranscodeReport operation middleware
+func (sh *strictHandler) GetTranscodeReport(w http.ResponseWriter, r *http.Request) {
+	var request GetTranscodeReportRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTranscodeReport(ctx, request.(GetTranscodeReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTranscodeReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTranscodeReportResponseObject); ok {
+		if err := validResponse.VisitGetTranscodeReportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
