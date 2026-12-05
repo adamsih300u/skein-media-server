@@ -151,7 +151,7 @@ const posterPicks = `-- name: PosterPicks :many
 SELECT ii.item_id, ii.kind, ii.idx, ii.source, ii.location, ii.path, ii.remote_url, ii.width, ii.height, ii.locked, ii.updated_at
 FROM items i
 JOIN item_images ii ON ii.item_id = i.id AND ii.kind = 'primary' AND ii.idx = 0
-WHERE i.library_id = $1 AND i.kind IN ('movie', 'series')
+WHERE i.library_id = $1 AND i.kind IN ('movie', 'series', 'album', 'book')
 ORDER BY random()
 LIMIT $2::int
 `
@@ -161,7 +161,8 @@ type PosterPicksParams struct {
 	PickCount int32
 }
 
-// A few random posters of one library's movies and series, for its home tile.
+// A few random covers of one library's top-level items (movies, series,
+// albums, books), for its home tile.
 // Runs as the user's role, so row-level security limits it to what they see.
 func (q *Queries) PosterPicks(ctx context.Context, arg PosterPicksParams) ([]ItemImage, error) {
 	rows, err := q.db.Query(ctx, posterPicks, arg.LibraryID, arg.PickCount)

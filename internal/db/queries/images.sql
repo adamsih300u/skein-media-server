@@ -46,11 +46,12 @@ UPDATE item_images SET locked = $4 WHERE item_id = $1 AND kind = $2 AND idx = $3
 SELECT count(*)::bigint FROM item_images WHERE path = $1 AND location = 'media';
 
 -- name: PosterPicks :many
--- A few random posters of one library's movies and series, for its home tile.
+-- A few random covers of one library's top-level items (movies, series,
+-- albums, books), for its home tile.
 -- Runs as the user's role, so row-level security limits it to what they see.
 SELECT ii.*
 FROM items i
 JOIN item_images ii ON ii.item_id = i.id AND ii.kind = 'primary' AND ii.idx = 0
-WHERE i.library_id = @library_id AND i.kind IN ('movie', 'series')
+WHERE i.library_id = @library_id AND i.kind IN ('movie', 'series', 'album', 'book')
 ORDER BY random()
 LIMIT @pick_count::int;

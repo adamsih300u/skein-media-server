@@ -13,9 +13,11 @@
   const color = $derived(appearance.tileColor(lib.id) ?? "var(--panel)");
   const posters = $derived(appearance.tiles === "posters" ? lib.posters : []);
   const mid = $derived((posters.length - 1) / 2);
+  // Album and book covers are square; movie and show posters are tall.
+  const square = $derived(lib.kind === "music" || lib.kind === "audiobooks");
 </script>
 
-<div class="cover" style:--tile={color}>
+<div class="cover" class:square style:--tile={color}>
   {#each posters as p, i (p.itemId)}
     <img
       src={posterUrl(p, 240)}
@@ -48,6 +50,12 @@
     box-shadow: 0 0.2rem 0.6rem rgb(0 0 0 / 0.5);
     transform: translateY(var(--lift)) rotate(var(--turn));
     transition: margin-left 0.2s, transform 0.2s;
+  }
+  .square img {
+    height: auto;
+    width: 46%;
+    aspect-ratio: 1;
+    margin-left: -2.2rem;
   }
   img:first-child {
     margin-left: 0;

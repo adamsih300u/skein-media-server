@@ -43,7 +43,17 @@ func TestPostersPicksOnlyPostersOfTopLevelItems(t *testing.T) {
 	add("movie", false)
 	episode := add("episode", true)
 
+	// Albums and books carry covers too, and so get tiles.
+	musicLib := uuid.New()
+	exec(`INSERT INTO libraries (id, name, kind, paths) VALUES ($1, 'Music', 'music', '{/m}')`, musicLib)
+	album := uuid.New()
+	exec(`INSERT INTO items (id, library_id, kind, key, name, sort_name) VALUES ($1, $2, 'album', 'a', 'x', 'x')`, album, musicLib)
+	exec(`INSERT INTO item_images (item_id, kind, idx, source, location, path) VALUES ($1, 'primary', 0, 'local', 'local', '/p')`, album)
+
 	s := NewService(pool, t.TempDir())
+	if m, err := s.Posters(ctx, []uuid.UUID{musicLib}); err != nil || len(m[musicLib]) != 1 || m[musicLib][0].ItemID != album {
+		t.Fatalf("music picks = %v, %v", m[musicLib], err)
+	}
 	got, err := s.Posters(ctx, []uuid.UUID{lib, empty})
 	if err != nil {
 		t.Fatal(err)
