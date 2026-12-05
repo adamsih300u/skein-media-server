@@ -26,3 +26,17 @@ func TestSettle(t *testing.T) {
 		})
 	}
 }
+
+func TestScrobbleDue(t *testing.T) {
+	for _, tc := range []struct {
+		pos, dur int64
+		want     bool
+	}{
+		{20_000, 200_000, false}, {100_000, 200_000, true}, {99_000, 200_000, false},
+		{239_000, 900_000, false}, {240_000, 900_000, true}, {29_000, 0, false}, {30_000, 0, true},
+	} {
+		if got := ScrobbleDue(tc.pos, tc.dur); got != tc.want {
+			t.Errorf("ScrobbleDue(%d, %d) = %v, want %v", tc.pos, tc.dur, got, tc.want)
+		}
+	}
+}

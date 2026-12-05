@@ -15,9 +15,10 @@ const ticksPerMs = 10_000
 
 var itemTypes = map[media.ItemKind]string{
 	media.Movie: "Movie", media.Series: "Series", media.Season: "Season", media.Episode: "Episode",
+	media.Artist: "MusicArtist", media.Album: "MusicAlbum", media.Track: "Audio",
 }
 
-var collectionTypes = map[media.LibraryKind]string{media.Movies: "movies", media.Shows: "tvshows"}
+var collectionTypes = map[media.LibraryKind]string{media.Movies: "movies", media.Shows: "tvshows", media.Music: "music"}
 
 func (a *api) userDto(p auth.Principal) UserDto {
 	return a.accountDto(auth.UserInfo{ID: p.UserID, Name: p.UserName, IsAdmin: p.IsAdmin,
@@ -75,6 +76,9 @@ func (a *api) itemDto(it catalog.Item, names map[uuid.UUID]string, children map[
 	}
 	if it.Kind.Playable() {
 		d.MediaType = "Video"
+	}
+	if it.Kind.IsMusic() {
+		d.MediaType = "Audio"
 	}
 	if it.Container != nil {
 		d.Container = *it.Container

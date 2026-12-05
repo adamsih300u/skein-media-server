@@ -38,6 +38,10 @@ func (a *api) items(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 		a.itemsByID(w, r, ids)
 		return
 	}
+	if wantsPlaylists(ps) {
+		a.playlistList(w, r)
+		return
+	}
 	kinds, ok := kindsFrom(ps.list("IncludeItemTypes"))
 	if !ok {
 		httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: []BaseItemDto{}})
@@ -55,6 +59,7 @@ func (a *api) items(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 		a.fail(w, r, err)
 		return
 	}
+	musicScope(&q, ps)
 	a.writePage(w, r, q)
 }
 
@@ -123,7 +128,9 @@ func (a *api) item(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	}
 	it, err := a.Catalog.Item(r.Context(), id)
 	if errors.Is(err, catalog.ErrNotFound) {
-		a.extra(w, r, id)
+		if !a.playlistItem(w, r, id) {
+			a.extra(w, r, id)
+		}
 		return
 	}
 	if a.fail(w, r, err) {
@@ -203,6 +210,9 @@ func (a *api) dtos(ctx context.Context, items []catalog.Item, children map[uuid.
 		out[i] = a.itemDto(it, names, children)
 		out[i].UserData = userDataDto(it.ID, ud[it.ID])
 		applyTags(&out[i], tags[it.ID])
+	}
+	if err := a.withMusic(ctx, items, out); err != nil {
+		return nil, err
 	}
 	return out, a.withExtraCounts(ctx, items, out)
 }

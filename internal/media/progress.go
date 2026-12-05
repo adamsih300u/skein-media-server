@@ -26,3 +26,17 @@ func Settle(positionMs, durationMs int64) (resumeMs int64, watched bool) {
 	}
 	return positionMs, false
 }
+
+// scrobbleMinMs and scrobbleHalf are the usual rule for counting a play of a
+// track: half of it, or four minutes, whichever comes first.
+const scrobbleMaxMs = 4 * 60 * 1000
+
+// ScrobbleDue reports whether a listener who stopped at positionMs has played
+// enough of a track to count it as a play. A track of unknown length counts
+// after 30 seconds.
+func ScrobbleDue(positionMs, durationMs int64) bool {
+	if durationMs <= 0 {
+		return positionMs >= MinResume.Milliseconds()
+	}
+	return positionMs*2 >= durationMs || positionMs >= scrobbleMaxMs
+}

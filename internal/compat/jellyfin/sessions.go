@@ -24,7 +24,7 @@ type PlaybackReport struct {
 // progress ticks, then a stop; all three carry the position, and the
 // catalog's one settle rule (watched past 90%, resume past 30 s) applies to
 // each. The start report only announces the session, so it records nothing.
-func (a *api) reportPlayback(record bool) authed {
+func (a *api) reportPlayback(record, stopped bool) authed {
 	return func(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 		if !record {
 			w.WriteHeader(http.StatusNoContent)
@@ -40,7 +40,11 @@ func (a *api) reportPlayback(record bool) authed {
 			http.NotFound(w, r)
 			return
 		}
-		_, err = a.Catalog.ReportProgress(r.Context(), id, rep.PositionTicks/ticksPerMs)
+		posMs := rep.PositionTicks / ticksPerMs
+		_, err = a.Catalog.ReportProgress(r.Context(), id, posMs)
+		if err == nil && stopped {
+			err = a.scrobbleIfPlayed(r.Context(), id, posMs)
+		}
 		if errors.Is(err, catalog.ErrNotFound) {
 			http.NotFound(w, r)
 			return
@@ -105,9 +109,9 @@ func (a *api) registerPlayback(mux *http.ServeMux) {
 	mux.HandleFunc("GET /videos/{itemId}/{file}", a.requireUser(a.videoStream))
 	mux.HandleFunc("GET /videos/{itemId}/hls/{session}/{name}", a.requireUser(a.hlsFile))
 
-	mux.HandleFunc("POST /sessions/playing", a.requireUser(a.reportPlayback(false)))
-	mux.HandleFunc("POST /sessions/playing/progress", a.requireUser(a.reportPlayback(true)))
-	mux.HandleFunc("POST /sessions/playing/stopped", a.requireUser(a.reportPlayback(true)))
+	mux.HandleFunc("POST /sessions/playing", a.requireUser(a.reportPlayback(false, false)))
+	mux.HandleFunc("POST /sessions/playing/progress", a.requireUser(a.reportPlayback(true, false)))
+	mux.HandleFunc("POST /sessions/playing/stopped", a.requireUser(a.reportPlayback(true, true)))
 	mux.HandleFunc("POST /sessions/playing/ping", a.requireUser(noContent))
 
 	mux.HandleFunc("GET /shows/nextup", a.requireUser(a.nextUp))

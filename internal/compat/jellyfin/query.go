@@ -9,10 +9,11 @@ import (
 
 var kindByType = map[string]media.ItemKind{
 	"movie": media.Movie, "series": media.Series, "season": media.Season, "episode": media.Episode,
+	"musicartist": media.Artist, "musicalbum": media.Album, "audio": media.Track,
 }
 
 // kindsFrom maps IncludeItemTypes. ok is false when types were requested
-// but none exist in Skein (e.g. MusicAlbum), meaning "return nothing".
+// but none exist in Skein (e.g. BoxSet), meaning "return nothing".
 func kindsFrom(types []string) (kinds []media.ItemKind, ok bool) {
 	for _, t := range types {
 		if k, found := kindByType[strings.ToLower(t)]; found {

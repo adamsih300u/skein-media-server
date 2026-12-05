@@ -13,6 +13,7 @@ import (
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
+	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
@@ -52,6 +53,10 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 		return
 	}
 	if a.fail(w, r, err) {
+		return
+	}
+	if f.Kind == media.Track {
+		a.trackPlaybackInfo(w, r, f, req)
 		return
 	}
 	if st, err := a.Catalog.Budget(r.Context(), p.IsAdmin); a.fail(w, r, err) {

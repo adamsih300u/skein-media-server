@@ -40,6 +40,17 @@ type BaseItemDto struct {
 
 	MediaSources []MediaSourceInfo `json:"MediaSources,omitempty"`
 
+	// Music. Clients show an album and artist line on every track.
+	Album                string       `json:"Album,omitempty"`
+	AlbumID              string       `json:"AlbumId,omitempty"`
+	AlbumArtist          string       `json:"AlbumArtist,omitempty"`
+	AlbumArtists         []NameIDPair `json:"AlbumArtists,omitempty"`
+	Artists              []string     `json:"Artists,omitempty"`
+	ArtistItems          []NameIDPair `json:"ArtistItems,omitempty"`
+	AlbumPrimaryImageTag string       `json:"AlbumPrimaryImageTag,omitempty"`
+	NormalizationGain    *float64     `json:"NormalizationGain,omitempty"`
+	PlaylistItemID       string       `json:"PlaylistItemId,omitempty"`
+
 	DateCreated       string            `json:"DateCreated,omitempty"`
 	LocationType      string            `json:"LocationType"`
 	ImageTags         map[string]string `json:"ImageTags"`
