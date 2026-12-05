@@ -93,7 +93,8 @@ export class MusicEngine {
     const first = fresh[start];
     if (!first) return;
     this.queue = this.shuffle ? shuffleAfter([first, ...fresh.filter((e) => e !== first)], 0) : fresh;
-    void this.#start(this.queue.indexOf(first));
+    // Look up by key: `queue` is a reactive proxy, so indexOf(first) would never match the raw object.
+    void this.#start(this.queue.findIndex((e) => e.key === first.key));
   }
 
   /** Add to the end; starts playing when nothing is. */
