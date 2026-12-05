@@ -62,12 +62,15 @@ func file(ctx context.Context, q *dbq.Queries, id uuid.UUID) (File, error) {
 // ReportProgress records where the caller is in a movie or episode. Past
 // media.WatchedFraction the title becomes watched and its resume point
 // clears; stops before media.MinResume don't count as progress. Extras have
-// no watch state, so reports for them are accepted and dropped.
+// no watch state, so only their viewing time is kept, for the budget.
 func (s *Store) ReportProgress(ctx context.Context, id uuid.UUID, positionMs int64) (UserData, error) {
 	var out UserData
 	err := s.write(ctx, func(q *dbq.Queries, _ pgx.Tx) error {
 		f, err := file(ctx, q, id)
-		if err != nil || f.Extra {
+		if err != nil {
+			return err
+		}
+		if err := recordWatch(ctx, q, id, positionMs); err != nil || f.Extra {
 			return err
 		}
 		resume, watched := media.Settle(positionMs, f.DurationMs)

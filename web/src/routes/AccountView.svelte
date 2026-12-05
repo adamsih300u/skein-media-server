@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { changePassword, getPreferences, setPreferences } from "../lib/api/endpoints";
+  import { changePassword, getBudget, getPreferences, setPreferences } from "../lib/api/endpoints";
+  import { allowanceText } from "../lib/budget";
   import { session } from "../lib/session.svelte";
 
   let current = $state("");
@@ -8,6 +9,14 @@
   let error = $state<string | null>(null);
   let done = $state(false);
   let busy = $state(false);
+
+  let allowance = $state<string | null>(null);
+  $effect(() => {
+    getBudget().then(
+      (b) => (allowance = allowanceText(b)),
+      () => {},
+    );
+  });
 
   let accept = $state<boolean | null>(null);
   let prefError = $state<string | null>(null);
@@ -51,6 +60,10 @@
 
 <main>
   <h1>{session.user?.name}</h1>
+  {#if allowance}
+    <h2>Viewing time</h2>
+    <p class="muted">{allowance}</p>
+  {/if}
   <h2>Recommendations</h2>
   <label class="check">
     <input type="checkbox" disabled={accept === null} bind:checked={() => accept ?? false, (v) => (accept = v)} onchange={toggleAccept} />

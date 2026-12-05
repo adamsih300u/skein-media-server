@@ -91,7 +91,7 @@
   {/if}
   {#if playing}
     {#key playing}
-      <Player id={playing.id} name={playing.name} detail={playing.detail} logo={playing.logo} report={!playing.extra} fromStart={playing.fromStart} onclose={closePlayer} />
+      <Player id={playing.id} name={playing.name} detail={playing.detail} logo={playing.logo} fromStart={playing.fromStart} onclose={closePlayer} />
     {/key}
   {/if}
 </main>

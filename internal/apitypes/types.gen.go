@@ -466,6 +466,7 @@ type Account struct {
 
 	// BlockTags Items with any of these NFO tags are hidden, even when allowed. Ignored for admins.
 	BlockTags []string           `json:"blockTags"`
+	Budget    *BudgetLimit       `json:"budget,omitempty"`
 	CreatedAt time.Time          `json:"createdAt"`
 	Disabled  bool               `json:"disabled"`
 	Id        openapi_types.UUID `json:"id"`
@@ -512,6 +513,31 @@ type ArtStatus struct {
 	ImagesSaved int        `json:"imagesSaved"`
 	ItemsDone   int        `json:"itemsDone"`
 	State       ScanState  `json:"state"`
+}
+
+// BudgetLimit defines model for BudgetLimit.
+type BudgetLimit struct {
+	// MaxMinutes Minutes of viewing allowed in the window
+	MaxMinutes int `json:"maxMinutes"`
+
+	// WindowHours Length of the rolling window
+	WindowHours int `json:"windowHours"`
+}
+
+// BudgetStatus defines model for BudgetStatus.
+type BudgetStatus struct {
+	LeftMinutes *int `json:"leftMinutes,omitempty"`
+
+	// Limited False when the account has no viewing limit
+	Limited    bool `json:"limited"`
+	MaxMinutes *int `json:"maxMinutes,omitempty"`
+
+	// NextAt When time frees up again; set only when none is left
+	NextAt *time.Time `json:"nextAt,omitempty"`
+
+	// UsedMinutes Viewing inside the window
+	UsedMinutes *int `json:"usedMinutes,omitempty"`
+	WindowHours *int `json:"windowHours,omitempty"`
 }
 
 // Chapter defines model for Chapter.
@@ -1192,11 +1218,17 @@ type CreateUserJSONRequestBody = NewAccount
 // UpdateUserJSONRequestBody defines body for UpdateUser for application/json ContentType.
 type UpdateUserJSONRequestBody = AccountPatch
 
+// SetBudgetJSONRequestBody defines body for SetBudget for application/json ContentType.
+type SetBudgetJSONRequestBody = BudgetLimit
+
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody = PasswordReset
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetBudget How much of your viewing allowance is left
+	// (GET /account/budget)
+	GetBudget(w http.ResponseWriter, r *http.Request)
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(w http.ResponseWriter, r *http.Request)
@@ -1332,6 +1364,12 @@ type ServerInterface interface {
 	// UpdateUser Change an account (admin). Disabling ends its sessions.
 	// (PATCH /users/{id})
 	UpdateUser(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ClearBudget Remove an account's viewing limit (admin)
+	// (DELETE /users/{id}/budget)
+	ClearBudget(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// SetBudget Limit an account's viewing time (admin)
+	// (PUT /users/{id}/budget)
+	SetBudget(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ResetPassword Set an account's password (admin); all its sessions end
 	// (PUT /users/{id}/password)
 	ResetPassword(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -1345,6 +1383,20 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetBudget operation middleware
+func (siw *ServerInterfaceWrapper) GetBudget(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBudget(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ChangePassword operation middleware
 func (siw *ServerInterfaceWrapper) ChangePassword(w http.ResponseWriter, r *http.Request) {
@@ -2669,6 +2721,58 @@ func (siw *ServerInterfaceWrapper) UpdateUser(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// ClearBudget operation middleware
+func (siw *ServerInterfaceWrapper) ClearBudget(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClearBudget(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetBudget operation middleware
+func (siw *ServerInterfaceWrapper) SetBudget(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetBudget(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ResetPassword operation middleware
 func (siw *ServerInterfaceWrapper) ResetPassword(w http.ResponseWriter, r *http.Request) {
 
@@ -2830,6 +2934,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/users/{id}", wrapper.DeleteUser)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/users/{id}", wrapper.UpdateUser)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/{id}/password", wrapper.ResetPassword)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/users/{id}/budget", wrapper.ClearBudget)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/{id}/budget", wrapper.SetBudget)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries", wrapper.ListLibraries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries", wrapper.CreateLibrary)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/scan", wrapper.ScanLibrary)
@@ -2856,6 +2962,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/recommendations", wrapper.RecommendItem)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/recommendations", wrapper.ListRecommendations)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/recommendations/{id}", wrapper.EndRecommendation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/budget", wrapper.GetBudget)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/preferences", wrapper.GetPreferences)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/preferences", wrapper.SetPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images", wrapper.ListItemImages)
@@ -2870,6 +2977,41 @@ type ErrorJSONResponse Error
 type SessionJSONResponse Session
 
 type UserDataJSONResponse UserData
+
+type GetBudgetRequestObject struct {
+}
+
+type GetBudgetResponseObject interface {
+	VisitGetBudgetResponse(w http.ResponseWriter) error
+}
+
+type GetBudget200JSONResponse BudgetStatus
+
+func (response GetBudget200JSONResponse) VisitGetBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBudget401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetBudget401JSONResponse) VisitGetBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type ChangePasswordRequestObject struct {
 	Body *ChangePasswordJSONRequestBody
@@ -3785,6 +3927,20 @@ func (response PlanPlayback401JSONResponse) VisitPlanPlaybackResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlanPlayback403JSONResponse BudgetStatus
+
+func (response PlanPlayback403JSONResponse) VisitPlanPlaybackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -5222,6 +5378,143 @@ func (response UpdateUser409JSONResponse) VisitUpdateUserResponse(w http.Respons
 	return err
 }
 
+type ClearBudgetRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ClearBudgetResponseObject interface {
+	VisitClearBudgetResponse(w http.ResponseWriter) error
+}
+
+type ClearBudget204Response struct {
+}
+
+func (response ClearBudget204Response) VisitClearBudgetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ClearBudget401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ClearBudget401JSONResponse) VisitClearBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearBudget403JSONResponse Error
+
+func (response ClearBudget403JSONResponse) VisitClearBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearBudget404JSONResponse Error
+
+func (response ClearBudget404JSONResponse) VisitClearBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBudgetRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *SetBudgetJSONRequestBody
+}
+
+type SetBudgetResponseObject interface {
+	VisitSetBudgetResponse(w http.ResponseWriter) error
+}
+
+type SetBudget200JSONResponse BudgetLimit
+
+func (response SetBudget200JSONResponse) VisitSetBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBudget400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetBudget400JSONResponse) VisitSetBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBudget401JSONResponse Error
+
+func (response SetBudget401JSONResponse) VisitSetBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBudget403JSONResponse Error
+
+func (response SetBudget403JSONResponse) VisitSetBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBudget404JSONResponse Error
+
+func (response SetBudget404JSONResponse) VisitSetBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ResetPasswordRequestObject struct {
 	Id   openapi_types.UUID `json:"id"`
 	Body *ResetPasswordJSONRequestBody
@@ -5297,6 +5590,9 @@ func (response ResetPassword404JSONResponse) VisitResetPasswordResponse(w http.R
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetBudget How much of your viewing allowance is left
+	// (GET /account/budget)
+	GetBudget(ctx context.Context, request GetBudgetRequestObject) (GetBudgetResponseObject, error)
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(ctx context.Context, request ChangePasswordRequestObject) (ChangePasswordResponseObject, error)
@@ -5432,6 +5728,12 @@ type StrictServerInterface interface {
 	// UpdateUser Change an account (admin). Disabling ends its sessions.
 	// (PATCH /users/{id})
 	UpdateUser(ctx context.Context, request UpdateUserRequestObject) (UpdateUserResponseObject, error)
+	// ClearBudget Remove an account's viewing limit (admin)
+	// (DELETE /users/{id}/budget)
+	ClearBudget(ctx context.Context, request ClearBudgetRequestObject) (ClearBudgetResponseObject, error)
+	// SetBudget Limit an account's viewing time (admin)
+	// (PUT /users/{id}/budget)
+	SetBudget(ctx context.Context, request SetBudgetRequestObject) (SetBudgetResponseObject, error)
 	// ResetPassword Set an account's password (admin); all its sessions end
 	// (PUT /users/{id}/password)
 	ResetPassword(ctx context.Context, request ResetPasswordRequestObject) (ResetPasswordResponseObject, error)
@@ -5477,6 +5779,30 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetBudget operation middleware
+func (sh *strictHandler) GetBudget(w http.ResponseWriter, r *http.Request) {
+	var request GetBudgetRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBudget(ctx, request.(GetBudgetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBudget")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBudgetResponseObject); ok {
+		if err := validResponse.VisitGetBudgetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // ChangePassword operation middleware
@@ -6710,6 +7036,65 @@ func (sh *strictHandler) UpdateUser(w http.ResponseWriter, r *http.Request, id o
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateUserResponseObject); ok {
 		if err := validResponse.VisitUpdateUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClearBudget operation middleware
+func (sh *strictHandler) ClearBudget(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ClearBudgetRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ClearBudget(ctx, request.(ClearBudgetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClearBudget")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClearBudgetResponseObject); ok {
+		if err := validResponse.VisitClearBudgetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetBudget operation middleware
+func (sh *strictHandler) SetBudget(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request SetBudgetRequestObject
+
+	request.Id = id
+
+	var body SetBudgetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetBudget(ctx, request.(SetBudgetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetBudget")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetBudgetResponseObject); ok {
+		if err := validResponse.VisitSetBudgetResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

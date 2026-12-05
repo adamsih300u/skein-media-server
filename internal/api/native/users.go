@@ -125,7 +125,7 @@ func accountBody(u auth.UserInfo) apitypes.Account {
 	return apitypes.Account{
 		Id: u.ID, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled,
 		AllLibraries: u.AllLibraries, Libraries: u.Libraries, AllowTags: u.AllowTags, BlockTags: u.BlockTags,
-		CreatedAt: u.CreatedAt,
+		Budget: budgetBody(u.Budget), CreatedAt: u.CreatedAt,
 	}
 }
 

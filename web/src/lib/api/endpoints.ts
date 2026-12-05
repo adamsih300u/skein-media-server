@@ -1,8 +1,12 @@
 // One function per API call the UI makes. Components import these, never
 // raw paths, so a contract change surfaces as a type error in one file.
+import { spentMessage } from "../budget";
 import {
   api,
+  ApiError,
   ensureOk,
+  type BudgetLimit,
+  type BudgetStatus,
   unwrap,
   type Appearance,
   type AppearanceSettings,
@@ -101,8 +105,14 @@ export const listItemExtras = async (id: string): Promise<Extra[]> =>
   unwrap(await api.GET("/items/{id}/extras", { params: { path: { id } } }));
 
 /** How to play an item or extra here: direct, or why not. `audioIndex` picks another audio track. */
-export const planPlayback = async (id: string, capabilities: PlaybackCaps, audioIndex?: number): Promise<PlaybackPlan> =>
-  unwrap(await api.POST("/items/{id}/playback", { params: { path: { id } }, body: audioIndex === undefined ? { capabilities } : { capabilities, audioIndex } }));
+export async function planPlayback(id: string, capabilities: PlaybackCaps, audioIndex?: number): Promise<PlaybackPlan> {
+  const res = await api.POST("/items/{id}/playback", {
+    params: { path: { id } },
+    body: audioIndex === undefined ? { capabilities } : { capabilities, audioIndex },
+  });
+  if (res.response.status === 403) throw new ApiError(403, spentMessage(res.error as unknown as BudgetStatus)); // viewing budget used up
+  return unwrap(res);
+}
 
 /** One text subtitle track, as WebVTT. */
 export const getSubtitle = async (id: string, index: number): Promise<string> =>
@@ -137,6 +147,16 @@ export const setFavorite = async (id: string, favorite: boolean): Promise<UserDa
 
 export const changePassword = async (currentPassword: string, newPassword: string): Promise<void> =>
   ensureOk(await api.PUT("/account/password", { body: { currentPassword, newPassword } }));
+
+/** What is left of the caller's viewing allowance. */
+export const getBudget = async (): Promise<BudgetStatus> => unwrap(await api.GET("/account/budget"));
+
+/** Limit an account's viewing time (admin). */
+export const setBudget = async (id: string, body: BudgetLimit): Promise<BudgetLimit> =>
+  unwrap(await api.PUT("/users/{id}/budget", { params: { path: { id } }, body }));
+
+export const clearBudget = async (id: string): Promise<void> =>
+  ensureOk(await api.DELETE("/users/{id}/budget", { params: { path: { id } } }));
 
 export const getPreferences = async (): Promise<Preferences> => unwrap(await api.GET("/account/preferences"));
 

@@ -206,6 +206,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{id}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Limit an account's viewing time (admin)
+         * @description Admins are exempt, so a limit on an admin has no effect.
+         */
+        put: operations["setBudget"];
+        post?: never;
+        /** Remove an account's viewing limit (admin) */
+        delete: operations["clearBudget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/libraries": {
         parameters: {
             query?: never;
@@ -604,6 +627,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How much of your viewing allowance is left */
+        get: operations["getBudget"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/preferences": {
         parameters: {
             query?: never;
@@ -843,6 +883,7 @@ export interface components {
             allowTags: string[];
             /** @description Items with any of these NFO tags are hidden, even when allowed. Ignored for admins. */
             blockTags: string[];
+            budget?: components["schemas"]["BudgetLimit"];
             /** Format: date-time */
             createdAt: string;
         };
@@ -1133,6 +1174,26 @@ export interface components {
         };
         RecommendationPage: {
             items: components["schemas"]["Recommendation"][];
+        };
+        BudgetLimit: {
+            /** @description Minutes of viewing allowed in the window */
+            maxMinutes: number;
+            /** @description Length of the rolling window */
+            windowHours: number;
+        };
+        BudgetStatus: {
+            /** @description False when the account has no viewing limit */
+            limited: boolean;
+            maxMinutes?: number;
+            windowHours?: number;
+            /** @description Viewing inside the window */
+            usedMinutes?: number;
+            leftMinutes?: number;
+            /**
+             * Format: date-time
+             * @description When time frees up again; set only when none is left
+             */
+            nextAt?: string;
         };
         Preferences: {
             /** @description Let others recommend items to you */
@@ -1563,6 +1624,59 @@ export interface operations {
             404: components["responses"]["Error"];
         };
     };
+    setBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetLimit"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetLimit"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    clearBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     listLibraries: {
         parameters: {
             query?: {
@@ -1899,6 +2013,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
+            /** @description The viewing budget is used up; nothing new starts until nextAt */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetStatus"];
+                };
+            };
             404: components["responses"]["Error"];
         };
     };
@@ -2207,6 +2330,27 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    getBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetStatus"];
+                };
+            };
+            401: components["responses"]["Error"];
         };
     };
     getPreferences: {

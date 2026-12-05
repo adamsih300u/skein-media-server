@@ -234,6 +234,36 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /users/{id}/budget:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: setBudget
+      summary: Limit an account's viewing time (admin)
+      description: Admins are exempt, so a limit on an admin has no effect.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BudgetLimit" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BudgetLimit" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: clearBudget
+      summary: Remove an account's viewing limit (admin)
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /libraries:
     get:
       operationId: listLibraries
@@ -468,6 +498,11 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PlaybackPlan" }
         "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: The viewing budget is used up; nothing new starts until nextAt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BudgetStatus" }
         "404": { $ref: "#/components/responses/Error" }
   /items/{id}/stream:
     get:
@@ -659,6 +694,17 @@ paths:
         "204": { description: Done }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /account/budget:
+    get:
+      operationId: getBudget
+      summary: How much of your viewing allowance is left
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BudgetStatus" }
+        "401": { $ref: "#/components/responses/Error" }
   /account/preferences:
     get:
       operationId: getPreferences
@@ -974,6 +1020,7 @@ components:
           type: array
           description: Items with any of these NFO tags are hidden, even when allowed. Ignored for admins.
           items: { type: string }
+        budget: { $ref: "#/components/schemas/BudgetLimit" }
         createdAt: { type: string, format: date-time }
     NewAccount:
       type: object
@@ -1309,6 +1356,23 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Recommendation" }
+    BudgetLimit:
+      type: object
+      required: [maxMinutes, windowHours]
+      additionalProperties: false
+      properties:
+        maxMinutes: { type: integer, minimum: 1, maximum: 10080, description: Minutes of viewing allowed in the window }
+        windowHours: { type: integer, minimum: 1, maximum: 168, description: Length of the rolling window }
+    BudgetStatus:
+      type: object
+      required: [limited]
+      properties:
+        limited: { type: boolean, description: False when the account has no viewing limit }
+        maxMinutes: { type: integer }
+        windowHours: { type: integer }
+        usedMinutes: { type: integer, description: Viewing inside the window, rounded up }
+        leftMinutes: { type: integer }
+        nextAt: { type: string, format: date-time, description: When time frees up again; set only when none is left }
     Preferences:
       type: object
       required: [acceptRecommendations]

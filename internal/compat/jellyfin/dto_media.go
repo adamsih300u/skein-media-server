@@ -68,4 +68,5 @@ type MediaStream struct {
 type PlaybackInfoResponse struct {
 	MediaSources  []MediaSourceInfo `json:"MediaSources"`
 	PlaySessionID string            `json:"PlaySessionId"`
+	ErrorCode     string            `json:"ErrorCode,omitempty"` // "NotAllowed" when playback is refused
 }

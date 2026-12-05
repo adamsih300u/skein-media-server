@@ -54,6 +54,12 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 	if a.fail(w, r, err) {
 		return
 	}
+	if st, err := a.Catalog.Budget(r.Context(), p.IsAdmin); a.fail(w, r, err) {
+		return
+	} else if st.Exhausted() { // Jellyfin's way to say a client may not play this
+		httpserver.WriteJSON(w, http.StatusOK, PlaybackInfoResponse{MediaSources: []MediaSourceInfo{}, ErrorCode: "NotAllowed"})
+		return
+	}
 	src := playback.Source{Container: f.Container, Streams: f.Streams}
 	if req.AudioStreamIndex != nil {
 		src.AudioPick = *req.AudioStreamIndex

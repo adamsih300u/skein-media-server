@@ -121,3 +121,5 @@ export type SentRecommendation = Schemas["SentRecommendation"];
 export type RecommendTargets = Schemas["RecommendTargets"];
 export type Recommendation = Schemas["Recommendation"];
 export type Preferences = Schemas["Preferences"];
+export type BudgetLimit = Schemas["BudgetLimit"];
+export type BudgetStatus = Schemas["BudgetStatus"];

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Account, AccountPatch, Library } from "../api/client";
-  import { deleteUser, resetPassword, updateUser } from "../api/endpoints";
+  import { clearBudget, deleteUser, resetPassword, setBudget, updateUser } from "../api/endpoints";
+  import BudgetEditor from "./BudgetEditor.svelte";
   import TagListEditor from "./TagListEditor.svelte";
 
   // One account: rights, library access, password reset and delete.
@@ -57,7 +58,7 @@
   <td class="muted">
     {user.allLibraries
       ? "All libraries"
-      : libraries.filter((l) => user.libraries.includes(l.id)).map((l) => l.name).join(", ") || "No libraries"}{user.allowTags.length + user.blockTags.length > 0 ? " · tag rules" : ""}
+      : libraries.filter((l) => user.libraries.includes(l.id)).map((l) => l.name).join(", ") || "No libraries"}{user.allowTags.length + user.blockTags.length > 0 ? " · tag rules" : ""}{user.budget ? ` · ${user.budget.maxMinutes} min per ${user.budget.windowHours} h` : ""}
   </td>
   <td><button onclick={() => (open = !open)}>{open ? "Close" : "Edit"}</button></td>
 </tr>
@@ -103,6 +104,12 @@
           tags={user.blockTags}
           disabled={busy}
           onchange={(blockTags) => patch({ blockTags })}
+        />
+        <BudgetEditor
+          budget={user.budget}
+          disabled={busy}
+          onsave={(l) => run(() => setBudget(user.id, l))}
+          onclear={() => run(() => clearBudget(user.id))}
         />
         <form onsubmit={reset}>
           <input type="password" bind:value={pw} minlength="8" required autocomplete="new-password" placeholder="New password" aria-label="New password" />

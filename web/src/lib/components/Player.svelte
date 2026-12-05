@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { withStreamToken, type Chapter, type PlaybackPlan } from "../api/client";
+  import { ApiError, withStreamToken, type Chapter, type PlaybackPlan } from "../api/client";
   import { getSubtitle, listChapters, planPlayback } from "../api/endpoints";
   import { browserCapabilities } from "../playback/capabilities";
   import { PlayerController } from "../playback/controller.svelte";
@@ -20,13 +20,11 @@
     detail?: string | undefined;
     /** Clear-logo URL, shown in place of the name. */
     logo?: string | undefined;
-    /** Report progress; off for extras, which keep no watch state. */
-    report?: boolean;
     /** Ignore the saved resume point. */
     fromStart?: boolean;
     onclose: () => void;
   }
-  const { id, name, detail, logo, report = true, fromStart = false, onclose }: Props = $props();
+  const { id, name, detail, logo, fromStart = false, onclose }: Props = $props();
 
   let dialog = $state<HTMLDialogElement>();
   let video = $state<HTMLVideoElement>();
@@ -92,7 +90,9 @@
           if (p.mode !== "direct" && !p.hlsUrl) problem = explain(p);
         },
         (e: unknown) => {
-          if (live && !recover()) problem = e instanceof Error ? e.message : String(e);
+          if (!live) return;
+          if (e instanceof ApiError) problem = e.message; // the server answered: retrying won't change it
+          else if (!recover()) problem = e instanceof Error ? e.message : String(e);
         },
       );
     return () => {
@@ -101,7 +101,8 @@
   });
 
   $effect(() => {
-    if (video && report) return reportWhilePlaying(video, id);
+    // Extras keep no watch state, but their viewing time still counts toward a budget.
+    if (video) return reportWhilePlaying(video, id);
   });
 
   // Chapter marks are optional: a failure just leaves the chapter buttons out.

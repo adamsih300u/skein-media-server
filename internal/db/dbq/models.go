@@ -179,3 +179,22 @@ type UserLibraryAccess struct {
 	UserID    uuid.UUID
 	LibraryID uuid.UUID
 }
+
+type WatchBudget struct {
+	UserID      uuid.UUID
+	MaxMinutes  int32
+	WindowHours int32
+}
+
+type WatchCursor struct {
+	UserID     uuid.UUID
+	ItemID     uuid.UUID
+	At         time.Time
+	PositionMs int64
+}
+
+type WatchLog struct {
+	UserID  uuid.UUID
+	Minute  time.Time
+	Seconds int32
+}

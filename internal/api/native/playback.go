@@ -29,6 +29,11 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	if err != nil {
 		return nil, err
 	}
+	if st, err := s.refuseIfSpent(ctx); err != nil {
+		return nil, err
+	} else if st != nil {
+		return apitypes.PlanPlayback403JSONResponse(statusBody(*st)), nil
+	}
 	src := playback.Source{Container: f.Container, Streams: f.Streams, AudioPick: val(req.Body.AudioIndex)}
 	plan := playback.Decide(src, capsFrom(req.Body.Capabilities))
 	var hls string

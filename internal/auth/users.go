@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/adamsih300u/skein/internal/budget"
 	"github.com/adamsih300u/skein/internal/db/dbq"
 )
 
@@ -35,6 +36,7 @@ type UserInfo struct {
 	Libraries    []uuid.UUID
 	AllowTags    []string
 	BlockTags    []string
+	Budget       *budget.Limit // nil: no viewing limit
 	CreatedAt    time.Time
 }
 
@@ -71,9 +73,14 @@ func (s *Service) ListUsers(ctx context.Context) ([]UserInfo, error) {
 	for _, a := range access {
 		libs[a.UserID] = append(libs[a.UserID], a.LibraryID)
 	}
+	limits, err := s.budgets(ctx)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]UserInfo, len(users))
 	for i, u := range users {
 		out[i] = info(u, libs[u.ID])
+		out[i].Budget = limits[u.ID]
 	}
 	return out, nil
 }
@@ -88,7 +95,12 @@ func (s *Service) User(ctx context.Context, id uuid.UUID) (UserInfo, error) {
 		return UserInfo{}, err
 	}
 	libs, err := s.q.UserLibraries(ctx, id)
-	return info(u, libs), err
+	if err != nil {
+		return UserInfo{}, err
+	}
+	out := info(u, libs)
+	out.Budget, err = s.userBudget(ctx, id)
+	return out, err
 }
 
 // CreateUser adds an account.
@@ -164,6 +176,9 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, p UserPatch) (Us
 		return nil
 	})
 	s.cache.dropUser(id, uuid.Nil) // access or admin rights may have changed
+	if err == nil {
+		out.Budget, err = s.userBudget(ctx, id)
+	}
 	return out, mapUserErr(err)
 }
 
