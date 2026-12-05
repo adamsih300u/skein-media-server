@@ -49,9 +49,10 @@ DELETE FROM item_admin_tags WHERE item_id = $1;
 -- name: GetAdminTags :one
 SELECT tags FROM item_admin_tags WHERE item_id = $1;
 
--- name: MusicTrackOwners :many
--- Which album and artist each track file belongs to, for sidecar matching.
-SELECT key, parent_id, series_id FROM items WHERE library_id = $1 AND kind = 'track';
+-- name: FileOwners :many
+-- Which album (or book) and artist (or author) each audio file belongs to,
+-- for sidecar matching. kind is 'track' or 'part'.
+SELECT key, parent_id, series_id FROM items WHERE library_id = $1 AND kind = $2;
 
 -- name: MusicInfoForItems :many
 -- Runs as the user's role: a hidden item has no visible info row.

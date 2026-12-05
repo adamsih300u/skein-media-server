@@ -82,7 +82,7 @@ func TestMusicBrainzAlbumIDJoinsTracksWithDifferentAlbumArtists(t *testing.T) {
 
 func TestSidecarArtGoesToTheRightLevel(t *testing.T) {
 	artist, album1, album2 := uuid.New(), uuid.New(), uuid.New()
-	rows := []dbq.MusicTrackOwnersRow{
+	rows := []dbq.FileOwnersRow{
 		{Key: "/m/Band/One/CD1/1.flac", ParentID: &album1, SeriesID: &artist},
 		{Key: "/m/Band/One/CD2/1.flac", ParentID: &album1, SeriesID: &artist},
 		{Key: "/m/Band/Two/1.flac", ParentID: &album2, SeriesID: &artist},

@@ -47,6 +47,43 @@ func (q *Queries) ClearAdminTags(ctx context.Context, itemID uuid.UUID) error {
 	return err
 }
 
+const fileOwners = `-- name: FileOwners :many
+SELECT key, parent_id, series_id FROM items WHERE library_id = $1 AND kind = $2
+`
+
+type FileOwnersParams struct {
+	LibraryID uuid.UUID
+	Kind      media.ItemKind
+}
+
+type FileOwnersRow struct {
+	Key      string
+	ParentID *uuid.UUID
+	SeriesID *uuid.UUID
+}
+
+// Which album (or book) and artist (or author) each audio file belongs to,
+// for sidecar matching. kind is 'track' or 'part'.
+func (q *Queries) FileOwners(ctx context.Context, arg FileOwnersParams) ([]FileOwnersRow, error) {
+	rows, err := q.db.Query(ctx, fileOwners, arg.LibraryID, arg.Kind)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FileOwnersRow{}
+	for rows.Next() {
+		var i FileOwnersRow
+		if err := rows.Scan(&i.Key, &i.ParentID, &i.SeriesID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getAdminTags = `-- name: GetAdminTags :one
 SELECT tags FROM item_admin_tags WHERE item_id = $1
 `
@@ -108,37 +145,6 @@ func (q *Queries) MusicInfoForItems(ctx context.Context, ids []uuid.UUID) ([]Mus
 			&i.RgAlbumGain,
 			&i.RgAlbumPeak,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const musicTrackOwners = `-- name: MusicTrackOwners :many
-SELECT key, parent_id, series_id FROM items WHERE library_id = $1 AND kind = 'track'
-`
-
-type MusicTrackOwnersRow struct {
-	Key      string
-	ParentID *uuid.UUID
-	SeriesID *uuid.UUID
-}
-
-// Which album and artist each track file belongs to, for sidecar matching.
-func (q *Queries) MusicTrackOwners(ctx context.Context, libraryID uuid.UUID) ([]MusicTrackOwnersRow, error) {
-	rows, err := q.db.Query(ctx, musicTrackOwners, libraryID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []MusicTrackOwnersRow{}
-	for rows.Next() {
-		var i MusicTrackOwnersRow
-		if err := rows.Scan(&i.Key, &i.ParentID, &i.SeriesID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

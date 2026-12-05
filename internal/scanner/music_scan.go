@@ -64,7 +64,7 @@ func (s *Scanner) scanMusic(ctx context.Context, lib dbq.Library, prog *Progress
 		if err := w.write(ctx, tracks); err != nil {
 			return err
 		}
-		s.extractCovers(ctx, w, tracks)
+		s.extractCovers(ctx, musicCovers(w, tracks))
 	}
 	gone, err := (&writer{q: s.q, lib: lib.ID, known: known}).removeMissing(ctx, seen)
 	if err != nil {

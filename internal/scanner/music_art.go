@@ -33,7 +33,7 @@ type dirOwners struct {
 // ownersByDir maps every folder under a library root to the albums and
 // artists of the tracks inside it, so a sidecar belongs to whoever owns the
 // folder it sits in, however deep the disc subfolders go.
-func ownersByDir(rows []dbq.MusicTrackOwnersRow, roots []string) map[string]*dirOwners {
+func ownersByDir(rows []dbq.FileOwnersRow, roots []string) map[string]*dirOwners {
 	isRoot := make(map[string]bool, len(roots))
 	for _, r := range roots {
 		isRoot[filepath.Clean(r)] = true
@@ -106,7 +106,7 @@ func matchMusicSidecars(sidecars []string, owners map[string]*dirOwners) ([]loca
 
 // writeMusicSidecars records folder art and NFO files for a scanned music library.
 func (s *Scanner) writeMusicSidecars(ctx context.Context, lib dbq.Library, sidecars []string) error {
-	rows, err := s.q.MusicTrackOwners(ctx, lib.ID)
+	rows, err := s.q.FileOwners(ctx, dbq.FileOwnersParams{LibraryID: lib.ID, Kind: media.Track})
 	if err != nil {
 		return err
 	}

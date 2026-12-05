@@ -1,5 +1,5 @@
-# NFS media override: mounts the Movies, TV and Music exports
-# read-only at /mnt/movies, /mnt/tv and /mnt/music inside Skein. Docker mounts the shares itself,
+# NFS media override: mounts the Movies, TV, Music and Media exports
+# read-only at /mnt/movies, /mnt/tv, /mnt/music and /mnt/media inside Skein. Docker mounts the shares itself,
 # so the host needs no fstab entries.
 #
 #   docker compose -f compose.yaml -f compose.nfs.yaml up -d
@@ -11,6 +11,7 @@ services:
       - movies:/mnt/movies:ro
       - tv:/mnt/tv:ro
       - music:/mnt/music:ro
+      - media:/mnt/media:ro
 
 x-nfs-opts: &nfs-opts
   type: nfs
@@ -27,6 +28,11 @@ volumes:
     driver_opts:
       <<: *nfs-opts
       device: ":${SKEIN_NFS_TV:-/storage/TV}"
+  media:
+    driver: local
+    driver_opts:
+      <<: *nfs-opts
+      device: ":${SKEIN_NFS_MEDIA:-/storage/Media}"
   music:
     driver: local
     driver_opts:

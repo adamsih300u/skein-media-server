@@ -25,6 +25,46 @@ type ArtJob struct {
 	FinishedAt  *time.Time
 }
 
+type BookChapter struct {
+	BookID      uuid.UUID
+	Idx         int32
+	LibraryID   uuid.UUID
+	PartID      uuid.UUID
+	Title       string
+	StartMs     int64
+	EndMs       int64
+	BookStartMs int64
+}
+
+type BookInfo struct {
+	ItemID      uuid.UUID
+	LibraryID   uuid.UUID
+	Author      string
+	Narrator    string
+	Subtitle    string
+	Publisher   string
+	Description string
+	Language    string
+	Isbn        string
+	Asin        string
+	Genres      []string
+}
+
+type BookSeries struct {
+	ID        uuid.UUID
+	LibraryID uuid.UUID
+	Name      string
+	SortName  string
+}
+
+type BookSeriesLink struct {
+	BookID    uuid.UUID
+	SeriesID  uuid.UUID
+	LibraryID uuid.UUID
+	Sequence  string
+	SortSeq   *float64
+}
+
 type Extra struct {
 	ID         uuid.UUID
 	LibraryID  uuid.UUID

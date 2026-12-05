@@ -119,7 +119,7 @@ func (w *writer) removeMissing(ctx context.Context, seen map[string]bool) (int64
 		}
 		removed = n
 	}
-	for _, k := range []media.ItemKind{media.Season, media.Series, media.Album, media.Artist} {
+	for _, k := range []media.ItemKind{media.Season, media.Series, media.Album, media.Artist, media.Book, media.Author} {
 		if _, err := w.q.DeleteEmptyFolders(ctx, dbq.DeleteEmptyFoldersParams{LibraryID: w.lib, Kind: k}); err != nil {
 			return removed, err
 		}

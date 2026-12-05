@@ -63,8 +63,11 @@ type existing struct {
 
 // Scan brings one library's items in line with its folders.
 func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) error {
-	if lib.Kind == media.Music {
+	switch lib.Kind {
+	case media.Music:
 		return s.scanMusic(ctx, lib, prog)
+	case media.Audiobooks:
+		return s.scanBooks(ctx, lib, prog)
 	}
 	start := time.Now()
 	var files []file

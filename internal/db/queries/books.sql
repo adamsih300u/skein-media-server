@@ -1,0 +1,56 @@
+-- name: UpsertBookInfo :exec
+-- A scan replaces what was stored: the book is planned from all its files.
+INSERT INTO book_info (item_id, library_id, author, narrator, subtitle, publisher,
+                       description, language, isbn, asin, genres)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+ON CONFLICT (item_id) DO UPDATE SET
+    author = EXCLUDED.author, narrator = EXCLUDED.narrator,
+    subtitle = EXCLUDED.subtitle, publisher = EXCLUDED.publisher, description = EXCLUDED.description,
+    language = EXCLUDED.language, isbn = EXCLUDED.isbn, asin = EXCLUDED.asin, genres = EXCLUDED.genres;
+
+-- name: UpsertBookSeries :one
+-- Series match by name, ignoring case, within a library.
+INSERT INTO book_series (id, library_id, name, sort_name)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (library_id, lower(name)) DO UPDATE SET sort_name = EXCLUDED.sort_name
+RETURNING id;
+
+-- name: DeleteBookSeriesLinks :exec
+DELETE FROM book_series_links WHERE book_id = ANY (@book_ids::uuid[]);
+
+-- name: InsertBookSeriesLink :batchexec
+INSERT INTO book_series_links (book_id, series_id, library_id, sequence, sort_seq)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (book_id, series_id) DO UPDATE SET sequence = EXCLUDED.sequence, sort_seq = EXCLUDED.sort_seq;
+
+-- name: DeleteEmptyBookSeries :execrows
+DELETE FROM book_series s WHERE s.library_id = $1
+  AND NOT EXISTS (SELECT 1 FROM book_series_links l WHERE l.series_id = s.id);
+
+-- name: BookSeriesForBooks :many
+-- Runs as the user's role.
+SELECT l.book_id, s.id AS series_id, s.name, l.sequence, l.sort_seq
+FROM book_series_links l JOIN book_series s ON s.id = l.series_id
+WHERE l.book_id = ANY (@ids::uuid[])
+ORDER BY s.sort_name;
+
+-- name: DeleteBookChapters :exec
+DELETE FROM book_chapters WHERE book_id = ANY (@book_ids::uuid[]);
+
+-- name: InsertBookChapter :batchexec
+INSERT INTO book_chapters (book_id, idx, library_id, part_id, title, start_ms, end_ms, book_start_ms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+
+-- name: RefreshBookDurations :exec
+-- A book is as long as its parts together.
+UPDATE items b SET duration_ms = s.total
+FROM (SELECT p.parent_id, sum(p.duration_ms)::bigint AS total
+      FROM items p WHERE p.library_id = @library_id AND p.kind = 'part' GROUP BY p.parent_id) s
+WHERE b.id = s.parent_id AND b.duration_ms IS DISTINCT FROM s.total;
+
+-- name: BookInfoForItems :many
+-- Runs as the user's role: a hidden book has no visible info row.
+SELECT * FROM book_info WHERE item_id = ANY (@ids::uuid[]);
+
+-- name: ListBookChapters :many
+SELECT * FROM book_chapters WHERE book_id = $1 ORDER BY idx;

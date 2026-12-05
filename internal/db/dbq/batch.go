@@ -19,6 +19,125 @@ var (
 	ErrBatchAlreadyClosed = errors.New("batch already closed")
 )
 
+const insertBookChapter = `-- name: InsertBookChapter :batchexec
+INSERT INTO book_chapters (book_id, idx, library_id, part_id, title, start_ms, end_ms, book_start_ms)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+`
+
+type InsertBookChapterBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertBookChapterParams struct {
+	BookID      uuid.UUID
+	Idx         int32
+	LibraryID   uuid.UUID
+	PartID      uuid.UUID
+	Title       string
+	StartMs     int64
+	EndMs       int64
+	BookStartMs int64
+}
+
+func (q *Queries) InsertBookChapter(ctx context.Context, arg []InsertBookChapterParams) *InsertBookChapterBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.BookID,
+			a.Idx,
+			a.LibraryID,
+			a.PartID,
+			a.Title,
+			a.StartMs,
+			a.EndMs,
+			a.BookStartMs,
+		}
+		batch.Queue(insertBookChapter, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertBookChapterBatchResults{br, len(arg), false}
+}
+
+func (b *InsertBookChapterBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertBookChapterBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
+const insertBookSeriesLink = `-- name: InsertBookSeriesLink :batchexec
+INSERT INTO book_series_links (book_id, series_id, library_id, sequence, sort_seq)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (book_id, series_id) DO UPDATE SET sequence = EXCLUDED.sequence, sort_seq = EXCLUDED.sort_seq
+`
+
+type InsertBookSeriesLinkBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type InsertBookSeriesLinkParams struct {
+	BookID    uuid.UUID
+	SeriesID  uuid.UUID
+	LibraryID uuid.UUID
+	Sequence  string
+	SortSeq   *float64
+}
+
+func (q *Queries) InsertBookSeriesLink(ctx context.Context, arg []InsertBookSeriesLinkParams) *InsertBookSeriesLinkBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.BookID,
+			a.SeriesID,
+			a.LibraryID,
+			a.Sequence,
+			a.SortSeq,
+		}
+		batch.Queue(insertBookSeriesLink, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &InsertBookSeriesLinkBatchResults{br, len(arg), false}
+}
+
+func (b *InsertBookSeriesLinkBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *InsertBookSeriesLinkBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}
+
 const setProviderIDs = `-- name: SetProviderIDs :batchexec
 UPDATE items SET provider_ids = $2 WHERE id = $1
 `

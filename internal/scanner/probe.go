@@ -24,6 +24,19 @@ type probeResult struct {
 	streams    media.Streams
 	tags       map[string]string // container tags, then stream tags where the container has none
 	coverCodec string            // codec of an attached picture (embedded cover art), or ""
+	chapters   []probeChapter    // embedded chapter markers, in file order
+}
+
+// probeChapter is one embedded chapter; times are milliseconds into the file.
+type probeChapter struct {
+	title        string
+	startMs, end int64
+}
+
+type ffChapter struct {
+	StartTime string            `json:"start_time"`
+	EndTime   string            `json:"end_time"`
+	Tags      map[string]string `json:"tags"`
 }
 
 type ffFormat struct {
@@ -50,8 +63,9 @@ type ffStream struct {
 }
 
 type ffOutput struct {
-	Format  ffFormat   `json:"format"`
-	Streams []ffStream `json:"streams"`
+	Format   ffFormat    `json:"format"`
+	Streams  []ffStream  `json:"streams"`
+	Chapters []ffChapter `json:"chapters"`
 }
 
 // probe runs ffprobe on path and maps its output to domain types.
@@ -59,7 +73,7 @@ func probe(ctx context.Context, ffprobe, path string) (probeResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, ffprobe, "-v", "error", "-print_format", "json",
-		"-show_format", "-show_streams", "--", path)
+		"-show_format", "-show_streams", "-show_chapters", "--", path)
 	out, err := cmd.Output()
 	if err != nil {
 		return probeResult{}, fmt.Errorf("ffprobe %s: %w", path, err)
@@ -79,6 +93,7 @@ func mapProbe(ff ffOutput) probeResult {
 	}
 	r.streams = make(media.Streams, 0, len(ff.Streams))
 	r.tags = mergeTags(ff)
+	r.chapters = mapChapters(ff.Chapters)
 	for _, s := range ff.Streams {
 		t := media.StreamType(s.CodecType)
 		if t != media.Video && t != media.Audio && t != media.Subtitle {
@@ -103,6 +118,19 @@ func mapProbe(ff ffOutput) probeResult {
 		}
 	}
 	return r
+}
+
+func mapChapters(in []ffChapter) []probeChapter {
+	out := make([]probeChapter, 0, len(in))
+	for _, c := range in {
+		start, err1 := strconv.ParseFloat(c.StartTime, 64)
+		end, err2 := strconv.ParseFloat(c.EndTime, 64)
+		if err1 != nil || err2 != nil || end <= start {
+			continue
+		}
+		out = append(out, probeChapter{title: strings.TrimSpace(c.Tags["title"]), startMs: int64(start * 1000), end: int64(end * 1000)})
+	}
+	return out
 }
 
 func ratio(s string) float64 {

@@ -19,6 +19,17 @@ import (
 // coverTimeout bounds one ffmpeg extraction on a slow mount.
 const coverTimeout = 30 * time.Second
 
+// musicCovers lists the tracks of a chunk that carry embedded art.
+func musicCovers(w *musicWriter, tracks []musicTrack) []coverJob {
+	var out []coverJob
+	for _, t := range tracks {
+		if id, ok := w.ids[t.album]; ok && t.r.coverCodec != "" {
+			out = append(out, coverJob{album: id, path: t.path, codec: t.r.coverCodec})
+		}
+	}
+	return out
+}
+
 // coverJob is a track file whose attached picture can serve as its album's cover.
 type coverJob struct {
 	album uuid.UUID
@@ -29,20 +40,16 @@ type coverJob struct {
 // extractCovers gives albums that have no cover the picture embedded in
 // their first track that has one. Folder art is never replaced: it is read
 // later in the scan and takes over from an embedded cover.
-func (s *Scanner) extractCovers(ctx context.Context, w *musicWriter, tracks []musicTrack) {
+func (s *Scanner) extractCovers(ctx context.Context, candidates []coverJob) {
 	if s.opts.DataDir == "" {
 		return
 	}
 	jobs := map[uuid.UUID]coverJob{}
 	var ids []uuid.UUID
-	for _, t := range tracks {
-		id, ok := w.ids[t.album]
-		if !ok || t.r.coverCodec == "" {
-			continue
-		}
-		if _, dup := jobs[id]; !dup {
-			jobs[id] = coverJob{album: id, path: t.path, codec: t.r.coverCodec}
-			ids = append(ids, id)
+	for _, c := range candidates {
+		if _, dup := jobs[c.album]; !dup {
+			jobs[c.album] = c
+			ids = append(ids, c.album)
 		}
 	}
 	if len(ids) == 0 {

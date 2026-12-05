@@ -227,14 +227,17 @@ func (e ItemKind) Valid() bool {
 
 // Defines values for LibraryKind.
 const (
-	Movies LibraryKind = "movies"
-	Music  LibraryKind = "music"
-	Shows  LibraryKind = "shows"
+	Audiobooks LibraryKind = "audiobooks"
+	Movies     LibraryKind = "movies"
+	Music      LibraryKind = "music"
+	Shows      LibraryKind = "shows"
 )
 
 // Valid indicates whether the value is a known member of the LibraryKind enum.
 func (e LibraryKind) Valid() bool {
 	switch e {
+	case Audiobooks:
+		return true
 	case Movies:
 		return true
 	case Music:

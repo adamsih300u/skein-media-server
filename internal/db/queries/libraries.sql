@@ -9,7 +9,7 @@ SELECT * FROM libraries WHERE id = $1;
 -- name: ListLibraries :many
 SELECT l.*,
        (SELECT count(*) FROM items i
-         WHERE i.library_id = l.id AND i.kind IN ('movie', 'series'))::bigint AS item_count
+         WHERE i.library_id = l.id AND i.kind IN ('movie', 'series', 'book'))::bigint AS item_count
 FROM libraries l
 ORDER BY lower(l.name);
 
