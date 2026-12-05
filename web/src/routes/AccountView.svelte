@@ -1,6 +1,7 @@
 <script lang="ts">
   import { changePassword, getBudget, getPreferences, setPreferences } from "../lib/api/endpoints";
   import { allowanceText } from "../lib/budget";
+  import SubsonicPanel from "../lib/components/SubsonicPanel.svelte";
   import { session } from "../lib/session.svelte";
 
   let current = $state("");
@@ -70,6 +71,7 @@
     Let others recommend things to me
   </label>
   {#if prefError}<p class="error">{prefError}</p>{/if}
+  <SubsonicPanel />
   <h2>Change password</h2>
   <form onsubmit={submit}>
     <label>Current password <input type="password" bind:value={current} required autocomplete="current-password" /></label>
@@ -84,7 +86,7 @@
 <style>
   main {
     padding: 1.5rem 2rem;
-    max-width: 28rem;
+    max-width: 34rem;
   }
   form {
     display: grid;

@@ -21,6 +21,8 @@ export const ICONS = {
   captions: { d: "M3 6h18v12H3zM10 10.5a2 2 0 0 0-3 .5v2a2 2 0 0 0 3 .5M17 10.5a2 2 0 0 0-3 .5v2a2 2 0 0 0 3 .5" },
   audio: { d: "M4 14v-4M8 18V6M12 21V3M16 17V7M20 13v-2" },
   more: { d: "M5 12h.01M12 12h.01M19 12h.01" },
+  shuffle: { d: "M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" },
+  repeat: { d: "M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" },
 } as const satisfies Record<string, IconShape>;
 
 export type IconName = keyof typeof ICONS;

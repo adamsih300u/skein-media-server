@@ -1,0 +1,128 @@
+<script lang="ts">
+  import { imageUrl } from "../images";
+  import { music } from "../music/engine.svelte";
+  import { clock } from "../music/entries";
+  import { gainModes, type GainMode } from "../music/replaygain";
+  import Icon from "./Icon.svelte";
+
+  // The bar along the bottom while anything is queued. It survives page
+  // changes, which is what lets an album keep playing while you browse.
+  const entry = $derived(music.entry);
+  const art = $derived(entry?.art ? imageUrl(entry.art, "primary", 96) : undefined);
+  const live = $derived(entry?.kind === "station");
+</script>
+
+{#if entry}
+  <div class="bar" role="region" aria-label="Music player">
+    {#if art}<img src={art} alt="" />{:else}<div class="img"></div>{/if}
+    <div class="meta">
+      <strong>{entry.title}</strong>
+      <span>{music.error ?? (music.waiting ? "Loading…" : music.line)}</span>
+    </div>
+    <div class="transport">
+      <button class="icon" class:on={music.shuffle} onclick={() => music.toggleShuffle()} aria-label="Shuffle" aria-pressed={music.shuffle}><Icon name="shuffle" size={18} /></button>
+      <button class="icon" onclick={() => music.prev()} aria-label="Previous"><Icon name="previous" /></button>
+      <button class="icon play" onclick={() => music.toggle()} aria-label={music.paused ? "Play" : "Pause"}><Icon name={music.paused ? "play" : "pause"} size={26} /></button>
+      <button class="icon" onclick={() => music.next()} aria-label="Next"><Icon name="next" /></button>
+      <button class="icon" class:on={music.repeat !== "off"} onclick={() => music.cycleRepeat()} aria-label="Repeat {music.repeat}"><Icon name="repeat" size={18} />{#if music.repeat === "one"}<sup>1</sup>{/if}</button>
+    </div>
+    <div class="seek">
+      <span>{clock(music.time)}</span>
+      {#if live}
+        <span class="liveTag">LIVE</span>
+      {:else}
+        <input type="range" min="0" max={music.duration || 1} step="1" value={music.time} aria-label="Seek" onchange={(e) => music.seek(Number(e.currentTarget.value))} />
+        <span>{clock(music.duration)}</span>
+      {/if}
+    </div>
+    <div class="opts">
+      <label title="ReplayGain evens out loudness between tracks">
+        Gain
+        <select value={music.gainMode} onchange={(e) => music.setGainMode(e.currentTarget.value as GainMode)}>
+          {#each gainModes as m (m)}<option value={m}>{m === "off" ? "Off" : m === "track" ? "Track" : "Album"}</option>{/each}
+        </select>
+      </label>
+      <input type="range" min="0" max="1" step="0.01" value={music.volume} aria-label="Volume" oninput={(e) => music.setVolume(Number(e.currentTarget.value))} />
+      <button class="icon" onclick={() => music.clear()} aria-label="Close player">✕</button>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .bar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: 3rem minmax(8rem, 1fr) auto minmax(8rem, 2fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    background: color-mix(in srgb, var(--panel) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid #ffffff14;
+  }
+  .bar {
+    grid-template-columns: 3rem minmax(8rem, 1fr) auto minmax(8rem, 2fr) auto;
+  }
+  img,
+  .img {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.3rem;
+    object-fit: cover;
+    background: var(--bg);
+  }
+  .meta {
+    display: grid;
+    min-width: 0;
+  }
+  .meta strong,
+  .meta span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .meta span,
+  .seek span {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .transport,
+  .opts,
+  .seek {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .seek input {
+    flex: 1;
+  }
+  .icon {
+    background: none;
+    padding: 0.25rem;
+    display: inline-flex;
+    color: inherit;
+  }
+  .icon.on {
+    color: var(--accent, #7aa2ff);
+  }
+  .liveTag {
+    flex: 1;
+    color: var(--error);
+  }
+  label {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  @media (max-width: 52rem) {
+    .bar {
+      grid-template-columns: 3rem 1fr auto;
+    }
+    .seek,
+    .opts label,
+    .opts input {
+      display: none;
+    }
+  }
+</style>

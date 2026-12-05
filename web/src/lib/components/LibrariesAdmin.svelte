@@ -70,6 +70,7 @@
     <select bind:value={kind}>
       <option value="movies">Movies</option>
       <option value="shows">Shows</option>
+      <option value="music">Music</option>
     </select>
   </label>
   <label>

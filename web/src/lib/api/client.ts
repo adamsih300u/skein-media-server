@@ -48,6 +48,13 @@ export type PlaybackPlan = Schemas["PlaybackPlan"];
 export type PlaybackReason = Schemas["PlaybackReason"];
 export type MediaStream = Schemas["MediaStream"];
 export type Chapter = Schemas["Chapter"];
+export type MusicInfo = Schemas["MusicInfo"];
+export type Playlist = Schemas["Playlist"];
+export type PlaylistDetail = Schemas["PlaylistDetail"];
+export type PlaylistUpdate = Schemas["PlaylistUpdate"];
+export type Station = Schemas["Station"];
+export type StationInput = Schemas["StationInput"];
+export type SubsonicAccess = Schemas["SubsonicAccess"];
 
 /** Thrown for any non-2xx response, with the server's message. */
 export class ApiError extends Error {
@@ -82,7 +89,8 @@ export function authHeaders(): Record<string, string> {
  * token as `api_key`. The server accepts that on the stream route only.
  */
 export function withStreamToken(path: string): string {
-  return token ? `${path}?api_key=${encodeURIComponent(token)}` : path;
+  if (!token) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}api_key=${encodeURIComponent(token)}`;
 }
 
 const auth: Middleware = {

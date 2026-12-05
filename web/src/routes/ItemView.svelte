@@ -6,6 +6,7 @@
   import ExtrasList from "../lib/components/ExtrasList.svelte";
   import ItemHero from "../lib/components/ItemHero.svelte";
   import ItemSynopsis from "../lib/components/ItemSynopsis.svelte";
+  import MusicSection from "../lib/components/MusicSection.svelte";
   import Player from "../lib/components/Player.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
   import StreamTable from "../lib/components/StreamTable.svelte";
@@ -69,7 +70,9 @@
     <ItemHero {item} onplay={play} />
     <ItemSynopsis meta={item.metadata} />
 
-    {#if item.kind === "series"}
+    {#if item.kind === "artist" || item.kind === "album" || item.kind === "track"}
+      <MusicSection {item} />
+    {:else if item.kind === "series"}
       <h2>Seasons</h2>
       <PosterGrid load={loadSeasons} />
     {:else if item.kind === "season"}

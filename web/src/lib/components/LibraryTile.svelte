@@ -65,7 +65,7 @@
     <LibraryCover {lib} />
     <div class="label">
       <strong>{lib.name}</strong>
-      <span>{lib.itemCount} {lib.kind === "movies" ? "movies" : "shows"}</span>
+      <span>{lib.itemCount} {lib.kind === "movies" ? "movies" : lib.kind === "music" ? "items" : "shows"}</span>
       <ScanBadge scan={lib.scan} />
       {#if note}<span class="note" role="status">{note}</span>{/if}
     </div>

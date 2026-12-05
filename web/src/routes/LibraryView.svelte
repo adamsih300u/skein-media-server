@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import type { Library, SortField } from "../lib/api/client";
   import { listItems, listLibraries } from "../lib/api/endpoints";
+  import MusicLibrary from "../lib/components/MusicLibrary.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
 
   interface Props {
@@ -58,6 +59,9 @@
   });
 </script>
 
+{#if library?.kind === "music"}
+  <MusicLibrary {library} />
+{:else}
 <main>
   <header>
     <h1>{library?.name ?? ""}</h1>
@@ -72,6 +76,7 @@
   </header>
   <PosterGrid {load} empty="This library is empty. If a scan is running, items will appear shortly." />
 </main>
+{/if}
 
 <style>
   main {

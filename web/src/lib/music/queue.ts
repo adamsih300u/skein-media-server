@@ -10,7 +10,8 @@ export interface QueueEntry {
   /** Artist and album, or the station's tags. */
   line?: string;
   durationMs?: number;
-  imageTags?: Record<string, string>;
+  /** Whose cover to show: the album for a track, the station for itself. */
+  art?: { id: string; imageTags?: Record<string, string> };
 }
 
 /** Where playback goes after the entry at `i` ends on its own; null means stop. */
