@@ -1,13 +1,29 @@
-import type { PlaybackPlan } from "../api/client";
+import type { PlaybackPlan, PlaybackReason } from "../api/client";
 
-function reasons(plan: PlaybackPlan): string {
-  const why = plan.reasons.map((r) => (r.part === "container" ? `the ${r.value} file format` : `${r.part} (${r.value})`));
-  return why.length > 0 ? why.join(" and ") : "this file";
+/** One reason in plain words, e.g. "this browser can't decode hevc video". */
+export function phrase(r: PlaybackReason): string {
+  switch (r.part) {
+    case "container":
+      return r.value.includes(" in ") ? `${r.value.replace(" in ", " audio can't be stored in ")} files` : `${r.value} isn't a file format browsers play`;
+    case "video":
+      if (r.value === "none") return "the file has no video track";
+      return r.value.endsWith(" in HLS") ? `${r.value.replace(" in HLS", "")} video can't go into HLS as it is` : `this browser can't decode ${r.value} video`;
+    case "audio":
+      return r.value === "another track" ? "you picked a different audio track" : `this browser can't play ${r.value} audio`;
+    default:
+      return `${r.part}: ${r.value}`;
+  }
+}
+
+/** All reasons of a plan as one sentence fragment. */
+export function because(plan: PlaybackPlan): string {
+  return plan.reasons.map(phrase).join("; ");
 }
 
 /** Plain words for a plan the server can't deliver (no transcode role). */
 export function explain(plan: PlaybackPlan): string {
-  return `This browser can't play ${reasons(plan)} as it is, and this server isn't set up to convert it.`;
+  const why = because(plan);
+  return `${why ? `${why[0]!.toUpperCase()}${why.slice(1)}, and ` : "This browser can't play this file as it is, and "}this server isn't set up to convert it.`;
 }
 
 /** What the server is doing for a non-direct plan: copied or converted, per stream. */

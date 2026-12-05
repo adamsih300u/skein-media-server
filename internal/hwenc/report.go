@@ -86,6 +86,22 @@ func (r *Reporter) build(ctx context.Context) (Report, error) {
 	return rep, nil
 }
 
+// Pick names the first hardware encoder for codec whose test encode worked,
+// or "" when there is none.
+func (r Report) Pick(codec string) string {
+	for _, c := range r.Codecs {
+		if c.Codec != codec {
+			continue
+		}
+		for _, e := range c.Encoders {
+			if e.Hardware() && e.Status == Ready {
+				return e.Name
+			}
+		}
+	}
+	return ""
+}
+
 // version pulls "9.1" out of "ffmpeg version 9.1 Copyright ...".
 func version(out string) string {
 	f := strings.Fields(strings.SplitN(out, "\n", 2)[0])

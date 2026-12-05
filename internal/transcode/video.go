@@ -28,14 +28,13 @@ func videoArgs(j Job) ([]string, error) {
 		}
 		return args, nil
 	case playback.Encode:
-		return []string{
-			"-map", "0:" + strconv.Itoa(j.Video.Index),
-			"-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+		args := append([]string{"-map", "0:" + strconv.Itoa(j.Video.Index)}, encoderFlags(j.Encoder)...)
+		return append(args,
 			"-pix_fmt", "yuv420p",
 			"-vf", videoFilter(j),
 			"-sc_threshold", "0",
 			"-force_key_frames", fmt.Sprintf("expr:gte(t,n_forced*%d)", SegmentSeconds),
-		}, nil
+		), nil
 	}
 	return nil, unknown("video", j.Plan.Video)
 }

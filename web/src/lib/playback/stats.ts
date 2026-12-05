@@ -1,5 +1,5 @@
 import type { PlaybackPlan } from "../api/client";
-import { summarize } from "./explain";
+import { because, summarize } from "./explain";
 
 export type StatRow = readonly [label: string, value: string];
 
@@ -35,7 +35,7 @@ export function readStats(video: HTMLVideoElement | undefined, plan: PlaybackPla
     ...(plan.mode === "direct" ? [] : ([["Streams", summarize(plan)]] satisfies StatRow[])),
     ...sourceRows(plan),
   ];
-  if (plan.reasons.length > 0) rows.push(["Because", plan.reasons.map((r) => `${r.part}: ${r.value}`).join("; ")]);
+  if (plan.reasons.length > 0) rows.push(["Because", because(plan)]);
   if (!video) return rows;
   const q = video.getVideoPlaybackQuality?.();
   rows.push(

@@ -81,6 +81,7 @@ func run() error {
 	if cfg.Roles.Has(roles.Transcode) {
 		tc = transcode.NewManager(ctx, cfg.TranscodeDir, transcode.FFmpeg(cfg.FFmpeg), cfg.TranscodeIdle)
 		enc = &hwenc.Reporter{Run: hwenc.FFmpeg(cfg.FFmpeg), PinsFile: ffmpegPins, TTL: 10 * time.Minute}
+		go chooseEncoder(ctx, tc, enc, cfg.VideoEncoder)
 	}
 
 	svc := services.Services{

@@ -28,6 +28,9 @@ type Config struct {
 	// size-capped tmpfs. TranscodeIdle is how long an unused session lives.
 	TranscodeDir  string
 	TranscodeIdle time.Duration
+	// VideoEncoder is "auto" (use a hardware encoder that passed its test),
+	// "software", or an ffmpeg encoder name such as h264_rkmpp.
+	VideoEncoder string
 	// TrustedProxies lists reverse proxies (IPs or CIDRs) whose X-Forwarded-For
 	// is believed when Skein works out a client's address.
 	TrustedProxies httpserver.TrustedProxies
@@ -48,6 +51,7 @@ func Load(args []string) (Config, error) {
 	ffmpeg := fs.String("ffmpeg", env("SKEIN_FFMPEG", "ffmpeg"), "ffmpeg binary")
 	tcDir := fs.String("transcode-dir", env("SKEIN_TRANSCODE_DIR", "/transcode"), "scratch directory for HLS segments (use a size-capped tmpfs)")
 	tcIdle := fs.Duration("transcode-idle", 60*time.Second, "stop a transcode session unused for this long")
+	venc := fs.String("video-encoder", env("SKEIN_VIDEO_ENCODER", "auto"), "H.264 encoder: auto, software, or an encoder name like h264_rkmpp")
 	proxies := fs.String("trusted-proxies", env("SKEIN_TRUSTED_PROXIES", ""), "reverse proxies whose X-Forwarded-For is trusted (IPs/CIDRs, comma-separated)")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
@@ -69,7 +73,7 @@ func Load(args []string) (Config, error) {
 	return Config{
 		Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set,
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
-		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle,
+		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, VideoEncoder: *venc,
 	}, nil
 }
 

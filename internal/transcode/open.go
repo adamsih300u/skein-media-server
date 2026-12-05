@@ -25,7 +25,7 @@ func (m *Manager) Begin(o Owner, input string, streams media.Streams, plan playb
 		return "", err
 	}
 	id := hex.EncodeToString(b)
-	job := Job{Input: input, Plan: plan, StartSec: max(startSec, 0)}
+	job := Job{Input: input, Plan: plan, StartSec: max(startSec, 0), Encoder: m.enc.get()}
 	job.Video, _ = streams.First(media.Video)
 	job.Audio, _ = streams.ByIndex(plan.AudioIdx, media.Audio)
 	sess, err := m.Open(id, job)

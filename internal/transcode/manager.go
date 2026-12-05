@@ -30,7 +30,21 @@ type Manager struct {
 	mu       sync.Mutex
 	sessions map[string]*Session
 	subSlots chan struct{} // bounds concurrent subtitle extractions
+	enc      chosen        // H.264 encoder for new sessions
 }
+
+// UseEncoder sets the H.264 encoder new sessions use. Names without
+// argument support are ignored, so the software encoder stays in force.
+func (m *Manager) UseEncoder(name string) bool {
+	if !Supported(name) {
+		return false
+	}
+	m.enc.set(name)
+	return true
+}
+
+// Encoder is the H.264 encoder new sessions use.
+func (m *Manager) Encoder() string { return m.enc.get() }
 
 // NewManager starts the idle reaper; it and every session end with ctx.
 func NewManager(ctx context.Context, root string, command Command, idleMax time.Duration) *Manager {

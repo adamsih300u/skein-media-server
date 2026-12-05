@@ -31,6 +31,7 @@ type Job struct {
 	Input    string  // absolute path of the source file
 	Dir      string  // scratch directory for playlist and segments
 	StartSec float64 // where in the file to begin
+	Encoder  string  // H.264 encoder when the plan encodes video; empty = Software
 	Plan     playback.Plan
 	Video    media.Stream // zero value when the file has no video
 	Audio    media.Stream // zero value when the plan has no audio
