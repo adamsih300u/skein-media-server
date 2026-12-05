@@ -6,6 +6,8 @@
   import { session } from "../lib/session.svelte";
 
   const refresh = (): Promise<void> => home.refresh();
+  const recommendedItems = $derived(home.recommended.map((r) => r.item));
+  const captions = $derived(new Map(home.recommended.map((r) => [r.item.id, r.caption])));
 
   // Poll while any library is scanning so new items appear on their own.
   const scanning = $derived(home.libraries.some((l) => l.scan?.state === "queued" || l.scan?.state === "running"));
@@ -37,6 +39,7 @@
       {/each}
     </nav>
     <Row title="Continue watching" items={home.resuming} />
+    <Row title="Recommended for you" items={recommendedItems} {captions} ondismiss={(id) => void home.dismiss(id)} />
     <Row title="Recently added movies" items={home.recentMovies} />
     <Row title="New episodes" items={home.recentEpisodes} />
   {/if}

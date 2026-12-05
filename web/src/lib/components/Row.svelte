@@ -7,8 +7,12 @@
     title: string;
     items: Item[];
     more?: string;
+    /** A line under a poster, by item id. */
+    captions?: ReadonlyMap<string, string>;
+    /** Shows a dismiss button on each poster. */
+    ondismiss?: (id: string) => void;
   }
-  const { title, items, more }: Props = $props();
+  const { title, items, more, captions, ondismiss }: Props = $props();
 
   const CELL = 152; // 9.5rem poster column, px
   const GAP = 16;
@@ -58,7 +62,13 @@
       {#key current}
         <div class="page" in:fly={{ x: dir * 40, duration: 180 }}>
           {#each visible as item (item.id)}
-            <div class="cell"><Poster {item} /></div>
+            <div class="cell">
+              <Poster {item} />
+              {#if captions?.get(item.id)}<p class="caption" title={captions.get(item.id)}>{captions.get(item.id)}</p>{/if}
+              {#if ondismiss}
+                <button type="button" class="dismiss" aria-label="Dismiss" title="Dismiss" onclick={() => ondismiss(item.id)}>×</button>
+              {/if}
+            </div>
           {/each}
         </div>
       {/key}
@@ -99,6 +109,37 @@
   .viewport {
     overflow: hidden;
     padding: 0.25rem 0.25rem 0.75rem;
+  }
+  .cell {
+    position: relative;
+  }
+  .caption {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dismiss {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.3rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    padding: 0;
+    border-radius: 50%;
+    line-height: 1;
+    opacity: 0;
+  }
+  .cell:hover .dismiss,
+  .dismiss:focus-visible {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .dismiss {
+      opacity: 1;
+    }
   }
   .page {
     display: grid;

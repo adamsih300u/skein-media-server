@@ -116,3 +116,8 @@ export function ensureOk(res: { error?: unknown; response: Response }): void {
   const msg = (res.error as { message?: string } | undefined)?.message;
   throw new ApiError(res.response.status, msg ?? `HTTP ${res.response.status}`);
 }
+export type Recipient = Schemas["Recipient"];
+export type SentRecommendation = Schemas["SentRecommendation"];
+export type RecommendTargets = Schemas["RecommendTargets"];
+export type Recommendation = Schemas["Recommendation"];
+export type Preferences = Schemas["Preferences"];

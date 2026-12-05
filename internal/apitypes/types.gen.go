@@ -923,6 +923,12 @@ type PosterRef struct {
 	Tag    string             `json:"tag"`
 }
 
+// Preferences defines model for Preferences.
+type Preferences struct {
+	// AcceptRecommendations Let others recommend items to you
+	AcceptRecommendations bool `json:"acceptRecommendations"`
+}
+
 // ProgressReport defines model for ProgressReport.
 type ProgressReport struct {
 	PositionMs int64 `json:"positionMs"`
@@ -941,6 +947,40 @@ type ProviderStatus struct {
 // ProviderStatusKeySource defines model for ProviderStatus.KeySource.
 type ProviderStatusKeySource string
 
+// Recipient Another user as the recommend picker shows them; nothing more
+type Recipient struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
+// RecommendRequest defines model for RecommendRequest.
+type RecommendRequest struct {
+	Note   *string            `json:"note,omitempty"`
+	ToUser openapi_types.UUID `json:"toUser"`
+}
+
+// RecommendTargets defines model for RecommendTargets.
+type RecommendTargets struct {
+	Candidates []Recipient          `json:"candidates"`
+	Sent       []SentRecommendation `json:"sent"`
+}
+
+// Recommendation defines model for Recommendation.
+type Recommendation struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// From The sender's name
+	From string             `json:"from"`
+	Id   openapi_types.UUID `json:"id"`
+	Item Item               `json:"item"`
+	Note string             `json:"note"`
+}
+
+// RecommendationPage defines model for RecommendationPage.
+type RecommendationPage struct {
+	Items []Recommendation `json:"items"`
+}
+
 // Role defines model for Role.
 type Role string
 
@@ -954,6 +994,16 @@ type ScanStatus struct {
 	FilesSeen   int        `json:"filesSeen"`
 	FinishedAt  *time.Time `json:"finishedAt,omitempty"`
 	State       ScanState  `json:"state"`
+}
+
+// SentRecommendation defines model for SentRecommendation.
+type SentRecommendation struct {
+	CreatedAt time.Time          `json:"createdAt"`
+	Id        openapi_types.UUID `json:"id"`
+	Note      string             `json:"note"`
+
+	// To Another user as the recommend picker shows them; nothing more
+	To Recipient `json:"to"`
 }
 
 // Session defines model for Session.
@@ -1098,8 +1148,16 @@ type RefreshLibraryArtParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
 
+// ListRecommendationsParams defines parameters for ListRecommendations.
+type ListRecommendationsParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
 type ChangePasswordJSONRequestBody = PasswordChange
+
+// SetPreferencesJSONRequestBody defines body for SetPreferences for application/json ContentType.
+type SetPreferencesJSONRequestBody = Preferences
 
 // SetAppearanceJSONRequestBody defines body for SetAppearance for application/json ContentType.
 type SetAppearanceJSONRequestBody = AppearanceSettings
@@ -1115,6 +1173,9 @@ type PlanPlaybackJSONRequestBody = PlaybackRequest
 
 // ReportProgressJSONRequestBody defines body for ReportProgress for application/json ContentType.
 type ReportProgressJSONRequestBody = ProgressReport
+
+// RecommendItemJSONRequestBody defines body for RecommendItem for application/json ContentType.
+type RecommendItemJSONRequestBody = RecommendRequest
 
 // CreateLibraryJSONRequestBody defines body for CreateLibrary for application/json ContentType.
 type CreateLibraryJSONRequestBody = NewLibrary
@@ -1139,6 +1200,12 @@ type ServerInterface interface {
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(w http.ResponseWriter, r *http.Request)
+
+	// (GET /account/preferences)
+	GetPreferences(w http.ResponseWriter, r *http.Request)
+
+	// (PUT /account/preferences)
+	SetPreferences(w http.ResponseWriter, r *http.Request)
 	// GetAppearance The server's look, for every client
 	// (GET /appearance)
 	GetAppearance(w http.ResponseWriter, r *http.Request)
@@ -1199,6 +1266,12 @@ type ServerInterface interface {
 	// ReportProgress Where you are in a movie or episode
 	// (POST /items/{id}/progress)
 	ReportProgress(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetRecommendTargets Who you can recommend the item to (only people who can see it), and who you already did
+	// (GET /items/{id}/recommendations)
+	GetRecommendTargets(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// RecommendItem Recommend the item to another user
+	// (POST /items/{id}/recommendations)
+	RecommendItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -1226,6 +1299,12 @@ type ServerInterface interface {
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListRecommendations What others have recommended to you, newest first
+	// (GET /recommendations)
+	ListRecommendations(w http.ResponseWriter, r *http.Request, params ListRecommendationsParams)
+	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
+	// (DELETE /recommendations/{id})
+	EndRecommendation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetSetupState Whether the server still needs its first admin
 	// (GET /setup)
 	GetSetupState(w http.ResponseWriter, r *http.Request)
@@ -1272,6 +1351,34 @@ func (siw *ServerInterfaceWrapper) ChangePassword(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangePassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPreferences operation middleware
+func (siw *ServerInterfaceWrapper) GetPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetPreferences operation middleware
+func (siw *ServerInterfaceWrapper) SetPreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetPreferences(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2047,6 +2154,58 @@ func (siw *ServerInterfaceWrapper) ReportProgress(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetRecommendTargets operation middleware
+func (siw *ServerInterfaceWrapper) GetRecommendTargets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRecommendTargets(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecommendItem operation middleware
+func (siw *ServerInterfaceWrapper) RecommendItem(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecommendItem(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetItemStream operation middleware
 func (siw *ServerInterfaceWrapper) GetItemStream(w http.ResponseWriter, r *http.Request) {
 
@@ -2292,6 +2451,65 @@ func (siw *ServerInterfaceWrapper) ScanLibrary(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ScanLibrary(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListRecommendations operation middleware
+func (siw *ServerInterfaceWrapper) ListRecommendations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListRecommendationsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRecommendations(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndRecommendation operation middleware
+func (siw *ServerInterfaceWrapper) EndRecommendation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndRecommendation(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2634,6 +2852,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkPlayed)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/items/{id}/favorite", wrapper.RemoveFavorite)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/favorite", wrapper.AddFavorite)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/recommendations", wrapper.GetRecommendTargets)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/recommendations", wrapper.RecommendItem)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/recommendations", wrapper.ListRecommendations)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/recommendations/{id}", wrapper.EndRecommendation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/preferences", wrapper.GetPreferences)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/preferences", wrapper.SetPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images", wrapper.ListItemImages)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images/{kind}", wrapper.GetItemImage)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/images/{kind}/lock", wrapper.SetItemImageLock)
@@ -2701,6 +2925,77 @@ func (response ChangePassword403JSONResponse) VisitChangePasswordResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPreferencesRequestObject struct {
+}
+
+type GetPreferencesResponseObject interface {
+	VisitGetPreferencesResponse(w http.ResponseWriter) error
+}
+
+type GetPreferences200JSONResponse Preferences
+
+func (response GetPreferences200JSONResponse) VisitGetPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPreferences401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetPreferences401JSONResponse) VisitGetPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPreferencesRequestObject struct {
+	Body *SetPreferencesJSONRequestBody
+}
+
+type SetPreferencesResponseObject interface {
+	VisitSetPreferencesResponse(w http.ResponseWriter) error
+}
+
+type SetPreferences200JSONResponse Preferences
+
+func (response SetPreferences200JSONResponse) VisitSetPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPreferences401JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetPreferences401JSONResponse) VisitSetPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -3673,6 +3968,129 @@ func (response ReportProgress404JSONResponse) VisitReportProgressResponse(w http
 	return err
 }
 
+type GetRecommendTargetsRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetRecommendTargetsResponseObject interface {
+	VisitGetRecommendTargetsResponse(w http.ResponseWriter) error
+}
+
+type GetRecommendTargets200JSONResponse RecommendTargets
+
+func (response GetRecommendTargets200JSONResponse) VisitGetRecommendTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRecommendTargets401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetRecommendTargets401JSONResponse) VisitGetRecommendTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRecommendTargets404JSONResponse Error
+
+func (response GetRecommendTargets404JSONResponse) VisitGetRecommendTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecommendItemRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *RecommendItemJSONRequestBody
+}
+
+type RecommendItemResponseObject interface {
+	VisitRecommendItemResponse(w http.ResponseWriter) error
+}
+
+type RecommendItem204Response struct {
+}
+
+func (response RecommendItem204Response) VisitRecommendItemResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RecommendItem400JSONResponse struct{ ErrorJSONResponse }
+
+func (response RecommendItem400JSONResponse) VisitRecommendItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecommendItem401JSONResponse Error
+
+func (response RecommendItem401JSONResponse) VisitRecommendItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecommendItem404JSONResponse Error
+
+func (response RecommendItem404JSONResponse) VisitRecommendItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecommendItem429JSONResponse Error
+
+func (response RecommendItem429JSONResponse) VisitRecommendItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetItemStreamRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -4217,6 +4635,86 @@ func (response ScanLibrary403JSONResponse) VisitScanLibraryResponse(w http.Respo
 type ScanLibrary404JSONResponse Error
 
 func (response ScanLibrary404JSONResponse) VisitScanLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRecommendationsRequestObject struct {
+	Params ListRecommendationsParams
+}
+
+type ListRecommendationsResponseObject interface {
+	VisitListRecommendationsResponse(w http.ResponseWriter) error
+}
+
+type ListRecommendations200JSONResponse RecommendationPage
+
+func (response ListRecommendations200JSONResponse) VisitListRecommendationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRecommendations401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListRecommendations401JSONResponse) VisitListRecommendationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EndRecommendationRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type EndRecommendationResponseObject interface {
+	VisitEndRecommendationResponse(w http.ResponseWriter) error
+}
+
+type EndRecommendation204Response struct {
+}
+
+func (response EndRecommendation204Response) VisitEndRecommendationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type EndRecommendation401JSONResponse struct{ ErrorJSONResponse }
+
+func (response EndRecommendation401JSONResponse) VisitEndRecommendationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EndRecommendation404JSONResponse Error
+
+func (response EndRecommendation404JSONResponse) VisitEndRecommendationResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -4802,6 +5300,12 @@ type StrictServerInterface interface {
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(ctx context.Context, request ChangePasswordRequestObject) (ChangePasswordResponseObject, error)
+
+	// (GET /account/preferences)
+	GetPreferences(ctx context.Context, request GetPreferencesRequestObject) (GetPreferencesResponseObject, error)
+
+	// (PUT /account/preferences)
+	SetPreferences(ctx context.Context, request SetPreferencesRequestObject) (SetPreferencesResponseObject, error)
 	// GetAppearance The server's look, for every client
 	// (GET /appearance)
 	GetAppearance(ctx context.Context, request GetAppearanceRequestObject) (GetAppearanceResponseObject, error)
@@ -4862,6 +5366,12 @@ type StrictServerInterface interface {
 	// ReportProgress Where you are in a movie or episode
 	// (POST /items/{id}/progress)
 	ReportProgress(ctx context.Context, request ReportProgressRequestObject) (ReportProgressResponseObject, error)
+	// GetRecommendTargets Who you can recommend the item to (only people who can see it), and who you already did
+	// (GET /items/{id}/recommendations)
+	GetRecommendTargets(ctx context.Context, request GetRecommendTargetsRequestObject) (GetRecommendTargetsResponseObject, error)
+	// RecommendItem Recommend the item to another user
+	// (POST /items/{id}/recommendations)
+	RecommendItem(ctx context.Context, request RecommendItemRequestObject) (RecommendItemResponseObject, error)
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(ctx context.Context, request GetItemStreamRequestObject) (GetItemStreamResponseObject, error)
@@ -4889,6 +5399,12 @@ type StrictServerInterface interface {
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(ctx context.Context, request ScanLibraryRequestObject) (ScanLibraryResponseObject, error)
+	// ListRecommendations What others have recommended to you, newest first
+	// (GET /recommendations)
+	ListRecommendations(ctx context.Context, request ListRecommendationsRequestObject) (ListRecommendationsResponseObject, error)
+	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
+	// (DELETE /recommendations/{id})
+	EndRecommendation(ctx context.Context, request EndRecommendationRequestObject) (EndRecommendationResponseObject, error)
 	// GetSetupState Whether the server still needs its first admin
 	// (GET /setup)
 	GetSetupState(ctx context.Context, request GetSetupStateRequestObject) (GetSetupStateResponseObject, error)
@@ -4987,6 +5503,61 @@ func (sh *strictHandler) ChangePassword(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangePasswordResponseObject); ok {
 		if err := validResponse.VisitChangePasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPreferences operation middleware
+func (sh *strictHandler) GetPreferences(w http.ResponseWriter, r *http.Request) {
+	var request GetPreferencesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPreferences(ctx, request.(GetPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPreferencesResponseObject); ok {
+		if err := validResponse.VisitGetPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetPreferences operation middleware
+func (sh *strictHandler) SetPreferences(w http.ResponseWriter, r *http.Request) {
+	var request SetPreferencesRequestObject
+
+	var body SetPreferencesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetPreferences(ctx, request.(SetPreferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetPreferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetPreferencesResponseObject); ok {
+		if err := validResponse.VisitSetPreferencesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -5546,6 +6117,65 @@ func (sh *strictHandler) ReportProgress(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// GetRecommendTargets operation middleware
+func (sh *strictHandler) GetRecommendTargets(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetRecommendTargetsRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetRecommendTargets(ctx, request.(GetRecommendTargetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRecommendTargets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRecommendTargetsResponseObject); ok {
+		if err := validResponse.VisitGetRecommendTargetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecommendItem operation middleware
+func (sh *strictHandler) RecommendItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request RecommendItemRequestObject
+
+	request.Id = id
+
+	var body RecommendItemJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RecommendItem(ctx, request.(RecommendItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecommendItem")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecommendItemResponseObject); ok {
+		if err := validResponse.VisitRecommendItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetItemStream operation middleware
 func (sh *strictHandler) GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	var request GetItemStreamRequestObject
@@ -5787,6 +6417,58 @@ func (sh *strictHandler) ScanLibrary(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ScanLibraryResponseObject); ok {
 		if err := validResponse.VisitScanLibraryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListRecommendations operation middleware
+func (sh *strictHandler) ListRecommendations(w http.ResponseWriter, r *http.Request, params ListRecommendationsParams) {
+	var request ListRecommendationsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListRecommendations(ctx, request.(ListRecommendationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRecommendations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListRecommendationsResponseObject); ok {
+		if err := validResponse.VisitListRecommendationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EndRecommendation operation middleware
+func (sh *strictHandler) EndRecommendation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request EndRecommendationRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EndRecommendation(ctx, request.(EndRecommendationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EndRecommendation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EndRecommendationResponseObject); ok {
+		if err := validResponse.VisitEndRecommendationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

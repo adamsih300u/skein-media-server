@@ -21,6 +21,9 @@ import {
   type NewAccount,
   type PlaybackCaps,
   type PlaybackPlan,
+  type Preferences,
+  type Recommendation,
+  type RecommendTargets,
   type Session,
   type TranscodeReport,
   type UserData,
@@ -134,6 +137,24 @@ export const setFavorite = async (id: string, favorite: boolean): Promise<UserDa
 
 export const changePassword = async (currentPassword: string, newPassword: string): Promise<void> =>
   ensureOk(await api.PUT("/account/password", { body: { currentPassword, newPassword } }));
+
+export const getPreferences = async (): Promise<Preferences> => unwrap(await api.GET("/account/preferences"));
+
+export const setPreferences = async (body: Preferences): Promise<Preferences> =>
+  unwrap(await api.PUT("/account/preferences", { body }));
+
+// Recommending an item to another user.
+export const getRecommendTargets = async (id: string): Promise<RecommendTargets> =>
+  unwrap(await api.GET("/items/{id}/recommendations", { params: { path: { id } } }));
+
+export const recommendItem = async (id: string, toUser: string, note: string): Promise<void> =>
+  ensureOk(await api.POST("/items/{id}/recommendations", { params: { path: { id } }, body: { toUser, note } }));
+
+export const listRecommendations = async (): Promise<Recommendation[]> =>
+  unwrap(await api.GET("/recommendations", { params: { query: { limit: 24 } } })).items;
+
+export const endRecommendation = async (id: string): Promise<void> =>
+  ensureOk(await api.DELETE("/recommendations/{id}", { params: { path: { id } } }));
 
 // Account administration (admin only).
 export const listUsers = async (): Promise<Account[]> => unwrap(await api.GET("/users"));

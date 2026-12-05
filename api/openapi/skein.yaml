@@ -604,6 +604,85 @@ paths:
         "200": { $ref: "#/components/responses/UserData" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/recommendations:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getRecommendTargets
+      summary: Who you can recommend the item to (only people who can see it), and who you already did
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecommendTargets" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: recommendItem
+      summary: Recommend the item to another user
+      description: |
+        The recipient must be able to see the item and accept recommendations;
+        otherwise the answer is 404, the same as for a hidden item. Sending again
+        updates the note.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecommendRequest" }
+      responses:
+        "204": { description: Sent }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /recommendations:
+    get:
+      operationId: listRecommendations
+      summary: What others have recommended to you, newest first
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecommendationPage" }
+        "401": { $ref: "#/components/responses/Error" }
+  /recommendations/{id}:
+    delete:
+      operationId: endRecommendation
+      summary: Dismiss a recommendation sent to you, or withdraw one you sent
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /account/preferences:
+    get:
+      operationId: getPreferences
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "401": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setPreferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Preferences" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "401": { $ref: "#/components/responses/Error" }
   /items/{id}/images:
     get:
       operationId: listItemImages
@@ -1183,6 +1262,58 @@ components:
           type: array
           items: { $ref: "#/components/schemas/Item" }
         total: { type: integer }
+    Recipient:
+      type: object
+      description: Another user as the recommend picker shows them; nothing more
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    SentRecommendation:
+      type: object
+      required: [id, to, note, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        to: { $ref: "#/components/schemas/Recipient" }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+    RecommendTargets:
+      type: object
+      required: [candidates, sent]
+      properties:
+        candidates:
+          type: array
+          items: { $ref: "#/components/schemas/Recipient" }
+        sent:
+          type: array
+          items: { $ref: "#/components/schemas/SentRecommendation" }
+    RecommendRequest:
+      type: object
+      required: [toUser]
+      properties:
+        toUser: { type: string, format: uuid }
+        note: { type: string, maxLength: 280 }
+    Recommendation:
+      type: object
+      required: [id, from, note, createdAt, item]
+      properties:
+        id: { type: string, format: uuid }
+        from: { type: string, description: The sender's name }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        item: { $ref: "#/components/schemas/Item" }
+    RecommendationPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Recommendation" }
+    Preferences:
+      type: object
+      required: [acceptRecommendations]
+      properties:
+        acceptRecommendations: { type: boolean, description: Let others recommend items to you }
     Chapter:
       type: object
       required: [startMs, title]

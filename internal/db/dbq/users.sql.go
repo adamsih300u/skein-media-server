@@ -53,7 +53,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, name, password_hash, is_admin)
 VALUES ($1, $2, $3, $4)
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations
 `
 
 type CreateUserParams struct {
@@ -82,6 +82,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.AuthVersion,
 		&i.AllowTags,
 		&i.BlockTags,
+		&i.AcceptRecommendations,
 	)
 	return i, err
 }
@@ -158,7 +159,7 @@ func (q *Queries) GetSessionByToken(ctx context.Context, tokenHash []byte) (GetS
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags FROM users WHERE id = $1
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
@@ -175,12 +176,13 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.AuthVersion,
 		&i.AllowTags,
 		&i.BlockTags,
+		&i.AcceptRecommendations,
 	)
 	return i, err
 }
 
 const getUserByName = `-- name: GetUserByName :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags FROM users WHERE lower(name) = lower($1::text)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations FROM users WHERE lower(name) = lower($1::text)
 `
 
 func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) {
@@ -197,12 +199,13 @@ func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) 
 		&i.AuthVersion,
 		&i.AllowTags,
 		&i.BlockTags,
+		&i.AcceptRecommendations,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags FROM users ORDER BY lower(name)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations FROM users ORDER BY lower(name)
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
@@ -225,6 +228,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.AuthVersion,
 			&i.AllowTags,
 			&i.BlockTags,
+			&i.AcceptRecommendations,
 		); err != nil {
 			return nil, err
 		}
@@ -234,6 +238,24 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const setAcceptRecommendations = `-- name: SetAcceptRecommendations :execrows
+UPDATE users SET accept_recommendations = $1::boolean WHERE id = $2::uuid
+`
+
+type SetAcceptRecommendationsParams struct {
+	Accept bool
+	ID     uuid.UUID
+}
+
+// A preference, not an access change, so sessions stay valid.
+func (q *Queries) SetAcceptRecommendations(ctx context.Context, arg SetAcceptRecommendationsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setAcceptRecommendations, arg.Accept, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const touchSession = `-- name: TouchSession :exec

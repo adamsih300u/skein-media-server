@@ -545,6 +545,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Who you can recommend the item to (only people who can see it), and who you already did */
+        get: operations["getRecommendTargets"];
+        put?: never;
+        /**
+         * Recommend the item to another user
+         * @description The recipient must be able to see the item and accept recommendations;
+         *     otherwise the answer is 404, the same as for a hidden item. Sending again
+         *     updates the note.
+         */
+        post: operations["recommendItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What others have recommended to you, newest first */
+        get: operations["listRecommendations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recommendations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dismiss a recommendation sent to you, or withdraw one you sent */
+        delete: operations["endRecommendation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPreferences"];
+        put: operations["setPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/images": {
         parameters: {
             query?: never;
@@ -1022,6 +1097,46 @@ export interface components {
         ItemPage: {
             items: components["schemas"]["Item"][];
             total: number;
+        };
+        /** @description Another user as the recommend picker shows them; nothing more */
+        Recipient: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        SentRecommendation: {
+            /** Format: uuid */
+            id: string;
+            to: components["schemas"]["Recipient"];
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RecommendTargets: {
+            candidates: components["schemas"]["Recipient"][];
+            sent: components["schemas"]["SentRecommendation"][];
+        };
+        RecommendRequest: {
+            /** Format: uuid */
+            toUser: string;
+            note?: string;
+        };
+        Recommendation: {
+            /** Format: uuid */
+            id: string;
+            /** @description The sender's name */
+            from: string;
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+            item: components["schemas"]["Item"];
+        };
+        RecommendationPage: {
+            items: components["schemas"]["Recommendation"][];
+        };
+        Preferences: {
+            /** @description Let others recommend items to you */
+            acceptRecommendations: boolean;
         };
         Chapter: {
             /** Format: int64 */
@@ -1995,6 +2110,149 @@ export interface operations {
             200: components["responses"]["UserData"];
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    getRecommendTargets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendTargets"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    recommendItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    listRecommendations: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    endRecommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    setPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferences"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            401: components["responses"]["Error"];
         };
     };
     listItemImages: {

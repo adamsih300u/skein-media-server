@@ -2,6 +2,7 @@
   import type { ItemDetail } from "../api/client";
   import { clock, duration, episodeCode, resolution } from "../format";
   import { imageUrl } from "../images";
+  import RecommendDialog from "./RecommendDialog.svelte";
   import UserDataButtons from "./UserDataButtons.svelte";
 
   // The top of an item page: artwork on the left; title, facts and actions
@@ -44,6 +45,7 @@
         {#if resumeMs > 0}<button onclick={() => onplay(true)}>Start over</button>{/if}
       {/if}
       <UserDataButtons itemId={item.id} data={item.userData} folder={!playable} icons={playable} />
+      <RecommendDialog itemId={item.id} />
     </div>
   </div>
 </header>

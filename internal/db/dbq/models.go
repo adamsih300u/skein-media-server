@@ -108,6 +108,16 @@ type LoginFailure struct {
 	WindowStart time.Time
 }
 
+type Recommendation struct {
+	ID          uuid.UUID
+	ItemID      uuid.UUID
+	FromUser    uuid.UUID
+	ToUser      uuid.UUID
+	Note        string
+	CreatedAt   time.Time
+	DismissedAt *time.Time
+}
+
 type ScanJob struct {
 	ID           int64
 	LibraryID    uuid.UUID
@@ -141,16 +151,17 @@ type Session struct {
 }
 
 type User struct {
-	ID           uuid.UUID
-	Name         string
-	PasswordHash string
-	IsAdmin      bool
-	CreatedAt    time.Time
-	Disabled     bool
-	AllLibraries bool
-	AuthVersion  int32
-	AllowTags    []string
-	BlockTags    []string
+	ID                    uuid.UUID
+	Name                  string
+	PasswordHash          string
+	IsAdmin               bool
+	CreatedAt             time.Time
+	Disabled              bool
+	AllLibraries          bool
+	AuthVersion           int32
+	AllowTags             []string
+	BlockTags             []string
+	AcceptRecommendations bool
 }
 
 type UserItemDatum struct {

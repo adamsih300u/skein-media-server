@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { changePassword } from "../lib/api/endpoints";
+  import { changePassword, getPreferences, setPreferences } from "../lib/api/endpoints";
   import { session } from "../lib/session.svelte";
 
   let current = $state("");
@@ -8,6 +8,25 @@
   let error = $state<string | null>(null);
   let done = $state(false);
   let busy = $state(false);
+
+  let accept = $state<boolean | null>(null);
+  let prefError = $state<string | null>(null);
+  $effect(() => {
+    getPreferences()
+      .then((p) => (accept = p.acceptRecommendations))
+      .catch((e: unknown) => (prefError = e instanceof Error ? e.message : String(e)));
+  });
+
+  async function toggleAccept(): Promise<void> {
+    if (accept === null) return;
+    prefError = null;
+    try {
+      accept = (await setPreferences({ acceptRecommendations: accept })).acceptRecommendations;
+    } catch (e) {
+      accept = !accept;
+      prefError = e instanceof Error ? e.message : String(e);
+    }
+  }
 
   async function submit(e: SubmitEvent): Promise<void> {
     e.preventDefault();
@@ -32,6 +51,12 @@
 
 <main>
   <h1>{session.user?.name}</h1>
+  <h2>Recommendations</h2>
+  <label class="check">
+    <input type="checkbox" disabled={accept === null} bind:checked={() => accept ?? false, (v) => (accept = v)} onchange={toggleAccept} />
+    Let others recommend things to me
+  </label>
+  {#if prefError}<p class="error">{prefError}</p>{/if}
   <h2>Change password</h2>
   <form onsubmit={submit}>
     <label>Current password <input type="password" bind:value={current} required autocomplete="current-password" /></label>
@@ -57,6 +82,12 @@
     gap: 0.35rem;
     color: var(--muted);
     font-size: 0.9rem;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
   }
   .muted {
     color: var(--muted);

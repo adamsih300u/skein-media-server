@@ -233,7 +233,7 @@ UPDATE users SET name = $1, is_admin = $2, disabled = $3,
     all_libraries = $4, allow_tags = $5::text[], block_tags = $6::text[],
     auth_version = auth_version + 1
 WHERE id = $7
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations
 `
 
 type UpdateUserParams struct {
@@ -270,6 +270,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.AuthVersion,
 		&i.AllowTags,
 		&i.BlockTags,
+		&i.AcceptRecommendations,
 	)
 	return i, err
 }
