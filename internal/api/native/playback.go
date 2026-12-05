@@ -9,7 +9,6 @@ import (
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
-	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/playback"
 )
 
@@ -30,7 +29,7 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	if err != nil {
 		return nil, err
 	}
-	if f.Kind == media.Track {
+	if f.Kind.IsAudio() {
 		return apitypes.PlanPlayback200JSONResponse(trackPlanBody(f, capsFrom(req.Body.Capabilities))), nil
 	}
 	if st, err := s.refuseIfSpent(ctx); err != nil {

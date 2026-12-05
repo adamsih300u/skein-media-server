@@ -14,6 +14,9 @@
   }
   const { lib, admin, onchange }: Props = $props();
 
+  /** What a library's count counts: its top-level titles. */
+  const countNoun: Record<Library["kind"], string> = { movies: "movies", shows: "shows", music: "albums", audiobooks: "books" };
+
   let menu = $state<{ x: number; y: number } | null>(null);
   let note = $state<string | null>(null);
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -65,7 +68,7 @@
     <LibraryCover {lib} />
     <div class="label">
       <strong>{lib.name}</strong>
-      <span>{lib.itemCount} {lib.kind === "movies" ? "movies" : lib.kind === "music" ? "items" : "shows"}</span>
+      <span>{lib.itemCount} {countNoun[lib.kind]}</span>
       <ScanBadge scan={lib.scan} />
       {#if note}<span class="note" role="status">{note}</span>{/if}
     </div>

@@ -67,11 +67,15 @@ func file(ctx context.Context, q *dbq.Queries, id uuid.UUID) (File, error) {
 func (s *Store) ReportProgress(ctx context.Context, id uuid.UUID, positionMs int64) (UserData, error) {
 	var out UserData
 	err := s.write(ctx, func(q *dbq.Queries, _ pgx.Tx) error {
+		if book, err := q.GetItem(ctx, id); err == nil && book.Kind == media.Book {
+			out, err = saveSettled(ctx, q, book, positionMs) // a book is one title across its files
+			return err
+		}
 		f, err := file(ctx, q, id)
 		if err != nil {
 			return err
 		}
-		if f.Kind == media.Track { // music has no resume point and no viewing time
+		if f.Kind.IsAudio() { // a track or part has no resume point of its own and no viewing time
 			it, err := q.GetItem(ctx, id)
 			if err != nil {
 				return err
@@ -83,19 +87,25 @@ func (s *Store) ReportProgress(ctx context.Context, id uuid.UUID, positionMs int
 		if err := recordWatch(ctx, q, id, positionMs); err != nil || f.Extra {
 			return err
 		}
-		resume, watched := media.Settle(positionMs, f.DurationMs)
-		if err := q.SaveProgress(ctx, dbq.SaveProgressParams{ItemID: id, PositionMs: resume, Watched: watched}); err != nil {
-			return err
-		}
 		it, err := q.GetItem(ctx, id)
 		if err != nil {
 			return err
 		}
-		m, err := userData(ctx, q, []Item{it})
-		out = m[id]
+		out, err = saveSettled(ctx, q, it, positionMs)
 		return err
 	})
 	return out, err
+}
+
+// saveSettled stores a position under the shared watched rule and returns the
+// caller's resulting data for the item.
+func saveSettled(ctx context.Context, q *dbq.Queries, it Item, positionMs int64) (UserData, error) {
+	resume, watched := media.Settle(positionMs, deref(it.DurationMs))
+	if err := q.SaveProgress(ctx, dbq.SaveProgressParams{ItemID: it.ID, PositionMs: resume, Watched: watched}); err != nil {
+		return UserData{}, err
+	}
+	m, err := userData(ctx, q, []Item{it})
+	return m[it.ID], err
 }
 
 // Resume lists the caller's unfinished movies and episodes, most recently

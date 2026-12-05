@@ -1533,7 +1533,7 @@ type ServerInterface interface {
 	// GetTrackAudio A music track converted for a client that can't play the file
 	// (GET /items/{id}/audio)
 	GetTrackAudio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetTrackAudioParams)
-	// ListChapters The chapter marks of a movie, episode or extra
+	// ListChapters The chapter marks of a movie, episode, extra or book
 	// (GET /items/{id}/chapters)
 	ListChapters(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListItemExtras A movie's trailers, featurettes and other bonus videos
@@ -1566,7 +1566,7 @@ type ServerInterface interface {
 	// MarkPlayed Mark watched for you; a series or season marks every episode
 	// (PUT /items/{id}/played)
 	MarkPlayed(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-	// ReportProgress Where you are in a movie or episode
+	// ReportProgress Where you are in a movie, episode or book
 	// (POST /items/{id}/progress)
 	ReportProgress(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetRecommendTargets Who you can recommend the item to (only people who can see it), and who you already did
@@ -7825,7 +7825,7 @@ type StrictServerInterface interface {
 	// GetTrackAudio A music track converted for a client that can't play the file
 	// (GET /items/{id}/audio)
 	GetTrackAudio(ctx context.Context, request GetTrackAudioRequestObject) (GetTrackAudioResponseObject, error)
-	// ListChapters The chapter marks of a movie, episode or extra
+	// ListChapters The chapter marks of a movie, episode, extra or book
 	// (GET /items/{id}/chapters)
 	ListChapters(ctx context.Context, request ListChaptersRequestObject) (ListChaptersResponseObject, error)
 	// ListItemExtras A movie's trailers, featurettes and other bonus videos
@@ -7858,7 +7858,7 @@ type StrictServerInterface interface {
 	// MarkPlayed Mark watched for you; a series or season marks every episode
 	// (PUT /items/{id}/played)
 	MarkPlayed(ctx context.Context, request MarkPlayedRequestObject) (MarkPlayedResponseObject, error)
-	// ReportProgress Where you are in a movie or episode
+	// ReportProgress Where you are in a movie, episode or book
 	// (POST /items/{id}/progress)
 	ReportProgress(ctx context.Context, request ReportProgressRequestObject) (ReportProgressResponseObject, error)
 	// GetRecommendTargets Who you can recommend the item to (only people who can see it), and who you already did

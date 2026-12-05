@@ -13,7 +13,10 @@
   }
   const { item, onplay }: Props = $props();
 
-  const playable = $derived(item.kind === "movie" || item.kind === "episode");
+  const book = $derived(item.kind === "book");
+  const playable = $derived(item.kind === "movie" || item.kind === "episode" || book);
+  // Authors and books have favorites, but "watched" means nothing for them.
+  const watchable = $derived(item.kind !== "author" && !book);
   const episode = $derived(item.kind === "episode");
   // Album and artist art is square, and smaller so the tracks start higher.
   const music = $derived(item.kind === "artist" || item.kind === "album" || item.kind === "track");
@@ -46,7 +49,7 @@
         </button>
         {#if resumeMs > 0}<button onclick={() => onplay(true)}>Start over</button>{/if}
       {/if}
-      <UserDataButtons itemId={item.id} data={item.userData} folder={!playable} icons={playable} />
+      <UserDataButtons itemId={item.id} data={item.userData} folder={!playable && watchable} icons={playable} {watchable} />
       <RecommendDialog itemId={item.id} />
     </div>
   </div>

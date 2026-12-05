@@ -3,6 +3,7 @@
 // so albums play through with no audible gap. ReplayGain rides on each
 // deck's gain node. This is the only code that drives the audio elements.
 import { scrobble } from "../api/musicEndpoints";
+import { takeFocus } from "../audioFocus";
 import { loadVolume, saveVolume } from "../playback/volume";
 import { Deck } from "./deck";
 import { bindMediaSession, publishNowPlaying } from "./mediasession";
@@ -65,6 +66,11 @@ export class MusicEngine {
       on("error", () => (this.error = "This track failed to play."));
     });
     setInterval(() => this.#poll(), 60);
+    this.#bindSession();
+  }
+
+  /** Media keys and the lock screen drive music; a book takes them while it plays. */
+  #bindSession(): void {
     bindMediaSession({
       play: () => void this.toggle(true),
       pause: () => void this.toggle(false),
@@ -242,6 +248,8 @@ export class MusicEngine {
   async #start(index: number): Promise<void> {
     const entry = this.queue[index];
     if (!entry) return;
+    takeFocus("music", () => this.clear());
+    this.#bindSession();
     const gen = ++this.#gen;
     this.#idle.clear();
     this.#pre = undefined;

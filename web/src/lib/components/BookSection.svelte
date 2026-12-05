@@ -1,22 +1,24 @@
 <script lang="ts">
-  import type { Item, ItemDetail } from "../api/client";
-  import { listItems } from "../api/endpoints";
+  import type { Chapter, ItemDetail } from "../api/client";
+  import { listChapters, listItems } from "../api/endpoints";
+  import { books } from "../books/engine.svelte";
   import { clock } from "../format";
   import PosterGrid from "./PosterGrid.svelte";
 
   // What an author or book page adds under the hero: an author's books, or a
-  // book's files in order. Playing a book arrives with the book player.
+  // book's chapters, where a click starts playing at that chapter.
   interface Props {
     item: ItemDetail;
   }
   const { item }: Props = $props();
 
-  let parts = $state<Item[]>([]);
+  let chapters = $state<Chapter[]>([]);
+  const current = $derived(books.book?.id === item.id ? books.chapter : -1);
 
   $effect(() => {
-    parts = [];
+    chapters = [];
     if (item.kind !== "book") return;
-    void listItems({ parentId: item.id, kinds: ["part"], sort: "index", limit: 500 }).then((p) => (parts = p.items));
+    void listChapters(item.id).then((c) => (chapters = c));
   });
 
   const loadBooks = $derived((offset: number, limit: number) =>
@@ -27,25 +29,41 @@
 {#if item.kind === "author"}
   <h2>Books</h2>
   <PosterGrid load={loadBooks} empty="No books are visible to you." />
-{:else if item.kind === "book"}
-  <h2>Files</h2>
+{:else if item.kind === "book" && chapters.length > 0}
+  <h2>Chapters</h2>
   <ol>
-    {#each parts as p (p.id)}
-      <li><span>{p.name}</span><span class="len">{p.durationMs ? clock(p.durationMs) : ""}</span></li>
+    {#each chapters as c, i (i)}
+      <li class:now={i === current}>
+        <button onclick={() => void books.open(item, false, c.startMs)}>
+          <span>{c.title || `Chapter ${i + 1}`}</span><span class="len">{clock(c.startMs)}</span>
+        </button>
+      </li>
     {/each}
   </ol>
 {/if}
 
 <style>
   ol {
-    padding-left: 1.5rem;
+    list-style: none;
+    padding: 0;
     max-width: 40rem;
   }
-  li {
+  button {
+    width: 100%;
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.2rem 0;
+    padding: 0.35rem 0.5rem;
+    background: none;
+    border: 0;
+    color: inherit;
+    text-align: left;
+  }
+  button:hover {
+    background: #ffffff10;
+  }
+  .now button {
+    color: var(--accent);
   }
   .len {
     color: var(--muted);

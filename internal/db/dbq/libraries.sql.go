@@ -78,7 +78,7 @@ func (q *Queries) GetLibrary(ctx context.Context, id uuid.UUID) (Library, error)
 const listLibraries = `-- name: ListLibraries :many
 SELECT l.id, l.name, l.kind, l.paths, l.created_at, l.options,
        (SELECT count(*) FROM items i
-         WHERE i.library_id = l.id AND i.kind IN ('movie', 'series', 'book'))::bigint AS item_count
+         WHERE i.library_id = l.id AND i.kind IN ('movie', 'series', 'album', 'book'))::bigint AS item_count
 FROM libraries l
 ORDER BY lower(l.name)
 `

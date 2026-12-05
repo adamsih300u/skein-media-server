@@ -1,6 +1,7 @@
 <script lang="ts">
   import BackButton from "./lib/components/BackButton.svelte";
   import Header from "./lib/components/Header.svelte";
+  import BookBar from "./lib/components/BookBar.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
   import Splash from "./lib/components/Splash.svelte";
   import { router } from "./lib/router.svelte";
@@ -39,6 +40,7 @@
     <main class="nf"><h1>Not found</h1></main>
   {/if}
   <MiniPlayer />
+  <BookBar />
 {/if}
 
 <style>

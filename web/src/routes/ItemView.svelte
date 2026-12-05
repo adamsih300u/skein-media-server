@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ItemDetail } from "../lib/api/client";
   import { getItem, listItems } from "../lib/api/endpoints";
+  import { books } from "../lib/books/engine.svelte";
   import BookSection from "../lib/components/BookSection.svelte";
   import CastList from "../lib/components/CastList.svelte";
   import EpisodeList from "../lib/components/EpisodeList.svelte";
@@ -52,6 +53,10 @@
   }
   function play(fromStart: boolean): void {
     if (!item) return;
+    if (item.kind === "book") {
+      void books.open(item, fromStart);
+      return;
+    }
     const detail = item.kind === "episode" ? episodeCode(item) : item.year ? String(item.year) : undefined;
     playing = { id: item.id, name: item.name, detail, logo: imageUrl(item, "logo", 600), extra: false, fromStart };
   }

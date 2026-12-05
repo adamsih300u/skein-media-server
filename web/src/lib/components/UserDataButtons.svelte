@@ -9,8 +9,10 @@
     data: UserData | undefined;
     folder: boolean;
     icons?: boolean;
+    /** False where watched means nothing, as for authors and books. */
+    watchable?: boolean;
   }
-  const { itemId, data, folder, icons = false }: Props = $props();
+  const { itemId, data, folder, icons = false, watchable = true }: Props = $props();
 
   let current = $state<UserData | undefined>(undefined);
   let busy = $state(false);
@@ -33,6 +35,7 @@
 </script>
 
 <div class="row" class:icons>
+  {#if watchable}
   <button
     class:on={shown?.played}
     disabled={busy}
@@ -47,6 +50,7 @@
       </svg>
     {:else}{playedLabel}{/if}
   </button>
+  {/if}
   <button
     class:on={shown?.isFavorite}
     disabled={busy}
@@ -67,7 +71,7 @@
       </svg>
     {:else}{favoriteLabel}{/if}
   </button>
-  {#if folder && shown?.unplayedCount}<span class="muted">{shown.unplayedCount} unwatched</span>{/if}
+  {#if watchable && folder && shown?.unplayedCount}<span class="muted">{shown.unplayedCount} unwatched</span>{/if}
   {#if error}<span class="error">{error}</span>{/if}
 </div>
 

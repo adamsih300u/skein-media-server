@@ -9,7 +9,6 @@ import (
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
-	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
@@ -33,7 +32,7 @@ func audioURL(id uuid.UUID, target string) string {
 // GetTrackAudio converts a track to FLAC or AAC and streams it.
 func (s *Server) GetTrackAudio(ctx context.Context, req apitypes.GetTrackAudioRequestObject) (apitypes.GetTrackAudioResponseObject, error) {
 	f, err := s.Catalog.File(ctx, req.Id)
-	if errors.Is(err, catalog.ErrNotFound) || (err == nil && f.Kind != media.Track) {
+	if errors.Is(err, catalog.ErrNotFound) || (err == nil && !f.Kind.IsAudio()) {
 		return apitypes.GetTrackAudio404Response{}, nil
 	}
 	if err != nil {

@@ -25,6 +25,10 @@ func (k ItemKind) Playable() bool { return k == Movie || k == Episode || k == Tr
 // IsMusic reports whether the kind belongs to a music library.
 func (k ItemKind) IsMusic() bool { return k == Artist || k == Album || k == Track }
 
+// IsAudio reports whether the kind is an audio file played on its own terms:
+// a track or a book's part. Neither is subject to the viewing-time budget.
+func (k ItemKind) IsAudio() bool { return k == Track || k == Part }
+
 // IsBook reports whether the kind belongs to an audiobook library.
 func (k ItemKind) IsBook() bool { return k == Author || k == Book || k == Part }
 

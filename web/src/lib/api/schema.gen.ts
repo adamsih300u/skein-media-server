@@ -712,8 +712,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The chapter marks of a movie, episode or extra
-         * @description Read from the file on request, so a rescan isn't needed. Empty when the file has no chapters.
+         * The chapter marks of a movie, episode, extra or book
+         * @description For a movie, episode or extra, read from the file on request, so a rescan isn't needed. For a book, the stored chapters, with start times counted from the start of the whole book. Empty when there are none.
          */
         get: operations["listChapters"];
         put?: never;
@@ -754,8 +754,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Where you are in a movie or episode
-         * @description Past 90% the item becomes watched and its resume point clears; stops in the first 30 seconds don't count. Reports for extras are accepted and ignored.
+         * Where you are in a movie, episode or book
+         * @description Past 90% the item becomes watched and its resume point clears; stops in the first 30 seconds don't count. For a book the position counts from the start of the whole book. Reports for extras are accepted and ignored.
          */
         post: operations["reportProgress"];
         delete?: never;

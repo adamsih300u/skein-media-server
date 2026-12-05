@@ -18,16 +18,16 @@ export async function resolve(entry: QueueEntry): Promise<Source> {
   if (entry.kind === "station") {
     return { url: withStreamToken(`/api/v1/radio/${entry.id}/stream`), converted: false };
   }
-  const [caps, detail] = await Promise.all([browserCapabilities(), getItem(entry.id)]);
-  const plan = await planPlayback(entry.id, caps);
-  if (!plan.streamUrl) throw new Error("This track can't be played here.");
+  const [src, detail] = await Promise.all([planSource(entry.id), getItem(entry.id)]);
   const m = detail.music;
-  return {
-    url: withStreamToken(plan.streamUrl),
-    converted: plan.streamUrl.includes("/audio?"),
-    line: m ? [m.artist, m.album].filter(Boolean).join(" · ") : undefined,
-    replayGain: m?.replayGain,
-  };
+  return { ...src, line: m ? [m.artist, m.album].filter(Boolean).join(" · ") : undefined, replayGain: m?.replayGain };
+}
+
+/** How to play one audio file here: as it is, or converted by the server. */
+export async function planSource(id: string): Promise<Source> {
+  const plan = await planPlayback(id, await browserCapabilities());
+  if (!plan.streamUrl) throw new Error("This file can't be played here.");
+  return { url: withStreamToken(plan.streamUrl), converted: plan.streamUrl.includes("/audio?") };
 }
 
 /** The same converted stream, starting `ms` into the track. */
