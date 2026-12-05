@@ -50,6 +50,33 @@ func DecideAudio(src Source, caps Caps) Plan {
 	return plan
 }
 
+// ForRequest decides a plain stream request, as Jellyfin's /Audio/{id}/stream
+// and Subsonic's stream both make: want names a codec or container (empty,
+// "raw" or the file's own mean "as it is") and maxBps caps the bitrate (0 for
+// no cap). A file over the cap is converted to AAC.
+func ForRequest(src Source, want string, maxBps int64) Plan {
+	want = strings.ToLower(want)
+	audio, _ := src.Streams.PrimaryAudio()
+	family := Family(src.Container)
+	caps := Caps{Profiles: []Profile{{Container: family, Audio: []string{audio.Codec}}}}
+	if want != "" && want != "raw" && want != audio.Codec && Family(want) != family {
+		caps = Caps{Profiles: []Profile{{Container: Family(want), Audio: []string{want}}}}
+	}
+	plan := DecideAudio(src, caps)
+	if maxBps > 0 && totalBitrate(src) > maxBps {
+		return Plan{Mode: Transcode, Audio: Encode, Target: TargetAAC}
+	}
+	return plan
+}
+
+func totalBitrate(src Source) int64 {
+	var n int64
+	for _, s := range src.Streams {
+		n += s.BitRate
+	}
+	return n
+}
+
 // plays reports whether the client plays codec inside this container.
 func (c Caps) plays(family, codec string) bool {
 	return slices.ContainsFunc(c.Profiles, func(p Profile) bool {

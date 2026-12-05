@@ -82,8 +82,21 @@ func (s *Service) Login(ctx context.Context, c Credentials) (Principal, error) {
 	return s.openSession(ctx, user, c.Device)
 }
 
-func (s *Service) openSession(ctx context.Context, user dbq.User, dev Device) (Principal, error) {
+// principalFor is what a user sees right now: their access limits as stored.
+func (s *Service) principalFor(ctx context.Context, user dbq.User, dev Device) (Principal, error) {
 	libs, err := s.q.UserLibraries(ctx, user.ID)
+	if err != nil {
+		return Principal{}, err
+	}
+	return Principal{
+		UserID: user.ID, UserName: user.Name, IsAdmin: user.IsAdmin,
+		AllLibraries: user.AllLibraries, Libraries: libs, AllowTags: user.AllowTags, BlockTags: user.BlockTags,
+		Device: dev,
+	}, nil
+}
+
+func (s *Service) openSession(ctx context.Context, user dbq.User, dev Device) (Principal, error) {
+	p, err := s.principalFor(ctx, user, dev)
 	if err != nil {
 		return Principal{}, err
 	}
@@ -91,11 +104,7 @@ func (s *Service) openSession(ctx context.Context, user dbq.User, dev Device) (P
 	if err != nil {
 		return Principal{}, err
 	}
-	p := Principal{
-		SessionID: uuid.New(), UserID: user.ID, UserName: user.Name, IsAdmin: user.IsAdmin,
-		AllLibraries: user.AllLibraries, Libraries: libs, AllowTags: user.AllowTags, BlockTags: user.BlockTags,
-		Device: dev, Token: token,
-	}
+	p.SessionID, p.Token = uuid.New(), token
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if err := q.DeleteDeviceSessions(ctx, dbq.DeleteDeviceSessionsParams{UserID: user.ID, DeviceID: dev.ID}); err != nil {

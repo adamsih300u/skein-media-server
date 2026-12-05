@@ -209,6 +209,12 @@ type Session struct {
 	LastSeen      time.Time
 }
 
+type SubsonicSecret struct {
+	UserID    uuid.UUID
+	Secret    string
+	CreatedAt time.Time
+}
+
 type User struct {
 	ID                    uuid.UUID
 	Name                  string

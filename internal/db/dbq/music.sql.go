@@ -149,6 +149,46 @@ func (q *Queries) MusicTrackOwners(ctx context.Context, libraryID uuid.UUID) ([]
 	return items, nil
 }
 
+const playedAlbums = `-- name: PlayedAlbums :many
+SELECT i.parent_id::uuid AS album_id
+FROM user_item_data d
+JOIN items i ON i.id = d.item_id
+WHERE i.kind = 'track' AND i.parent_id IS NOT NULL
+  AND d.user_id = skein_user_id() AND d.last_played_at IS NOT NULL
+GROUP BY i.parent_id
+ORDER BY CASE WHEN $1::boolean THEN sum(d.play_count) END DESC NULLS LAST,
+         max(d.last_played_at) DESC
+LIMIT $3::int OFFSET $2::int
+`
+
+type PlayedAlbumsParams struct {
+	ByCount    bool
+	PageOffset int32
+	PageSize   int32
+}
+
+// The caller's albums by listening: the most recently played first, or the
+// most played. Runs as the user's role, so hidden albums never appear.
+func (q *Queries) PlayedAlbums(ctx context.Context, arg PlayedAlbumsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, playedAlbums, arg.ByCount, arg.PageOffset, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var album_id uuid.UUID
+		if err := rows.Scan(&album_id); err != nil {
+			return nil, err
+		}
+		items = append(items, album_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setAdminTags = `-- name: SetAdminTags :exec
 INSERT INTO item_admin_tags (item_id, library_id, tags)
 SELECT id, library_id, $1::text[] FROM items WHERE id = $2

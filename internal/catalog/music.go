@@ -41,6 +41,19 @@ func (s *Store) MusicInfo(ctx context.Context, items []Item) (map[uuid.UUID]Musi
 	return out, err
 }
 
+// Genre is a music genre with how many visible albums and songs carry it.
+type Genre = dbq.MusicGenresRow
+
+// Genres lists the genres of the music the caller can see.
+func (s *Store) Genres(ctx context.Context) ([]Genre, error) {
+	var out []Genre
+	err := s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) (err error) {
+		out, err = q.MusicGenres(ctx)
+		return err
+	})
+	return out, err
+}
+
 // musicItem loads a music item for an admin edit, outside row-level security.
 func (s *Store) musicItem(ctx context.Context, id uuid.UUID) (Item, error) {
 	it, err := s.q.GetItem(ctx, id)

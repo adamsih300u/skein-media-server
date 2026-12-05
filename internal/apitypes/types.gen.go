@@ -1246,6 +1246,13 @@ type StationInput struct {
 // StreamAction What happens to one stream on its way to the client
 type StreamAction string
 
+// SubsonicAccess defines model for SubsonicAccess.
+type SubsonicAccess struct {
+	// AppPassword Used with the username in a Subsonic client; not the login password
+	AppPassword string `json:"appPassword"`
+	Username    string `json:"username"`
+}
+
 // SystemInfo defines model for SystemInfo.
 type SystemInfo struct {
 	// Id Stable 32-char hex server id
@@ -1469,6 +1476,12 @@ type ServerInterface interface {
 
 	// (PUT /account/preferences)
 	SetPreferences(w http.ResponseWriter, r *http.Request)
+	// GetSubsonicAccess The app password Subsonic clients sign in with (made on first use)
+	// (GET /account/subsonic)
+	GetSubsonicAccess(w http.ResponseWriter, r *http.Request)
+	// ResetSubsonicAccess Replace the app password; clients using the old one stop working
+	// (POST /account/subsonic)
+	ResetSubsonicAccess(w http.ResponseWriter, r *http.Request)
 	// GetAppearance The server's look, for every client
 	// (GET /appearance)
 	GetAppearance(w http.ResponseWriter, r *http.Request)
@@ -1722,6 +1735,34 @@ func (siw *ServerInterfaceWrapper) SetPreferences(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetPreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSubsonicAccess operation middleware
+func (siw *ServerInterfaceWrapper) GetSubsonicAccess(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSubsonicAccess(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetSubsonicAccess operation middleware
+func (siw *ServerInterfaceWrapper) ResetSubsonicAccess(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetSubsonicAccess(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3785,6 +3826,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/recommendations", wrapper.ListRecommendations)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/recommendations/{id}", wrapper.EndRecommendation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/budget", wrapper.GetBudget)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/subsonic", wrapper.GetSubsonicAccess)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/subsonic", wrapper.ResetSubsonicAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/preferences", wrapper.GetPreferences)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/preferences", wrapper.SetPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images", wrapper.ListItemImages)
@@ -3953,6 +3996,76 @@ func (response SetPreferences200JSONResponse) VisitSetPreferencesResponse(w http
 type SetPreferences401JSONResponse struct{ ErrorJSONResponse }
 
 func (response SetPreferences401JSONResponse) VisitSetPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubsonicAccessRequestObject struct {
+}
+
+type GetSubsonicAccessResponseObject interface {
+	VisitGetSubsonicAccessResponse(w http.ResponseWriter) error
+}
+
+type GetSubsonicAccess200JSONResponse SubsonicAccess
+
+func (response GetSubsonicAccess200JSONResponse) VisitGetSubsonicAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubsonicAccess401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetSubsonicAccess401JSONResponse) VisitGetSubsonicAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetSubsonicAccessRequestObject struct {
+}
+
+type ResetSubsonicAccessResponseObject interface {
+	VisitResetSubsonicAccessResponse(w http.ResponseWriter) error
+}
+
+type ResetSubsonicAccess200JSONResponse SubsonicAccess
+
+func (response ResetSubsonicAccess200JSONResponse) VisitResetSubsonicAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetSubsonicAccess401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ResetSubsonicAccess401JSONResponse) VisitResetSubsonicAccessResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
@@ -7655,6 +7768,12 @@ type StrictServerInterface interface {
 
 	// (PUT /account/preferences)
 	SetPreferences(ctx context.Context, request SetPreferencesRequestObject) (SetPreferencesResponseObject, error)
+	// GetSubsonicAccess The app password Subsonic clients sign in with (made on first use)
+	// (GET /account/subsonic)
+	GetSubsonicAccess(ctx context.Context, request GetSubsonicAccessRequestObject) (GetSubsonicAccessResponseObject, error)
+	// ResetSubsonicAccess Replace the app password; clients using the old one stop working
+	// (POST /account/subsonic)
+	ResetSubsonicAccess(ctx context.Context, request ResetSubsonicAccessRequestObject) (ResetSubsonicAccessResponseObject, error)
 	// GetAppearance The server's look, for every client
 	// (GET /appearance)
 	GetAppearance(ctx context.Context, request GetAppearanceRequestObject) (GetAppearanceResponseObject, error)
@@ -7997,6 +8116,54 @@ func (sh *strictHandler) SetPreferences(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetPreferencesResponseObject); ok {
 		if err := validResponse.VisitSetPreferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSubsonicAccess operation middleware
+func (sh *strictHandler) GetSubsonicAccess(w http.ResponseWriter, r *http.Request) {
+	var request GetSubsonicAccessRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSubsonicAccess(ctx, request.(GetSubsonicAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSubsonicAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSubsonicAccessResponseObject); ok {
+		if err := validResponse.VisitGetSubsonicAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResetSubsonicAccess operation middleware
+func (sh *strictHandler) ResetSubsonicAccess(w http.ResponseWriter, r *http.Request) {
+	var request ResetSubsonicAccessRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ResetSubsonicAccess(ctx, request.(ResetSubsonicAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetSubsonicAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetSubsonicAccessResponseObject); ok {
+		if err := validResponse.VisitResetSubsonicAccessResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

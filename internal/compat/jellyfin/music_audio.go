@@ -16,7 +16,7 @@ import (
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/playback"
-	"github.com/adamsih300u/skein/internal/transcode"
+	"github.com/adamsih300u/skein/internal/trackstream"
 )
 
 // audioCaps turns a device profile's audio entries into Caps. With no
@@ -95,17 +95,7 @@ func (a *api) audioStream(w http.ResponseWriter, r *http.Request, _ auth.Princip
 	}
 	ps := readParams(r)
 	plan := a.trackRoute(file == "universal", ps, f)
-	if plan.Mode == playback.Direct {
-		playback.ServeFile(w, r, f.Path, f.Container)
-		return
-	}
-	if a.Transcode == nil {
-		http.Error(w, "music conversion is not available", http.StatusServiceUnavailable)
-		return
-	}
-	audio, _ := f.Streams.PrimaryAudio()
-	a.Transcode.Audio.Serve(r.Context(), w, r.Method == http.MethodHead, transcode.AudioJob{
-		Path: f.Path, AudioIdx: audio.Index, Codec: audio.Codec, Target: plan.Target,
+	trackstream.Serve(w, r, a.Transcode, f, plan, trackstream.Options{
 		StartMs: int64(ps.int("StartTimeTicks", 0)) / ticksPerMs, Kbps: ps.int("AudioBitRate", 0) / 1000,
 	})
 }
@@ -130,7 +120,7 @@ func (a *api) trackRoute(universal bool, ps params, f catalog.File) playback.Pla
 		}
 		plan = playback.DecideAudio(src, universalCaps(list, f))
 	} else {
-		plan = playback.DecideAudio(src, streamCaps(ps, f))
+		plan = playback.ForRequest(src, streamWant(ps), 0)
 	}
 	if max := ps.int("MaxStreamingBitrate", ps.int("AudioBitRate", 0)); max > 0 && totalBitrate(f.Streams) > int64(max) {
 		plan = playback.Plan{Mode: playback.Transcode, Audio: playback.Encode, Target: playback.TargetAAC}
@@ -138,18 +128,13 @@ func (a *api) trackRoute(universal bool, ps params, f catalog.File) playback.Pla
 	return plan
 }
 
-// streamCaps is what a plain /Audio/{id}/stream request asks for: the
-// container or codec it names. Naming none, or the file's own, is direct play.
-func streamCaps(ps params, f catalog.File) playback.Caps {
-	want := strings.ToLower(ps.str("AudioCodec"))
-	if want == "" {
-		want = strings.ToLower(ps.str("Container"))
+// streamWant is what a plain /Audio/{id}/stream request asks for: the codec
+// or container it names. Naming none is direct play.
+func streamWant(ps params) string {
+	if c := ps.str("AudioCodec"); c != "" {
+		return c
 	}
-	audio, _ := f.Streams.PrimaryAudio()
-	if want == "" || want == audio.Codec || playback.Family(want) == playback.Family(f.Container) {
-		return playback.Caps{Profiles: []playback.Profile{{Container: playback.Family(f.Container), Audio: []string{audio.Codec}}}}
-	}
-	return playback.Caps{Profiles: []playback.Profile{{Container: playback.Family(want), Audio: []string{want}}}}
+	return ps.str("Container")
 }
 
 // instantMix is /Items|Albums|Artists|Playlists/{id}/InstantMix: a shuffled

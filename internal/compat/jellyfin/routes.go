@@ -2,7 +2,6 @@ package jellyfin
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/services"
@@ -72,10 +71,4 @@ func ping(w http.ResponseWriter, _ *http.Request) {
 	httpserver.WriteJSON(w, http.StatusOK, "Jellyfin Server")
 }
 
-func localAddress(r *http.Request) string {
-	scheme := "http"
-	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
-		scheme = "https"
-	}
-	return scheme + "://" + r.Host
-}
+func localAddress(r *http.Request) string { return httpserver.BaseURL(r) }

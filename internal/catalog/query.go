@@ -36,6 +36,9 @@ type Query struct {
 	Search    string
 	Played    *bool // the caller's watch state; folders count as played when every episode is
 	Favorite  *bool
+	Genre     string   // music: items tagged with this genre
+	YearFrom  *int32   // inclusive; items without a year never match
+	YearTo    *int32   // inclusive
 	Sort      SortField
 	Desc      bool
 	Offset    int
@@ -141,6 +144,15 @@ func (q Query) where() (string, []any) {
 	}
 	if s := strings.TrimSpace(q.Search); s != "" {
 		add("name ILIKE $%d", "%"+escapeLike(s)+"%")
+	}
+	if q.Genre != "" {
+		add("EXISTS (SELECT 1 FROM music_info m WHERE m.item_id = items.id AND $%d = ANY(m.genres))", q.Genre)
+	}
+	if q.YearFrom != nil {
+		add("year >= $%d", *q.YearFrom)
+	}
+	if q.YearTo != nil {
+		add("year <= $%d", *q.YearTo)
 	}
 	if q.Played != nil {
 		conds = append(conds, negate(playedSQL, !*q.Played))

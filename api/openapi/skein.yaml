@@ -1027,6 +1027,27 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/BudgetStatus" }
         "401": { $ref: "#/components/responses/Error" }
+  /account/subsonic:
+    get:
+      operationId: getSubsonicAccess
+      summary: The app password Subsonic clients sign in with (made on first use)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubsonicAccess" }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: resetSubsonicAccess
+      summary: Replace the app password; clients using the old one stop working
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubsonicAccess" }
+        "401": { $ref: "#/components/responses/Error" }
   /account/preferences:
     get:
       operationId: getPreferences
@@ -1685,6 +1706,12 @@ components:
       properties:
         maxMinutes: { type: integer, minimum: 1, maximum: 10080, description: Minutes of viewing allowed in the window }
         windowHours: { type: integer, minimum: 1, maximum: 168, description: Length of the rolling window }
+    SubsonicAccess:
+      type: object
+      required: [username, appPassword]
+      properties:
+        username: { type: string }
+        appPassword: { type: string, description: Used with the username in a Subsonic client; not the login password }
     BudgetStatus:
       type: object
       required: [limited]

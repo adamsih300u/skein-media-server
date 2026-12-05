@@ -878,6 +878,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/subsonic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The app password Subsonic clients sign in with (made on first use) */
+        get: operations["getSubsonicAccess"];
+        put?: never;
+        /** Replace the app password; clients using the old one stop working */
+        post: operations["resetSubsonicAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/preferences": {
         parameters: {
             query?: never;
@@ -1414,6 +1432,11 @@ export interface components {
             maxMinutes: number;
             /** @description Length of the rolling window */
             windowHours: number;
+        };
+        SubsonicAccess: {
+            username: string;
+            /** @description Used with the username in a Subsonic client; not the login password */
+            appPassword: string;
         };
         BudgetStatus: {
             /** @description False when the account has no viewing limit */
@@ -3221,6 +3244,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetStatus"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getSubsonicAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubsonicAccess"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    resetSubsonicAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubsonicAccess"];
                 };
             };
             401: components["responses"]["Error"];

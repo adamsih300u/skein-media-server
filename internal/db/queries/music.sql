@@ -68,3 +68,16 @@ WHERE i.id = ANY (@ids::uuid[])
 INSERT INTO item_images (item_id, kind, idx, source, location, path)
 VALUES ($1, 'primary', 0, 'local', 'central', $2)
 ON CONFLICT (item_id, kind, idx) DO NOTHING;
+
+-- name: PlayedAlbums :many
+-- The caller's albums by listening: the most recently played first, or the
+-- most played. Runs as the user's role, so hidden albums never appear.
+SELECT i.parent_id::uuid AS album_id
+FROM user_item_data d
+JOIN items i ON i.id = d.item_id
+WHERE i.kind = 'track' AND i.parent_id IS NOT NULL
+  AND d.user_id = skein_user_id() AND d.last_played_at IS NOT NULL
+GROUP BY i.parent_id
+ORDER BY CASE WHEN @by_count::boolean THEN sum(d.play_count) END DESC NULLS LAST,
+         max(d.last_played_at) DESC
+LIMIT @page_size::int OFFSET @page_offset::int;

@@ -5,6 +5,7 @@ import (
 
 	"github.com/adamsih300u/skein/internal/api/native"
 	"github.com/adamsih300u/skein/internal/compat/jellyfin"
+	"github.com/adamsih300u/skein/internal/compat/subsonic"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/roles"
 	"github.com/adamsih300u/skein/internal/services"
@@ -22,6 +23,7 @@ func newHandler(svc services.Services) http.Handler {
 	}
 	native.Register(mux, svc)
 	jellyfin.Register(mux, svc)
+	subsonic.Register(mux, svc)
 	webui.Register(mux)
 	return httpserver.SecurityHeaders(webui.Prefix, jellyfin.CaseInsensitive(mux))
 }
