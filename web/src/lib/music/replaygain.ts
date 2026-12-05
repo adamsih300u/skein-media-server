@@ -30,7 +30,7 @@ export const gainLabels: Record<GainMode, string> = {
 
 /** The mode a click on the leveling button switches to. */
 export function nextGainMode(mode: GainMode): GainMode {
-  return gainModes[(gainModes.indexOf(mode) + 1) % gainModes.length];
+  return gainModes[(gainModes.indexOf(mode) + 1) % gainModes.length] ?? "track";
 }
 
 const KEY = "skein.replaygain";
