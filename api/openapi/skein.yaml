@@ -378,6 +378,42 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/admin-tags:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getAdminTags
+      summary: Tags an admin set on an item (admin)
+      description: >
+        For artists, albums and tracks. They are merged with NFO tags, and a
+        tag on an artist reaches its albums and tracks.
+      responses:
+        "200":
+          description: The tags
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminTags" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setAdminTags
+      summary: Replace the admin-set tags of an item (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminTags" }
+      responses:
+        "200":
+          description: The tags as stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminTags" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items:
     get:
       operationId: listItems
@@ -1180,7 +1216,7 @@ components:
           items: { type: string }
     ItemKind:
       type: string
-      enum: [movie, series, season, episode]
+      enum: [movie, series, season, episode, artist, album, track]
     ExtraKind:
       type: string
       enum: [trailer, behindthescenes, deletedscene, featurette, interview, scene, short, clip, other]
@@ -1402,6 +1438,32 @@ components:
         bitRate: { type: integer, format: int64 }
         channels: { type: integer }
         bitDepth: { type: integer }
+    MusicInfo:
+      type: object
+      description: What tags say about an artist, album or track. Gains are dB, peaks are linear.
+      required: [artist, albumArtist, album, genres, compilation]
+      properties:
+        artist: { type: string }
+        albumArtist: { type: string }
+        album: { type: string }
+        genres: { type: array, items: { type: string } }
+        compilation: { type: boolean }
+        discTotal: { type: integer }
+        trackTotal: { type: integer }
+        mbid: { type: string }
+        replayGain: { $ref: "#/components/schemas/ReplayGain" }
+    ReplayGain:
+      type: object
+      properties:
+        trackGain: { type: number }
+        trackPeak: { type: number }
+        albumGain: { type: number }
+        albumPeak: { type: number }
+    AdminTags:
+      type: object
+      required: [tags]
+      properties:
+        tags: { type: array, items: { type: string } }
     ItemDetail:
       allOf:
         - $ref: "#/components/schemas/Item"
@@ -1412,6 +1474,7 @@ components:
             sizeBytes: { type: integer, format: int64 }
             path: { type: string, description: Only shown to admins }
             metadata: { $ref: "#/components/schemas/ItemMetadata" }
+            music: { $ref: "#/components/schemas/MusicInfo" }
             streams:
               type: array
               items: { $ref: "#/components/schemas/MediaStream" }

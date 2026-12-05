@@ -194,15 +194,22 @@ func (e ItemImageSource) Valid() bool {
 
 // Defines values for ItemKind.
 const (
+	Album   ItemKind = "album"
+	Artist  ItemKind = "artist"
 	Episode ItemKind = "episode"
 	Movie   ItemKind = "movie"
 	Season  ItemKind = "season"
 	Series  ItemKind = "series"
+	Track   ItemKind = "track"
 )
 
 // Valid indicates whether the value is a known member of the ItemKind enum.
 func (e ItemKind) Valid() bool {
 	switch e {
+	case Album:
+		return true
+	case Artist:
+		return true
 	case Episode:
 		return true
 	case Movie:
@@ -210,6 +217,8 @@ func (e ItemKind) Valid() bool {
 	case Season:
 		return true
 	case Series:
+		return true
+	case Track:
 		return true
 	default:
 		return false
@@ -488,6 +497,11 @@ type AccountPatch struct {
 	Name         *string               `json:"name,omitempty"`
 }
 
+// AdminTags defines model for AdminTags.
+type AdminTags struct {
+	Tags []string `json:"tags"`
+}
+
 // Appearance defines model for Appearance.
 type Appearance struct {
 	Settings AppearanceSettings `json:"settings"`
@@ -692,7 +706,10 @@ type ItemDetail struct {
 
 	// Metadata Descriptive text, resolved from the library's metadata source. Every field may be absent.
 	Metadata *ItemMetadata `json:"metadata,omitempty"`
-	Name     string        `json:"name"`
+
+	// Music What tags say about an artist, album or track. Gains are dB, peaks are linear.
+	Music *MusicInfo `json:"music,omitempty"`
+	Name  string     `json:"name"`
 
 	// NewCount Latest only; how many new items this tile stands for
 	NewCount          *int                `json:"newCount,omitempty"`
@@ -834,6 +851,19 @@ type MediaStreamType string
 
 // MetadataSource Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
 type MetadataSource string
+
+// MusicInfo What tags say about an artist, album or track. Gains are dB, peaks are linear.
+type MusicInfo struct {
+	Album       string      `json:"album"`
+	AlbumArtist string      `json:"albumArtist"`
+	Artist      string      `json:"artist"`
+	Compilation bool        `json:"compilation"`
+	DiscTotal   *int        `json:"discTotal,omitempty"`
+	Genres      []string    `json:"genres"`
+	Mbid        *string     `json:"mbid,omitempty"`
+	ReplayGain  *ReplayGain `json:"replayGain,omitempty"`
+	TrackTotal  *int        `json:"trackTotal,omitempty"`
+}
 
 // NewAccount defines model for NewAccount.
 type NewAccount struct {
@@ -1005,6 +1035,14 @@ type Recommendation struct {
 // RecommendationPage defines model for RecommendationPage.
 type RecommendationPage struct {
 	Items []Recommendation `json:"items"`
+}
+
+// ReplayGain defines model for ReplayGain.
+type ReplayGain struct {
+	AlbumGain *float32 `json:"albumGain,omitempty"`
+	AlbumPeak *float32 `json:"albumPeak,omitempty"`
+	TrackGain *float32 `json:"trackGain,omitempty"`
+	TrackPeak *float32 `json:"trackPeak,omitempty"`
 }
 
 // Role defines model for Role.
@@ -1191,6 +1229,9 @@ type SetAppearanceJSONRequestBody = AppearanceSettings
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = Credentials
 
+// SetAdminTagsJSONRequestBody defines body for SetAdminTags for application/json ContentType.
+type SetAdminTagsJSONRequestBody = AdminTags
+
 // SetItemImageLockJSONRequestBody defines body for SetItemImageLock for application/json ContentType.
 type SetItemImageLockJSONRequestBody = ImageLock
 
@@ -1262,6 +1303,12 @@ type ServerInterface interface {
 
 	// (GET /items/{id})
 	GetItem(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetAdminTags Tags an admin set on an item (admin)
+	// (GET /items/{id}/admin-tags)
+	GetAdminTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// SetAdminTags Replace the admin-set tags of an item (admin)
+	// (PUT /items/{id}/admin-tags)
+	SetAdminTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListChapters The chapter marks of a movie, episode or extra
 	// (GET /items/{id}/chapters)
 	ListChapters(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -1781,6 +1828,58 @@ func (siw *ServerInterfaceWrapper) GetItem(w http.ResponseWriter, r *http.Reques
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetItem(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminTags operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminTags(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminTags(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAdminTags operation middleware
+func (siw *ServerInterfaceWrapper) SetAdminTags(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAdminTags(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2943,6 +3042,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/libraries/{id}/options", wrapper.UpdateLibraryOptions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/refresh-art", wrapper.RefreshLibraryArt)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/rescan-metadata", wrapper.RescanLibraryMetadata)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/admin-tags", wrapper.GetAdminTags)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/admin-tags", wrapper.SetAdminTags)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/resume", wrapper.ResumeItems)
@@ -3469,6 +3570,149 @@ func (response GetItem401JSONResponse) VisitGetItemResponse(w http.ResponseWrite
 type GetItem404JSONResponse Error
 
 func (response GetItem404JSONResponse) VisitGetItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminTagsRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetAdminTagsResponseObject interface {
+	VisitGetAdminTagsResponse(w http.ResponseWriter) error
+}
+
+type GetAdminTags200JSONResponse AdminTags
+
+func (response GetAdminTags200JSONResponse) VisitGetAdminTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminTags401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetAdminTags401JSONResponse) VisitGetAdminTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminTags403JSONResponse Error
+
+func (response GetAdminTags403JSONResponse) VisitGetAdminTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAdminTags404JSONResponse Error
+
+func (response GetAdminTags404JSONResponse) VisitGetAdminTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminTagsRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *SetAdminTagsJSONRequestBody
+}
+
+type SetAdminTagsResponseObject interface {
+	VisitSetAdminTagsResponse(w http.ResponseWriter) error
+}
+
+type SetAdminTags200JSONResponse AdminTags
+
+func (response SetAdminTags200JSONResponse) VisitSetAdminTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminTags400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetAdminTags400JSONResponse) VisitSetAdminTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminTags401JSONResponse Error
+
+func (response SetAdminTags401JSONResponse) VisitSetAdminTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminTags403JSONResponse Error
+
+func (response SetAdminTags403JSONResponse) VisitSetAdminTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAdminTags404JSONResponse Error
+
+func (response SetAdminTags404JSONResponse) VisitSetAdminTagsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -5626,6 +5870,12 @@ type StrictServerInterface interface {
 
 	// (GET /items/{id})
 	GetItem(ctx context.Context, request GetItemRequestObject) (GetItemResponseObject, error)
+	// GetAdminTags Tags an admin set on an item (admin)
+	// (GET /items/{id}/admin-tags)
+	GetAdminTags(ctx context.Context, request GetAdminTagsRequestObject) (GetAdminTagsResponseObject, error)
+	// SetAdminTags Replace the admin-set tags of an item (admin)
+	// (PUT /items/{id}/admin-tags)
+	SetAdminTags(ctx context.Context, request SetAdminTagsRequestObject) (SetAdminTagsResponseObject, error)
 	// ListChapters The chapter marks of a movie, episode or extra
 	// (GET /items/{id}/chapters)
 	ListChapters(ctx context.Context, request ListChaptersRequestObject) (ListChaptersResponseObject, error)
@@ -6098,6 +6348,65 @@ func (sh *strictHandler) GetItem(w http.ResponseWriter, r *http.Request, id open
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetItemResponseObject); ok {
 		if err := validResponse.VisitGetItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAdminTags operation middleware
+func (sh *strictHandler) GetAdminTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetAdminTagsRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAdminTags(ctx, request.(GetAdminTagsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAdminTags")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAdminTagsResponseObject); ok {
+		if err := validResponse.VisitGetAdminTagsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAdminTags operation middleware
+func (sh *strictHandler) SetAdminTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request SetAdminTagsRequestObject
+
+	request.Id = id
+
+	var body SetAdminTagsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetAdminTags(ctx, request.(SetAdminTagsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAdminTags")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetAdminTagsResponseObject); ok {
+		if err := validResponse.VisitSetAdminTagsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

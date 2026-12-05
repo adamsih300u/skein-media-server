@@ -94,16 +94,23 @@ FROM (
         SELECT unnest(a.tags) FROM item_admin_tags a WHERE a.item_id IN (x.id, x.parent_id, x.series_id)
     ) t ON true
     WHERE x.library_id = $1
+      AND ($2::uuid IS NULL OR x.id = $2 OR x.parent_id = $2 OR x.series_id = $2)
     GROUP BY x.id
 ) n
 WHERE i.id = n.id AND i.tags IS DISTINCT FROM n.tags
 `
 
+type RefreshItemTagsParams struct {
+	LibraryID uuid.UUID
+	RootID    *uuid.UUID
+}
+
 // Sets items.tags to the NFO tags and admin-set tags of the item, its parent
 // and its series (for music: track, album, artist). Only rows that changed
-// are written.
-func (q *Queries) RefreshItemTags(ctx context.Context, libraryID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, refreshItemTags, libraryID)
+// are written. With a root item it covers only that item and what hangs
+// under it, so one tag edit does not walk a whole library.
+func (q *Queries) RefreshItemTags(ctx context.Context, arg RefreshItemTagsParams) error {
+	_, err := q.db.Exec(ctx, refreshItemTags, arg.LibraryID, arg.RootID)
 	return err
 }
 

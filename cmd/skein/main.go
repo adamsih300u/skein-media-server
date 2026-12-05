@@ -73,7 +73,7 @@ func run() error {
 		go artwork.NewWorker(pool, ref).Run(ctx)
 	}
 	if cfg.Roles.Has(roles.Scanner) {
-		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, Workers: cfg.ScanWorkers})
+		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
 	}
 	var tc *transcode.Manager

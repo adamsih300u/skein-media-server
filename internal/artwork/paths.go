@@ -19,8 +19,8 @@ var mediaNames = map[media.ImageKind]string{
 	media.ImageThumb: "landscape", media.ImageBanner: "banner", media.ImageArt: "clearart", media.ImageDisc: "disc",
 }
 
-// centralPath is where downloaded art lives in the central store.
-func centralPath(dataDir string, id uuid.UUID, kind media.ImageKind, idx int, ext string) string {
+// CentralPath is where art lives in the central store, whoever wrote it.
+func CentralPath(dataDir string, id uuid.UUID, kind media.ImageKind, idx int, ext string) string {
 	s := id.String()
 	name := string(kind)
 	if idx > 0 {

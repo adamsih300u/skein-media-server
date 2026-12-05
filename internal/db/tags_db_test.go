@@ -57,7 +57,7 @@ func TestTagRulesFollowRLS(t *testing.T) {
 	put(movie, "kids-ok")
 	put(plain)
 	put(ep)
-	if err := q.RefreshItemTags(ctx, lib); err != nil {
+	if err := q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: lib}); err != nil {
 		t.Fatal(err)
 	}
 

@@ -23,7 +23,7 @@ type probeResult struct {
 	height     *int32
 	streams    media.Streams
 	tags       map[string]string // container tags, then stream tags where the container has none
-	hasCover   bool              // an attached picture (embedded cover art)
+	coverCodec string            // codec of an attached picture (embedded cover art), or ""
 }
 
 type ffFormat struct {
@@ -85,7 +85,7 @@ func mapProbe(ff ffOutput) probeResult {
 			continue
 		}
 		if t == media.Video && s.Disposition["attached_pic"] == 1 {
-			r.hasCover = true
+			r.coverCodec = s.CodecName
 			continue // cover art, not a video track
 		}
 		st := media.Stream{

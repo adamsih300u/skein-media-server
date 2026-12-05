@@ -43,7 +43,7 @@ func TestMusicTagsCascadeAndRLS(t *testing.T) {
 	if err := q.SetAdminTags(ctx, dbq.SetAdminTagsParams{ItemID: adults, Tags: []string{"Explicit"}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := q.RefreshItemTags(ctx, lib); err != nil {
+	if err := q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: lib}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -77,7 +77,7 @@ func TestMusicTagsCascadeAndRLS(t *testing.T) {
 	if err := q.ClearAdminTags(ctx, adults); err != nil {
 		t.Fatal(err)
 	}
-	if err := q.RefreshItemTags(ctx, lib); err != nil {
+	if err := q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: lib}); err != nil {
 		t.Fatal(err)
 	}
 	if got := count(db.Scope{BlockTags: []string{"explicit"}}, "items"); got != 6 {

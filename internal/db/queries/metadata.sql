@@ -21,7 +21,8 @@ SELECT item_id, library_id, nfo, fetched FROM item_metadata WHERE item_id = ANY 
 -- name: RefreshItemTags :exec
 -- Sets items.tags to the NFO tags and admin-set tags of the item, its parent
 -- and its series (for music: track, album, artist). Only rows that changed
--- are written.
+-- are written. With a root item it covers only that item and what hangs
+-- under it, so one tag edit does not walk a whole library.
 UPDATE items i SET tags = n.tags
 FROM (
     SELECT x.id, coalesce(array_agg(DISTINCT lower(t.tag)) FILTER (WHERE t.tag IS NOT NULL), '{}')::text[] AS tags
@@ -32,7 +33,8 @@ FROM (
         UNION ALL
         SELECT unnest(a.tags) FROM item_admin_tags a WHERE a.item_id IN (x.id, x.parent_id, x.series_id)
     ) t ON true
-    WHERE x.library_id = $1
+    WHERE x.library_id = @library_id
+      AND (sqlc.narg('root_id')::uuid IS NULL OR x.id = sqlc.narg('root_id') OR x.parent_id = sqlc.narg('root_id') OR x.series_id = sqlc.narg('root_id'))
     GROUP BY x.id
 ) n
 WHERE i.id = n.id AND i.tags IS DISTINCT FROM n.tags;

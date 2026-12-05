@@ -12,6 +12,32 @@ import (
 	"github.com/google/uuid"
 )
 
+const albumsWithoutCover = `-- name: AlbumsWithoutCover :many
+SELECT i.id FROM items i
+WHERE i.id = ANY ($1::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM item_images ii WHERE ii.item_id = i.id AND ii.kind = 'primary' AND ii.idx = 0)
+`
+
+func (q *Queries) AlbumsWithoutCover(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, albumsWithoutCover, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const clearAdminTags = `-- name: ClearAdminTags :exec
 DELETE FROM item_admin_tags WHERE item_id = $1
 `
@@ -30,6 +56,66 @@ func (q *Queries) GetAdminTags(ctx context.Context, itemID uuid.UUID) ([]string,
 	var tags []string
 	err := row.Scan(&tags)
 	return tags, err
+}
+
+const insertEmbeddedCover = `-- name: InsertEmbeddedCover :exec
+INSERT INTO item_images (item_id, kind, idx, source, location, path)
+VALUES ($1, 'primary', 0, 'local', 'central', $2)
+ON CONFLICT (item_id, kind, idx) DO NOTHING
+`
+
+type InsertEmbeddedCoverParams struct {
+	ItemID uuid.UUID
+	Path   string
+}
+
+// Cover art pulled from a track's tags. It is stored in the central store,
+// never replaces anything, and a folder image found later takes its place.
+func (q *Queries) InsertEmbeddedCover(ctx context.Context, arg InsertEmbeddedCoverParams) error {
+	_, err := q.db.Exec(ctx, insertEmbeddedCover, arg.ItemID, arg.Path)
+	return err
+}
+
+const musicInfoForItems = `-- name: MusicInfoForItems :many
+SELECT item_id, library_id, artist, album_artist, album, genres, compilation, disc_total, track_total, mbid, mbid_album, mbid_artist, rg_track_gain, rg_track_peak, rg_album_gain, rg_album_peak FROM music_info WHERE item_id = ANY ($1::uuid[])
+`
+
+// Runs as the user's role: a hidden item has no visible info row.
+func (q *Queries) MusicInfoForItems(ctx context.Context, ids []uuid.UUID) ([]MusicInfo, error) {
+	rows, err := q.db.Query(ctx, musicInfoForItems, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MusicInfo{}
+	for rows.Next() {
+		var i MusicInfo
+		if err := rows.Scan(
+			&i.ItemID,
+			&i.LibraryID,
+			&i.Artist,
+			&i.AlbumArtist,
+			&i.Album,
+			&i.Genres,
+			&i.Compilation,
+			&i.DiscTotal,
+			&i.TrackTotal,
+			&i.Mbid,
+			&i.MbidAlbum,
+			&i.MbidArtist,
+			&i.RgTrackGain,
+			&i.RgTrackPeak,
+			&i.RgAlbumGain,
+			&i.RgAlbumPeak,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const musicTrackOwners = `-- name: MusicTrackOwners :many

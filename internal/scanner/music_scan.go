@@ -60,9 +60,11 @@ func (s *Scanner) scanMusic(ctx context.Context, lib dbq.Library, prog *Progress
 		chunk := changed[:n]
 		changed = changed[n:]
 		results := s.probeAll(ctx, chunk, prog)
-		if err := w.write(ctx, planner.plan(chunk, results)); err != nil {
+		tracks := planner.plan(chunk, results)
+		if err := w.write(ctx, tracks); err != nil {
 			return err
 		}
+		s.extractCovers(ctx, w, tracks)
 	}
 	gone, err := (&writer{q: s.q, lib: lib.ID, known: known}).removeMissing(ctx, seen)
 	if err != nil {
@@ -72,7 +74,7 @@ func (s *Scanner) scanMusic(ctx context.Context, lib dbq.Library, prog *Progress
 	if err := s.writeMusicSidecars(ctx, lib, sidecars); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: music sidecars", "library", lib.Name, "err", err)
 	}
-	if err := s.q.RefreshItemTags(ctx, lib.ID); err != nil && ctx.Err() == nil {
+	if err := s.q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: lib.ID}); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: music tags", "library", lib.Name, "err", err)
 	}
 	if err := s.q.EnqueueArt(ctx, dbq.EnqueueArtParams{LibraryID: lib.ID}); err != nil && ctx.Err() == nil {

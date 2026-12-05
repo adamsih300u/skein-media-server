@@ -52,3 +52,19 @@ SELECT tags FROM item_admin_tags WHERE item_id = $1;
 -- name: MusicTrackOwners :many
 -- Which album and artist each track file belongs to, for sidecar matching.
 SELECT key, parent_id, series_id FROM items WHERE library_id = $1 AND kind = 'track';
+
+-- name: MusicInfoForItems :many
+-- Runs as the user's role: a hidden item has no visible info row.
+SELECT * FROM music_info WHERE item_id = ANY (@ids::uuid[]);
+
+-- name: AlbumsWithoutCover :many
+SELECT i.id FROM items i
+WHERE i.id = ANY (@ids::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM item_images ii WHERE ii.item_id = i.id AND ii.kind = 'primary' AND ii.idx = 0);
+
+-- name: InsertEmbeddedCover :exec
+-- Cover art pulled from a track's tags. It is stored in the central store,
+-- never replaces anything, and a folder image found later takes its place.
+INSERT INTO item_images (item_id, kind, idx, source, location, path)
+VALUES ($1, 'primary', 0, 'local', 'central', $2)
+ON CONFLICT (item_id, kind, idx) DO NOTHING;

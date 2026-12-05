@@ -49,7 +49,7 @@ func (s *Scanner) writeNFO(ctx context.Context, libID uuid.UUID, nfos []nfoRef, 
 	if err := execBatch(s.q.SetProviderIDs(ctx, newIDs).Exec); err != nil {
 		return err
 	}
-	return s.q.RefreshItemTags(ctx, libID)
+	return s.q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: libID})
 }
 
 // readNFOs parses .nfo files concurrently, keyed by item key. Files that

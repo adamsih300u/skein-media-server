@@ -324,6 +324,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/admin-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Tags an admin set on an item (admin)
+         * @description For artists, albums and tracks. They are merged with NFO tags, and a tag on an artist reaches its albums and tracks.
+         */
+        get: operations["getAdminTags"];
+        /** Replace the admin-set tags of an item (admin) */
+        put: operations["setAdminTags"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items": {
         parameters: {
             query?: never;
@@ -1005,7 +1028,7 @@ export interface components {
             paths: string[];
         };
         /** @enum {string} */
-        ItemKind: "movie" | "series" | "season" | "episode";
+        ItemKind: "movie" | "series" | "season" | "episode" | "artist" | "album" | "track";
         /** @enum {string} */
         ExtraKind: "trailer" | "behindthescenes" | "deletedscene" | "featurette" | "interview" | "scene" | "short" | "clip" | "other";
         Extra: {
@@ -1223,6 +1246,27 @@ export interface components {
             channels?: number;
             bitDepth?: number;
         };
+        /** @description What tags say about an artist, album or track. Gains are dB, peaks are linear. */
+        MusicInfo: {
+            artist: string;
+            albumArtist: string;
+            album: string;
+            genres: string[];
+            compilation: boolean;
+            discTotal?: number;
+            trackTotal?: number;
+            mbid?: string;
+            replayGain?: components["schemas"]["ReplayGain"];
+        };
+        ReplayGain: {
+            trackGain?: number;
+            trackPeak?: number;
+            albumGain?: number;
+            albumPeak?: number;
+        };
+        AdminTags: {
+            tags: string[];
+        };
         ItemDetail: components["schemas"]["Item"] & {
             container?: string;
             /** Format: int64 */
@@ -1230,6 +1274,7 @@ export interface components {
             /** @description Only shown to admins */
             path?: string;
             metadata?: components["schemas"]["ItemMetadata"];
+            music?: components["schemas"]["MusicInfo"];
             streams: components["schemas"]["MediaStream"][];
         };
     };
@@ -1850,6 +1895,61 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getAdminTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tags */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTags"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    setAdminTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminTags"];
+            };
+        };
+        responses: {
+            /** @description The tags as stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTags"];
+                };
+            };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];

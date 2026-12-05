@@ -21,6 +21,8 @@ import (
 // Options configures a Scanner.
 type Options struct {
 	FFprobe string // ffprobe binary
+	FFmpeg  string // ffmpeg binary, for embedded cover art
+	DataDir string // where extracted cover art is stored
 	Workers int    // concurrent ffprobe processes; <=0 means NumCPU
 }
 
@@ -38,6 +40,9 @@ func New(pool *pgxpool.Pool, opts Options) *Scanner {
 	}
 	if opts.FFprobe == "" {
 		opts.FFprobe = "ffprobe"
+	}
+	if opts.FFmpeg == "" {
+		opts.FFmpeg = "ffmpeg"
 	}
 	return &Scanner{pool: pool, q: dbq.New(pool), opts: opts}
 }

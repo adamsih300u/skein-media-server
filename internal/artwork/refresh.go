@@ -161,7 +161,7 @@ func (r *Refresher) write(ctx context.Context, j ItemJob, k media.ImageKind, ext
 			}
 		}
 	}
-	p := centralPath(r.DataDir, j.ID, k, 0, ext)
+	p := CentralPath(r.DataDir, j.ID, k, 0, ext)
 	return p, media.LocationCentral, writeAtomic(p, data)
 }
 
