@@ -15,6 +15,8 @@
 
   const playable = $derived(item.kind === "movie" || item.kind === "episode");
   const episode = $derived(item.kind === "episode");
+  // Album and artist art is square, and smaller so the tracks start higher.
+  const music = $derived(item.kind === "artist" || item.kind === "album" || item.kind === "track");
   const logo = $derived(imageUrl(item, "logo", 800));
   const art = $derived(imageUrl(item, "primary", 400));
   const resumeMs = $derived(item.userData?.positionMs ?? 0);
@@ -30,7 +32,7 @@
 </script>
 
 <header>
-  {#if art}<img class:still={episode} class="art" src={art} alt="" />{/if}
+  {#if art}<img class:still={episode} class:square={music} class="art" src={art} alt="" />{/if}
   <div class="info">
     <h1>
       {#if logo}<img class="logo" src={logo} alt={item.name} />{:else}{item.name}{/if}
@@ -55,7 +57,7 @@
     display: flex;
     gap: 2rem;
     align-items: center;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
   }
   .art {
     width: 14rem;
@@ -68,6 +70,10 @@
   .still {
     width: 24rem;
     aspect-ratio: 16 / 9;
+  }
+  .square {
+    width: 10rem;
+    aspect-ratio: 1;
   }
   .info {
     min-width: 0;

@@ -12,9 +12,14 @@
 
 <style>
   .bar {
-    position: relative;
+    /* Pinned just under the header, so Back is in reach however far the page
+       has scrolled. Only as wide as the button, so it never covers content. */
+    position: sticky;
+    top: 4rem;
     z-index: 5;
-    padding: 0.75rem 2rem 0;
+    width: fit-content;
+    margin: 0 0 0 2rem;
+    padding: 0.5rem 0 0;
   }
   .back {
     display: grid;
