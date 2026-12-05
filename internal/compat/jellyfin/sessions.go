@@ -115,4 +115,23 @@ func (a *api) registerPlayback(mux *http.ServeMux) {
 	resume := a.requireUser(a.resume)
 	mux.HandleFunc("GET /useritems/resume", resume)
 	mux.HandleFunc("GET /users/{userId}/items/resume", resume)
+
+	suggestions := a.requireUser(a.suggestions)
+	mux.HandleFunc("GET /items/suggestions", suggestions)
+	mux.HandleFunc("GET /users/{userId}/suggestions", suggestions)
+}
+
+// suggestions is GET /Items/Suggestions: what other users recommended to the
+// caller, through the same catalog call as the web "Recommended for you" row.
+func (a *api) suggestions(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+	recs, err := a.Catalog.Recommendations(r.Context(), readParams(r).int("Limit", 0))
+	if err != nil {
+		a.writeItems(w, r, catalog.Page{}, err)
+		return
+	}
+	page := catalog.Page{UserData: recs.UserData, Total: len(recs.Items)}
+	for _, rec := range recs.Items {
+		page.Items = append(page.Items, rec.Item)
+	}
+	a.writeItems(w, r, page, nil)
 }

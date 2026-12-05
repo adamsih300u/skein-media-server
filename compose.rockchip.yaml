@@ -1,0 +1,22 @@
+# Rockchip (RK3588) hardware-encode override: builds the `rockchip` image
+# target and passes the Rockchip media devices through. Needs an arm64 host
+# running the vendor (BSP) kernel, which provides these device nodes.
+#
+#   docker compose -f compose.yaml -f compose.rockchip.yaml up -d --build
+#
+# or add compose.rockchip.yaml to COMPOSE_FILE in .env.
+services:
+  skein:
+    image: skein:rockchip
+    build:
+      target: rockchip
+    devices:
+      - /dev/mpp_service:/dev/mpp_service
+      - /dev/rga:/dev/rga
+      - /dev/dma_heap:/dev/dma_heap
+    # Device nodes are owned by root:video; the container user needs the group.
+    group_add:
+      - "${SKEIN_VIDEO_GID:-44}"
+    environment:
+      # auto picks h264_rkmpp once its startup test passes.
+      SKEIN_VIDEO_ENCODER: ${SKEIN_VIDEO_ENCODER:-auto}
