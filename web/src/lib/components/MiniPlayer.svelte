@@ -2,7 +2,7 @@
   import { imageUrl } from "../images";
   import { music } from "../music/engine.svelte";
   import { clock } from "../music/entries";
-  import { gainModes, type GainMode } from "../music/replaygain";
+  import { gainLabels, nextGainMode } from "../music/replaygain";
   import Icon from "./Icon.svelte";
   import QueuePanel from "./QueuePanel.svelte";
 
@@ -52,12 +52,15 @@
       {/if}
     </div>
     <div class="opts">
-      <label title="ReplayGain evens out loudness between tracks">
-        Gain
-        <select value={music.gainMode} onchange={(e) => music.setGainMode(e.currentTarget.value as GainMode)}>
-          {#each gainModes as m (m)}<option value={m}>{m === "off" ? "Off" : m === "track" ? "Track" : "Album"}</option>{/each}
-        </select>
-      </label>
+      <button
+        class="icon txt level"
+        class:on={music.gainMode !== "off"}
+        onclick={() => music.setGainMode(nextGainMode(music.gainMode))}
+        title="{gainLabels[music.gainMode]} (ReplayGain). Click to change."
+        aria-label={gainLabels[music.gainMode]}
+      >
+        <Icon name="audio" size={16} />{music.gainMode === "off" ? "Off" : music.gainMode === "track" ? "Track" : "Album"}
+      </button>
       <input type="range" min="0" max="1" step="0.01" value={music.volume} aria-label="Volume" oninput={(e) => music.setVolume(Number(e.currentTarget.value))} />
       <button class="icon txt" class:on={showQueue} onclick={() => (showQueue = !showQueue)} aria-label="Queue" aria-pressed={showQueue}>☰ {music.queue.length}</button>
       <button class="icon" onclick={() => music.clear()} aria-label="Close player">✕</button>
@@ -128,16 +131,17 @@
     flex: 1;
     color: var(--error);
   }
-  label {
-    font-size: 0.8rem;
-    color: var(--muted);
+  .level {
+    gap: 0.3rem;
+    align-items: center;
+    white-space: nowrap;
   }
   @media (max-width: 52rem) {
     .bar {
       grid-template-columns: 3rem 1fr auto;
     }
     .seek,
-    .opts label,
+    .opts .level,
     .opts input,
     .transport .icon:not(.play) {
       display: none;

@@ -22,6 +22,17 @@ export function gainFactor(rg: ReplayGain | undefined, mode: GainMode, preampDb 
   return peak !== undefined && peak > 0 ? Math.min(factor, 1 / peak) : factor;
 }
 
+export const gainLabels: Record<GainMode, string> = {
+  track: "Track leveling",
+  album: "Album leveling",
+  off: "Leveling off",
+};
+
+/** The mode a click on the leveling button switches to. */
+export function nextGainMode(mode: GainMode): GainMode {
+  return gainModes[(gainModes.indexOf(mode) + 1) % gainModes.length];
+}
+
 const KEY = "skein.replaygain";
 
 export function loadGainMode(): GainMode {
