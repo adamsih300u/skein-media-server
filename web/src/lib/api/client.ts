@@ -48,6 +48,7 @@ export type PlaybackPlan = Schemas["PlaybackPlan"];
 export type PlaybackReason = Schemas["PlaybackReason"];
 export type MediaStream = Schemas["MediaStream"];
 export type Chapter = Schemas["Chapter"];
+export type BookInfo = Schemas["BookInfo"];
 export type MusicInfo = Schemas["MusicInfo"];
 export type Playlist = Schemas["Playlist"];
 export type PlaylistDetail = Schemas["PlaylistDetail"];

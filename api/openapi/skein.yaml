@@ -1767,6 +1767,27 @@ components:
         trackTotal: { type: integer }
         mbid: { type: string }
         replayGain: { $ref: "#/components/schemas/ReplayGain" }
+    BookInfo:
+      type: object
+      description: What metadata says about a book. Absent fields are empty.
+      required: [narrator, description, genres, series]
+      properties:
+        narrator: { type: string }
+        subtitle: { type: string }
+        publisher: { type: string }
+        description: { type: string }
+        language: { type: string }
+        genres: { type: array, items: { type: string } }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/BookSeriesRef" }
+    BookSeriesRef:
+      type: object
+      required: [id, name, sequence]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        sequence: { type: string, description: "As written, such as 2, 2.5 or 1-3" }
     ReplayGain:
       type: object
       properties:
@@ -1867,6 +1888,7 @@ components:
             path: { type: string, description: Only shown to admins }
             metadata: { $ref: "#/components/schemas/ItemMetadata" }
             music: { $ref: "#/components/schemas/MusicInfo" }
+            book: { $ref: "#/components/schemas/BookInfo" }
             streams:
               type: array
               items: { $ref: "#/components/schemas/MediaStream" }

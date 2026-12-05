@@ -598,6 +598,26 @@ type ArtStatus struct {
 	State       ScanState  `json:"state"`
 }
 
+// BookInfo What metadata says about a book. Absent fields are empty.
+type BookInfo struct {
+	Description string          `json:"description"`
+	Genres      []string        `json:"genres"`
+	Language    *string         `json:"language,omitempty"`
+	Narrator    string          `json:"narrator"`
+	Publisher   *string         `json:"publisher,omitempty"`
+	Series      []BookSeriesRef `json:"series"`
+	Subtitle    *string         `json:"subtitle,omitempty"`
+}
+
+// BookSeriesRef defines model for BookSeriesRef.
+type BookSeriesRef struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+
+	// Sequence As written, such as 2, 2.5 or 1-3
+	Sequence string `json:"sequence"`
+}
+
 // BudgetLimit defines model for BudgetLimit.
 type BudgetLimit struct {
 	// MaxMinutes Minutes of viewing allowed in the window
@@ -760,6 +780,8 @@ type Item struct {
 
 // ItemDetail defines model for ItemDetail.
 type ItemDetail struct {
+	// Book What metadata says about a book. Absent fields are empty.
+	Book       *BookInfo          `json:"book,omitempty"`
 	ChildCount *int64             `json:"childCount,omitempty"`
 	Container  *string            `json:"container,omitempty"`
 	DateAdded  time.Time          `json:"dateAdded"`

@@ -1492,6 +1492,23 @@ export interface components {
             mbid?: string;
             replayGain?: components["schemas"]["ReplayGain"];
         };
+        /** @description What metadata says about a book. Absent fields are empty. */
+        BookInfo: {
+            narrator: string;
+            subtitle?: string;
+            publisher?: string;
+            description: string;
+            language?: string;
+            genres: string[];
+            series: components["schemas"]["BookSeriesRef"][];
+        };
+        BookSeriesRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description As written, such as 2, 2.5 or 1-3 */
+            sequence: string;
+        };
         ReplayGain: {
             trackGain?: number;
             trackPeak?: number;
@@ -1582,6 +1599,7 @@ export interface components {
             path?: string;
             metadata?: components["schemas"]["ItemMetadata"];
             music?: components["schemas"]["MusicInfo"];
+            book?: components["schemas"]["BookInfo"];
             streams: components["schemas"]["MediaStream"][];
         };
     };

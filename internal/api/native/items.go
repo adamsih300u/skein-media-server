@@ -81,5 +81,12 @@ func (s *Server) GetItem(ctx context.Context, req apitypes.GetItemRequestObject)
 	d := detailBody(it, tags[it.ID], ud[it.ID], meta[it.ID], isAdmin(ctx))
 	mi, ok := music[it.ID]
 	d.Music = musicBody(mi, ok)
+	books, err := s.Catalog.BookDetails(ctx, []catalog.Item{it})
+	if err != nil {
+		return nil, err
+	}
+	if b, ok := books[it.ID]; ok {
+		d.Book = bookBody(b)
+	}
 	return apitypes.GetItem200JSONResponse(d), nil
 }

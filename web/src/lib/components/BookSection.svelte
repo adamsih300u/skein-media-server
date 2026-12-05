@@ -3,6 +3,7 @@
   import { listChapters, listItems } from "../api/endpoints";
   import { books } from "../books/engine.svelte";
   import { clock } from "../format";
+  import BookInfo from "./BookInfo.svelte";
   import PosterGrid from "./PosterGrid.svelte";
 
   // What an author or book page adds under the hero: an author's books, or a
@@ -29,8 +30,9 @@
 {#if item.kind === "author"}
   <h2>Books</h2>
   <PosterGrid load={loadBooks} empty="No books are visible to you." />
-{:else if item.kind === "book" && chapters.length > 0}
-  <h2>Chapters</h2>
+{:else if item.kind === "book"}
+  {#if item.book}<BookInfo info={item.book} />{/if}
+  {#if chapters.length > 0}<h2>Chapters</h2>
   <ol>
     {#each chapters as c, i (i)}
       <li class:now={i === current}>
@@ -40,6 +42,7 @@
       </li>
     {/each}
   </ol>
+  {/if}
 {/if}
 
 <style>
