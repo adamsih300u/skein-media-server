@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bookmarks } from "../books/bookmarks.svelte";
   import { books } from "../books/engine.svelte";
   import { clock } from "../format";
   import { imageUrl } from "../images";
@@ -12,6 +13,14 @@
   const chapter = $derived(books.chapters[books.chapter]?.title);
   const left = $derived(Math.max(books.duration - books.position, 0));
   const sleepLabel = $derived(books.sleep.minutes === 0 ? "Sleep" : `${Math.ceil(books.sleep.left / 60_000)} min`);
+
+  let marked = $state(false);
+  async function mark(): Promise<void> {
+    if (!book) return;
+    await bookmarks.add(book.id, books.position, chapter ?? "");
+    marked = true;
+    setTimeout(() => (marked = false), 1500);
+  }
 
   let height = $state(0);
   $effect(() => {
@@ -43,6 +52,7 @@
     </div>
     <div class="opts">
       <button class="icon txt" class:on={books.rate !== 1} onclick={() => books.cycleSpeed()} aria-label="Speed {books.rate}" title="Playback speed">{books.rate}×</button>
+      <button class="icon" class:on={marked} onclick={() => void mark().catch(() => {})} aria-label="Add bookmark" title={marked ? "Bookmarked" : "Add bookmark"}><Icon name="bookmark" size={20} /></button>
       <button class="icon txt" class:on={books.sleep.minutes > 0} onclick={() => books.sleep.cycle()} aria-label="Sleep timer" title="Sleep timer">{sleepLabel}</button>
       <button class="icon" onclick={() => books.close()} aria-label="Close player">✕</button>
     </div>

@@ -25,6 +25,15 @@ type ArtJob struct {
 	FinishedAt  *time.Time
 }
 
+type BookBookmark struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	BookID     uuid.UUID
+	PositionMs int64
+	Title      string
+	CreatedAt  time.Time
+}
+
 type BookChapter struct {
 	BookID      uuid.UUID
 	Idx         int32

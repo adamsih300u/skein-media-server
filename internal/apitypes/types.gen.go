@@ -621,6 +621,18 @@ type BookSeriesRef struct {
 	Sequence string `json:"sequence"`
 }
 
+// Bookmark defines model for Bookmark.
+type Bookmark struct {
+	CreatedAt time.Time          `json:"createdAt"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// PositionMs From the start of the whole book
+	PositionMs int64 `json:"positionMs"`
+
+	// Title Empty when unnamed
+	Title string `json:"title"`
+}
+
 // BudgetLimit defines model for BudgetLimit.
 type BudgetLimit struct {
 	// MaxMinutes Minutes of viewing allowed in the window
@@ -967,6 +979,12 @@ type NewAccount struct {
 	Libraries    *[]openapi_types.UUID `json:"libraries,omitempty"`
 	Name         string                `json:"name"`
 	Password     string                `json:"password"`
+}
+
+// NewBookmark defines model for NewBookmark.
+type NewBookmark struct {
+	PositionMs int64   `json:"positionMs"`
+	Title      *string `json:"title,omitempty"`
 }
 
 // NewLibrary defines model for NewLibrary.
@@ -1462,6 +1480,9 @@ type LoginJSONRequestBody = Credentials
 // SetAdminTagsJSONRequestBody defines body for SetAdminTags for application/json ContentType.
 type SetAdminTagsJSONRequestBody = AdminTags
 
+// AddBookmarkJSONRequestBody defines body for AddBookmark for application/json ContentType.
+type AddBookmarkJSONRequestBody = NewBookmark
+
 // SetItemImageLockJSONRequestBody defines body for SetItemImageLock for application/json ContentType.
 type SetItemImageLockJSONRequestBody = ImageLock
 
@@ -1548,6 +1569,9 @@ type ServerInterface interface {
 
 	// (POST /auth/logout)
 	Logout(w http.ResponseWriter, r *http.Request)
+	// RemoveBookmark Delete one of your bookmarks
+	// (DELETE /bookmarks/{id})
+	RemoveBookmark(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(w http.ResponseWriter, r *http.Request)
@@ -1572,6 +1596,12 @@ type ServerInterface interface {
 	// GetTrackAudio A music track converted for a client that can't play the file
 	// (GET /items/{id}/audio)
 	GetTrackAudio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetTrackAudioParams)
+	// ListBookmarks Your bookmarks in a book, in book order
+	// (GET /items/{id}/bookmarks)
+	ListBookmarks(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// AddBookmark Save a place in a book; private to you
+	// (POST /items/{id}/bookmarks)
+	AddBookmark(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListChapters The chapter marks of a movie, episode, extra or book
 	// (GET /items/{id}/chapters)
 	ListChapters(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -1879,6 +1909,32 @@ func (siw *ServerInterfaceWrapper) Logout(w http.ResponseWriter, r *http.Request
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Logout(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveBookmark operation middleware
+func (siw *ServerInterfaceWrapper) RemoveBookmark(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveBookmark(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2320,6 +2376,58 @@ func (siw *ServerInterfaceWrapper) GetTrackAudio(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetTrackAudio(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBookmarks operation middleware
+func (siw *ServerInterfaceWrapper) ListBookmarks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBookmarks(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddBookmark operation middleware
+func (siw *ServerInterfaceWrapper) AddBookmark(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddBookmark(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3942,6 +4050,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/radio/{id}/stream", wrapper.GetStationStream)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/subtitles/{index}", wrapper.GetSubtitle)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/chapters", wrapper.ListChapters)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/bookmarks", wrapper.ListBookmarks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/bookmarks", wrapper.AddBookmark)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/bookmarks/{id}", wrapper.RemoveBookmark)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/hls/{session}/{name}", wrapper.GetHlsFile)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/progress", wrapper.ReportProgress)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkUnplayed)
@@ -4384,6 +4495,50 @@ func (response Logout204Response) VisitLogoutResponse(w http.ResponseWriter) err
 	return nil
 }
 
+type RemoveBookmarkRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type RemoveBookmarkResponseObject interface {
+	VisitRemoveBookmarkResponse(w http.ResponseWriter) error
+}
+
+type RemoveBookmark204Response struct {
+}
+
+func (response RemoveBookmark204Response) VisitRemoveBookmarkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveBookmark401JSONResponse struct{ ErrorJSONResponse }
+
+func (response RemoveBookmark401JSONResponse) VisitRemoveBookmarkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveBookmark404JSONResponse Error
+
+func (response RemoveBookmark404JSONResponse) VisitRemoveBookmarkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListShareableUsersRequestObject struct {
 }
 
@@ -4797,6 +4952,121 @@ type GetTrackAudio503Response struct {
 func (response GetTrackAudio503Response) VisitGetTrackAudioResponse(w http.ResponseWriter) error {
 	w.WriteHeader(503)
 	return nil
+}
+
+type ListBookmarksRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ListBookmarksResponseObject interface {
+	VisitListBookmarksResponse(w http.ResponseWriter) error
+}
+
+type ListBookmarks200JSONResponse []Bookmark
+
+func (response ListBookmarks200JSONResponse) VisitListBookmarksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBookmarks401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListBookmarks401JSONResponse) VisitListBookmarksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBookmarks404JSONResponse Error
+
+func (response ListBookmarks404JSONResponse) VisitListBookmarksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBookmarkRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *AddBookmarkJSONRequestBody
+}
+
+type AddBookmarkResponseObject interface {
+	VisitAddBookmarkResponse(w http.ResponseWriter) error
+}
+
+type AddBookmark201JSONResponse Bookmark
+
+func (response AddBookmark201JSONResponse) VisitAddBookmarkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBookmark400JSONResponse struct{ ErrorJSONResponse }
+
+func (response AddBookmark400JSONResponse) VisitAddBookmarkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBookmark401JSONResponse Error
+
+func (response AddBookmark401JSONResponse) VisitAddBookmarkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBookmark404JSONResponse Error
+
+func (response AddBookmark404JSONResponse) VisitAddBookmarkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ListChaptersRequestObject struct {
@@ -7999,6 +8269,9 @@ type StrictServerInterface interface {
 
 	// (POST /auth/logout)
 	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
+	// RemoveBookmark Delete one of your bookmarks
+	// (DELETE /bookmarks/{id})
+	RemoveBookmark(ctx context.Context, request RemoveBookmarkRequestObject) (RemoveBookmarkResponseObject, error)
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(ctx context.Context, request ListShareableUsersRequestObject) (ListShareableUsersResponseObject, error)
@@ -8023,6 +8296,12 @@ type StrictServerInterface interface {
 	// GetTrackAudio A music track converted for a client that can't play the file
 	// (GET /items/{id}/audio)
 	GetTrackAudio(ctx context.Context, request GetTrackAudioRequestObject) (GetTrackAudioResponseObject, error)
+	// ListBookmarks Your bookmarks in a book, in book order
+	// (GET /items/{id}/bookmarks)
+	ListBookmarks(ctx context.Context, request ListBookmarksRequestObject) (ListBookmarksResponseObject, error)
+	// AddBookmark Save a place in a book; private to you
+	// (POST /items/{id}/bookmarks)
+	AddBookmark(ctx context.Context, request AddBookmarkRequestObject) (AddBookmarkResponseObject, error)
 	// ListChapters The chapter marks of a movie, episode, extra or book
 	// (GET /items/{id}/chapters)
 	ListChapters(ctx context.Context, request ListChaptersRequestObject) (ListChaptersResponseObject, error)
@@ -8500,6 +8779,32 @@ func (sh *strictHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// RemoveBookmark operation middleware
+func (sh *strictHandler) RemoveBookmark(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request RemoveBookmarkRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveBookmark(ctx, request.(RemoveBookmarkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveBookmark")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveBookmarkResponseObject); ok {
+		if err := validResponse.VisitRemoveBookmarkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListShareableUsers operation middleware
 func (sh *strictHandler) ListShareableUsers(w http.ResponseWriter, r *http.Request) {
 	var request ListShareableUsersRequestObject
@@ -8707,6 +9012,65 @@ func (sh *strictHandler) GetTrackAudio(w http.ResponseWriter, r *http.Request, i
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetTrackAudioResponseObject); ok {
 		if err := validResponse.VisitGetTrackAudioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBookmarks operation middleware
+func (sh *strictHandler) ListBookmarks(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ListBookmarksRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListBookmarks(ctx, request.(ListBookmarksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBookmarks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBookmarksResponseObject); ok {
+		if err := validResponse.VisitListBookmarksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddBookmark operation middleware
+func (sh *strictHandler) AddBookmark(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request AddBookmarkRequestObject
+
+	request.Id = id
+
+	var body AddBookmarkJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddBookmark(ctx, request.(AddBookmarkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddBookmark")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddBookmarkResponseObject); ok {
+		if err := validResponse.VisitAddBookmarkResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

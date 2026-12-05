@@ -4,6 +4,7 @@
   import { books } from "../books/engine.svelte";
   import { clock } from "../format";
   import BookInfo from "./BookInfo.svelte";
+  import BookmarkList from "./BookmarkList.svelte";
   import PosterGrid from "./PosterGrid.svelte";
 
   // What an author or book page adds under the hero: an author's books, or a
@@ -43,6 +44,7 @@
     {/each}
   </ol>
   {/if}
+  <BookmarkList {item} />
 {/if}
 
 <style>

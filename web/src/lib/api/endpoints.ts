@@ -20,6 +20,7 @@ import {
   type LatestItemsQuery,
   type ListItemsQuery,
   type Account,
+  type Bookmark,
   type Chapter,
   type AccountPatch,
   type NewAccount,
@@ -126,6 +127,16 @@ export const listChapters = async (id: string): Promise<Chapter[]> =>
 /** Where you are in a movie or episode. `keepalive` lets it finish as the page closes. */
 export const reportProgress = async (id: string, positionMs: number, keepalive = false): Promise<UserData> =>
   unwrap(await api.POST("/items/{id}/progress", { params: { path: { id } }, body: { positionMs }, keepalive }));
+
+/** Your bookmarks in a book, in book order. */
+export const listBookmarks = async (id: string): Promise<Bookmark[]> =>
+  unwrap(await api.GET("/items/{id}/bookmarks", { params: { path: { id } } }));
+
+export const addBookmark = async (id: string, positionMs: number, title: string): Promise<Bookmark> =>
+  unwrap(await api.POST("/items/{id}/bookmarks", { params: { path: { id } }, body: { positionMs, title } }));
+
+export const removeBookmark = async (id: string): Promise<void> =>
+  ensureOk(await api.DELETE("/bookmarks/{id}", { params: { path: { id } } }));
 
 /** Your unfinished movies and episodes, most recently watched first. */
 export const resumeItems = async (limit = 24): Promise<ItemPage> =>

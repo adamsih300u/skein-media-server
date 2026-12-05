@@ -917,6 +917,49 @@ paths:
                 items: { $ref: "#/components/schemas/Chapter" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/bookmarks:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listBookmarks
+      summary: Your bookmarks in a book, in book order
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Bookmark" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: addBookmark
+      summary: Save a place in a book; private to you
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewBookmark" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Bookmark" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /bookmarks/{id}:
+    delete:
+      operationId: removeBookmark
+      summary: Delete one of your bookmarks
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items/{id}/hls/{session}/{name}:
     get:
       operationId: getHlsFile
@@ -1765,6 +1808,20 @@ components:
       properties:
         startMs: { type: integer, format: int64 }
         title: { type: string, description: Empty when the file doesn't name it }
+    Bookmark:
+      type: object
+      required: [id, positionMs, title, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        positionMs: { type: integer, format: int64, description: From the start of the whole book }
+        title: { type: string, description: Empty when unnamed }
+        createdAt: { type: string, format: date-time }
+    NewBookmark:
+      type: object
+      required: [positionMs]
+      properties:
+        positionMs: { type: integer, format: int64, minimum: 0 }
+        title: { type: string, maxLength: 200 }
     MediaStream:
       type: object
       required: [index, type, codec]
