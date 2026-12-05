@@ -3,6 +3,7 @@ package transcode
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"log/slog"
 
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/playback"
@@ -33,5 +34,7 @@ func (m *Manager) Begin(o Owner, input string, streams media.Streams, plan playb
 		return "", err
 	}
 	sess.Owner, sess.Item = o.User, o.Item
+	slog.Info("transcode session", "session", id[:8], "mode", plan.Mode, "video", plan.Video, "audio", plan.Audio,
+		"encoder", job.Encoder, "start", job.StartSec, "why", plan.Reasons)
 	return id, nil
 }

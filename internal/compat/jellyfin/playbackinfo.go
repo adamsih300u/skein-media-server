@@ -66,7 +66,7 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 		if a.fail(w, r, err) {
 			return
 		}
-		session, hls = sid, hlsPath(f.ID, sid, readClientAuth(r).Token)
+		session, hls = sid, hlsPath(f.ID, sid, readClientAuth(r).Token, reasonsParam(plan))
 	}
 	httpserver.WriteJSON(w, http.StatusOK, PlaybackInfoResponse{
 		PlaySessionID: session,
@@ -77,8 +77,11 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 // hlsPath is the playlist URL a client prefixes with the server address. The
 // token rides in the query because players fetch the playlist (and some
 // their segments) without the app's auth headers.
-func hlsPath(item uuid.UUID, session, token string) string {
+func hlsPath(item uuid.UUID, session, token, reasons string) string {
 	q := url.Values{"api_key": {token}}
+	if reasons != "" {
+		q.Set("TranscodeReasons", reasons)
+	}
 	return "/videos/" + formatID(item) + "/hls/" + session + "/" + transcode.Playlist + "?" + q.Encode()
 }
 
