@@ -75,11 +75,17 @@ func planBook(u bookUnit, results []probeResult, meta *media.BookMeta) plannedBo
 	}
 
 	b := plannedBook{dir: u.dir}
+	b.series = planSeries(meta, tags, seriesDir, folder.Sequence)
+	if len(b.series) > 0 && !strings.EqualFold(b.series[0].Name, seriesDir) {
+		// The series came from tags or metadata, so the folder name may start
+		// with it ("Bulldog Drummond 1 - Title"): read it again with that name.
+		folder = media.ParseBookFolder(folderName, b.series[0].Name)
+		b.series = planSeries(meta, tags, seriesDir, folder.Sequence)
+	}
 	b.title = firstNonEmpty(meta.Title, folder.Title, tags.Album, tags.Title, "Unknown Book")
 	b.author = firstNonEmpty(authorFolder(rel), tags.Author, firstString(meta.Authors), "Unknown Author")
 	b.narrator = firstNonEmpty(strings.Join(meta.Narrators, ", "), folder.Narrator, tags.Narrator)
 	b.year = firstYear(meta.Year, folder.Year, tags.Year)
-	b.series = planSeries(meta, tags, seriesDir, folder.Sequence)
 	if len(b.series) > 0 {
 		if v := b.series[0].SortSeq(); v != nil && *v >= 0 && *v < math.MaxInt32 {
 			idx := int32(*v)

@@ -81,6 +81,17 @@ func TestPlanBookMetadataOutranksFolder(t *testing.T) {
 	}
 }
 
+func TestPlanBookStripsSeriesPrefixFromTagSeries(t *testing.T) {
+	dir := "/lib/Carolyn Keene/Nancy Drew Mystery Stories - 30 - The Clue of the Velvet Mask"
+	u := bookUnit{root: "/lib", dir: dir, files: bookFiles("/lib", "Carolyn Keene/Nancy Drew Mystery Stories - 30 - The Clue of the Velvet Mask/a.mp3")}
+	r := results(1, 1000)
+	r[0].tags = map[string]string{"series": "Nancy Drew Mystery Stories"}
+	b := planBook(u, r, nil)
+	if b.title != "The Clue of the Velvet Mask" || len(b.series) != 1 || b.series[0].Sequence != "30" {
+		t.Fatalf("%q %+v", b.title, b.series)
+	}
+}
+
 func TestPlanChaptersMultiFile(t *testing.T) {
 	files := bookFiles("/lib", "A/B/Part 1.mp3", "A/B/Part 2.mp3", "A/B/Part 10.mp3")
 	u := bookUnit{root: "/lib", dir: "/lib/A/B", files: files}
