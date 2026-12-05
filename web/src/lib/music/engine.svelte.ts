@@ -6,7 +6,17 @@ import { scrobble } from "../api/musicEndpoints";
 import { loadVolume, saveVolume } from "../playback/volume";
 import { Deck } from "./deck";
 import { bindMediaSession, publishNowPlaying } from "./mediasession";
-import { entryKey, nextIndex, shuffleAfter, skipIndex, type QueueEntry, type Repeat } from "./queue";
+import {
+  entryKey,
+  insertAfter,
+  moveEntry,
+  nextIndex,
+  removeEntry,
+  shuffleAfter,
+  skipIndex,
+  type QueueEntry,
+  type Repeat,
+} from "./queue";
 import { gainFactor, loadGainMode, saveGainMode, type GainMode } from "./replaygain";
 import { resolve, seekedUrl, type Source } from "./source";
 
@@ -92,6 +102,48 @@ export class MusicEngine {
     if (this.index < 0) return this.play(fresh);
     this.#ordered = [...this.#ordered, ...fresh];
     this.queue = [...this.queue, ...fresh];
+    this.#repreload();
+  }
+
+  /** Put entries right after the playing one; starts playing when nothing is. */
+  playNext(entries: readonly QueueEntry[]): void {
+    const fresh = entries.map((e) => ({ ...e, key: entryKey(e.id) }));
+    if (this.index < 0) return this.play(fresh);
+    this.queue = insertAfter(this.queue, this.index, fresh);
+    this.#ordered = insertAfter(this.#ordered, Math.max(this.#ordered.findIndex((e) => e.key === this.entry?.key), 0), fresh);
+    this.#repreload();
+  }
+
+  /** Take one entry out of the queue. Removing the playing one moves on to the next. */
+  remove(i: number): void {
+    const gone = this.queue[i];
+    if (!gone) return;
+    const playing = i === this.index;
+    const out = removeEntry(this.queue, i, this.index);
+    this.#ordered = this.#ordered.filter((e) => e.key !== gone.key);
+    if (out.items.length === 0) return this.clear();
+    this.queue = out.items;
+    if (!playing) {
+      this.index = out.index;
+      return this.#repreload();
+    }
+    void this.#start(Math.min(out.index, out.items.length - 1));
+  }
+
+  /** Drag-and-drop or arrow reordering. */
+  move(from: number, to: number): void {
+    const out = moveEntry(this.queue, from, to, this.index);
+    this.queue = out.items;
+    this.index = out.index;
+    if (!this.shuffle) this.#ordered = out.items;
+    this.#repreload();
+  }
+
+  /** Drop everything after the playing entry. */
+  clearUpcoming(): void {
+    if (this.index < 0) return;
+    this.queue = this.queue.slice(0, this.index + 1);
+    this.#ordered = this.#ordered.filter((e) => this.queue.some((q) => q.key === e.key));
     this.#repreload();
   }
 
@@ -190,12 +242,12 @@ export class MusicEngine {
     const entry = this.queue[index];
     if (!entry) return;
     const gen = ++this.#gen;
-    this.#audio();
     this.#idle.clear();
     this.#pre = undefined;
     this.#show(index, entry);
     this.waiting = true;
     try {
+      this.#audio();
       const src = await resolve(entry);
       if (gen !== this.#gen) return;
       this.#src = src;
@@ -204,10 +256,12 @@ export class MusicEngine {
       this.#deck.load(src.url, gainFactor(src.replayGain, this.gainMode));
       this.#deck.el.volume = this.volume;
       await this.#deck.el.play();
+      this.waiting = false;
       void this.#preload(gen);
     } catch (e) {
-      if (gen !== this.#gen) return;
+      if (gen !== this.#gen || (e instanceof DOMException && e.name === "AbortError")) return;
       this.waiting = false;
+      this.paused = true;
       this.error = e instanceof Error ? e.message : String(e);
     }
   }

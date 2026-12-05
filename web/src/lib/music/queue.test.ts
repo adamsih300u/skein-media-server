@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryKey, nextIndex, shuffleAfter, skipIndex } from "./queue";
+import { entryKey, insertAfter, moveEntry, nextIndex, removeEntry, shuffleAfter, skipIndex } from "./queue";
 
 describe("nextIndex", () => {
   it("stops at the end with repeat off", () => {
@@ -40,6 +40,41 @@ describe("shuffleAfter", () => {
   });
   it("handles the last index", () => {
     expect(shuffleAfter(items, 5)).toEqual(items);
+  });
+});
+
+describe("moveEntry", () => {
+  const abcde = ["a", "b", "c", "d", "e"];
+  it("follows the playing entry when it is moved", () => {
+    expect(moveEntry(abcde, 1, 3, 1)).toEqual({ items: ["a", "c", "d", "b", "e"], index: 3 });
+  });
+  it("shifts the playing index when others cross it", () => {
+    expect(moveEntry(abcde, 0, 4, 2).index).toBe(1);
+    expect(moveEntry(abcde, 4, 0, 2).index).toBe(3);
+  });
+  it("leaves it alone when the move is clear of it", () => {
+    expect(moveEntry(abcde, 3, 4, 0).index).toBe(0);
+  });
+  it("ignores a bad source", () => {
+    expect(moveEntry(abcde, 9, 0, 1)).toEqual({ items: abcde, index: 1 });
+  });
+});
+
+describe("removeEntry", () => {
+  it("moves the playing index back when an earlier entry goes", () => {
+    expect(removeEntry(["a", "b", "c"], 0, 2)).toEqual({ items: ["b", "c"], index: 1 });
+  });
+  it("keeps it when a later entry goes", () => {
+    expect(removeEntry(["a", "b", "c"], 2, 0).index).toBe(0);
+  });
+  it("points at the successor when the playing one goes", () => {
+    expect(removeEntry(["a", "b", "c"], 1, 1)).toEqual({ items: ["a", "c"], index: 1 });
+  });
+});
+
+describe("insertAfter", () => {
+  it("puts entries right after the playing one", () => {
+    expect(insertAfter(["a", "b", "c"], 0, ["x", "y"])).toEqual(["a", "x", "y", "b", "c"]);
   });
 });
 

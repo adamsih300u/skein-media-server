@@ -28,10 +28,10 @@
   const GOOSE = "M0,-7 L1.3,-3 L10,3 L2,1.8 L1.2,7 L0,5 L-1.2,7 L-2,1.8 L-10,3 L-1.3,-3 Z";
 </script>
 
-<svg class:animate viewBox="0 0 200 200" width={size} height={size} role="img" aria-label="Skein Media Server">
-  <circle class="ring" cx="100" cy="100" r="92" pathLength="1" />
-  <!-- Without the lettering the flock sits lower, centered in the ring. -->
-  <g transform="translate(0 {compact ? 22 : 0})">
+<svg class:animate class:compact viewBox="0 0 200 200" width={size} height={size} role="img" aria-label="Skein Media Server">
+  <circle class="ring" cx="100" cy="100" r={compact ? 90 : 92} pathLength="1" />
+  <!-- Without the lettering the flock is larger and sits centered in the ring. -->
+  <g transform={compact ? "translate(100 102) scale(1.2) translate(-100 -68.5)" : undefined}>
     {#each birds as b, i (i)}
       <g class="bird" style:--d="{0.5 + i * 0.12}s" transform="translate({b.x} {b.y}) scale({b.scale})">
         <path d={GOOSE} />
@@ -49,10 +49,17 @@
     display: block;
     color: var(--accent);
   }
+  svg {
+    shape-rendering: geometricPrecision;
+  }
+  /* Small marks need a heavier line to stay smooth on screen. */
   .ring {
     fill: none;
     stroke: currentColor;
     stroke-width: 3;
+  }
+  .compact .ring {
+    stroke-width: 7;
   }
   .bird path {
     fill: currentColor;

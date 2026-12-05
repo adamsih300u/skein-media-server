@@ -4,16 +4,32 @@
   import { clock } from "../music/entries";
   import { gainModes, type GainMode } from "../music/replaygain";
   import Icon from "./Icon.svelte";
+  import QueuePanel from "./QueuePanel.svelte";
 
   // The bar along the bottom while anything is queued. It survives page
   // changes, which is what lets an album keep playing while you browse.
   const entry = $derived(music.entry);
   const art = $derived(entry?.art ? imageUrl(entry.art, "primary", 96) : undefined);
   const live = $derived(entry?.kind === "station");
+
+  let showQueue = $state(false);
+  let height = $state(0);
+
+  // Pages keep clear of the bar, and the queue panel sits on top of it.
+  $effect(() => {
+    const root = document.documentElement.style;
+    if (entry) root.setProperty("--player-h", `${height}px`);
+    else root.removeProperty("--player-h");
+    return () => root.removeProperty("--player-h");
+  });
+  $effect(() => {
+    if (!entry) showQueue = false;
+  });
 </script>
 
 {#if entry}
-  <div class="bar" role="region" aria-label="Music player">
+  {#if showQueue}<QueuePanel onclose={() => (showQueue = false)} />{/if}
+  <div class="bar" role="region" aria-label="Music player" bind:clientHeight={height}>
     {#if art}<img src={art} alt="" />{:else}<div class="img"></div>{/if}
     <div class="meta">
       <strong>{entry.title}</strong>
@@ -43,6 +59,7 @@
         </select>
       </label>
       <input type="range" min="0" max="1" step="0.01" value={music.volume} aria-label="Volume" oninput={(e) => music.setVolume(Number(e.currentTarget.value))} />
+      <button class="icon txt" class:on={showQueue} onclick={() => (showQueue = !showQueue)} aria-label="Queue" aria-pressed={showQueue}>☰ {music.queue.length}</button>
       <button class="icon" onclick={() => music.clear()} aria-label="Close player">✕</button>
     </div>
   </div>
@@ -62,8 +79,8 @@
     backdrop-filter: blur(10px);
     border-top: 1px solid #ffffff14;
   }
-  .bar {
-    grid-template-columns: 3rem minmax(8rem, 1fr) auto minmax(8rem, 2fr) auto;
+  .txt {
+    font-size: 0.85rem;
   }
   img,
   .img {
@@ -121,8 +138,13 @@
     }
     .seek,
     .opts label,
-    .opts input {
+    .opts input,
+    .transport .icon:not(.play) {
       display: none;
+    }
+    .transport .icon:nth-child(2),
+    .transport .icon:nth-child(4) {
+      display: inline-flex;
     }
   }
 </style>

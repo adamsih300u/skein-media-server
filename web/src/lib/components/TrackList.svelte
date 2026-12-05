@@ -32,7 +32,8 @@
         <span class="t">{t.name}</span>
         <span class="d">{clock((t.durationMs ?? 0) / 1000)}</span>
       </button>
-      <button class="link q" title="Play next in queue" aria-label="Add to queue" onclick={() => entries[i] && music.enqueue([entries[i]])}>⤵</button>
+      <button class="link q" title="Play next" aria-label="Play next" onclick={() => entries[i] && music.playNext([entries[i]])}>⤵</button>
+      <button class="link q" title="Add to end of queue" aria-label="Add to queue" onclick={() => entries[i] && music.enqueue([entries[i]])}>＋</button>
       <AddToPlaylist itemIds={[t.id]} />
       {#if onremove}<button class="link q" aria-label="Remove from playlist" onclick={() => onremove(i)}>✕</button>{/if}
     </li>

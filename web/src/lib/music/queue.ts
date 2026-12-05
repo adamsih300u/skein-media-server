@@ -38,6 +38,34 @@ export function shuffleAfter<T>(items: readonly T[], index: number, random: () =
   return [...head, ...tail];
 }
 
+export interface Edited<T> {
+  items: T[];
+  /** Where the playing entry is afterwards. */
+  index: number;
+}
+
+/** Moves one entry; the playing entry (at `index`) stays the same one. */
+export function moveEntry<T>(items: readonly T[], from: number, to: number, index: number): Edited<T> {
+  const t = Math.min(Math.max(to, 0), items.length - 1);
+  if (from === t || from < 0 || from >= items.length) return { items: [...items], index };
+  const out = [...items];
+  out.splice(t, 0, ...out.splice(from, 1));
+  const at = index === from ? t : index > from && index <= t ? index - 1 : index < from && index >= t ? index + 1 : index;
+  return { items: out, index: at };
+}
+
+/** Drops one entry. When it is the playing one, `index` is left pointing at whatever follows it. */
+export function removeEntry<T>(items: readonly T[], at: number, index: number): Edited<T> {
+  if (at < 0 || at >= items.length) return { items: [...items], index };
+  const out = items.filter((_, i) => i !== at);
+  return { items: out, index: at < index ? index - 1 : index };
+}
+
+/** Puts entries right after the playing one. */
+export function insertAfter<T>(items: readonly T[], index: number, added: readonly T[]): T[] {
+  return [...items.slice(0, index + 1), ...added, ...items.slice(index + 1)];
+}
+
 let counter = 0;
 
 /** A key no other entry has, even for the same id queued twice. */

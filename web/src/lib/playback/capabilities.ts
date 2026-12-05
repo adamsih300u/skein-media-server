@@ -40,6 +40,17 @@ const CONTAINERS: [name: string, mimes: string[]][] = [
   ["matroska", ["video/x-matroska", "video/webm"]],
 ];
 
+/** Audio-only files: the container's name as the server spells it, its MIME type, and the codecs to try. */
+const AUDIO_FILES: [container: string, mime: string, codecs: [name: string, codec: string][]][] = [
+  ["flac", "audio/flac", [["flac", "flac"]]],
+  ["mp3", "audio/mpeg", [["mp3", "mp3"]]],
+  ["m4a", "audio/mp4", [["aac", "mp4a.40.2"], ["alac", "alac"]]],
+  ["aac", "audio/aac", [["aac", "mp4a.40.2"]]],
+  ["ogg", "audio/ogg", [["vorbis", "vorbis"], ["opus", "opus"], ["flac", "flac"]]],
+  ["opus", "audio/ogg", [["opus", "opus"]]],
+  ["wav", "audio/wav", [["pcm_s16le", "1"], ["pcm_s24le", "1"]]],
+];
+
 /** Builds the capability report from any `supports` function, so it can be tested without a browser. */
 export async function buildCapabilities(supports: Supports): Promise<PlaybackCaps> {
   const anyOf = async (kind: "video" | "audio", mimes: string[], codecs: string[]): Promise<boolean> => {
@@ -61,6 +72,13 @@ export async function buildCapabilities(supports: Supports): Promise<PlaybackCap
     const audio: string[] = [];
     for (const [name, codec] of AUDIO) if (await anyOf("audio", mimes, [codec])) audio.push(name);
     if (video.length > 0) profiles.push({ container, video, audio });
+  }
+
+  // Music files play as they are, when the browser knows the format.
+  for (const [container, mime, codecs] of AUDIO_FILES) {
+    const audio: string[] = [];
+    for (const [name, codec] of codecs) if (await supports("audio", mime, codec)) audio.push(name);
+    if (audio.length > 0) profiles.push({ container, video: [], audio });
   }
 
   // A codec that plays 8-bit but not 10-bit (most H.264 decoders) gets a cap.
