@@ -1,5 +1,6 @@
 <script lang="ts">
   import { logout } from "../api/endpoints";
+  import SkeinMark from "./SkeinMark.svelte";
   import { href, router } from "../router.svelte";
   import { session } from "../session.svelte";
 
@@ -30,7 +31,7 @@
 <svelte:window onkeydown={onKey} />
 
 <header>
-  <a class="brand" href={href("/")}>Skein</a>
+  <a class="brand" href={href("/")} aria-label="Skein home"><SkeinMark size={36} compact /></a>
   <form role="search" onsubmit={search}>
     <input bind:this={input} bind:value={q} type="search" placeholder="Search  ( / )" aria-label="Search" />
   </form>
@@ -55,11 +56,8 @@
     border-bottom: 1px solid var(--line);
   }
   .brand {
-    font-weight: 700;
-    font-size: 1.25rem;
-    letter-spacing: 0.05em;
-    color: var(--text);
-    text-decoration: none;
+    display: flex;
+    line-height: 0;
   }
   form {
     flex: 1;

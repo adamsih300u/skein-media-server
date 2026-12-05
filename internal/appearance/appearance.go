@@ -76,6 +76,21 @@ var themes = []Theme{
 		Accent: "#e0463d", AccentText: "#ffffff",
 		Tiles: []string{"#b3202a", "#1f6b3a", "#8c1c24", "#2a7d4a", "#a67c2e"},
 	}},
+	{ID: "autumn", Name: "Autumn (gold)", Palette: Palette{
+		Bg: "#17110b", Panel: "#221a12", Line: "#43331f", Text: "#f3e9d8", Muted: "#b5a58c",
+		Accent: "#e0a526", AccentText: "#1a1204",
+		Tiles: []string{"#9c5a14", "#b8821c", "#7a3b1d", "#8a6a1f", "#a34a22"},
+	}},
+	{ID: "spring", Name: "Spring (green)", Palette: Palette{
+		Bg: "#0e1510", Panel: "#152019", Line: "#274030", Text: "#e9f2e6", Muted: "#9bb09f",
+		Accent: "#5fd081", AccentText: "#06150b",
+		Tiles: []string{"#2a7a4b", "#3c8f3e", "#1f6b5c", "#6a8f2a", "#2f8a6a"},
+	}},
+	{ID: "winter", Name: "Winter (blue)", Palette: Palette{
+		Bg: "#0c1118", Panel: "#131b26", Line: "#233145", Text: "#e8eef7", Muted: "#93a3ba",
+		Accent: "#7cc4ff", AccentText: "#07121f",
+		Tiles: []string{"#2b5a8a", "#3a6ea5", "#24607a", "#4a5f9a", "#2d4f73"},
+	}},
 }
 
 // Themes lists every theme, default first. The slice is a copy.

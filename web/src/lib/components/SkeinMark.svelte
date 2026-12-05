@@ -4,8 +4,10 @@
   interface Props {
     size?: number;
     animate?: boolean;
+    /** Ring and birds only, for small sizes where the lettering can't be read. */
+    compact?: boolean;
   }
-  const { size = 200, animate = false }: Props = $props();
+  const { size = 200, animate = false, compact = false }: Props = $props();
 
   interface Bird {
     x: number;
@@ -28,13 +30,18 @@
 
 <svg class:animate viewBox="0 0 200 200" width={size} height={size} role="img" aria-label="Skein Media Server">
   <circle class="ring" cx="100" cy="100" r="92" pathLength="1" />
-  {#each birds as b, i (i)}
-    <g class="bird" style:--d="{0.5 + i * 0.12}s" transform="translate({b.x} {b.y}) scale({b.scale})">
-      <path d={GOOSE} />
-    </g>
-  {/each}
-  <text class="name" x="100" y="140" text-anchor="middle">Skein</text>
-  <text class="sub" x="100" y="158" text-anchor="middle">Media Server</text>
+  <!-- Without the lettering the flock sits lower, centered in the ring. -->
+  <g transform="translate(0 {compact ? 22 : 0})">
+    {#each birds as b, i (i)}
+      <g class="bird" style:--d="{0.5 + i * 0.12}s" transform="translate({b.x} {b.y}) scale({b.scale})">
+        <path d={GOOSE} />
+      </g>
+    {/each}
+  </g>
+  {#if !compact}
+    <text class="name" x="100" y="140" text-anchor="middle">Skein</text>
+    <text class="sub" x="100" y="158" text-anchor="middle">Media Server</text>
+  {/if}
 </svg>
 
 <style>
