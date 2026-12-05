@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { BookInfo } from "../api/client";
+  import { href } from "../router.svelte";
 
   // What metadata says about a book: series, narrator, genres and the blurb.
   interface Props {
@@ -19,7 +20,7 @@
 {#if info.series.length > 0}
   <p class="series">
     {#each info.series as s, i (s.id)}
-      {i > 0 ? " · " : ""}{s.name}{s.sequence ? ` #${s.sequence}` : ""}
+      {i > 0 ? " · " : ""}<a href={href(`/series/${s.id}`)}>{s.name}</a>{s.sequence ? ` #${s.sequence}` : ""}
     {/each}
   </p>
 {/if}

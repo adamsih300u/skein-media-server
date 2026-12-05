@@ -299,6 +299,35 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /libraries/{id}/series:
+    get:
+      operationId: listBookSeries
+      summary: Series of an audiobook library, with the books you can see in each
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SeriesSummary" }
+        "401": { $ref: "#/components/responses/Error" }
+  /series/{id}:
+    get:
+      operationId: getBookSeries
+      summary: One audiobook series; a series with no book visible to you is a 404
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SeriesSummary" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /libraries/{id}/scan:
     post:
       operationId: scanLibrary
@@ -421,6 +450,7 @@ paths:
         - { name: libraryId, in: query, schema: { type: string, format: uuid } }
         - { name: parentId, in: query, schema: { type: string, format: uuid } }
         - { name: seriesId, in: query, schema: { type: string, format: uuid } }
+        - { name: bookSeriesId, in: query, description: Only books in this audiobook series, schema: { type: string, format: uuid } }
         - name: kinds
           in: query
           style: form
@@ -1623,7 +1653,7 @@ components:
         positionMs: { type: integer, format: int64, minimum: 0 }
     SortField:
       type: string
-      enum: [name, dateAdded, year, index, random]
+      enum: [name, dateAdded, year, index, sequence, random]
     Item:
       type: object
       required: [id, libraryId, kind, name, dateAdded]
@@ -1781,6 +1811,14 @@ components:
         series:
           type: array
           items: { $ref: "#/components/schemas/BookSeriesRef" }
+    SeriesSummary:
+      type: object
+      required: [id, name, bookCount, coverBookId]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        bookCount: { type: integer, format: int64, description: Books in it that you can see }
+        coverBookId: { type: string, format: uuid, description: The first book, whose cover stands for the series }
     BookSeriesRef:
       type: object
       required: [id, name, sequence]

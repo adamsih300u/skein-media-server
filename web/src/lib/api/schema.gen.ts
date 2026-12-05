@@ -247,6 +247,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/libraries/{id}/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Series of an audiobook library, with the books you can see in each */
+        get: operations["listBookSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/series/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One audiobook series; a series with no book visible to you is a 404 */
+        get: operations["getBookSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/libraries/{id}/scan": {
         parameters: {
             query?: never;
@@ -1357,7 +1391,7 @@ export interface components {
             positionMs: number;
         };
         /** @enum {string} */
-        SortField: "name" | "dateAdded" | "year" | "index" | "random";
+        SortField: "name" | "dateAdded" | "year" | "index" | "sequence" | "random";
         Item: {
             /** Format: uuid */
             id: string;
@@ -1501,6 +1535,21 @@ export interface components {
             language?: string;
             genres: string[];
             series: components["schemas"]["BookSeriesRef"][];
+        };
+        SeriesSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Books in it that you can see
+             */
+            bookCount: number;
+            /**
+             * Format: uuid
+             * @description The first book
+             */
+            coverBookId: string;
         };
         BookSeriesRef: {
             /** Format: uuid */
@@ -2097,6 +2146,53 @@ export interface operations {
             403: components["responses"]["Error"];
         };
     };
+    listBookSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesSummary"][];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getBookSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesSummary"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     scanLibrary: {
         parameters: {
             query?: never;
@@ -2286,6 +2382,8 @@ export interface operations {
                 libraryId?: string;
                 parentId?: string;
                 seriesId?: string;
+                /** @description Only books in this audiobook series */
+                bookSeriesId?: string;
                 kinds?: components["schemas"]["ItemKind"][];
                 search?: string;
                 /** @description Only items you have (or haven't) watched */

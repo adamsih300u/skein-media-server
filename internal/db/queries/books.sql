@@ -54,3 +54,23 @@ SELECT * FROM book_info WHERE item_id = ANY (@ids::uuid[]);
 
 -- name: ListBookChapters :many
 SELECT * FROM book_chapters WHERE book_id = $1 ORDER BY idx;
+
+
+-- name: ListBookSeries :many
+-- Runs as the user's role: only visible books are linked, so a series none of
+-- them can see has no rows.
+SELECT s.id, s.name, count(*)::bigint AS book_count,
+       (SELECT l2.book_id FROM book_series_links l2 WHERE l2.series_id = s.id
+        ORDER BY l2.sort_seq NULLS LAST, l2.book_id LIMIT 1)::uuid AS cover_book_id
+FROM book_series s JOIN book_series_links l ON l.series_id = s.id
+WHERE s.library_id = $1
+GROUP BY s.id, s.name, s.sort_name
+ORDER BY s.sort_name;
+
+-- name: GetBookSeries :one
+SELECT s.id, s.name, count(*)::bigint AS book_count,
+       (SELECT l2.book_id FROM book_series_links l2 WHERE l2.series_id = s.id
+        ORDER BY l2.sort_seq NULLS LAST, l2.book_id LIMIT 1)::uuid AS cover_book_id
+FROM book_series s JOIN book_series_links l ON l.series_id = s.id
+WHERE s.id = $1
+GROUP BY s.id, s.name;

@@ -19,7 +19,8 @@ const (
 	SortName      SortField = "name"
 	SortDateAdded SortField = "dateAdded"
 	SortYear      SortField = "year"
-	SortIndex     SortField = "index" // season/episode order
+	SortIndex     SortField = "index"    // season/episode order
+	SortSequence  SortField = "sequence" // a book series' own order; needs BookSeriesID
 	SortRandom    SortField = "random"
 )
 
@@ -28,21 +29,22 @@ const MaxLimit = 500
 
 // Query filters an item listing. Zero values mean "no filter".
 type Query struct {
-	LibraryID *uuid.UUID
-	ParentID  *uuid.UUID
-	SeriesID  *uuid.UUID
-	TopLevel  bool // only items with no parent (library root)
-	Kinds     []media.ItemKind
-	Search    string
-	Played    *bool // the caller's watch state; folders count as played when every episode is
-	Favorite  *bool
-	Genre     string   // music: items tagged with this genre
-	YearFrom  *int32   // inclusive; items without a year never match
-	YearTo    *int32   // inclusive
-	Sort      SortField
-	Desc      bool
-	Offset    int
-	Limit     int
+	LibraryID    *uuid.UUID
+	ParentID     *uuid.UUID
+	SeriesID     *uuid.UUID
+	BookSeriesID *uuid.UUID // audiobooks in this series
+	TopLevel     bool       // only items with no parent (library root)
+	Kinds        []media.ItemKind
+	Search       string
+	Played       *bool // the caller's watch state; folders count as played when every episode is
+	Favorite     *bool
+	Genre        string // music: items tagged with this genre
+	YearFrom     *int32 // inclusive; items without a year never match
+	YearTo       *int32 // inclusive
+	Sort         SortField
+	Desc         bool
+	Offset       int
+	Limit        int
 }
 
 // Page is one page of items plus the total matching count, child counts
@@ -130,6 +132,9 @@ func (q Query) where() (string, []any) {
 	if q.SeriesID != nil {
 		add("series_id = $%d", *q.SeriesID)
 	}
+	if q.BookSeriesID != nil {
+		add("EXISTS (SELECT 1 FROM book_series_links l WHERE l.book_id = items.id AND l.series_id = $%d)", *q.BookSeriesID)
+	}
 	if q.TopLevel {
 		conds = append(conds, "parent_id IS NULL")
 	}
@@ -178,6 +183,12 @@ func (q Query) orderBy() string {
 		return "year " + dir + " NULLS LAST, sort_name, id"
 	case SortIndex:
 		return "parent_index_number " + dir + " NULLS FIRST, index_number " + dir + " NULLS LAST, sort_name, id"
+	case SortSequence:
+		if q.BookSeriesID == nil {
+			return "sort_name " + dir + ", id"
+		}
+		// The id is a parsed uuid, so inlining it is safe.
+		return fmt.Sprintf("(SELECT sort_seq FROM book_series_links l WHERE l.book_id = items.id AND l.series_id = '%s') %s NULLS LAST, sort_name, id", *q.BookSeriesID, dir)
 	case SortRandom:
 		return "random()"
 	default:

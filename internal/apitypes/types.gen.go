@@ -456,6 +456,7 @@ const (
 	Index     SortField = "index"
 	Name      SortField = "name"
 	Random    SortField = "random"
+	Sequence  SortField = "sequence"
 	Year      SortField = "year"
 )
 
@@ -469,6 +470,8 @@ func (e SortField) Valid() bool {
 	case Name:
 		return true
 	case Random:
+		return true
+	case Sequence:
 		return true
 	case Year:
 		return true
@@ -1229,6 +1232,17 @@ type SentRecommendation struct {
 	To Recipient `json:"to"`
 }
 
+// SeriesSummary defines model for SeriesSummary.
+type SeriesSummary struct {
+	// BookCount Books in it that you can see
+	BookCount int64 `json:"bookCount"`
+
+	// CoverBookId The first book
+	CoverBookId openapi_types.UUID `json:"coverBookId"`
+	Id          openapi_types.UUID `json:"id"`
+	Name        string             `json:"name"`
+}
+
 // Session defines model for Session.
 type Session struct {
 	Token string `json:"token"`
@@ -1354,8 +1368,11 @@ type ListItemsParams struct {
 	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
 	ParentId  *openapi_types.UUID `form:"parentId,omitempty" json:"parentId,omitempty"`
 	SeriesId  *openapi_types.UUID `form:"seriesId,omitempty" json:"seriesId,omitempty"`
-	Kinds     *[]ItemKind         `form:"kinds,omitempty" json:"kinds,omitempty"`
-	Search    *string             `form:"search,omitempty" json:"search,omitempty"`
+
+	// BookSeriesId Only books in this audiobook series
+	BookSeriesId *openapi_types.UUID `form:"bookSeriesId,omitempty" json:"bookSeriesId,omitempty"`
+	Kinds        *[]ItemKind         `form:"kinds,omitempty" json:"kinds,omitempty"`
+	Search       *string             `form:"search,omitempty" json:"search,omitempty"`
 
 	// Played Only items you have (or haven't) watched
 	Played *bool `form:"played,omitempty" json:"played,omitempty"`
@@ -1627,6 +1644,9 @@ type ServerInterface interface {
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListBookSeries Series of an audiobook library, with the books you can see in each
+	// (GET /libraries/{id}/series)
+	ListBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(w http.ResponseWriter, r *http.Request)
@@ -1678,6 +1698,9 @@ type ServerInterface interface {
 	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
 	// (DELETE /recommendations/{id})
 	EndRecommendation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
+	// (GET /series/{id})
+	GetBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetSetupState Whether the server still needs its first admin
 	// (GET /setup)
 	GetSetupState(w http.ResponseWriter, r *http.Request)
@@ -1923,6 +1946,19 @@ func (siw *ServerInterfaceWrapper) ListItems(w http.ResponseWriter, r *http.Requ
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "seriesId"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seriesId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "bookSeriesId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "bookSeriesId", r.URL.Query(), &params.BookSeriesId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bookSeriesId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bookSeriesId", Err: err})
 		}
 		return
 	}
@@ -3041,6 +3077,32 @@ func (siw *ServerInterfaceWrapper) ScanLibrary(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListBookSeries operation middleware
+func (siw *ServerInterfaceWrapper) ListBookSeries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBookSeries(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPlaylists operation middleware
 func (siw *ServerInterfaceWrapper) ListPlaylists(w http.ResponseWriter, r *http.Request) {
 
@@ -3451,6 +3513,32 @@ func (siw *ServerInterfaceWrapper) EndRecommendation(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetBookSeries operation middleware
+func (siw *ServerInterfaceWrapper) GetBookSeries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBookSeries(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSetupState operation middleware
 func (siw *ServerInterfaceWrapper) GetSetupState(w http.ResponseWriter, r *http.Request) {
 
@@ -3818,6 +3906,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/{id}/budget", wrapper.SetBudget)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries", wrapper.ListLibraries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries", wrapper.CreateLibrary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries/{id}/series", wrapper.ListBookSeries)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/series/{id}", wrapper.GetBookSeries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/scan", wrapper.ScanLibrary)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries/{id}/options", wrapper.GetLibraryOptions)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/libraries/{id}/options", wrapper.UpdateLibraryOptions)
@@ -6081,6 +6171,42 @@ func (response ScanLibrary404JSONResponse) VisitScanLibraryResponse(w http.Respo
 	return err
 }
 
+type ListBookSeriesRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ListBookSeriesResponseObject interface {
+	VisitListBookSeriesResponse(w http.ResponseWriter) error
+}
+
+type ListBookSeries200JSONResponse []SeriesSummary
+
+func (response ListBookSeries200JSONResponse) VisitListBookSeriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBookSeries401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListBookSeries401JSONResponse) VisitListBookSeriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPlaylistsRequestObject struct {
 }
 
@@ -7085,6 +7211,56 @@ func (response EndRecommendation404JSONResponse) VisitEndRecommendationResponse(
 	return err
 }
 
+type GetBookSeriesRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetBookSeriesResponseObject interface {
+	VisitGetBookSeriesResponse(w http.ResponseWriter) error
+}
+
+type GetBookSeries200JSONResponse SeriesSummary
+
+func (response GetBookSeries200JSONResponse) VisitGetBookSeriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookSeries401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetBookSeries401JSONResponse) VisitGetBookSeriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBookSeries404JSONResponse Error
+
+func (response GetBookSeries404JSONResponse) VisitGetBookSeriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSetupStateRequestObject struct {
 }
 
@@ -7919,6 +8095,9 @@ type StrictServerInterface interface {
 	// ScanLibrary Queue a scan (admin); coalesces with one already queued
 	// (POST /libraries/{id}/scan)
 	ScanLibrary(ctx context.Context, request ScanLibraryRequestObject) (ScanLibraryResponseObject, error)
+	// ListBookSeries Series of an audiobook library, with the books you can see in each
+	// (GET /libraries/{id}/series)
+	ListBookSeries(ctx context.Context, request ListBookSeriesRequestObject) (ListBookSeriesResponseObject, error)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(ctx context.Context, request ListPlaylistsRequestObject) (ListPlaylistsResponseObject, error)
@@ -7970,6 +8149,9 @@ type StrictServerInterface interface {
 	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
 	// (DELETE /recommendations/{id})
 	EndRecommendation(ctx context.Context, request EndRecommendationRequestObject) (EndRecommendationResponseObject, error)
+	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
+	// (GET /series/{id})
+	GetBookSeries(ctx context.Context, request GetBookSeriesRequestObject) (GetBookSeriesResponseObject, error)
 	// GetSetupState Whether the server still needs its first admin
 	// (GET /setup)
 	GetSetupState(ctx context.Context, request GetSetupStateRequestObject) (GetSetupStateResponseObject, error)
@@ -9203,6 +9385,32 @@ func (sh *strictHandler) ScanLibrary(w http.ResponseWriter, r *http.Request, id 
 	}
 }
 
+// ListBookSeries operation middleware
+func (sh *strictHandler) ListBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ListBookSeriesRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListBookSeries(ctx, request.(ListBookSeriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBookSeries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBookSeriesResponseObject); ok {
+		if err := validResponse.VisitListBookSeriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListPlaylists operation middleware
 func (sh *strictHandler) ListPlaylists(w http.ResponseWriter, r *http.Request) {
 	var request ListPlaylistsRequestObject
@@ -9680,6 +9888,32 @@ func (sh *strictHandler) EndRecommendation(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(EndRecommendationResponseObject); ok {
 		if err := validResponse.VisitEndRecommendationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBookSeries operation middleware
+func (sh *strictHandler) GetBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetBookSeriesRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBookSeries(ctx, request.(GetBookSeriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBookSeries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBookSeriesResponseObject); ok {
+		if err := validResponse.VisitGetBookSeriesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

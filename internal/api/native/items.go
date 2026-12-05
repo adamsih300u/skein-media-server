@@ -13,13 +13,13 @@ import (
 // library's top level (movies, or series).
 func (s *Server) ListItems(ctx context.Context, req apitypes.ListItemsRequestObject) (apitypes.ListItemsResponseObject, error) {
 	p := req.Params
-	q := catalog.Query{LibraryID: p.LibraryId, ParentID: p.ParentId, SeriesID: p.SeriesId}
+	q := catalog.Query{LibraryID: p.LibraryId, ParentID: p.ParentId, SeriesID: p.SeriesId, BookSeriesID: p.BookSeriesId}
 	if p.Kinds != nil {
 		for _, k := range *p.Kinds {
 			q.Kinds = append(q.Kinds, media.ItemKind(k))
 		}
 	}
-	q.TopLevel = p.LibraryId != nil && p.ParentId == nil && p.SeriesId == nil && len(q.Kinds) == 0
+	q.TopLevel = p.LibraryId != nil && p.ParentId == nil && p.SeriesId == nil && p.BookSeriesId == nil && len(q.Kinds) == 0
 	if p.Search != nil {
 		q.Search = *p.Search
 	}

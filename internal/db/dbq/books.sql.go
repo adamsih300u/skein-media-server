@@ -121,6 +121,34 @@ func (q *Queries) DeleteEmptyBookSeries(ctx context.Context, libraryID uuid.UUID
 	return result.RowsAffected(), nil
 }
 
+const getBookSeries = `-- name: GetBookSeries :one
+SELECT s.id, s.name, count(*)::bigint AS book_count,
+       (SELECT l2.book_id FROM book_series_links l2 WHERE l2.series_id = s.id
+        ORDER BY l2.sort_seq NULLS LAST, l2.book_id LIMIT 1)::uuid AS cover_book_id
+FROM book_series s JOIN book_series_links l ON l.series_id = s.id
+WHERE s.id = $1
+GROUP BY s.id, s.name
+`
+
+type GetBookSeriesRow struct {
+	ID          uuid.UUID
+	Name        string
+	BookCount   int64
+	CoverBookID uuid.UUID
+}
+
+func (q *Queries) GetBookSeries(ctx context.Context, id uuid.UUID) (GetBookSeriesRow, error) {
+	row := q.db.QueryRow(ctx, getBookSeries, id)
+	var i GetBookSeriesRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.BookCount,
+		&i.CoverBookID,
+	)
+	return i, err
+}
+
 const listBookChapters = `-- name: ListBookChapters :many
 SELECT book_id, idx, library_id, part_id, title, start_ms, end_ms, book_start_ms FROM book_chapters WHERE book_id = $1 ORDER BY idx
 `
@@ -143,6 +171,50 @@ func (q *Queries) ListBookChapters(ctx context.Context, bookID uuid.UUID) ([]Boo
 			&i.StartMs,
 			&i.EndMs,
 			&i.BookStartMs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBookSeries = `-- name: ListBookSeries :many
+SELECT s.id, s.name, count(*)::bigint AS book_count,
+       (SELECT l2.book_id FROM book_series_links l2 WHERE l2.series_id = s.id
+        ORDER BY l2.sort_seq NULLS LAST, l2.book_id LIMIT 1)::uuid AS cover_book_id
+FROM book_series s JOIN book_series_links l ON l.series_id = s.id
+WHERE s.library_id = $1
+GROUP BY s.id, s.name, s.sort_name
+ORDER BY s.sort_name
+`
+
+type ListBookSeriesRow struct {
+	ID          uuid.UUID
+	Name        string
+	BookCount   int64
+	CoverBookID uuid.UUID
+}
+
+// Runs as the user's role: only visible books are linked, so a series none of
+// them can see has no rows.
+func (q *Queries) ListBookSeries(ctx context.Context, libraryID uuid.UUID) ([]ListBookSeriesRow, error) {
+	rows, err := q.db.Query(ctx, listBookSeries, libraryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBookSeriesRow{}
+	for rows.Next() {
+		var i ListBookSeriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.BookCount,
+			&i.CoverBookID,
 		); err != nil {
 			return nil, err
 		}

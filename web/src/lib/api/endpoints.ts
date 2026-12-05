@@ -27,6 +27,7 @@ import {
   type PlaybackPlan,
   type Preferences,
   type Recommendation,
+  type SeriesSummary,
   type RecommendTargets,
   type Session,
   type TranscodeReport,
@@ -193,3 +194,10 @@ export const resetPassword = async (id: string, pw: string): Promise<void> =>
 /** Rereads every .nfo file and refetches provider text, e.g. after editing NFOs. */
 export const rescanLibraryMetadata = async (id: string): Promise<void> =>
   ensureOk(await api.POST("/libraries/{id}/rescan-metadata", { params: { path: { id } } }));
+
+/** An audiobook library's series, each with the books you can see in it. */
+export const listBookSeries = async (libraryId: string): Promise<SeriesSummary[]> =>
+  unwrap(await api.GET("/libraries/{id}/series", { params: { path: { id: libraryId } } }));
+
+export const getBookSeries = async (id: string): Promise<SeriesSummary> =>
+  unwrap(await api.GET("/series/{id}", { params: { path: { id } } }));

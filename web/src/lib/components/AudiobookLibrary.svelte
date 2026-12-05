@@ -2,13 +2,14 @@
   import type { Library } from "../api/client";
   import { listItems } from "../api/endpoints";
   import PosterGrid from "./PosterGrid.svelte";
+  import SeriesGrid from "./SeriesGrid.svelte";
 
   interface Props {
     library: Library;
   }
   const { library }: Props = $props();
 
-  const tabs = ["authors", "books"] as const;
+  const tabs = ["authors", "series", "books"] as const;
   type Tab = (typeof tabs)[number];
   let tab = $state<Tab>("authors");
 
@@ -29,6 +30,8 @@
   </nav>
   {#if tab === "authors"}
     <PosterGrid load={loadAuthors} empty="No authors yet. If a scan is running, they will appear shortly." />
+  {:else if tab === "series"}
+    <SeriesGrid libraryId={library.id} />
   {:else}
     <PosterGrid load={loadBooks} empty="No books yet." />
   {/if}

@@ -10,6 +10,7 @@
   import AdminView from "./routes/AdminView.svelte";
   import Home from "./routes/Home.svelte";
   import ItemView from "./routes/ItemView.svelte";
+  import SeriesView from "./routes/SeriesView.svelte";
   import LibraryView from "./routes/LibraryView.svelte";
   import SearchView from "./routes/SearchView.svelte";
   import Welcome from "./routes/Welcome.svelte";
@@ -30,6 +31,8 @@
     {#key route.id}<LibraryView id={route.id} />{/key}
   {:else if route.name === "item"}
     {#key route.id}<ItemView id={route.id} />{/key}
+  {:else if route.name === "series"}
+    {#key route.id}<SeriesView id={route.id} />{/key}
   {:else if route.name === "search"}
     <SearchView q={route.q} />
   {:else if route.name === "admin"}
