@@ -19,14 +19,19 @@ ON CONFLICT (item_id) DO UPDATE SET fetched = EXCLUDED.fetched, fetched_at = now
 SELECT item_id, library_id, nfo, fetched FROM item_metadata WHERE item_id = ANY (@ids::uuid[]);
 
 -- name: RefreshItemTags :exec
--- Sets items.tags to the NFO tags of the item, its season and its series.
--- Only rows that changed are written.
+-- Sets items.tags to the NFO tags and admin-set tags of the item, its parent
+-- and its series (for music: track, album, artist). Only rows that changed
+-- are written.
 UPDATE items i SET tags = n.tags
 FROM (
     SELECT x.id, coalesce(array_agg(DISTINCT lower(t.tag)) FILTER (WHERE t.tag IS NOT NULL), '{}')::text[] AS tags
     FROM items x
-    LEFT JOIN item_metadata m ON m.item_id IN (x.id, x.parent_id, x.series_id)
-    LEFT JOIN LATERAL jsonb_array_elements_text(coalesce(m.nfo -> 'tags', '[]'::jsonb)) AS t(tag) ON true
+    LEFT JOIN LATERAL (
+        SELECT jsonb_array_elements_text(coalesce(m.nfo -> 'tags', '[]'::jsonb)) AS tag
+        FROM item_metadata m WHERE m.item_id IN (x.id, x.parent_id, x.series_id)
+        UNION ALL
+        SELECT unnest(a.tags) FROM item_admin_tags a WHERE a.item_id IN (x.id, x.parent_id, x.series_id)
+    ) t ON true
     WHERE x.library_id = $1
     GROUP BY x.id
 ) n

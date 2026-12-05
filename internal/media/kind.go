@@ -11,15 +11,21 @@ const (
 	Series  ItemKind = "series"
 	Season  ItemKind = "season"
 	Episode ItemKind = "episode"
+	Artist  ItemKind = "artist"
+	Album   ItemKind = "album"
+	Track   ItemKind = "track"
 )
 
 // Playable reports whether items of this kind map to a media file.
-func (k ItemKind) Playable() bool { return k == Movie || k == Episode }
+func (k ItemKind) Playable() bool { return k == Movie || k == Episode || k == Track }
+
+// IsMusic reports whether the kind belongs to a music library.
+func (k ItemKind) IsMusic() bool { return k == Artist || k == Album || k == Track }
 
 // Valid reports whether k is a known kind.
 func (k ItemKind) Valid() bool {
 	switch k {
-	case Movie, Series, Season, Episode:
+	case Movie, Series, Season, Episode, Artist, Album, Track:
 		return true
 	}
 	return false
@@ -31,7 +37,8 @@ type LibraryKind string
 const (
 	Movies LibraryKind = "movies"
 	Shows  LibraryKind = "shows"
+	Music  LibraryKind = "music"
 )
 
 // Valid reports whether k is a known library kind.
-func (k LibraryKind) Valid() bool { return k == Movies || k == Shows }
+func (k LibraryKind) Valid() bool { return k == Movies || k == Shows || k == Music }

@@ -22,10 +22,13 @@ type probeResult struct {
 	width      *int32
 	height     *int32
 	streams    media.Streams
+	tags       map[string]string // container tags, then stream tags where the container has none
+	hasCover   bool              // an attached picture (embedded cover art)
 }
 
 type ffFormat struct {
-	Duration string `json:"duration"`
+	Duration string            `json:"duration"`
+	Tags     map[string]string `json:"tags"`
 }
 
 type ffStream struct {
@@ -75,12 +78,14 @@ func mapProbe(ff ffOutput) probeResult {
 		r.durationMs = &ms
 	}
 	r.streams = make(media.Streams, 0, len(ff.Streams))
+	r.tags = mergeTags(ff)
 	for _, s := range ff.Streams {
 		t := media.StreamType(s.CodecType)
 		if t != media.Video && t != media.Audio && t != media.Subtitle {
 			continue
 		}
 		if t == media.Video && s.Disposition["attached_pic"] == 1 {
+			r.hasCover = true
 			continue // cover art, not a video track
 		}
 		st := media.Stream{

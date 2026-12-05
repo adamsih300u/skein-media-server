@@ -359,3 +359,91 @@ func (b *UpsertNFOMetadataBatchResults) Close() error {
 	b.closed = true
 	return b.br.Close()
 }
+
+const upsertTrackInfo = `-- name: UpsertTrackInfo :batchexec
+INSERT INTO music_info (item_id, library_id, artist, album_artist, album, genres, compilation,
+                        disc_total, track_total, mbid, mbid_album, mbid_artist,
+                        rg_track_gain, rg_track_peak, rg_album_gain, rg_album_peak)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+ON CONFLICT (item_id) DO UPDATE SET
+    artist = EXCLUDED.artist, album_artist = EXCLUDED.album_artist, album = EXCLUDED.album,
+    genres = EXCLUDED.genres, compilation = EXCLUDED.compilation,
+    disc_total = EXCLUDED.disc_total, track_total = EXCLUDED.track_total,
+    mbid = EXCLUDED.mbid, mbid_album = EXCLUDED.mbid_album, mbid_artist = EXCLUDED.mbid_artist,
+    rg_track_gain = EXCLUDED.rg_track_gain, rg_track_peak = EXCLUDED.rg_track_peak,
+    rg_album_gain = EXCLUDED.rg_album_gain, rg_album_peak = EXCLUDED.rg_album_peak
+`
+
+type UpsertTrackInfoBatchResults struct {
+	br     pgx.BatchResults
+	tot    int
+	closed bool
+}
+
+type UpsertTrackInfoParams struct {
+	ItemID      uuid.UUID
+	LibraryID   uuid.UUID
+	Artist      string
+	AlbumArtist string
+	Album       string
+	Genres      []string
+	Compilation bool
+	DiscTotal   *int32
+	TrackTotal  *int32
+	Mbid        string
+	MbidAlbum   string
+	MbidArtist  string
+	RgTrackGain *float32
+	RgTrackPeak *float32
+	RgAlbumGain *float32
+	RgAlbumPeak *float32
+}
+
+// A track's tags replace what was stored.
+func (q *Queries) UpsertTrackInfo(ctx context.Context, arg []UpsertTrackInfoParams) *UpsertTrackInfoBatchResults {
+	batch := &pgx.Batch{}
+	for _, a := range arg {
+		vals := []interface{}{
+			a.ItemID,
+			a.LibraryID,
+			a.Artist,
+			a.AlbumArtist,
+			a.Album,
+			a.Genres,
+			a.Compilation,
+			a.DiscTotal,
+			a.TrackTotal,
+			a.Mbid,
+			a.MbidAlbum,
+			a.MbidArtist,
+			a.RgTrackGain,
+			a.RgTrackPeak,
+			a.RgAlbumGain,
+			a.RgAlbumPeak,
+		}
+		batch.Queue(upsertTrackInfo, vals...)
+	}
+	br := q.db.SendBatch(ctx, batch)
+	return &UpsertTrackInfoBatchResults{br, len(arg), false}
+}
+
+func (b *UpsertTrackInfoBatchResults) Exec(f func(int, error)) {
+	defer b.br.Close()
+	for t := 0; t < b.tot; t++ {
+		if b.closed {
+			if f != nil {
+				f(t, ErrBatchAlreadyClosed)
+			}
+			continue
+		}
+		_, err := b.br.Exec()
+		if f != nil {
+			f(t, err)
+		}
+	}
+}
+
+func (b *UpsertTrackInfoBatchResults) Close() error {
+	b.closed = true
+	return b.br.Close()
+}

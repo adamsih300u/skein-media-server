@@ -42,7 +42,7 @@ type walked struct {
 
 // walk lists media files and sidecars under root. Unreadable folders are
 // logged and skipped so one bad permission doesn't fail the whole scan.
-func walk(ctx context.Context, root string) (walked, error) {
+func walk(ctx context.Context, root string, exts map[string]bool, withExtras bool) (walked, error) {
 	var out walked
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -70,7 +70,7 @@ func walk(ctx context.Context, root string) (walked, error) {
 			out.sidecars = append(out.sidecars, path)
 			return nil
 		}
-		if !videoExts[ext] || isSample(strings.TrimSuffix(name, filepath.Ext(name))) {
+		if !exts[ext] || isSample(strings.TrimSuffix(name, filepath.Ext(name))) {
 			return nil
 		}
 		info, err := d.Info()
@@ -78,7 +78,7 @@ func walk(ctx context.Context, root string) (walked, error) {
 			return nil
 		}
 		f := file{root: root, path: path, size: info.Size(), mtime: info.ModTime().UTC().Truncate(time.Microsecond)}
-		if ref, ok := classifyExtra(root, path); ok {
+		if ref, ok := classifyExtra(root, path); withExtras && ok {
 			out.extras = append(out.extras, extraFile{file: f, ref: ref})
 		} else {
 			out.files = append(out.files, f)

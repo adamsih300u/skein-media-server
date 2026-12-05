@@ -70,6 +70,12 @@ type Item struct {
 	Tags              []string
 }
 
+type ItemAdminTag struct {
+	ItemID    uuid.UUID
+	LibraryID uuid.UUID
+	Tags      []string
+}
+
 type ItemImage struct {
 	ItemID    uuid.UUID
 	Kind      media.ImageKind
@@ -106,6 +112,25 @@ type LoginFailure struct {
 	Key         string
 	Count       int32
 	WindowStart time.Time
+}
+
+type MusicInfo struct {
+	ItemID      uuid.UUID
+	LibraryID   uuid.UUID
+	Artist      string
+	AlbumArtist string
+	Album       string
+	Genres      []string
+	Compilation bool
+	DiscTotal   *int32
+	TrackTotal  *int32
+	Mbid        string
+	MbidAlbum   string
+	MbidArtist  string
+	RgTrackGain *float32
+	RgTrackPeak *float32
+	RgAlbumGain *float32
+	RgAlbumPeak *float32
 }
 
 type Recommendation struct {

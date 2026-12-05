@@ -103,7 +103,7 @@ func (w *writer) folderID(ctx context.Context, q *dbq.Queries, f *folder) (uuid.
 	return id, nil
 }
 
-// removeMissing deletes items whose files are gone, then empty seasons and series.
+// removeMissing deletes items whose files are gone, then empty seasons, series, albums and artists.
 func (w *writer) removeMissing(ctx context.Context, seen map[string]bool) (int64, error) {
 	var gone []uuid.UUID
 	for key, old := range w.known {
@@ -119,7 +119,7 @@ func (w *writer) removeMissing(ctx context.Context, seen map[string]bool) (int64
 		}
 		removed = n
 	}
-	for _, k := range []media.ItemKind{media.Season, media.Series} {
+	for _, k := range []media.ItemKind{media.Season, media.Series, media.Album, media.Artist} {
 		if _, err := w.q.DeleteEmptyFolders(ctx, dbq.DeleteEmptyFoldersParams{LibraryID: w.lib, Kind: k}); err != nil {
 			return removed, err
 		}

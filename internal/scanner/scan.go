@@ -58,12 +58,15 @@ type existing struct {
 
 // Scan brings one library's items in line with its folders.
 func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) error {
+	if lib.Kind == media.Music {
+		return s.scanMusic(ctx, lib, prog)
+	}
 	start := time.Now()
 	var files []file
 	var sidecars []string
 	var extras []extraFile
 	for _, root := range lib.Paths {
-		found, err := walk(ctx, root)
+		found, err := walk(ctx, root, videoExts, true)
 		if err != nil {
 			return fmt.Errorf("walk %s: %w", root, err)
 		}

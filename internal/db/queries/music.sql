@@ -1,0 +1,54 @@
+-- name: UpsertMusicFolder :one
+-- Artists and albums. Keeps the id and date_added on rescans. The year only
+-- ever moves earlier, so a rescan that sees a partial track list cannot
+-- push an album's year forward.
+INSERT INTO items (id, library_id, parent_id, series_id, kind, key, path, name, sort_name, year)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (library_id, key) DO UPDATE SET
+    parent_id = EXCLUDED.parent_id, series_id = EXCLUDED.series_id, path = EXCLUDED.path,
+    name = EXCLUDED.name, sort_name = EXCLUDED.sort_name,
+    year = LEAST(items.year, EXCLUDED.year)
+RETURNING id;
+
+-- name: UpsertTrackInfo :batchexec
+-- A track's tags replace what was stored.
+INSERT INTO music_info (item_id, library_id, artist, album_artist, album, genres, compilation,
+                        disc_total, track_total, mbid, mbid_album, mbid_artist,
+                        rg_track_gain, rg_track_peak, rg_album_gain, rg_album_peak)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+ON CONFLICT (item_id) DO UPDATE SET
+    artist = EXCLUDED.artist, album_artist = EXCLUDED.album_artist, album = EXCLUDED.album,
+    genres = EXCLUDED.genres, compilation = EXCLUDED.compilation,
+    disc_total = EXCLUDED.disc_total, track_total = EXCLUDED.track_total,
+    mbid = EXCLUDED.mbid, mbid_album = EXCLUDED.mbid_album, mbid_artist = EXCLUDED.mbid_artist,
+    rg_track_gain = EXCLUDED.rg_track_gain, rg_track_peak = EXCLUDED.rg_track_peak,
+    rg_album_gain = EXCLUDED.rg_album_gain, rg_album_peak = EXCLUDED.rg_album_peak;
+
+-- name: UpsertGroupInfo :exec
+-- An artist's or album's info is merged: what a rescan did not see stays.
+INSERT INTO music_info (item_id, library_id, artist, album_artist, album, genres, compilation,
+                        mbid_album, mbid_artist, rg_album_gain, rg_album_peak)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+ON CONFLICT (item_id) DO UPDATE SET
+    artist = EXCLUDED.artist, album_artist = EXCLUDED.album_artist, album = EXCLUDED.album,
+    genres = (SELECT coalesce(array_agg(DISTINCT g), '{}') FROM unnest(music_info.genres || EXCLUDED.genres) AS g),
+    compilation = music_info.compilation OR EXCLUDED.compilation,
+    mbid_album = coalesce(nullif(EXCLUDED.mbid_album, ''), music_info.mbid_album),
+    mbid_artist = coalesce(nullif(EXCLUDED.mbid_artist, ''), music_info.mbid_artist),
+    rg_album_gain = coalesce(EXCLUDED.rg_album_gain, music_info.rg_album_gain),
+    rg_album_peak = coalesce(EXCLUDED.rg_album_peak, music_info.rg_album_peak);
+
+-- name: SetAdminTags :exec
+INSERT INTO item_admin_tags (item_id, library_id, tags)
+SELECT id, library_id, @tags::text[] FROM items WHERE id = @item_id
+ON CONFLICT (item_id) DO UPDATE SET tags = EXCLUDED.tags;
+
+-- name: ClearAdminTags :exec
+DELETE FROM item_admin_tags WHERE item_id = $1;
+
+-- name: GetAdminTags :one
+SELECT tags FROM item_admin_tags WHERE item_id = $1;
+
+-- name: MusicTrackOwners :many
+-- Which album and artist each track file belongs to, for sidecar matching.
+SELECT key, parent_id, series_id FROM items WHERE library_id = $1 AND kind = 'track';
