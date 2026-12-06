@@ -475,6 +475,24 @@ func (q *Queries) SetEpisodeFile(ctx context.Context, arg SetEpisodeFileParams) 
 	return err
 }
 
+const setPodcastKeep = `-- name: SetPodcastKeep :execrows
+UPDATE podcast_subscriptions SET keep_latest = $1::int
+WHERE feed_id = $2::uuid AND user_id = skein_user_id()
+`
+
+type SetPodcastKeepParams struct {
+	KeepLatest int32
+	FeedID     uuid.UUID
+}
+
+func (q *Queries) SetPodcastKeep(ctx context.Context, arg SetPodcastKeepParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setPodcastKeep, arg.KeepLatest, arg.FeedID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const subscribePodcast = `-- name: SubscribePodcast :exec
 INSERT INTO podcast_subscriptions (user_id, feed_id, keep_latest)
 VALUES (skein_user_id(), $1::uuid, $2::int)

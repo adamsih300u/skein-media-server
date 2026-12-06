@@ -856,7 +856,8 @@ export interface paths {
         delete: operations["unfollowPodcast"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change how many recent episodes you keep downloaded */
+        patch: operations["updatePodcast"];
         trace?: never;
     };
     "/podcasts/{id}/episodes": {
@@ -1737,6 +1738,9 @@ export interface components {
             keepLatest: number;
             /** Format: int64 */
             unplayed: number;
+        };
+        PodcastUpdate: {
+            keepLatest: number;
         };
         NewPodcast: {
             url: string;
@@ -3593,6 +3597,36 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updatePodcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PodcastUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Podcast"];
+                };
+            };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];

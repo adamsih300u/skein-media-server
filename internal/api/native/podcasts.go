@@ -83,6 +83,22 @@ func (s *Server) GetPodcast(ctx context.Context, req apitypes.GetPodcastRequestO
 	return apitypes.GetPodcast200JSONResponse(podcastBody(p)), nil
 }
 
+// UpdatePodcast changes how many recent episodes the caller keeps.
+func (s *Server) UpdatePodcast(ctx context.Context, req apitypes.UpdatePodcastRequestObject) (apitypes.UpdatePodcastResponseObject, error) {
+	p, err := s.Podcasts.SetKeep(ctx, req.Id, req.Body.KeepLatest)
+	switch {
+	case errors.Is(err, podcast.ErrDisabled):
+		return apitypes.UpdatePodcast403JSONResponse(errBody(msgNoPodcasts)), nil
+	case errors.Is(err, podcast.ErrNotFound):
+		return apitypes.UpdatePodcast404JSONResponse(errBody(msgNoPodcast)), nil
+	case errors.Is(err, podcast.ErrInvalid):
+		return apitypes.UpdatePodcast400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return apitypes.UpdatePodcast200JSONResponse(podcastBody(p)), nil
+}
+
 // UnfollowPodcast stops following a podcast.
 func (s *Server) UnfollowPodcast(ctx context.Context, req apitypes.UnfollowPodcastRequestObject) (apitypes.UnfollowPodcastResponseObject, error) {
 	err := s.Podcasts.Unsubscribe(ctx, req.Id)

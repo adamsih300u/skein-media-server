@@ -90,6 +90,10 @@ INSERT INTO podcast_subscriptions (user_id, feed_id, keep_latest)
 VALUES (skein_user_id(), @feed_id::uuid, @keep_latest::int)
 ON CONFLICT (user_id, feed_id) DO UPDATE SET keep_latest = EXCLUDED.keep_latest;
 
+-- name: SetPodcastKeep :execrows
+UPDATE podcast_subscriptions SET keep_latest = @keep_latest::int
+WHERE feed_id = @feed_id::uuid AND user_id = skein_user_id();
+
 -- name: UnsubscribePodcast :execrows
 DELETE FROM podcast_subscriptions WHERE feed_id = $1 AND user_id = skein_user_id();
 

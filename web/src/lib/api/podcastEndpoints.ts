@@ -11,6 +11,10 @@ export const followPodcast = async (url: string, keepLatest?: number): Promise<P
 export const getPodcast = async (id: string): Promise<Podcast> =>
   unwrap(await api.GET("/podcasts/{id}", { params: { path: { id } } }));
 
+/** Changes how many recent episodes the server keeps downloaded for you. */
+export const setPodcastKeep = async (id: string, keepLatest: number): Promise<Podcast> =>
+  unwrap(await api.PATCH("/podcasts/{id}", { params: { path: { id } }, body: { keepLatest } }));
+
 export const unfollowPodcast = async (id: string): Promise<void> =>
   ensureOk(await api.DELETE("/podcasts/{id}", { params: { path: { id } } }));
 

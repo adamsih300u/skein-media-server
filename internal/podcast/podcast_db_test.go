@@ -129,6 +129,17 @@ func TestPodcastsPerUser(t *testing.T) {
 		t.Error("a served episode is not marked downloaded")
 	}
 
+	// Keep-latest is the caller's own setting and stays within bounds.
+	if got, err := svc.SetKeep(alice, p.ID, 25); err != nil || got.KeepLatest != 25 {
+		t.Errorf("set keep = %+v, %v", got, err)
+	}
+	if _, err := svc.SetKeep(alice, p.ID, 0); !errors.Is(err, ErrInvalid) {
+		t.Errorf("keep 0: %v", err)
+	}
+	if _, err := svc.SetKeep(bob, p.ID, 5); !errors.Is(err, ErrNotFound) {
+		t.Errorf("bob changed a feed he does not follow: %v", err)
+	}
+
 	// A second follower shares the feed and its file; unfollowing hides it again.
 	if _, err := svc.Subscribe(bob, srv.URL+"/feed.xml", 3); err != nil {
 		t.Fatal(err)

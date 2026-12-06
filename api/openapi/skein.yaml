@@ -1032,6 +1032,24 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updatePodcast
+      summary: Change how many recent episodes you keep downloaded
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PodcastUpdate" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Podcast" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
     delete:
       operationId: unfollowPodcast
       summary: Stop following a podcast
@@ -2017,6 +2035,11 @@ components:
         fetchedAt: { type: string, format: date-time }
         keepLatest: { type: integer, description: How many recent episodes the server keeps downloaded }
         unplayed: { type: integer, format: int64 }
+    PodcastUpdate:
+      type: object
+      required: [keepLatest]
+      properties:
+        keepLatest: { type: integer, minimum: 1, maximum: 500 }
     NewPodcast:
       type: object
       required: [url]

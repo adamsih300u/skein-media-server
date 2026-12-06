@@ -72,8 +72,8 @@ func (s *Service) Subscribe(ctx context.Context, url string, keep int) (Podcast,
 	if keep == 0 {
 		keep = DefaultKeep
 	}
-	if keep < 1 || keep > 500 {
-		return Podcast{}, fmt.Errorf("%w: keep between 1 and 500 episodes", ErrInvalid)
+	if err := checkKeep(keep); err != nil {
+		return Podcast{}, err
 	}
 	if ok, err := s.Enabled(ctx); err != nil {
 		return Podcast{}, err
@@ -96,6 +96,37 @@ func (s *Service) Subscribe(ctx context.Context, url string, keep int) (Podcast,
 			return err
 		}
 		out, err = q.GetMyPodcast(ctx, feed.ID)
+		return err
+	})
+	return out, err
+}
+
+func checkKeep(keep int) error {
+	if keep < 1 || keep > 500 {
+		return fmt.Errorf("%w: keep between 1 and 500 episodes", ErrInvalid)
+	}
+	return nil
+}
+
+// SetKeep changes how many recent episodes the caller keeps of a feed. The
+// worker applies it on its next pass; the largest setting among followers wins.
+func (s *Service) SetKeep(ctx context.Context, feed uuid.UUID, keep int) (Podcast, error) {
+	if err := checkKeep(keep); err != nil {
+		return Podcast{}, err
+	}
+	var out Podcast
+	err := db.Write(ctx, s.pool, func(q *dbq.Queries, _ pgx.Tx) error {
+		if err := enabled(ctx, q); err != nil {
+			return err
+		}
+		n, err := q.SetPodcastKeep(ctx, dbq.SetPodcastKeepParams{FeedID: feed, KeepLatest: int32(keep)})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return ErrNotFound
+		}
+		out, err = q.GetMyPodcast(ctx, feed)
 		return err
 	})
 	return out, err

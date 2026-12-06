@@ -1256,6 +1256,11 @@ type PodcastProgress struct {
 	PositionMs int64 `json:"positionMs"`
 }
 
+// PodcastUpdate defines model for PodcastUpdate.
+type PodcastUpdate struct {
+	KeepLatest int `json:"keepLatest"`
+}
+
 // PosterRef A poster to show on a library tile; the image URL needs the tag.
 type PosterRef struct {
 	ItemId openapi_types.UUID `json:"itemId"`
@@ -1634,6 +1639,9 @@ type SetPodcastProgressJSONRequestBody = PodcastProgress
 // FollowPodcastJSONRequestBody defines body for FollowPodcast for application/json ContentType.
 type FollowPodcastJSONRequestBody = NewPodcast
 
+// UpdatePodcastJSONRequestBody defines body for UpdatePodcast for application/json ContentType.
+type UpdatePodcastJSONRequestBody = PodcastUpdate
+
 // CreateStationJSONRequestBody defines body for CreateStation for application/json ContentType.
 type CreateStationJSONRequestBody = StationInput
 
@@ -1846,6 +1854,9 @@ type ServerInterface interface {
 	// GetPodcast One podcast you follow
 	// (GET /podcasts/{id})
 	GetPodcast(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// UpdatePodcast Change how many recent episodes you keep downloaded
+	// (PATCH /podcasts/{id})
+	UpdatePodcast(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListPodcastEpisodes A podcast's episodes, newest first, with your progress
 	// (GET /podcasts/{id}/episodes)
 	ListPodcastEpisodes(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ListPodcastEpisodesParams)
@@ -3744,6 +3755,32 @@ func (siw *ServerInterfaceWrapper) GetPodcast(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// UpdatePodcast operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePodcast(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePodcast(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPodcastEpisodes operation middleware
 func (siw *ServerInterfaceWrapper) ListPodcastEpisodes(w http.ResponseWriter, r *http.Request) {
 
@@ -4401,6 +4438,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/podcasts", wrapper.FollowPodcast)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/podcasts/{id}", wrapper.UnfollowPodcast)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts/{id}", wrapper.GetPodcast)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/podcasts/{id}", wrapper.UpdatePodcast)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts/{id}/episodes", wrapper.ListPodcastEpisodes)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/podcast-episodes/{id}/progress", wrapper.SetPodcastProgress)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcast-episodes/{id}/audio", wrapper.GetPodcastAudio)
@@ -7888,6 +7926,85 @@ func (response GetPodcast404JSONResponse) VisitGetPodcastResponse(w http.Respons
 	return err
 }
 
+type UpdatePodcastRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdatePodcastJSONRequestBody
+}
+
+type UpdatePodcastResponseObject interface {
+	VisitUpdatePodcastResponse(w http.ResponseWriter) error
+}
+
+type UpdatePodcast200JSONResponse Podcast
+
+func (response UpdatePodcast200JSONResponse) VisitUpdatePodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePodcast400JSONResponse struct{ ErrorJSONResponse }
+
+func (response UpdatePodcast400JSONResponse) VisitUpdatePodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePodcast401JSONResponse Error
+
+func (response UpdatePodcast401JSONResponse) VisitUpdatePodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePodcast403JSONResponse Error
+
+func (response UpdatePodcast403JSONResponse) VisitUpdatePodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdatePodcast404JSONResponse Error
+
+func (response UpdatePodcast404JSONResponse) VisitUpdatePodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPodcastEpisodesRequestObject struct {
 	Id     openapi_types.UUID `json:"id"`
 	Params ListPodcastEpisodesParams
@@ -9282,6 +9399,9 @@ type StrictServerInterface interface {
 	// GetPodcast One podcast you follow
 	// (GET /podcasts/{id})
 	GetPodcast(ctx context.Context, request GetPodcastRequestObject) (GetPodcastResponseObject, error)
+	// UpdatePodcast Change how many recent episodes you keep downloaded
+	// (PATCH /podcasts/{id})
+	UpdatePodcast(ctx context.Context, request UpdatePodcastRequestObject) (UpdatePodcastResponseObject, error)
 	// ListPodcastEpisodes A podcast's episodes, newest first, with your progress
 	// (GET /podcasts/{id}/episodes)
 	ListPodcastEpisodes(ctx context.Context, request ListPodcastEpisodesRequestObject) (ListPodcastEpisodesResponseObject, error)
@@ -11135,6 +11255,39 @@ func (sh *strictHandler) GetPodcast(w http.ResponseWriter, r *http.Request, id o
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPodcastResponseObject); ok {
 		if err := validResponse.VisitGetPodcastResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePodcast operation middleware
+func (sh *strictHandler) UpdatePodcast(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdatePodcastRequestObject
+
+	request.Id = id
+
+	var body UpdatePodcastJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdatePodcast(ctx, request.(UpdatePodcastRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePodcast")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdatePodcastResponseObject); ok {
+		if err := validResponse.VisitUpdatePodcastResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Podcast, PodcastEpisode } from "../lib/api/client";
-  import { getPodcast, listPodcastEpisodes, unfollowPodcast } from "../lib/api/podcastEndpoints";
+  import { getPodcast, listPodcastEpisodes, setPodcastKeep, unfollowPodcast } from "../lib/api/podcastEndpoints";
   import { clock, duration } from "../lib/format";
   import { podcasts } from "../lib/podcasts/engine.svelte";
   import { router, href } from "../lib/router.svelte";
@@ -40,6 +40,17 @@
     return e.positionMs > 0 ? `${clock(e.positionMs)} in` : "";
   }
 
+  const KEEP_CHOICES = [3, 5, 10, 25, 50, 100];
+  const keepChoices = $derived(feed && !KEEP_CHOICES.includes(feed.keepLatest) ? [...KEEP_CHOICES, feed.keepLatest].sort((a, b) => a - b) : KEEP_CHOICES);
+
+  async function changeKeep(e: Event): Promise<void> {
+    try {
+      feed = await setPodcastKeep(id, Number((e.currentTarget as HTMLSelectElement).value));
+    } catch (err) {
+      error = message(err);
+    }
+  }
+
   async function unfollow(): Promise<void> {
     if (!feed || !confirm(`Stop following ${feed.title || "this podcast"}? Your place in its episodes is forgotten.`)) return;
     try {
@@ -59,7 +70,13 @@
     <p class="muted">{feed.author}</p>
     {#if feed.error}<p class="error">Last refresh failed: {feed.error}</p>{/if}
     {#if feed.description}<p class="about">{feed.description}</p>{/if}
-    <p class="muted">The server keeps the latest {feed.keepLatest} episodes downloaded. <button class="link" onclick={() => void unfollow()}>Unfollow</button></p>
+    <p class="muted">
+      Keep the latest
+      <select value={feed.keepLatest} onchange={(e) => void changeKeep(e)} aria-label="Episodes to keep downloaded">
+        {#each keepChoices as n (n)}<option value={n}>{n}</option>{/each}
+      </select>
+      episodes downloaded. <button class="link" onclick={() => void unfollow()}>Unfollow</button>
+    </p>
     <ul>
       {#each episodes as e (e.id)}
         <li class:played={e.played}>
