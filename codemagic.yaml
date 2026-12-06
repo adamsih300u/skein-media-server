@@ -15,7 +15,7 @@ workflows:
       xcode: latest
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: net.pilbeams.skein
+        bundle_identifier: tv.skein.iosplayer
       vars:
         XCODE_PROJECT: ios/Skein.xcodeproj
         XCODE_SCHEME: Skein

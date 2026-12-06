@@ -1,7 +1,7 @@
 # XcodeGen spec. The .xcodeproj is generated on the build machine, never committed.
 name: Skein
 options:
-  bundleIdPrefix: net.pilbeams
+  bundleIdPrefix: tv.skein
   deploymentTarget:
     iOS: "17.0"
 targets:
@@ -12,7 +12,7 @@ targets:
       - Skein
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: net.pilbeams.skein
+        PRODUCT_BUNDLE_IDENTIFIER: tv.skein.iosplayer
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "5.0"
