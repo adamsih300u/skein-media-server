@@ -55,3 +55,12 @@ JOIN item_images ii ON ii.item_id = i.id AND ii.kind = 'primary' AND ii.idx = 0
 WHERE i.library_id = @library_id AND i.kind IN ('movie', 'series', 'album', 'book')
 ORDER BY random()
 LIMIT @pick_count::int;
+
+-- name: WarmImageCandidates :many
+-- Covers and posters worth resizing ahead of the first visit, newest first.
+SELECT ii.item_id, i.kind AS item_kind
+FROM item_images ii
+JOIN items i ON i.id = ii.item_id
+WHERE ii.kind = 'primary' AND ii.idx = 0
+  AND i.kind IN ('album', 'artist', 'author', 'book', 'movie', 'series')
+ORDER BY ii.updated_at DESC;

@@ -257,3 +257,38 @@ func (q *Queries) UpsertImage(ctx context.Context, arg UpsertImageParams) error 
 	)
 	return err
 }
+
+const warmImageCandidates = `-- name: WarmImageCandidates :many
+SELECT ii.item_id, i.kind AS item_kind
+FROM item_images ii
+JOIN items i ON i.id = ii.item_id
+WHERE ii.kind = 'primary' AND ii.idx = 0
+  AND i.kind IN ('album', 'artist', 'author', 'book', 'movie', 'series')
+ORDER BY ii.updated_at DESC
+`
+
+type WarmImageCandidatesRow struct {
+	ItemID   uuid.UUID
+	ItemKind media.ItemKind
+}
+
+// Covers and posters worth resizing ahead of the first visit, newest first.
+func (q *Queries) WarmImageCandidates(ctx context.Context) ([]WarmImageCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, warmImageCandidates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WarmImageCandidatesRow{}
+	for rows.Next() {
+		var i WarmImageCandidatesRow
+		if err := rows.Scan(&i.ItemID, &i.ItemKind); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

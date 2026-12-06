@@ -89,11 +89,15 @@ func run() error {
 		go chooseEncoder(ctx, tc, enc, cfg.VideoEncoder)
 	}
 
+	art := artwork.NewService(pool, cfg.DataDir)
+	if cfg.Roles.Has(roles.API) {
+		go art.Warm(ctx) // resize covers ahead of the first visit
+	}
 	svc := services.Services{
 		Info:       httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
 		Auth:       auth.NewService(pool, cfg.DataDir),
 		Catalog:    catalog.NewStore(pool),
-		Art:        artwork.NewService(pool, cfg.DataDir),
+		Art:        art,
 		Appearance: appearance.NewStore(pool),
 		Transcode:  tc,
 		Encoders:   enc,

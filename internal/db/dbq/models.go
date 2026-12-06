@@ -125,6 +125,14 @@ type ItemAdminTag struct {
 	Tags      []string
 }
 
+type ItemCredit struct {
+	ItemID    uuid.UUID
+	PersonID  uuid.UUID
+	Role      string
+	Character string
+	Ord       int32
+}
+
 type ItemImage struct {
 	ItemID    uuid.UUID
 	Kind      media.ImageKind
@@ -186,6 +194,29 @@ type MusicInfo struct {
 	RgTrackPeak *float32
 	RgAlbumGain *float32
 	RgAlbumPeak *float32
+}
+
+type Person struct {
+	ID        uuid.UUID
+	Name      string
+	NameKey   *string
+	TmdbID    *string
+	Mbid      *string
+	BirthYear *int32
+	Bio       string
+	CreatedAt time.Time
+}
+
+type PersonImage struct {
+	PersonID  uuid.UUID
+	Kind      string
+	Idx       int32
+	Source    string
+	Location  string
+	Path      string
+	RemoteUrl string
+	Locked    bool
+	UpdatedAt time.Time
 }
 
 type PlayEvent struct {
