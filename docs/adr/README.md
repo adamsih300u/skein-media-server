@@ -5,6 +5,7 @@
 | 0001 | Go, one static binary, role flags | Accepted |
 | 0002 | Jellyfin API first, Emby best effort | Accepted |
 | 0003 | Per-user isolation: app checks over Postgres RLS | Accepted |
-| 0004 | iOS client: native SwiftUI, built and shipped with Codemagic | Proposed |
+| 0004 | iOS client: native SwiftUI, built and shipped with Codemagic | Accepted |
+| 0005 | People and credits as tables | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

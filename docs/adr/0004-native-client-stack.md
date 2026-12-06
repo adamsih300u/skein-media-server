@@ -1,6 +1,6 @@
 # 0004. iOS client: native SwiftUI, built and shipped with Codemagic
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context
