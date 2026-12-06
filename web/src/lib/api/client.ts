@@ -58,6 +58,8 @@ export type PlaylistUpdate = Schemas["PlaylistUpdate"];
 export type Station = Schemas["Station"];
 export type StationInput = Schemas["StationInput"];
 export type SubsonicAccess = Schemas["SubsonicAccess"];
+export type AbsImport = Schemas["AbsImport"];
+export type AbsImportResult = Schemas["AbsImportResult"];
 export type Podcast = Schemas["Podcast"];
 export type PodcastEpisode = Schemas["PodcastEpisode"];
 
