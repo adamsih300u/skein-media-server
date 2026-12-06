@@ -83,7 +83,7 @@ func Parse(r io.Reader) (Feed, error) {
 	}
 	f := Feed{
 		Title: strings.TrimSpace(c.Title), Author: strings.TrimSpace(c.Author),
-		Description: strings.TrimSpace(c.Description),
+		Description: plainText(c.Description),
 	}
 	for _, im := range c.Images {
 		if f.ImageURL = strings.TrimSpace(im.Href + im.URL); f.ImageURL != "" {
@@ -108,7 +108,7 @@ func (it rssItem) episode() (Item, bool) {
 	}
 	e := Item{
 		GUID: strings.TrimSpace(it.GUID), Title: strings.TrimSpace(it.Title),
-		Description: strings.TrimSpace(it.Description), EnclosureURL: url,
+		Description: plainText(it.Description), EnclosureURL: url,
 		Mime: strings.TrimSpace(it.Enclosure.Type), Published: parseDate(it.PubDate),
 		DurationMs: parseDuration(it.Duration),
 	}

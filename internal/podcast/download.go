@@ -27,8 +27,8 @@ var downloadSlots = make(chan struct{}, maxLiveDownloads)
 
 // download is what fetching an episode needs to know about it.
 type download struct {
-	ID, FeedID   uuid.UUID
-	URL, Mime    string
+	ID, FeedID uuid.UUID
+	URL, Mime  string
 }
 
 // extension picks a file extension from the audio type, then the URL.
