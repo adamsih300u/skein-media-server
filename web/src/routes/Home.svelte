@@ -2,6 +2,7 @@
   import { home } from "../lib/home.svelte";
   import Row from "../lib/components/Row.svelte";
   import LibraryTile from "../lib/components/LibraryTile.svelte";
+  import WrappedBanner from "../lib/components/WrappedBanner.svelte";
   import { href } from "../lib/router.svelte";
   import { session } from "../lib/session.svelte";
 
@@ -38,6 +39,7 @@
         <LibraryTile {lib} admin={session.user?.isAdmin === true} onchange={() => void refresh()} />
       {/each}
     </nav>
+    <WrappedBanner />
     <Row title="Continue watching" items={home.resuming} />
     <Row title="Recommended for you" items={recommendedItems} {captions} ondismiss={(id) => void home.dismiss(id)} />
     <Row title="Recently added movies" items={home.recentMovies} />

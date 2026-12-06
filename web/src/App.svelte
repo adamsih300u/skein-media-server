@@ -17,6 +17,7 @@
   import LibraryView from "./routes/LibraryView.svelte";
   import SearchView from "./routes/SearchView.svelte";
   import Welcome from "./routes/Welcome.svelte";
+  import WrappedView from "./routes/WrappedView.svelte";
 
   const route = $derived(router.route);
   let splash = $state(true);
@@ -38,6 +39,8 @@
     {#key route.id}<SeriesView id={route.id} />{/key}
   {:else if route.name === "podcasts"}
     <PodcastsView />
+  {:else if route.name === "wrapped"}
+    <WrappedView />
   {:else if route.name === "podcast"}
     {#key route.id}<PodcastView id={route.id} />{/key}
   {:else if route.name === "search"}

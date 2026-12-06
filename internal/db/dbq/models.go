@@ -182,6 +182,15 @@ type MusicInfo struct {
 	RgAlbumPeak *float32
 }
 
+type PlayEvent struct {
+	ID         int64
+	UserID     uuid.UUID
+	ItemID     uuid.UUID
+	Kind       string
+	DurationMs int64
+	PlayedAt   time.Time
+}
+
 type Playlist struct {
 	ID          uuid.UUID
 	OwnerID     uuid.UUID

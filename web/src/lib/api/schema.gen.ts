@@ -839,6 +839,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/wrapped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your year of plays
+         * @description Built only from your own play history, and only from items you can
+         *     still see. Plays from before history was kept appear once, at their
+         *     last play.
+         */
+        get: operations["getWrapped"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/podcasts/{id}": {
         parameters: {
             query?: never;
@@ -1738,6 +1760,69 @@ export interface components {
             keepLatest: number;
             /** Format: int64 */
             unplayed: number;
+        };
+        WrappedEntry: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description The item whose picture to show
+             */
+            artId: string;
+            /** @description Artist for a track or album; empty otherwise */
+            detail: string;
+            /** Format: int64 */
+            plays: number;
+        };
+        WrappedKind: {
+            /** @description track */
+            kind: string;
+            /** Format: int64 */
+            plays: number;
+            /**
+             * Format: int64
+             * @description Different items played
+             */
+            items: number;
+            /** Format: int64 */
+            minutes: number;
+        };
+        WrappedGenre: {
+            name: string;
+            /** Format: int64 */
+            plays: number;
+        };
+        WrappedBusiestDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            plays: number;
+        };
+        Wrapped: {
+            year: number;
+            /** @description Years with any plays */
+            years: number[];
+            /** Format: int64 */
+            plays: number;
+            /**
+             * Format: int64
+             * @description By item length
+             */
+            minutes: number;
+            activeDays: number;
+            /** @description Most days in a row with a play */
+            longestStreak: number;
+            busiestDay?: components["schemas"]["WrappedBusiestDay"];
+            kinds: components["schemas"]["WrappedKind"][];
+            tracks: components["schemas"]["WrappedEntry"][];
+            albums: components["schemas"]["WrappedEntry"][];
+            artists: components["schemas"]["WrappedEntry"][];
+            genres: components["schemas"]["WrappedGenre"][];
+            /** @description Movies and shows */
+            screen: components["schemas"]["WrappedEntry"][];
+            /** @description Books finished */
+            books: components["schemas"]["WrappedEntry"][];
         };
         PodcastUpdate: {
             keepLatest: number;
@@ -3552,6 +3637,33 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+        };
+    };
+    getWrapped: {
+        parameters: {
+            query?: {
+                /** @description Defaults to this year */
+                year?: number;
+                /** @description IANA zone for day boundaries, e.g. America/New_York (default UTC) */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Wrapped"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
         };
     };
     getPodcast: {

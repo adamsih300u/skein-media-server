@@ -41,6 +41,7 @@
     <input bind:this={input} bind:value={q} type="search" placeholder="Search  ( / )" aria-label="Search" />
   </form>
   <nav>
+    <a href={href("/wrapped")}>Wrapped</a>
     {#if podcastAccess.enabled}<a href={href("/podcasts")}>Podcasts</a>{/if}
     {#if session.user?.isAdmin}<a href={href("/admin")}>Admin</a>{/if}
     <a href={href("/account")}>Account</a>

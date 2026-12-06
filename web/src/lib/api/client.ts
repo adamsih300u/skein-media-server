@@ -62,6 +62,8 @@ export type AbsImport = Schemas["AbsImport"];
 export type AbsImportResult = Schemas["AbsImportResult"];
 export type Podcast = Schemas["Podcast"];
 export type PodcastEpisode = Schemas["PodcastEpisode"];
+export type Wrapped = Schemas["Wrapped"];
+export type WrappedEntry = Schemas["WrappedEntry"];
 
 /** Thrown for any non-2xx response, with the server's message. */
 export class ApiError extends Error {

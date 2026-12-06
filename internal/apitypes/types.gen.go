@@ -1489,6 +1489,69 @@ type UserData struct {
 	UnplayedCount *int64 `json:"unplayedCount,omitempty"`
 }
 
+// Wrapped defines model for Wrapped.
+type Wrapped struct {
+	ActiveDays int            `json:"activeDays"`
+	Albums     []WrappedEntry `json:"albums"`
+	Artists    []WrappedEntry `json:"artists"`
+
+	// Books Books finished
+	Books      []WrappedEntry     `json:"books"`
+	BusiestDay *WrappedBusiestDay `json:"busiestDay,omitempty"`
+	Genres     []WrappedGenre     `json:"genres"`
+	Kinds      []WrappedKind      `json:"kinds"`
+
+	// LongestStreak Most days in a row with a play
+	LongestStreak int `json:"longestStreak"`
+
+	// Minutes By item length
+	Minutes int64 `json:"minutes"`
+	Plays   int64 `json:"plays"`
+
+	// Screen Movies and shows
+	Screen []WrappedEntry `json:"screen"`
+	Tracks []WrappedEntry `json:"tracks"`
+	Year   int            `json:"year"`
+
+	// Years Years with any plays
+	Years []int `json:"years"`
+}
+
+// WrappedBusiestDay defines model for WrappedBusiestDay.
+type WrappedBusiestDay struct {
+	Date  openapi_types.Date `json:"date"`
+	Plays int64              `json:"plays"`
+}
+
+// WrappedEntry defines model for WrappedEntry.
+type WrappedEntry struct {
+	// ArtId The item whose picture to show
+	ArtId openapi_types.UUID `json:"artId"`
+
+	// Detail Artist for a track or album; empty otherwise
+	Detail string             `json:"detail"`
+	Id     openapi_types.UUID `json:"id"`
+	Name   string             `json:"name"`
+	Plays  int64              `json:"plays"`
+}
+
+// WrappedGenre defines model for WrappedGenre.
+type WrappedGenre struct {
+	Name  string `json:"name"`
+	Plays int64  `json:"plays"`
+}
+
+// WrappedKind defines model for WrappedKind.
+type WrappedKind struct {
+	// Items Different items played
+	Items int64 `json:"items"`
+
+	// Kind track
+	Kind    string `json:"kind"`
+	Minutes int64  `json:"minutes"`
+	Plays   int64  `json:"plays"`
+}
+
 // ListItemsParams defines parameters for ListItems.
 type ListItemsParams struct {
 	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
@@ -1558,6 +1621,15 @@ type ListLibrariesParams struct {
 type RefreshLibraryArtParams struct {
 	// Force Re-check every item, not only those not checked in the last 30 days
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
+// GetWrappedParams defines parameters for GetWrapped.
+type GetWrappedParams struct {
+	// Year Defaults to this year
+	Year *int `form:"year,omitempty" json:"year,omitempty"`
+
+	// Tz IANA zone for day boundaries, e.g. America/New_York (default UTC)
+	Tz *string `form:"tz,omitempty" json:"tz,omitempty"`
 }
 
 // OrderPlaylistEntriesJSONBody defines body for OrderPlaylistEntries for application/json ContentType.
@@ -1806,6 +1878,9 @@ type ServerInterface interface {
 	// ListBookSeries Series of an audiobook library, with the books you can see in each
 	// (GET /libraries/{id}/series)
 	ListBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetWrapped Your year of plays
+	// (GET /me/wrapped)
+	GetWrapped(w http.ResponseWriter, r *http.Request, params GetWrappedParams)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(w http.ResponseWriter, r *http.Request)
@@ -3378,6 +3453,52 @@ func (siw *ServerInterfaceWrapper) ListBookSeries(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetWrapped operation middleware
+func (siw *ServerInterfaceWrapper) GetWrapped(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWrappedParams
+
+	// ------------- Optional query parameter "year" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "year", r.URL.Query(), &params.Year, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "year"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "tz" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tz", r.URL.Query(), &params.Tz, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tz"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tz", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWrapped(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPlaylists operation middleware
 func (siw *ServerInterfaceWrapper) ListPlaylists(w http.ResponseWriter, r *http.Request) {
 
@@ -4436,6 +4557,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/import/audiobookshelf", wrapper.ImportAudiobookshelf)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts", wrapper.ListPodcasts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/podcasts", wrapper.FollowPodcast)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/me/wrapped", wrapper.GetWrapped)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/podcasts/{id}", wrapper.UnfollowPodcast)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts/{id}", wrapper.GetPodcast)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/podcasts/{id}", wrapper.UpdatePodcast)
@@ -6916,6 +7038,56 @@ func (response ListBookSeries401JSONResponse) VisitListBookSeriesResponse(w http
 	return err
 }
 
+type GetWrappedRequestObject struct {
+	Params GetWrappedParams
+}
+
+type GetWrappedResponseObject interface {
+	VisitGetWrappedResponse(w http.ResponseWriter) error
+}
+
+type GetWrapped200JSONResponse Wrapped
+
+func (response GetWrapped200JSONResponse) VisitGetWrappedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWrapped400JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetWrapped400JSONResponse) VisitGetWrappedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWrapped401JSONResponse Error
+
+func (response GetWrapped401JSONResponse) VisitGetWrappedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPlaylistsRequestObject struct {
 }
 
@@ -9351,6 +9523,9 @@ type StrictServerInterface interface {
 	// ListBookSeries Series of an audiobook library, with the books you can see in each
 	// (GET /libraries/{id}/series)
 	ListBookSeries(ctx context.Context, request ListBookSeriesRequestObject) (ListBookSeriesResponseObject, error)
+	// GetWrapped Your year of plays
+	// (GET /me/wrapped)
+	GetWrapped(ctx context.Context, request GetWrappedRequestObject) (GetWrappedResponseObject, error)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(ctx context.Context, request ListPlaylistsRequestObject) (ListPlaylistsResponseObject, error)
@@ -10797,6 +10972,32 @@ func (sh *strictHandler) ListBookSeries(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListBookSeriesResponseObject); ok {
 		if err := validResponse.VisitListBookSeriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetWrapped operation middleware
+func (sh *strictHandler) GetWrapped(w http.ResponseWriter, r *http.Request, params GetWrappedParams) {
+	var request GetWrappedRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetWrapped(ctx, request.(GetWrappedRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetWrapped")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetWrappedResponseObject); ok {
+		if err := validResponse.VisitGetWrappedResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

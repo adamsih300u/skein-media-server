@@ -1017,6 +1017,25 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /me/wrapped:
+    get:
+      operationId: getWrapped
+      summary: Your year of plays
+      description: |
+        Built only from your own play history, and only from items you can
+        still see. Plays from before history was kept appear once, at their
+        last play.
+      parameters:
+        - { name: year, in: query, schema: { type: integer, minimum: 2000, maximum: 3000 }, description: Defaults to this year }
+        - { name: tz, in: query, schema: { type: string }, description: "IANA zone for day boundaries, e.g. America/New_York (default UTC)" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Wrapped" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
   /podcasts/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -2035,6 +2054,53 @@ components:
         fetchedAt: { type: string, format: date-time }
         keepLatest: { type: integer, description: How many recent episodes the server keeps downloaded }
         unplayed: { type: integer, format: int64 }
+    WrappedEntry:
+      type: object
+      required: [id, name, artId, detail, plays]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        artId: { type: string, format: uuid, description: The item whose picture to show }
+        detail: { type: string, description: Artist for a track or album; empty otherwise }
+        plays: { type: integer, format: int64 }
+    WrappedKind:
+      type: object
+      required: [kind, plays, items, minutes]
+      properties:
+        kind: { type: string, description: track, movie, episode or book }
+        plays: { type: integer, format: int64 }
+        items: { type: integer, format: int64, description: Different items played }
+        minutes: { type: integer, format: int64 }
+    WrappedGenre:
+      type: object
+      required: [name, plays]
+      properties:
+        name: { type: string }
+        plays: { type: integer, format: int64 }
+    WrappedBusiestDay:
+      type: object
+      required: [date, plays]
+      properties:
+        date: { type: string, format: date }
+        plays: { type: integer, format: int64 }
+    Wrapped:
+      type: object
+      required: [year, years, plays, minutes, activeDays, longestStreak, kinds, tracks, albums, artists, genres, screen, books]
+      properties:
+        year: { type: integer }
+        years: { type: array, items: { type: integer }, description: Years with any plays, newest first }
+        plays: { type: integer, format: int64 }
+        minutes: { type: integer, format: int64, description: By item length }
+        activeDays: { type: integer }
+        longestStreak: { type: integer, description: Most days in a row with a play }
+        busiestDay: { $ref: "#/components/schemas/WrappedBusiestDay" }
+        kinds: { type: array, items: { $ref: "#/components/schemas/WrappedKind" } }
+        tracks: { type: array, items: { $ref: "#/components/schemas/WrappedEntry" } }
+        albums: { type: array, items: { $ref: "#/components/schemas/WrappedEntry" } }
+        artists: { type: array, items: { $ref: "#/components/schemas/WrappedEntry" } }
+        genres: { type: array, items: { $ref: "#/components/schemas/WrappedGenre" } }
+        screen: { type: array, items: { $ref: "#/components/schemas/WrappedEntry" }, description: Movies and shows }
+        books: { type: array, items: { $ref: "#/components/schemas/WrappedEntry" }, description: Books finished }
     PodcastUpdate:
       type: object
       required: [keepLatest]
