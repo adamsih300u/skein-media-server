@@ -303,6 +303,27 @@ func (e MetadataSource) Valid() bool {
 	}
 }
 
+// Defines values for PartyCommandAction.
+const (
+	Pause PartyCommandAction = "pause"
+	Play  PartyCommandAction = "play"
+	Seek  PartyCommandAction = "seek"
+)
+
+// Valid indicates whether the value is a known member of the PartyCommandAction enum.
+func (e PartyCommandAction) Valid() bool {
+	switch e {
+	case Pause:
+		return true
+	case Play:
+		return true
+	case Seek:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PlaybackMode.
 const (
 	PlaybackModeDirect    PlaybackMode = "direct"
@@ -1059,6 +1080,11 @@ type NewLibrary struct {
 	Paths []string    `json:"paths"`
 }
 
+// NewParty defines model for NewParty.
+type NewParty struct {
+	ItemId openapi_types.UUID `json:"itemId"`
+}
+
 // NewPodcast defines model for NewPodcast.
 type NewPodcast struct {
 	// KeepLatest Defaults to 10
@@ -1078,6 +1104,37 @@ type Palette struct {
 	Panel      string   `json:"panel"`
 	Text       string   `json:"text"`
 	Tiles      []string `json:"tiles"`
+}
+
+// PartyCommand defines model for PartyCommand.
+type PartyCommand struct {
+	Action PartyCommandAction `json:"action"`
+
+	// PositionMs Where the room should be
+	PositionMs int64 `json:"positionMs"`
+}
+
+// PartyCommandAction defines model for PartyCommand.Action.
+type PartyCommandAction string
+
+// PartyInfo defines model for PartyInfo.
+type PartyInfo struct {
+	// Id Whoever has this id and can see the item may join
+	Id       string             `json:"id"`
+	ItemId   openapi_types.UUID `json:"itemId"`
+	ItemName string             `json:"itemName"`
+}
+
+// PartyState defines model for PartyState.
+type PartyState struct {
+	Id      string             `json:"id"`
+	ItemId  openapi_types.UUID `json:"itemId"`
+	Members []string           `json:"members"`
+	Playing bool               `json:"playing"`
+
+	// PositionMs As of the moment this was sent
+	PositionMs int64 `json:"positionMs"`
+	Rev        int64 `json:"rev"`
 }
 
 // PasswordChange defines model for PasswordChange.
@@ -1705,6 +1762,12 @@ type CreateLibraryJSONRequestBody = NewLibrary
 // UpdateLibraryOptionsJSONRequestBody defines body for UpdateLibraryOptions for application/json ContentType.
 type UpdateLibraryOptionsJSONRequestBody = LibraryOptionsPatch
 
+// CreatePartyJSONRequestBody defines body for CreateParty for application/json ContentType.
+type CreatePartyJSONRequestBody = NewParty
+
+// SendPartyCommandJSONRequestBody defines body for SendPartyCommand for application/json ContentType.
+type SendPartyCommandJSONRequestBody = PartyCommand
+
 // CreatePlaylistJSONRequestBody defines body for CreatePlaylist for application/json ContentType.
 type CreatePlaylistJSONRequestBody = PlaylistCreate
 
@@ -1905,6 +1968,18 @@ type ServerInterface interface {
 	// GetMix The tracks of one mix. Daily mixes stay the same through the day.
 	// (GET /mixes/{id})
 	GetMix(w http.ResponseWriter, r *http.Request, id string)
+	// CreateParty Open a watch-together room for something you can play
+	// (POST /parties)
+	CreateParty(w http.ResponseWriter, r *http.Request)
+	// GetParty A room, if the item it plays is visible to you
+	// (GET /parties/{id})
+	GetParty(w http.ResponseWriter, r *http.Request, id string)
+	// SendPartyCommand Play, pause or seek for everyone in the room
+	// (POST /parties/{id}/commands)
+	SendPartyCommand(w http.ResponseWriter, r *http.Request, id string)
+	// StreamParty Join a room and follow its state
+	// (GET /parties/{id}/events)
+	StreamParty(w http.ResponseWriter, r *http.Request, id string)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(w http.ResponseWriter, r *http.Request)
@@ -3589,6 +3664,98 @@ func (siw *ServerInterfaceWrapper) GetMix(w http.ResponseWriter, r *http.Request
 	handler.ServeHTTP(w, r)
 }
 
+// CreateParty operation middleware
+func (siw *ServerInterfaceWrapper) CreateParty(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateParty(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetParty operation middleware
+func (siw *ServerInterfaceWrapper) GetParty(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetParty(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendPartyCommand operation middleware
+func (siw *ServerInterfaceWrapper) SendPartyCommand(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendPartyCommand(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StreamParty operation middleware
+func (siw *ServerInterfaceWrapper) StreamParty(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StreamParty(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPlaylists operation middleware
 func (siw *ServerInterfaceWrapper) ListPlaylists(w http.ResponseWriter, r *http.Request) {
 
@@ -4647,6 +4814,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/import/audiobookshelf", wrapper.ImportAudiobookshelf)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts", wrapper.ListPodcasts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/podcasts", wrapper.FollowPodcast)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/parties", wrapper.CreateParty)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/parties/{id}", wrapper.GetParty)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/parties/{id}/events", wrapper.StreamParty)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/parties/{id}/commands", wrapper.SendPartyCommand)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/mixes", wrapper.ListMixes)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/mixes/{id}", wrapper.GetMix)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/radio", wrapper.GetRadio)
@@ -7316,6 +7487,272 @@ func (response GetMix404JSONResponse) VisitGetMixResponse(w http.ResponseWriter)
 	return err
 }
 
+type CreatePartyRequestObject struct {
+	Body *CreatePartyJSONRequestBody
+}
+
+type CreatePartyResponseObject interface {
+	VisitCreatePartyResponse(w http.ResponseWriter) error
+}
+
+type CreateParty201JSONResponse PartyInfo
+
+func (response CreateParty201JSONResponse) VisitCreatePartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateParty401JSONResponse struct{ ErrorJSONResponse }
+
+func (response CreateParty401JSONResponse) VisitCreatePartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateParty404JSONResponse Error
+
+func (response CreateParty404JSONResponse) VisitCreatePartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateParty503JSONResponse Error
+
+func (response CreateParty503JSONResponse) VisitCreatePartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPartyRequestObject struct {
+	Id string `json:"id"`
+}
+
+type GetPartyResponseObject interface {
+	VisitGetPartyResponse(w http.ResponseWriter) error
+}
+
+type GetParty200JSONResponse PartyInfo
+
+func (response GetParty200JSONResponse) VisitGetPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetParty401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetParty401JSONResponse) VisitGetPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetParty404JSONResponse Error
+
+func (response GetParty404JSONResponse) VisitGetPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPartyCommandRequestObject struct {
+	Id   string `json:"id"`
+	Body *SendPartyCommandJSONRequestBody
+}
+
+type SendPartyCommandResponseObject interface {
+	VisitSendPartyCommandResponse(w http.ResponseWriter) error
+}
+
+type SendPartyCommand204Response struct {
+}
+
+func (response SendPartyCommand204Response) VisitSendPartyCommandResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SendPartyCommand400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SendPartyCommand400JSONResponse) VisitSendPartyCommandResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPartyCommand401JSONResponse Error
+
+func (response SendPartyCommand401JSONResponse) VisitSendPartyCommandResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendPartyCommand404JSONResponse Error
+
+func (response SendPartyCommand404JSONResponse) VisitSendPartyCommandResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamPartyRequestObject struct {
+	Id string `json:"id"`
+}
+
+type StreamPartyResponseObject interface {
+	VisitStreamPartyResponse(w http.ResponseWriter) error
+}
+
+type StreamParty200TexteventStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response StreamParty200TexteventStreamResponse) VisitStreamPartyResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		// If w doesn't support flushing, fall back to io.Copy.
+		_, err := io.Copy(w, response.Body)
+		return err
+	}
+	// text/event-stream messages are typically small; use a
+	// modest buffer and flush after each chunk so clients see
+	// events immediately instead of waiting on OS buffering.
+	buf := make([]byte, 4096)
+	for {
+		n, err := response.Body.Read(buf)
+		if n > 0 {
+			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
+				return writeErr
+			}
+			flusher.Flush()
+		}
+		if err != nil {
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+	}
+}
+
+type StreamParty401JSONResponse struct{ ErrorJSONResponse }
+
+func (response StreamParty401JSONResponse) VisitStreamPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamParty404JSONResponse Error
+
+func (response StreamParty404JSONResponse) VisitStreamPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StreamParty409JSONResponse Error
+
+func (response StreamParty409JSONResponse) VisitStreamPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPlaylistsRequestObject struct {
 }
 
@@ -9763,6 +10200,18 @@ type StrictServerInterface interface {
 	// GetMix The tracks of one mix. Daily mixes stay the same through the day.
 	// (GET /mixes/{id})
 	GetMix(ctx context.Context, request GetMixRequestObject) (GetMixResponseObject, error)
+	// CreateParty Open a watch-together room for something you can play
+	// (POST /parties)
+	CreateParty(ctx context.Context, request CreatePartyRequestObject) (CreatePartyResponseObject, error)
+	// GetParty A room, if the item it plays is visible to you
+	// (GET /parties/{id})
+	GetParty(ctx context.Context, request GetPartyRequestObject) (GetPartyResponseObject, error)
+	// SendPartyCommand Play, pause or seek for everyone in the room
+	// (POST /parties/{id}/commands)
+	SendPartyCommand(ctx context.Context, request SendPartyCommandRequestObject) (SendPartyCommandResponseObject, error)
+	// StreamParty Join a room and follow its state
+	// (GET /parties/{id}/events)
+	StreamParty(ctx context.Context, request StreamPartyRequestObject) (StreamPartyResponseObject, error)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(ctx context.Context, request ListPlaylistsRequestObject) (ListPlaylistsResponseObject, error)
@@ -11311,6 +11760,122 @@ func (sh *strictHandler) GetMix(w http.ResponseWriter, r *http.Request, id strin
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMixResponseObject); ok {
 		if err := validResponse.VisitGetMixResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateParty operation middleware
+func (sh *strictHandler) CreateParty(w http.ResponseWriter, r *http.Request) {
+	var request CreatePartyRequestObject
+
+	var body CreatePartyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateParty(ctx, request.(CreatePartyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateParty")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePartyResponseObject); ok {
+		if err := validResponse.VisitCreatePartyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetParty operation middleware
+func (sh *strictHandler) GetParty(w http.ResponseWriter, r *http.Request, id string) {
+	var request GetPartyRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetParty(ctx, request.(GetPartyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetParty")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPartyResponseObject); ok {
+		if err := validResponse.VisitGetPartyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendPartyCommand operation middleware
+func (sh *strictHandler) SendPartyCommand(w http.ResponseWriter, r *http.Request, id string) {
+	var request SendPartyCommandRequestObject
+
+	request.Id = id
+
+	var body SendPartyCommandJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SendPartyCommand(ctx, request.(SendPartyCommandRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendPartyCommand")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendPartyCommandResponseObject); ok {
+		if err := validResponse.VisitSendPartyCommandResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StreamParty operation middleware
+func (sh *strictHandler) StreamParty(w http.ResponseWriter, r *http.Request, id string) {
+	var request StreamPartyRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StreamParty(ctx, request.(StreamPartyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StreamParty")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StreamPartyResponseObject); ok {
+		if err := validResponse.VisitStreamPartyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -1,0 +1,168 @@
+package native
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/adamsih300u/skein/internal/apitypes"
+	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/party"
+)
+
+const (
+	msgNoParty = "room not found"
+	// partyBeat is how often a member is sent the room again, so a client
+	// that drifted or missed an update can catch up.
+	partyBeat = 10 * time.Second
+)
+
+func partyState(s party.Snapshot) apitypes.PartyState {
+	return apitypes.PartyState{
+		Id: s.ID, ItemId: s.ItemID, Playing: s.Playing, PositionMs: s.PositionMs,
+		Members: append([]string{}, s.Members...), Rev: s.Rev,
+	}
+}
+
+// partyItem is the name of a room's item, or ErrNotFound when the room is
+// unknown or its item is hidden from the caller. Both look the same.
+func (s *Server) partyItem(ctx context.Context, id string) (apitypes.PartyInfo, error) {
+	item, ok := s.Parties.Item(id)
+	if !ok {
+		return apitypes.PartyInfo{}, catalog.ErrNotFound
+	}
+	it, err := s.Catalog.Item(ctx, item)
+	if err != nil {
+		return apitypes.PartyInfo{}, err
+	}
+	return apitypes.PartyInfo{Id: id, ItemId: it.ID, ItemName: it.Name}, nil
+}
+
+// CreateParty opens a room for an item the caller can play.
+func (s *Server) CreateParty(ctx context.Context, req apitypes.CreatePartyRequestObject) (apitypes.CreatePartyResponseObject, error) {
+	if s.Parties == nil {
+		return apitypes.CreateParty503JSONResponse(errBody("watch together is not available")), nil
+	}
+	f, err := s.Catalog.File(ctx, req.Body.ItemId)
+	if errors.Is(err, catalog.ErrNotFound) {
+		return apitypes.CreateParty404JSONResponse(errBody("nothing to play")), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	it, err := s.Catalog.Item(ctx, f.ID)
+	if err != nil {
+		return nil, err
+	}
+	id, err := s.Parties.Create(f.ID)
+	if errors.Is(err, party.ErrBusy) {
+		return apitypes.CreateParty503JSONResponse(errBody(err.Error())), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return apitypes.CreateParty201JSONResponse(apitypes.PartyInfo{Id: id, ItemId: f.ID, ItemName: it.Name}), nil
+}
+
+// GetParty describes a room to someone who may watch its item.
+func (s *Server) GetParty(ctx context.Context, req apitypes.GetPartyRequestObject) (apitypes.GetPartyResponseObject, error) {
+	if s.Parties == nil {
+		return apitypes.GetParty404JSONResponse(errBody(msgNoParty)), nil
+	}
+	info, err := s.partyItem(ctx, req.Id)
+	if errors.Is(err, catalog.ErrNotFound) {
+		return apitypes.GetParty404JSONResponse(errBody(msgNoParty)), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return apitypes.GetParty200JSONResponse(info), nil
+}
+
+// SendPartyCommand plays, pauses or seeks the room. Only members may.
+func (s *Server) SendPartyCommand(ctx context.Context, req apitypes.SendPartyCommandRequestObject) (apitypes.SendPartyCommandResponseObject, error) {
+	p, _ := auth.FromContext(ctx)
+	if s.Parties == nil {
+		return apitypes.SendPartyCommand404JSONResponse(errBody(msgNoParty)), nil
+	}
+	err := s.Parties.Do(req.Id, p.UserID, party.Command{Action: party.Action(req.Body.Action), PositionMs: req.Body.PositionMs})
+	switch {
+	case errors.Is(err, party.ErrNotFound):
+		return apitypes.SendPartyCommand404JSONResponse(errBody(msgNoParty)), nil
+	case errors.Is(err, party.ErrInvalid):
+		return apitypes.SendPartyCommand400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
+	case err != nil:
+		return nil, err
+	}
+	return apitypes.SendPartyCommand204Response{}, nil
+}
+
+// StreamParty joins the caller to a room and follows it until they leave.
+func (s *Server) StreamParty(ctx context.Context, req apitypes.StreamPartyRequestObject) (apitypes.StreamPartyResponseObject, error) {
+	if s.Parties == nil {
+		return apitypes.StreamParty404JSONResponse(errBody(msgNoParty)), nil
+	}
+	if _, err := s.partyItem(ctx, req.Id); errors.Is(err, catalog.ErrNotFound) {
+		return apitypes.StreamParty404JSONResponse(errBody(msgNoParty)), nil
+	} else if err != nil {
+		return nil, err
+	}
+	p, _ := auth.FromContext(ctx)
+	sub, err := s.Parties.Join(req.Id, p.UserID, p.UserName)
+	switch {
+	case errors.Is(err, party.ErrNotFound):
+		return apitypes.StreamParty404JSONResponse(errBody(msgNoParty)), nil
+	case errors.Is(err, party.ErrFull):
+		return apitypes.StreamParty409JSONResponse(errBody(err.Error())), nil
+	case err != nil:
+		return nil, err
+	}
+	return partyStream{r: requestFrom(ctx), hub: s.Parties, sub: sub, id: req.Id}, nil
+}
+
+// partyStream writes the room's states as server-sent events.
+type partyStream struct {
+	r   *http.Request
+	hub *party.Hub
+	sub *party.Sub
+	id  string
+}
+
+func (v partyStream) VisitStreamPartyResponse(w http.ResponseWriter) error {
+	defer v.sub.Leave()
+	rc := http.NewResponseController(w)
+	h := w.Header()
+	h.Set("Content-Type", "text/event-stream")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("X-Accel-Buffering", "no") // a proxy must not hold events back
+	w.WriteHeader(http.StatusOK)
+	send := func(s party.Snapshot) bool {
+		b, err := json.Marshal(partyState(s))
+		if err != nil {
+			return false
+		}
+		_, err = fmt.Fprintf(w, "event: state\ndata: %s\n\n", b)
+		return err == nil && rc.Flush() == nil
+	}
+	beat := time.NewTicker(partyBeat)
+	defer beat.Stop()
+	for {
+		select {
+		case <-v.r.Context().Done():
+			return nil
+		case s := <-v.sub.C:
+			if !send(s) {
+				return nil
+			}
+		case <-beat.C:
+			s, ok := v.hub.Current(v.id)
+			if !ok || !send(s) {
+				return nil
+			}
+		}
+	}
+}

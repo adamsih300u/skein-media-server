@@ -22,6 +22,7 @@ import (
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/identity"
+	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/providers/httpx"
 	"github.com/adamsih300u/skein/internal/providers/keys"
@@ -99,6 +100,7 @@ func run() error {
 		Proxies:    cfg.TrustedProxies,
 		Radio:      radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),
 		Podcasts:   pods,
+		Parties:    party.NewHub(),
 	}
 	if cfg.Roles.Has(roles.API) {
 		if err := svc.Auth.PrepareSetup(ctx); err != nil {

@@ -1017,6 +1017,75 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /parties:
+    post:
+      operationId: createParty
+      summary: Open a watch-together room for something you can play
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewParty" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartyInfo" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /parties/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getParty
+      summary: A room, if the item it plays is visible to you
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartyInfo" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /parties/{id}/events:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: streamParty
+      summary: Join a room and follow its state
+      description: |
+        Server-sent events. Each `state` event carries a PartyState: whether
+        it is playing, the position at the moment of sending, and who is in
+        the room. The first arrives at once, and one is repeated every ten
+        seconds so a member can correct drift. Joining makes you a member;
+        closing the stream leaves.
+      responses:
+        "200":
+          description: Event stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /parties/{id}/commands:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: sendPartyCommand
+      summary: Play, pause or seek for everyone in the room
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartyCommand" }
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /mixes:
     get:
       operationId: listMixes
@@ -2095,6 +2164,34 @@ components:
         fetchedAt: { type: string, format: date-time }
         keepLatest: { type: integer, description: How many recent episodes the server keeps downloaded }
         unplayed: { type: integer, format: int64 }
+    NewParty:
+      type: object
+      required: [itemId]
+      properties:
+        itemId: { type: string, format: uuid }
+    PartyInfo:
+      type: object
+      required: [id, itemId, itemName]
+      properties:
+        id: { type: string, description: Whoever has this id and can see the item may join }
+        itemId: { type: string, format: uuid }
+        itemName: { type: string }
+    PartyState:
+      type: object
+      required: [id, itemId, playing, positionMs, members, rev]
+      properties:
+        id: { type: string }
+        itemId: { type: string, format: uuid }
+        playing: { type: boolean }
+        positionMs: { type: integer, format: int64, description: As of the moment this was sent }
+        members: { type: array, items: { type: string } }
+        rev: { type: integer, format: int64 }
+    PartyCommand:
+      type: object
+      required: [action, positionMs]
+      properties:
+        action: { type: string, enum: [play, pause, seek] }
+        positionMs: { type: integer, format: int64, minimum: 0, description: Where the room should be }
     MixInfo:
       type: object
       required: [id, name, description]
