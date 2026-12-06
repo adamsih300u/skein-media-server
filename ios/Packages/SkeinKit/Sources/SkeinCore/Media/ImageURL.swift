@@ -1,0 +1,19 @@
+import Foundation
+
+/// Image URLs for the native image endpoint. Each carries the image's tag, so
+/// the server marks the response immutable and URLCache keeps it for good; a
+/// replaced image gets a new tag and so a new URL. The endpoint is public (item
+/// ids are unguessable), so image views need no token.
+public enum ImageURL {
+    public static func make(
+        server: ServerAddress, itemID: String, kind: String = "primary", tag: String, maxWidth: Int
+    ) -> URL? {
+        var parts = URLComponents(url: server.apiBase.appendingPathComponent("items/\(itemID)/images/\(kind)"),
+                                  resolvingAgainstBaseURL: false)
+        parts?.queryItems = [
+            URLQueryItem(name: "maxWidth", value: String(maxWidth)),
+            URLQueryItem(name: "tag", value: tag),
+        ]
+        return parts?.url
+    }
+}

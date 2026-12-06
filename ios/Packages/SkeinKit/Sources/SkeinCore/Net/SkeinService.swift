@@ -1,0 +1,149 @@
+import Foundation
+import OpenAPIRuntime
+import SkeinAPI
+
+/// The calls the app makes, each returning a generated type or throwing a
+/// `SkeinError`. It wraps the generated `APIProtocol`, so tests can hand it a
+/// fake client. Add a method here when a new screen needs a new endpoint
+/// (after adding the endpoint to api/openapi/skein.yaml).
+public struct SkeinService: Sendable {
+    let client: any APIProtocol
+
+    public init(client: any APIProtocol) {
+        self.client = client
+    }
+
+    public static func make(
+        server: ServerAddress,
+        token: @escaping @Sendable () -> String?,
+        onUnauthorized: @escaping @Sendable () -> Void = {}
+    ) -> SkeinService {
+        SkeinService(client: SkeinClientFactory.makeClient(server: server, token: token, onUnauthorized: onUnauthorized))
+    }
+
+    // MARK: server and session
+
+    public func systemInfo() async throws -> SystemInfo {
+        try await call {
+            switch try await client.getSystemInfo() {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.notASkeinServer
+            }
+        }
+    }
+
+    public func appearance() async throws -> Appearance {
+        try await call {
+            switch try await client.getAppearance() {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    public func login(username: String, password: String, deviceID: String, deviceName: String) async throws -> Session {
+        try await call {
+            let body = Components.Schemas.Credentials(
+                username: username, password: password, deviceId: deviceID, deviceName: deviceName)
+            switch try await client.login(body: .json(body)) {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    public func logout() async throws {
+        try await call { _ = try await client.logout() }
+    }
+
+    public func me() async throws -> User {
+        try await call {
+            switch try await client.getMe() {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    // MARK: browsing
+
+    public func libraries() async throws -> [Library] {
+        try await call {
+            switch try await client.listLibraries() {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    public func resume(limit: Int = 20) async throws -> ItemPage {
+        try await call {
+            switch try await client.resumeItems(query: .init(limit: limit)) {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    public func latest(libraryID: String? = nil, limit: Int = 20) async throws -> ItemPage {
+        try await call {
+            switch try await client.latestItems(query: .init(libraryId: libraryID, limit: limit)) {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    public func items(libraryID: String, offset: Int, limit: Int = 60) async throws -> ItemPage {
+        try await call {
+            switch try await client.listItems(
+                query: .init(libraryId: libraryID, sort: .name, offset: offset, limit: limit)
+            ) {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    public func item(id: String) async throws -> ItemDetail {
+        try await call {
+            switch try await client.getItem(path: .init(id: id)) {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    // MARK: playback
+
+    public func planPlayback(id: String, capabilities: DeviceCapabilities, audioIndex: Int? = nil) async throws -> PlaybackPlan {
+        try await call {
+            let body = Components.Schemas.PlaybackRequest(capabilities: capabilities.request(), audioIndex: audioIndex)
+            switch try await client.planPlayback(path: .init(id: id), body: .json(body)) {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    public func reportProgress(id: String, positionMs: Int64) async throws {
+        try await call {
+            let body = Components.Schemas.ProgressReport(positionMs: positionMs)
+            _ = try await client.reportProgress(path: .init(id: id), body: .json(body))
+        }
+    }
+
+    // MARK: plumbing
+
+    /// Generated clients wrap anything a middleware throws in `ClientError`;
+    /// unwrap it so callers see one error type.
+    private func call<T>(_ work: () async throws -> T) async throws -> T {
+        do {
+            return try await work()
+        } catch let error as ClientError {
+            throw SkeinError.from(error.underlyingError)
+        } catch {
+            throw SkeinError.from(error)
+        }
+    }
+}

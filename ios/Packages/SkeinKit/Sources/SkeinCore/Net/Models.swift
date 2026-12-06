@@ -1,0 +1,18 @@
+import SkeinAPI
+
+// Short names for the generated schema types, so app code reads
+// `Item` instead of `Components.Schemas.Item`. Never redefine a shape here:
+// the server contract in api/openapi/skein.yaml is the only definition.
+public typealias SystemInfo = Components.Schemas.SystemInfo
+public typealias User = Components.Schemas.User
+public typealias Session = Components.Schemas.Session
+public typealias Library = Components.Schemas.Library
+public typealias Item = Components.Schemas.Item
+public typealias ItemPage = Components.Schemas.ItemPage
+public typealias ItemDetail = Components.Schemas.ItemDetail
+public typealias ItemKind = Components.Schemas.ItemKind
+public typealias PlaybackPlan = Components.Schemas.PlaybackPlan
+public typealias Appearance = Components.Schemas.Appearance
+public typealias Theme = Components.Schemas.Theme
+public typealias Palette = Components.Schemas.Palette
+public typealias UserData = Components.Schemas.UserData

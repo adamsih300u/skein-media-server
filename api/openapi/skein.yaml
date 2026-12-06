@@ -606,7 +606,7 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: codec, in: query, required: true, schema: { type: string, enum: [flac, aac] } }
         - { name: start, in: query, description: Start offset in milliseconds, schema: { type: integer, format: int64, minimum: 0 } }
-        - { name: bitrate, in: query, description: AAC kbit/s, 64 to 512, schema: { type: integer } }
+        - { name: bitrate, in: query, description: "AAC kbit/s, 64 to 512", schema: { type: integer } }
       responses:
         "200":
           description: The converted audio
@@ -1623,7 +1623,7 @@ components:
         tagline: { type: string }
         genres: { type: array, items: { type: string } }
         studio: { type: string }
-        rating: { type: number, description: Community score, 0 to 10 }
+        rating: { type: number, description: "Community score, 0 to 10" }
         contentRating: { type: string, description: "PG-13, TV-MA..." }
         premiered: { type: string, description: YYYY-MM-DD }
         cast: { type: array, items: { $ref: "#/components/schemas/Person" } }
@@ -1668,7 +1668,7 @@ components:
       type: object
       required: [version, pins, codecs, devices]
       properties:
-        version: { type: string, description: ffmpeg version, empty if unknown }
+        version: { type: string, description: "ffmpeg version, empty if unknown" }
         pins:
           type: object
           description: Exact source commits of a pinned build; empty for other builds
@@ -1691,7 +1691,7 @@ components:
       type: object
       required: [name, family, hardware, status]
       properties:
-        name: { type: string, description: ffmpeg encoder name, e.g. h264_rkmpp }
+        name: { type: string, description: "ffmpeg encoder name, e.g. h264_rkmpp" }
         family: { type: string, description: "software, rockchip, vaapi, qsv, nvenc, ..." }
         hardware: { type: boolean }
         status:
@@ -1713,7 +1713,7 @@ components:
         name: { type: string }
         isAdmin: { type: boolean }
         disabled: { type: boolean }
-        allLibraries: { type: boolean, description: Sees every library, including ones added later }
+        allLibraries: { type: boolean, description: "Sees every library, including ones added later" }
         libraries:
           type: array
           description: Libraries this account sees when allLibraries is false
@@ -1775,7 +1775,7 @@ components:
       description: The caller's own state for an item; never another user's
       required: [played, playCount, isFavorite, positionMs]
       properties:
-        played: { type: boolean, description: For series and seasons, every episode is played }
+        played: { type: boolean, description: "For series and seasons, every episode is played" }
         playCount: { type: integer }
         isFavorite: { type: boolean }
         positionMs: { type: integer, format: int64 }
@@ -1962,7 +1962,7 @@ components:
         container: { type: string, description: The file's container family }
         mimeType: { type: string }
         streamUrl: { type: string, description: Direct play only; relative to the server root }
-        hlsUrl: { type: string, description: Remux and transcode; the HLS playlist, relative to the server root }
+        hlsUrl: { type: string, description: "Remux and transcode; the HLS playlist, relative to the server root" }
         video: { $ref: "#/components/schemas/StreamAction" }
         audio: { $ref: "#/components/schemas/StreamAction" }
         durationMs: { type: integer, format: int64 }
@@ -2084,7 +2084,7 @@ components:
         limited: { type: boolean, description: False when the account has no viewing limit }
         maxMinutes: { type: integer }
         windowHours: { type: integer }
-        usedMinutes: { type: integer, description: Viewing inside the window, rounded up }
+        usedMinutes: { type: integer, description: "Viewing inside the window, rounded up" }
         leftMinutes: { type: integer }
         nextAt: { type: string, format: date-time, description: When time frees up again; set only when none is left }
     Preferences:
@@ -2150,7 +2150,7 @@ components:
         matched: { type: integer, description: Books found here }
         unmatched: { type: integer, description: Audiobookshelf books not found in a library you can see }
         positions: { type: integer, description: Resume points and finished books added }
-        kept: { type: integer, description: Books you had already started here, left as they were }
+        kept: { type: integer, description: "Books you had already started here, left as they were" }
         bookmarks: { type: integer }
     Podcast:
       type: object
@@ -2161,7 +2161,7 @@ components:
         title: { type: string, description: Empty until the first fetch finishes }
         author: { type: string }
         description: { type: string }
-        imageUrl: { type: string, description: The feed's own artwork address, for display only }
+        imageUrl: { type: string, description: "The feed's own artwork address, for display only" }
         error: { type: string, description: Why the last refresh failed; empty when it worked }
         fetchedAt: { type: string, format: date-time }
         keepLatest: { type: integer, description: How many recent episodes the server keeps downloaded }
@@ -2222,7 +2222,7 @@ components:
       type: object
       required: [kind, plays, items, minutes]
       properties:
-        kind: { type: string, description: track, movie, episode or book }
+        kind: { type: string, description: "track, movie, episode or book" }
         plays: { type: integer, format: int64 }
         items: { type: integer, format: int64, description: Different items played }
         minutes: { type: integer, format: int64 }
@@ -2243,7 +2243,7 @@ components:
       required: [year, years, plays, minutes, activeDays, longestStreak, kinds, tracks, albums, artists, genres, screen, books]
       properties:
         year: { type: integer }
-        years: { type: array, items: { type: integer }, description: Years with any plays, newest first }
+        years: { type: array, items: { type: integer }, description: "Years with any plays, newest first" }
         plays: { type: integer, format: int64 }
         minutes: { type: integer, format: int64, description: By item length }
         activeDays: { type: integer }
@@ -2338,7 +2338,7 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         bookCount: { type: integer, format: int64, description: Books in it that you can see }
-        coverBookId: { type: string, format: uuid, description: The first book, whose cover stands for the series }
+        coverBookId: { type: string, format: uuid, description: "The first book, whose cover stands for the series" }
     BookSeriesRef:
       type: object
       required: [id, name, sequence]
