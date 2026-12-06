@@ -7,35 +7,48 @@ package dbq
 
 import (
 	"context"
+	"time"
 
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/google/uuid"
 )
 
-const itemsNeedingNFO = `-- name: ItemsNeedingNFO :many
-SELECT i.id, i.key, i.provider_ids
+const itemsNFOState = `-- name: ItemsNFOState :many
+SELECT i.id, i.key, i.provider_ids, m.nfo_at
 FROM items i
 LEFT JOIN item_metadata m ON m.item_id = i.id
-WHERE i.library_id = $1 AND m.nfo_at IS NULL
+WHERE i.library_id = $1 AND i.key = ANY ($2::text[])
 `
 
-type ItemsNeedingNFORow struct {
+type ItemsNFOStateParams struct {
+	LibraryID uuid.UUID
+	Keys      []string
+}
+
+type ItemsNFOStateRow struct {
 	ID          uuid.UUID
 	Key         string
 	ProviderIds media.ProviderIDs
+	NfoAt       *time.Time
 }
 
-// Items whose .nfo has not been read since the last reset.
-func (q *Queries) ItemsNeedingNFO(ctx context.Context, libraryID uuid.UUID) ([]ItemsNeedingNFORow, error) {
-	rows, err := q.db.Query(ctx, itemsNeedingNFO, libraryID)
+// The given items of a library with when their .nfo was last read (NULL =
+// not since the last reset), so a scan can re-read files edited since.
+func (q *Queries) ItemsNFOState(ctx context.Context, arg ItemsNFOStateParams) ([]ItemsNFOStateRow, error) {
+	rows, err := q.db.Query(ctx, itemsNFOState, arg.LibraryID, arg.Keys)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ItemsNeedingNFORow{}
+	items := []ItemsNFOStateRow{}
 	for rows.Next() {
-		var i ItemsNeedingNFORow
-		if err := rows.Scan(&i.ID, &i.Key, &i.ProviderIds); err != nil {
+		var i ItemsNFOStateRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Key,
+			&i.ProviderIds,
+			&i.NfoAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

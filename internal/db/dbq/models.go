@@ -148,6 +148,12 @@ type ItemMetadatum struct {
 	FetchedAt *time.Time
 }
 
+type ItemSearch struct {
+	ItemID    uuid.UUID
+	LibraryID uuid.UUID
+	Doc       interface{}
+}
+
 type Library struct {
 	ID        uuid.UUID
 	Name      string

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -13,25 +14,35 @@ import (
 // nfoWorkers bounds concurrent .nfo reads over NFS.
 const nfoWorkers = 8
 
-// writeNFO reads the .nfo files of items not read since the last reset and
-// stores their ids and text. An .nfo with no usable fields is still recorded,
-// so it is not read again on every scan.
+// writeNFO reads the .nfo files of items not read since the last reset, or
+// edited since they were read, and stores their ids and text. An .nfo with
+// no usable fields is still recorded, so it is not read again on every scan.
 func (s *Scanner) writeNFO(ctx context.Context, libID uuid.UUID, nfos []nfoRef, ids map[string]uuid.UUID) error {
-	due, err := s.q.ItemsNeedingNFO(ctx, libID)
-	if err != nil || len(due) == 0 {
+	keys := make([]string, 0, len(nfos))
+	for _, n := range nfos {
+		if _, ok := ids[n.key]; ok {
+			keys = append(keys, n.key)
+		}
+	}
+	rows, err := s.q.ItemsNFOState(ctx, dbq.ItemsNFOStateParams{LibraryID: libID, Keys: keys})
+	if err != nil || len(rows) == 0 {
 		return err
 	}
-	need := make(map[uuid.UUID]dbq.ItemsNeedingNFORow, len(due))
-	for _, r := range due {
+	need := make(map[uuid.UUID]dbq.ItemsNFOStateRow, len(rows))
+	readAt := make(map[string]*time.Time, len(rows))
+	for _, r := range rows {
 		need[r.ID] = r
+		readAt[r.Key] = r.NfoAt
 	}
+	stale := staleNFOKeys(ctx, nfos, readAt)
 	var todo []nfoRef
 	for _, n := range nfos {
-		if id, ok := ids[n.key]; ok {
-			if _, due := need[id]; due {
-				todo = append(todo, n)
-			}
+		if stale[n.key] {
+			todo = append(todo, n)
 		}
+	}
+	if len(todo) == 0 {
+		return nil
 	}
 	found := readNFOs(ctx, todo)
 	meta := make([]dbq.UpsertNFOMetadataParams, 0, len(found))

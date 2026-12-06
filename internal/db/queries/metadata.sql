@@ -1,9 +1,10 @@
--- name: ItemsNeedingNFO :many
--- Items whose .nfo has not been read since the last reset.
-SELECT i.id, i.key, i.provider_ids
+-- name: ItemsNFOState :many
+-- The given items of a library with when their .nfo was last read (NULL =
+-- not since the last reset), so a scan can re-read files edited since.
+SELECT i.id, i.key, i.provider_ids, m.nfo_at
 FROM items i
 LEFT JOIN item_metadata m ON m.item_id = i.id
-WHERE i.library_id = $1 AND m.nfo_at IS NULL;
+WHERE i.library_id = @library_id AND i.key = ANY (@keys::text[]);
 
 -- name: UpsertNFOMetadata :batchexec
 INSERT INTO item_metadata (item_id, library_id, nfo, nfo_at)
