@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isWrappedSeason, kindLabel, listened } from "./wrapped";
+import { isWrappedSeason, kindLabel, listened, wrappedLabel } from "./wrapped";
 
 describe("wrapped helpers", () => {
   it("is season only in December", () => {
     expect(isWrappedSeason(new Date(2026, 11, 1))).toBe(true);
     expect(isWrappedSeason(new Date(2026, 10, 30))).toBe(false);
     expect(isWrappedSeason(new Date(2027, 0, 1))).toBe(false);
+  });
+
+  it("labels the button with the year", () => {
+    expect(wrappedLabel(new Date(2026, 11, 6))).toBe("2026 Wrapped!");
   });
 
   it("words listening time", () => {

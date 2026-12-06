@@ -5,6 +5,7 @@
   import { podcastAccess } from "../podcasts/access.svelte";
   import { preferences } from "../preferences.svelte";
   import { href, router } from "../router.svelte";
+  import { wrappedLabel } from "../wrapped";
 
   let q = $state(router.route.name === "search" ? router.route.q : "");
   let input = $state<HTMLInputElement>();
@@ -38,7 +39,7 @@
     <input bind:this={input} bind:value={q} type="search" placeholder="Search  ( / )" aria-label="Search" />
   </form>
   <nav>
-    {#if preferences.wrapped}<IconLink href={href("/wrapped")} icon="wrapped" label="Wrapped" />{/if}
+    {#if preferences.wrapped}<a class="pill" href={href("/wrapped")}>{wrappedLabel()}</a>{/if}
     {#if podcastAccess.enabled}<IconLink href={href("/podcasts")} icon="podcasts" label="Podcasts" />{/if}
     <AccountMenu />
   </nav>
@@ -67,6 +68,20 @@
   }
   input {
     width: 100%;
+  }
+  .pill {
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .pill:hover {
+    border-color: var(--text);
   }
   nav {
     margin-left: auto;
