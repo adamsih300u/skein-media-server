@@ -49,6 +49,9 @@ func (a *api) items(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	}
 	q := catalog.Query{Kinds: kinds, Search: ps.str("SearchTerm"), Offset: ps.int("StartIndex", 0), Limit: ps.int("Limit", 100)}
 	q.Sort, q.Desc = sortFrom(ps)
+	if q.Search != "" && len(ps.list("SortBy")) == 0 {
+		q.Sort = "" // a search with no stated order ranks by relevance
+	}
 	q.Played, q.Favorite = userFilters(ps)
 	recursive := ps.bool("Recursive")
 	if err := a.scopeToParent(r.Context(), &q, ps.id("ParentId"), recursive); err != nil {

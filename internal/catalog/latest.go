@@ -76,7 +76,7 @@ func latest(ctx context.Context, dq *dbq.Queries, tx pgx.Tx, q Query) (Page, err
 	if limit <= 0 || limit > MaxLimit {
 		limit = DefaultLatest
 	}
-	where, args := q.where()
+	where, args, _ := q.where()
 	rows, err := tx.Query(ctx, fmt.Sprintf(latestSQL, where, latestWindow, limit), args...)
 	if err != nil {
 		return Page{}, err

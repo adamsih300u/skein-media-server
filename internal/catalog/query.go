@@ -35,8 +35,9 @@ type Query struct {
 	BookSeriesID *uuid.UUID // audiobooks in this series
 	TopLevel     bool       // only items with no parent (library root)
 	Kinds        []media.ItemKind
-	Search       string
-	Played       *bool // the caller's watch state; folders count as played when every episode is
+	Search       string // name, plot, genres, tags or cast; with no Sort, best match first
+	searchAny    bool   // any word may match, not all (set by Items as a fallback)
+	Played       *bool  // the caller's watch state; folders count as played when every episode is
 	Favorite     *bool
 	Genre        string // music: items tagged with this genre
 	YearFrom     *int32 // inclusive; items without a year never match
@@ -69,17 +70,21 @@ func (s *Store) Items(ctx context.Context, q Query) (Page, error) {
 }
 
 func items(ctx context.Context, dq *dbq.Queries, tx pgx.Tx, q Query) (Page, error) {
-	where, args := q.where()
+	where, args, pos := q.where()
 	var total int
 	if err := tx.QueryRow(ctx, "SELECT count(*) FROM items"+where, args...).Scan(&total); err != nil {
 		return Page{}, err
+	}
+	if total == 0 && pos > 0 && !q.searchAny && len(strings.Fields(q.Search)) > 1 {
+		q.searchAny = true // a sentence rarely has every word in one record
+		return items(ctx, dq, tx, q)
 	}
 	limit := q.Limit
 	if limit <= 0 || limit > MaxLimit {
 		limit = MaxLimit
 	}
 	sql := fmt.Sprintf("SELECT items.* FROM items%s ORDER BY %s LIMIT %d OFFSET %d",
-		where, q.orderBy(), limit, max(q.Offset, 0))
+		where, q.orderBy(pos), limit, max(q.Offset, 0))
 	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
 		return Page{}, err
@@ -116,7 +121,10 @@ func childCounts(ctx context.Context, dq *dbq.Queries, items []Item) (map[uuid.U
 	return out, err
 }
 
-func (q Query) where() (string, []any) {
+// where builds the filter. The last result is the 1-based position of the
+// search text among the args, or 0 when the query has no search.
+func (q Query) where() (string, []any, int) {
+	searchPos := 0
 	var conds []string
 	var args []any
 	add := func(cond string, v any) {
@@ -148,7 +156,11 @@ func (q Query) where() (string, []any) {
 		add("kind = ANY($%d)", kinds)
 	}
 	if s := strings.TrimSpace(q.Search); s != "" {
-		add("name ILIKE $%d", "%"+escapeLike(s)+"%")
+		// A name fragment still matches; the text index adds the rest.
+		args = append(args, s, "%"+escapeLike(s)+"%")
+		searchPos = len(args) - 1
+		conds = append(conds, fmt.Sprintf("(name ILIKE $%d OR EXISTS (SELECT 1 FROM item_search s WHERE s.item_id = items.id AND s.doc @@ %s))",
+			len(args), q.tsquery(searchPos)))
 	}
 	if q.Genre != "" {
 		add("EXISTS (SELECT 1 FROM music_info m WHERE m.item_id = items.id AND $%d = ANY(m.genres))", q.Genre)
@@ -166,15 +178,37 @@ func (q Query) where() (string, []any) {
 		conds = append(conds, negate(favoriteSQL, !*q.Favorite))
 	}
 	if len(conds) == 0 {
-		return "", nil
+		return "", nil, 0
 	}
-	return " WHERE " + strings.Join(conds, " AND "), args
+	return " WHERE " + strings.Join(conds, " AND "), args, searchPos
 }
 
-func (q Query) orderBy() string {
+// tsquery is the SQL for the search text at $pos.
+func (q Query) tsquery(pos int) string {
+	if q.searchAny {
+		return fmt.Sprintf("skein_query_any($%d)", pos)
+	}
+	return fmt.Sprintf("skein_query_all($%d)", pos)
+}
+
+// relevance puts name matches first, then (for any-word searches) the items
+// holding the most search words, then the text rank.
+func (q Query) relevance(pos int) string {
+	terms := ""
+	if q.searchAny {
+		terms = fmt.Sprintf("coalesce((SELECT skein_terms_matched(s.doc, $%d) FROM item_search s WHERE s.item_id = items.id), 0) DESC, ", pos)
+	}
+	return fmt.Sprintf("(name ILIKE $%d) DESC, %scoalesce((SELECT ts_rank_cd(s.doc, %s) FROM item_search s WHERE s.item_id = items.id), 0) DESC, sort_name, id",
+		pos+1, terms, q.tsquery(pos))
+}
+
+func (q Query) orderBy(searchPos int) string {
 	dir := "ASC"
 	if q.Desc {
 		dir = "DESC"
+	}
+	if q.Sort == "" && searchPos > 0 {
+		return q.relevance(searchPos)
 	}
 	switch q.Sort {
 	case SortDateAdded:
