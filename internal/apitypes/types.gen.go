@@ -1008,6 +1008,21 @@ type MediaStreamType string
 // MetadataSource Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
 type MetadataSource string
 
+// MixDetail defines model for MixDetail.
+type MixDetail struct {
+	Description string `json:"description"`
+	Id          string `json:"id"`
+	Items       []Item `json:"items"`
+	Name        string `json:"name"`
+}
+
+// MixInfo defines model for MixInfo.
+type MixInfo struct {
+	Description string `json:"description"`
+	Id          string `json:"id"`
+	Name        string `json:"name"`
+}
+
 // MusicInfo What tags say about an artist, album or track. Gains are dB, peaks are linear.
 type MusicInfo struct {
 	Album       string      `json:"album"`
@@ -1839,6 +1854,9 @@ type ServerInterface interface {
 	// ReportProgress Where you are in a movie, episode or book
 	// (POST /items/{id}/progress)
 	ReportProgress(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetRadio Music like a track, album or artist, drawn fresh each time
+	// (GET /items/{id}/radio)
+	GetRadio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetRecommendTargets Who you can recommend the item to (only people who can see it), and who you already did
 	// (GET /items/{id}/recommendations)
 	GetRecommendTargets(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -1881,6 +1899,12 @@ type ServerInterface interface {
 	// GetWrapped Your year of plays
 	// (GET /me/wrapped)
 	GetWrapped(w http.ResponseWriter, r *http.Request, params GetWrappedParams)
+	// ListMixes Your mixes for today, built from what you play and like
+	// (GET /mixes)
+	ListMixes(w http.ResponseWriter, r *http.Request)
+	// GetMix The tracks of one mix. Daily mixes stay the same through the day.
+	// (GET /mixes/{id})
+	GetMix(w http.ResponseWriter, r *http.Request, id string)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(w http.ResponseWriter, r *http.Request)
@@ -3095,6 +3119,32 @@ func (siw *ServerInterfaceWrapper) ReportProgress(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetRadio operation middleware
+func (siw *ServerInterfaceWrapper) GetRadio(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRadio(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetRecommendTargets operation middleware
 func (siw *ServerInterfaceWrapper) GetRecommendTargets(w http.ResponseWriter, r *http.Request) {
 
@@ -3490,6 +3540,46 @@ func (siw *ServerInterfaceWrapper) GetWrapped(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetWrapped(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMixes operation middleware
+func (siw *ServerInterfaceWrapper) ListMixes(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMixes(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMix operation middleware
+func (siw *ServerInterfaceWrapper) GetMix(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMix(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4557,6 +4647,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/import/audiobookshelf", wrapper.ImportAudiobookshelf)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts", wrapper.ListPodcasts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/podcasts", wrapper.FollowPodcast)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/mixes", wrapper.ListMixes)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/mixes/{id}", wrapper.GetMix)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/radio", wrapper.GetRadio)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/me/wrapped", wrapper.GetWrapped)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/podcasts/{id}", wrapper.UnfollowPodcast)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts/{id}", wrapper.GetPodcast)
@@ -6274,6 +6367,56 @@ func (response ReportProgress404JSONResponse) VisitReportProgressResponse(w http
 	return err
 }
 
+type GetRadioRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetRadioResponseObject interface {
+	VisitGetRadioResponse(w http.ResponseWriter) error
+}
+
+type GetRadio200JSONResponse MixDetail
+
+func (response GetRadio200JSONResponse) VisitGetRadioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRadio401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetRadio401JSONResponse) VisitGetRadioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRadio404JSONResponse Error
+
+func (response GetRadio404JSONResponse) VisitGetRadioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRecommendTargetsRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -7084,6 +7227,91 @@ func (response GetWrapped401JSONResponse) VisitGetWrappedResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMixesRequestObject struct {
+}
+
+type ListMixesResponseObject interface {
+	VisitListMixesResponse(w http.ResponseWriter) error
+}
+
+type ListMixes200JSONResponse []MixInfo
+
+func (response ListMixes200JSONResponse) VisitListMixesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMixes401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListMixes401JSONResponse) VisitListMixesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMixRequestObject struct {
+	Id string `json:"id"`
+}
+
+type GetMixResponseObject interface {
+	VisitGetMixResponse(w http.ResponseWriter) error
+}
+
+type GetMix200JSONResponse MixDetail
+
+func (response GetMix200JSONResponse) VisitGetMixResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMix401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetMix401JSONResponse) VisitGetMixResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMix404JSONResponse Error
+
+func (response GetMix404JSONResponse) VisitGetMixResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -9484,6 +9712,9 @@ type StrictServerInterface interface {
 	// ReportProgress Where you are in a movie, episode or book
 	// (POST /items/{id}/progress)
 	ReportProgress(ctx context.Context, request ReportProgressRequestObject) (ReportProgressResponseObject, error)
+	// GetRadio Music like a track, album or artist, drawn fresh each time
+	// (GET /items/{id}/radio)
+	GetRadio(ctx context.Context, request GetRadioRequestObject) (GetRadioResponseObject, error)
 	// GetRecommendTargets Who you can recommend the item to (only people who can see it), and who you already did
 	// (GET /items/{id}/recommendations)
 	GetRecommendTargets(ctx context.Context, request GetRecommendTargetsRequestObject) (GetRecommendTargetsResponseObject, error)
@@ -9526,6 +9757,12 @@ type StrictServerInterface interface {
 	// GetWrapped Your year of plays
 	// (GET /me/wrapped)
 	GetWrapped(ctx context.Context, request GetWrappedRequestObject) (GetWrappedResponseObject, error)
+	// ListMixes Your mixes for today, built from what you play and like
+	// (GET /mixes)
+	ListMixes(ctx context.Context, request ListMixesRequestObject) (ListMixesResponseObject, error)
+	// GetMix The tracks of one mix. Daily mixes stay the same through the day.
+	// (GET /mixes/{id})
+	GetMix(ctx context.Context, request GetMixRequestObject) (GetMixResponseObject, error)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(ctx context.Context, request ListPlaylistsRequestObject) (ListPlaylistsResponseObject, error)
@@ -10620,6 +10857,32 @@ func (sh *strictHandler) ReportProgress(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// GetRadio operation middleware
+func (sh *strictHandler) GetRadio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetRadioRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetRadio(ctx, request.(GetRadioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRadio")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRadioResponseObject); ok {
+		if err := validResponse.VisitGetRadioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetRecommendTargets operation middleware
 func (sh *strictHandler) GetRecommendTargets(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	var request GetRecommendTargetsRequestObject
@@ -10998,6 +11261,56 @@ func (sh *strictHandler) GetWrapped(w http.ResponseWriter, r *http.Request, para
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetWrappedResponseObject); ok {
 		if err := validResponse.VisitGetWrappedResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMixes operation middleware
+func (sh *strictHandler) ListMixes(w http.ResponseWriter, r *http.Request) {
+	var request ListMixesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListMixes(ctx, request.(ListMixesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMixes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMixesResponseObject); ok {
+		if err := validResponse.VisitListMixesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMix operation middleware
+func (sh *strictHandler) GetMix(w http.ResponseWriter, r *http.Request, id string) {
+	var request GetMixRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMix(ctx, request.(GetMixRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMix")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMixResponseObject); ok {
+		if err := validResponse.VisitGetMixResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

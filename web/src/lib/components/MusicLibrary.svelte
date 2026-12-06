@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Library } from "../api/client";
   import { listItems } from "../api/endpoints";
+  import MixesPanel from "./MixesPanel.svelte";
   import PlaylistsPanel from "./PlaylistsPanel.svelte";
   import PosterGrid from "./PosterGrid.svelte";
   import RadioPanel from "./RadioPanel.svelte";
@@ -10,9 +11,9 @@
   }
   const { library }: Props = $props();
 
-  const tabs = ["artists", "albums", "playlists", "radio"] as const;
+  const tabs = ["mixes", "artists", "albums", "playlists", "radio"] as const;
   type Tab = (typeof tabs)[number];
-  let tab = $state<Tab>("artists");
+  let tab = $state<Tab>("mixes");
 
   const loadArtists = $derived((offset: number, limit: number) =>
     listItems({ libraryId: library.id, kinds: ["artist"], sort: "name", offset, limit }),
@@ -29,7 +30,9 @@
       <button class:on={tab === t} aria-current={tab === t} onclick={() => (tab = t)}>{t[0]?.toUpperCase()}{t.slice(1)}</button>
     {/each}
   </nav>
-  {#if tab === "artists"}
+  {#if tab === "mixes"}
+    <MixesPanel />
+  {:else if tab === "artists"}
     <PosterGrid load={loadArtists} empty="No artists yet. If a scan is running, they will appear shortly." />
   {:else if tab === "albums"}
     <PosterGrid load={loadAlbums} empty="No albums yet." />

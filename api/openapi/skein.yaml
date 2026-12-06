@@ -1017,6 +1017,47 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /mixes:
+    get:
+      operationId: listMixes
+      summary: Your mixes for today, built from what you play and like
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/MixInfo" }
+        "401": { $ref: "#/components/responses/Error" }
+  /mixes/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, description: "daily-1 to daily-3, rediscover or fresh" }
+    get:
+      operationId: getMix
+      summary: The tracks of one mix. Daily mixes stay the same through the day.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MixDetail" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/radio:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getRadio
+      summary: Music like a track, album or artist, drawn fresh each time
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MixDetail" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /me/wrapped:
     get:
       operationId: getWrapped
@@ -2054,6 +2095,21 @@ components:
         fetchedAt: { type: string, format: date-time }
         keepLatest: { type: integer, description: How many recent episodes the server keeps downloaded }
         unplayed: { type: integer, format: int64 }
+    MixInfo:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+    MixDetail:
+      type: object
+      required: [id, name, description, items]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        items: { type: array, items: { $ref: "#/components/schemas/Item" } }
     WrappedEntry:
       type: object
       required: [id, name, artId, detail, plays]

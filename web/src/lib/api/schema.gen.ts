@@ -839,6 +839,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your mixes for today, built from what you play and like */
+        get: operations["listMixes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mixes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description daily-1 to daily-3, rediscover or fresh */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** The tracks of one mix. Daily mixes stay the same through the day. */
+        get: operations["getMix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/radio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Music like a track, album or artist, drawn fresh each time */
+        get: operations["getRadio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/wrapped": {
         parameters: {
             query?: never;
@@ -1760,6 +1816,17 @@ export interface components {
             keepLatest: number;
             /** Format: int64 */
             unplayed: number;
+        };
+        MixInfo: {
+            id: string;
+            name: string;
+            description: string;
+        };
+        MixDetail: {
+            id: string;
+            name: string;
+            description: string;
+            items: components["schemas"]["Item"][];
         };
         WrappedEntry: {
             /** Format: uuid */
@@ -3637,6 +3704,76 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+        };
+    };
+    listMixes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixInfo"][];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getMix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description daily-1 to daily-3, rediscover or fresh */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getRadio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MixDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     getWrapped: {

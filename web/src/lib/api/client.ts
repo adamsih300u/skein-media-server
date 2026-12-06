@@ -62,6 +62,8 @@ export type AbsImport = Schemas["AbsImport"];
 export type AbsImportResult = Schemas["AbsImportResult"];
 export type Podcast = Schemas["Podcast"];
 export type PodcastEpisode = Schemas["PodcastEpisode"];
+export type MixInfo = Schemas["MixInfo"];
+export type MixDetail = Schemas["MixDetail"];
 export type Wrapped = Schemas["Wrapped"];
 export type WrappedEntry = Schemas["WrappedEntry"];
 

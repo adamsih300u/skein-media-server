@@ -4,6 +4,8 @@ import {
   api,
   ensureOk,
   unwrap,
+  type MixDetail,
+  type MixInfo,
   type Playlist,
   type PlaylistDetail,
   type PlaylistUpdate,
@@ -31,6 +33,17 @@ export const addToPlaylist = async (id: string, itemIds: string[]): Promise<numb
 
 export const removeFromPlaylist = async (id: string, entryId: string): Promise<void> =>
   ensureOk(await api.DELETE("/playlists/{id}/entries/{entryId}", { params: { path: { id, entryId } } }));
+
+/** Today's mixes, built from what you play and like. */
+export const listMixes = async (): Promise<MixInfo[]> => unwrap(await api.GET("/mixes"));
+
+/** One mix's tracks. Daily mixes keep their draw through the day. */
+export const getMix = async (id: string): Promise<MixDetail> =>
+  unwrap(await api.GET("/mixes/{id}", { params: { path: { id } } }));
+
+/** Music like a track, album or artist; a new draw each time. */
+export const getRadio = async (id: string): Promise<MixDetail> =>
+  unwrap(await api.GET("/items/{id}/radio", { params: { path: { id } } }));
 
 export const listStations = async (): Promise<Station[]> => unwrap(await api.GET("/radio"));
 

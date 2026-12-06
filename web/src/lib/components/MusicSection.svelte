@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Item, ItemDetail } from "../api/client";
   import { listItems } from "../api/endpoints";
+  import { getRadio } from "../api/musicEndpoints";
   import { music } from "../music/engine.svelte";
   import { trackEntry } from "../music/entries";
   import PosterGrid from "./PosterGrid.svelte";
@@ -34,11 +35,20 @@
     const list = item.kind === "track" ? [trackEntry(item, line, art)] : tracks.map((t) => trackEntry(t, line, art));
     music.play(list, 0);
   }
+
+  // Music like this: the seed plays first, then a fresh draw of similar tracks.
+  async function startRadio(): Promise<void> {
+    const mix = await getRadio(item.id);
+    const seed = item.kind === "track" ? [trackEntry(item, line, art)] : [];
+    if (music.shuffle) music.toggleShuffle();
+    music.play([...seed, ...mix.items.map((t) => trackEntry(t, mix.name))], 0);
+  }
 </script>
 
 <div class="actions">
   <button class="primary" onclick={() => start(false)}>Play</button>
   {#if item.kind !== "track"}<button onclick={() => start(true)}>Shuffle</button>{/if}
+  <button onclick={() => void startRadio()}>Start radio</button>
 </div>
 
 {#if item.kind === "artist"}
