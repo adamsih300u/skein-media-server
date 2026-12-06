@@ -1405,7 +1405,7 @@ export interface components {
             tagline?: string;
             genres: string[];
             studio?: string;
-            /** @description Community score */
+            /** @description Community score, 0 to 10 */
             rating?: number;
             /** @description PG-13, TV-MA... */
             contentRating?: string;
@@ -1441,7 +1441,7 @@ export interface components {
             setupCode: string;
         };
         TranscodeReport: {
-            /** @description ffmpeg version */
+            /** @description ffmpeg version, empty if unknown */
             version: string;
             /** @description Exact source commits of a pinned build; empty for other builds */
             pins: {
@@ -1456,7 +1456,7 @@ export interface components {
             encoders: components["schemas"]["EncoderStatus"][];
         };
         EncoderStatus: {
-            /** @description ffmpeg encoder name */
+            /** @description ffmpeg encoder name, e.g. h264_rkmpp */
             name: string;
             /** @description software, rockchip, vaapi, qsv, nvenc, ... */
             family: string;
@@ -1479,7 +1479,7 @@ export interface components {
             name: string;
             isAdmin: boolean;
             disabled: boolean;
-            /** @description Sees every library */
+            /** @description Sees every library, including ones added later */
             allLibraries: boolean;
             /** @description Libraries this account sees when allLibraries is false */
             libraries: string[];
@@ -1520,7 +1520,7 @@ export interface components {
         };
         /** @description The caller's own state for an item; never another user's */
         UserData: {
-            /** @description For series and seasons */
+            /** @description For series and seasons, every episode is played */
             played: boolean;
             playCount: number;
             isFavorite: boolean;
@@ -1688,7 +1688,7 @@ export interface components {
             mimeType?: string;
             /** @description Direct play only; relative to the server root */
             streamUrl?: string;
-            /** @description Remux and transcode; the HLS playlist */
+            /** @description Remux and transcode; the HLS playlist, relative to the server root */
             hlsUrl?: string;
             video?: components["schemas"]["StreamAction"];
             audio?: components["schemas"]["StreamAction"];
@@ -1798,7 +1798,7 @@ export interface components {
             limited: boolean;
             maxMinutes?: number;
             windowHours?: number;
-            /** @description Viewing inside the window */
+            /** @description Viewing inside the window, rounded up */
             usedMinutes?: number;
             leftMinutes?: number;
             /**
@@ -1876,7 +1876,7 @@ export interface components {
             unmatched: number;
             /** @description Resume points and finished books added */
             positions: number;
-            /** @description Books you had already started here */
+            /** @description Books you had already started here, left as they were */
             kept: number;
             bookmarks: number;
         };
@@ -1889,7 +1889,7 @@ export interface components {
             title: string;
             author: string;
             description: string;
-            /** @description The feed's own artwork address */
+            /** @description The feed's own artwork address, for display only */
             imageUrl?: string;
             /** @description Why the last refresh failed; empty when it worked */
             error?: string;
@@ -1960,7 +1960,7 @@ export interface components {
             plays: number;
         };
         WrappedKind: {
-            /** @description track */
+            /** @description track, movie, episode or book */
             kind: string;
             /** Format: int64 */
             plays: number;
@@ -1985,7 +1985,7 @@ export interface components {
         };
         Wrapped: {
             year: number;
-            /** @description Years with any plays */
+            /** @description Years with any plays, newest first */
             years: number[];
             /** Format: int64 */
             plays: number;
@@ -2090,7 +2090,7 @@ export interface components {
             bookCount: number;
             /**
              * Format: uuid
-             * @description The first book
+             * @description The first book, whose cover stands for the series
              */
             coverBookId: string;
         };
@@ -3141,7 +3141,7 @@ export interface operations {
                 codec: "flac" | "aac";
                 /** @description Start offset in milliseconds */
                 start?: number;
-                /** @description AAC kbit/s */
+                /** @description AAC kbit/s, 64 to 512 */
                 bitrate?: number;
             };
             header?: never;

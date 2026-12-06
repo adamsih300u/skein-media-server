@@ -580,7 +580,7 @@ type AbsImport struct {
 type AbsImportResult struct {
 	Bookmarks int `json:"bookmarks"`
 
-	// Kept Books you had already started here
+	// Kept Books you had already started here, left as they were
 	Kept int `json:"kept"`
 
 	// Matched Books found here
@@ -606,7 +606,7 @@ type AbsProgress struct {
 
 // Account defines model for Account.
 type Account struct {
-	// AllLibraries Sees every library
+	// AllLibraries Sees every library, including ones added later
 	AllLibraries bool `json:"allLibraries"`
 
 	// AllowTags When not empty, only items with one of these NFO tags are visible. Ignored for admins.
@@ -724,7 +724,7 @@ type BudgetStatus struct {
 	// NextAt When time frees up again; set only when none is left
 	NextAt *time.Time `json:"nextAt,omitempty"`
 
-	// UsedMinutes Viewing inside the window
+	// UsedMinutes Viewing inside the window, rounded up
 	UsedMinutes *int `json:"usedMinutes,omitempty"`
 	WindowHours *int `json:"windowHours,omitempty"`
 }
@@ -787,7 +787,7 @@ type EncoderStatus struct {
 	Family   string `json:"family"`
 	Hardware bool   `json:"hardware"`
 
-	// Name ffmpeg encoder name
+	// Name ffmpeg encoder name, e.g. h264_rkmpp
 	Name string `json:"name"`
 
 	// Status ready = a test encode worked; untested = needs device setup to test
@@ -941,7 +941,7 @@ type ItemMetadata struct {
 	// Premiered YYYY-MM-DD
 	Premiered *string `json:"premiered,omitempty"`
 
-	// Rating Community score
+	// Rating Community score, 0 to 10
 	Rating  *float32 `json:"rating,omitempty"`
 	Studio  *string  `json:"studio,omitempty"`
 	Tagline *string  `json:"tagline,omitempty"`
@@ -1176,7 +1176,7 @@ type PlaybackPlan struct {
 	Container  string `json:"container"`
 	DurationMs *int64 `json:"durationMs,omitempty"`
 
-	// HlsUrl Remux and transcode; the HLS playlist
+	// HlsUrl Remux and transcode; the HLS playlist, relative to the server root
 	HlsUrl   *string          `json:"hlsUrl,omitempty"`
 	MimeType *string          `json:"mimeType,omitempty"`
 	Mode     PlaybackMode     `json:"mode"`
@@ -1292,7 +1292,7 @@ type Podcast struct {
 	FetchedAt *time.Time         `json:"fetchedAt,omitempty"`
 	Id        openapi_types.UUID `json:"id"`
 
-	// ImageUrl The feed's own artwork address
+	// ImageUrl The feed's own artwork address, for display only
 	ImageUrl *string `json:"imageUrl,omitempty"`
 
 	// KeepLatest How many recent episodes the server keeps downloaded
@@ -1438,7 +1438,7 @@ type SeriesSummary struct {
 	// BookCount Books in it that you can see
 	BookCount int64 `json:"bookCount"`
 
-	// CoverBookId The first book
+	// CoverBookId The first book, whose cover stands for the series
 	CoverBookId openapi_types.UUID `json:"coverBookId"`
 	Id          openapi_types.UUID `json:"id"`
 	Name        string             `json:"name"`
@@ -1539,7 +1539,7 @@ type TranscodeReport struct {
 	// Pins Exact source commits of a pinned build; empty for other builds
 	Pins map[string]string `json:"pins"`
 
-	// Version ffmpeg version
+	// Version ffmpeg version, empty if unknown
 	Version string `json:"version"`
 }
 
@@ -1556,7 +1556,7 @@ type UserData struct {
 	LastPlayedAt *time.Time `json:"lastPlayedAt,omitempty"`
 	PlayCount    int        `json:"playCount"`
 
-	// Played For series and seasons
+	// Played For series and seasons, every episode is played
 	Played     bool  `json:"played"`
 	PositionMs int64 `json:"positionMs"`
 
@@ -1588,7 +1588,7 @@ type Wrapped struct {
 	Tracks []WrappedEntry `json:"tracks"`
 	Year   int            `json:"year"`
 
-	// Years Years with any plays
+	// Years Years with any plays, newest first
 	Years []int `json:"years"`
 }
 
@@ -1621,7 +1621,7 @@ type WrappedKind struct {
 	// Items Different items played
 	Items int64 `json:"items"`
 
-	// Kind track
+	// Kind track, movie, episode or book
 	Kind    string `json:"kind"`
 	Minutes int64  `json:"minutes"`
 	Plays   int64  `json:"plays"`
@@ -1671,7 +1671,7 @@ type GetTrackAudioParams struct {
 	// Start Start offset in milliseconds
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// Bitrate AAC kbit/s
+	// Bitrate AAC kbit/s, 64 to 512
 	Bitrate *int `form:"bitrate,omitempty" json:"bitrate,omitempty"`
 }
 
