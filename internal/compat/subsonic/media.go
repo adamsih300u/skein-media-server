@@ -1,6 +1,8 @@
 package subsonic
 
 import (
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/media"
@@ -32,6 +34,9 @@ func (a *api) track(c *call) (catalog.File, bool) {
 // client's maxBitRate (kbps) or names a format the client can't take as is.
 // The decision is the same one Jellyfin's /Audio/{id}/stream makes.
 func (a *api) stream(c *call) {
+	if id, err := uuid.Parse(c.str("id")); err == nil && c.relayStation(id) {
+		return
+	}
 	f, ok := a.track(c)
 	if !ok {
 		return

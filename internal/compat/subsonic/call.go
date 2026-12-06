@@ -76,10 +76,10 @@ func (c *call) ids(name string) []uuid.UUID {
 	return out
 }
 
-func (c *call) ok(resp Response)           { c.out.write(c.w, resp) }
-func (c *call) fail(code int, msg string)  { c.out.fail(c.w, code, msg) }
-func (c *call) notFound()                  { c.out.fail(c.w, codeNotFound, "Not found") }
-func (c *call) wrap(f func(*Response)) { resp := envelope("ok"); f(&resp); c.ok(resp) }
+func (c *call) ok(resp Response)          { c.out.write(c.w, resp) }
+func (c *call) fail(code int, msg string) { c.out.fail(c.w, code, msg) }
+func (c *call) notFound()                 { c.out.fail(c.w, codeNotFound, "Not found") }
+func (c *call) wrap(f func(*Response))    { resp := envelope("ok"); f(&resp); c.ok(resp) }
 
 // check turns a catalog error into the Subsonic answer and reports whether
 // there was one. Not-found covers hidden items, so ids don't leak.

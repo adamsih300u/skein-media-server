@@ -1,8 +1,16 @@
 package subsonic
 
 import (
+	"net/url"
+
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/catalog"
 )
+
+// authParams are the credentials a client sent. They go back into the relay
+// address, because Subsonic clients play a station from the address alone.
+var authParams = []string{"u", "p", "t", "s", "apiKey", "v", "c"}
 
 func (a *api) radioRoutes(t map[string]handler) {
 	t["getinternetradiostations"] = a.stations
@@ -11,10 +19,36 @@ func (a *api) radioRoutes(t map[string]handler) {
 	t["deleteinternetradiostation"] = a.deleteStation
 }
 
-// stationOf hands clients the station's own address: Subsonic clients play
-// radio from it directly. Only stations the caller may use are listed.
-func stationOf(s catalog.Station) RadioStation {
-	return RadioStation{ID: s.ID.String(), Name: s.Name, StreamURL: s.StreamUrl, HomepageURL: s.Homepage}
+// relayURL is where a client plays a station: this server's stream call, so
+// the address guard and stream limits apply and the station never sees the
+// listener. It carries the caller's own credentials, as any Subsonic URL does.
+func (c *call) relayURL(id uuid.UUID) string {
+	q := url.Values{"id": {id.String()}}
+	for _, k := range authParams {
+		if v := c.v.Get(k); v != "" {
+			q.Set(k, v)
+		}
+	}
+	scheme := "http"
+	if c.r.TLS != nil || c.r.Header.Get("X-Forwarded-Proto") == "https" {
+		scheme = "https"
+	}
+	return scheme + "://" + c.r.Host + "/rest/stream?" + q.Encode()
+}
+
+func (c *call) stationOf(s catalog.Station) RadioStation {
+	return RadioStation{ID: s.ID.String(), Name: s.Name, StreamURL: c.relayURL(s.ID), HomepageURL: s.Homepage}
+}
+
+// relayStation plays a station through the proxy when id names one the
+// caller may use, and reports whether it did.
+func (c *call) relayStation(id uuid.UUID) bool {
+	st, err := c.Catalog.Station(c.r.Context(), id)
+	if err != nil || c.Radio == nil {
+		return false
+	}
+	c.Radio.Serve(c.r.Context(), c.w, c.r, st.StreamUrl)
+	return true
 }
 
 func (a *api) stations(c *call) {
@@ -24,7 +58,7 @@ func (a *api) stations(c *call) {
 	}
 	out := &RadioStations{Station: make([]RadioStation, len(list))}
 	for i, s := range list {
-		out.Station[i] = stationOf(s)
+		out.Station[i] = c.stationOf(s)
 	}
 	c.wrap(func(r *Response) { r.InternetRadioStations = out })
 }
