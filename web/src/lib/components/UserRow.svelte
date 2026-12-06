@@ -76,6 +76,10 @@
             Disabled (signs them out everywhere)
           </label>
         {/if}
+        <label class="check">
+          <input type="checkbox" checked={user.podcasts} disabled={busy} onchange={(e) => patch({ podcasts: e.currentTarget.checked })} />
+          Podcasts (they follow their own feeds; the server downloads the latest episodes)
+        </label>
         <fieldset>
           <legend>Libraries</legend>
           <label class="check">

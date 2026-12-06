@@ -1,6 +1,7 @@
 <script lang="ts">
   import { logout } from "../api/endpoints";
   import SkeinMark from "./SkeinMark.svelte";
+  import { podcastAccess } from "../podcasts/access.svelte";
   import { href, router } from "../router.svelte";
   import { session } from "../session.svelte";
 
@@ -17,6 +18,10 @@
     await logout().catch(() => {});
     session.signOut();
   }
+
+  $effect(() => {
+    void podcastAccess.refresh();
+  });
 
   // "/" jumps to search from anywhere, like most media apps.
   function onKey(e: KeyboardEvent): void {
@@ -36,6 +41,7 @@
     <input bind:this={input} bind:value={q} type="search" placeholder="Search  ( / )" aria-label="Search" />
   </form>
   <nav>
+    {#if podcastAccess.enabled}<a href={href("/podcasts")}>Podcasts</a>{/if}
     {#if session.user?.isAdmin}<a href={href("/admin")}>Admin</a>{/if}
     <a href={href("/account")}>Account</a>
     <button class="link" onclick={signOut}>Sign out {session.user?.name}</button>

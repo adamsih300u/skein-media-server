@@ -3,6 +3,7 @@
   import Header from "./lib/components/Header.svelte";
   import BookBar from "./lib/components/BookBar.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
+  import PodcastBar from "./lib/components/PodcastBar.svelte";
   import Splash from "./lib/components/Splash.svelte";
   import { router } from "./lib/router.svelte";
   import { session } from "./lib/session.svelte";
@@ -10,6 +11,8 @@
   import AdminView from "./routes/AdminView.svelte";
   import Home from "./routes/Home.svelte";
   import ItemView from "./routes/ItemView.svelte";
+  import PodcastsView from "./routes/PodcastsView.svelte";
+  import PodcastView from "./routes/PodcastView.svelte";
   import SeriesView from "./routes/SeriesView.svelte";
   import LibraryView from "./routes/LibraryView.svelte";
   import SearchView from "./routes/SearchView.svelte";
@@ -33,6 +36,10 @@
     {#key route.id}<ItemView id={route.id} />{/key}
   {:else if route.name === "series"}
     {#key route.id}<SeriesView id={route.id} />{/key}
+  {:else if route.name === "podcasts"}
+    <PodcastsView />
+  {:else if route.name === "podcast"}
+    {#key route.id}<PodcastView id={route.id} />{/key}
   {:else if route.name === "search"}
     <SearchView q={route.q} />
   {:else if route.name === "admin"}
@@ -44,6 +51,7 @@
   {/if}
   <MiniPlayer />
   <BookBar />
+  <PodcastBar />
 {/if}
 
 <style>

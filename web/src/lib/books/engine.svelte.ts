@@ -6,19 +6,15 @@ import { listChapters, listItems, reportProgress } from "../api/endpoints";
 import { takeFocus } from "../audioFocus";
 import { bindMediaSession } from "../music/mediasession";
 import { planSource, seekedUrl } from "../music/source";
+import { SAVE_EVERY_MS, SKIP_BACK_MS, SKIP_FORWARD_MS, SPEED_KEY, type SpokenPlayer } from "../spoken";
 import { SleepTimer } from "./sleep.svelte";
 import { chapterAt, locate, nextSpeed, starts, total, type Span } from "./timeline";
-
-const SAVE_EVERY_MS = 15_000;
-const SKIP_BACK_MS = 15_000;
-const SKIP_FORWARD_MS = 30_000;
-const SPEED_KEY = "skein.bookspeed";
 
 interface Part extends Span {
   id: string;
 }
 
-export class BookPlayer {
+export class BookPlayer implements SpokenPlayer {
   book = $state<Item | undefined>(undefined);
   chapters = $state<Chapter[]>([]);
   paused = $state(true);
