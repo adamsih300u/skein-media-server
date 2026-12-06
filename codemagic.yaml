@@ -34,6 +34,11 @@ workflows:
         script: |
           brew install xcodegen
           cd ios && xcodegen generate
+      - name: Stamp the Codemagic build number into the project
+        # App Store Connect rejects a repeated CFBundleVersion, so each build needs its own.
+        script: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/g" ios/Skein.xcodeproj/project.pbxproj
+          grep -m3 CURRENT_PROJECT_VERSION ios/Skein.xcodeproj/project.pbxproj
       - name: Apply signing profiles
         script: xcode-project use-profiles
       - name: Build the IPA
@@ -41,7 +46,7 @@ workflows:
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME" \
-            --archive-flags="-skipPackagePluginValidation -skipMacroValidation CURRENT_PROJECT_VERSION=$PROJECT_BUILD_NUMBER"
+            --archive-flags="-skipPackagePluginValidation -skipMacroValidation"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
