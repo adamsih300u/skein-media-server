@@ -16,9 +16,12 @@ const ticksPerMs = 10_000
 var itemTypes = map[media.ItemKind]string{
 	media.Movie: "Movie", media.Series: "Series", media.Season: "Season", media.Episode: "Episode",
 	media.Artist: "MusicArtist", media.Album: "MusicAlbum", media.Track: "Audio",
+	// Audiobooks: clients without book support browse authors and books as
+	// folders and play a book's parts, which are plain audio files.
+	media.Author: "Folder", media.Book: "Folder", media.Part: "Audio",
 }
 
-var collectionTypes = map[media.LibraryKind]string{media.Movies: "movies", media.Shows: "tvshows", media.Music: "music"}
+var collectionTypes = map[media.LibraryKind]string{media.Movies: "movies", media.Shows: "tvshows", media.Music: "music", media.Audiobooks: "books"}
 
 func (a *api) userDto(p auth.Principal) UserDto {
 	return a.accountDto(auth.UserInfo{ID: p.UserID, Name: p.UserName, IsAdmin: p.IsAdmin,
@@ -77,7 +80,7 @@ func (a *api) itemDto(it catalog.Item, names map[uuid.UUID]string, children map[
 	if it.Kind.Playable() {
 		d.MediaType = "Video"
 	}
-	if it.Kind.IsMusic() {
+	if it.Kind.IsMusic() || it.Kind.IsAudio() {
 		d.MediaType = "Audio"
 	}
 	if it.Container != nil {

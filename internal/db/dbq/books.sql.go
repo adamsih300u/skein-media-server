@@ -226,6 +226,46 @@ func (q *Queries) ListBookSeries(ctx context.Context, libraryID uuid.UUID) ([]Li
 	return items, nil
 }
 
+const partSpans = `-- name: PartSpans :many
+SELECT p.id, p.parent_id::uuid AS book_id, coalesce(p.duration_ms, 0)::bigint AS duration_ms,
+       coalesce((SELECT sum(o.duration_ms) FROM items o
+                 WHERE o.parent_id = p.parent_id AND o.kind = 'part' AND o.index_number < p.index_number), 0)::bigint AS offset_ms
+FROM items p WHERE p.kind = 'part' AND p.id = ANY ($1::uuid[])
+`
+
+type PartSpansRow struct {
+	ID         uuid.UUID
+	BookID     uuid.UUID
+	DurationMs int64
+	OffsetMs   int64
+}
+
+// Where each part sits on its book's timeline. Runs as the user's role.
+func (q *Queries) PartSpans(ctx context.Context, ids []uuid.UUID) ([]PartSpansRow, error) {
+	rows, err := q.db.Query(ctx, partSpans, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PartSpansRow{}
+	for rows.Next() {
+		var i PartSpansRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BookID,
+			&i.DurationMs,
+			&i.OffsetMs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const refreshBookDurations = `-- name: RefreshBookDurations :exec
 UPDATE items b SET duration_ms = s.total
 FROM (SELECT p.parent_id, sum(p.duration_ms)::bigint AS total

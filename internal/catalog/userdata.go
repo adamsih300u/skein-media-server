@@ -122,6 +122,9 @@ func userData(ctx context.Context, q *dbq.Queries, items []Item) (map[uuid.UUID]
 		out[r.ItemID] = UserData{Played: r.Played, PlayCount: int(r.PlayCount), PositionMs: r.PositionMs,
 			LastPlayedAt: r.LastPlayedAt, IsFavorite: r.IsFavorite}
 	}
+	if err := withPartData(ctx, q, items, out); err != nil {
+		return nil, err
+	}
 	if len(folders) == 0 {
 		return out, nil
 	}

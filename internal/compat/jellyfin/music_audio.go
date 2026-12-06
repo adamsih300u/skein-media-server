@@ -86,7 +86,7 @@ func (a *api) audioStream(w http.ResponseWriter, r *http.Request, _ auth.Princip
 		return
 	}
 	f, err := a.Catalog.File(r.Context(), id)
-	if errors.Is(err, catalog.ErrNotFound) || (err == nil && f.Kind != media.Track) {
+	if errors.Is(err, catalog.ErrNotFound) || (err == nil && !f.Kind.IsAudio()) {
 		http.NotFound(w, r)
 		return
 	}

@@ -75,9 +75,13 @@ func (s *Store) ReportProgress(ctx context.Context, id uuid.UUID, positionMs int
 		if err != nil {
 			return err
 		}
-		if f.Kind.IsAudio() { // a track or part has no resume point of its own and no viewing time
+		if f.Kind.IsAudio() { // a track has no resume point; a part's is its book's
 			it, err := q.GetItem(ctx, id)
 			if err != nil {
+				return err
+			}
+			if f.Kind == media.Part {
+				out, err = reportPart(ctx, q, it, positionMs)
 				return err
 			}
 			m, err := userData(ctx, q, []Item{it})

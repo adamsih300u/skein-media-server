@@ -52,6 +52,13 @@ WHERE b.id = s.parent_id AND b.duration_ms IS DISTINCT FROM s.total;
 -- Runs as the user's role: a hidden book has no visible info row.
 SELECT * FROM book_info WHERE item_id = ANY (@ids::uuid[]);
 
+-- name: PartSpans :many
+-- Where each part sits on its book's timeline. Runs as the user's role.
+SELECT p.id, p.parent_id::uuid AS book_id, coalesce(p.duration_ms, 0)::bigint AS duration_ms,
+       coalesce((SELECT sum(o.duration_ms) FROM items o
+                 WHERE o.parent_id = p.parent_id AND o.kind = 'part' AND o.index_number < p.index_number), 0)::bigint AS offset_ms
+FROM items p WHERE p.kind = 'part' AND p.id = ANY (@ids::uuid[]);
+
 -- name: ListBookChapters :many
 SELECT * FROM book_chapters WHERE book_id = $1 ORDER BY idx;
 
