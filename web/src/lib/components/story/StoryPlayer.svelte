@@ -5,15 +5,22 @@
   interface Props {
     durations: readonly number[];
     slide: Snippet<[number]>;
+    /** Extra controls, drawn over the story. */
+    extras?: Snippet;
+    /** True while the story is held, paused or out of view. */
+    paused?: boolean;
     onclose: () => void;
   }
-  const { durations, slide, onclose }: Props = $props();
+  let { durations, slide, extras, paused = $bindable(false), onclose }: Props = $props();
 
   let clock = $state<StoryState>(start);
   let held = $state(false);
   let manual = $state(false);
   let hidden = $state(typeof document !== "undefined" && document.hidden);
   const stopped = $derived(held || manual || hidden);
+  $effect(() => {
+    paused = stopped;
+  });
 
   $effect(() => {
     let last = performance.now();
@@ -68,6 +75,8 @@
   </div>
   <button class="close" onclick={onclose} aria-label="Close">×</button>
   <button class="pause" onclick={() => (manual = !manual)} aria-label={manual ? "Play" : "Pause"}>{manual ? "▶" : "❚❚"}</button>
+
+  {@render extras?.()}
 
   <button class="zone left" tabindex="-1" aria-label="Previous" onpointerdown={press} onpointerup={() => release(back)} onpointerleave={() => (held = false)}></button>
   <button class="zone right" tabindex="-1" aria-label="Next" onpointerdown={press} onpointerup={() => release(forward)} onpointerleave={() => (held = false)}></button>

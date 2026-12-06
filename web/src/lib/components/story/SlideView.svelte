@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { WrappedEntry } from "../../api/client";
   import { href } from "../../router.svelte";
+  import { saveCard } from "../../story/card";
   import type { SlideSpec } from "../../story/slides";
   import { artUrl, kindLabel, listened } from "../../wrapped";
   import CountUp from "./CountUp.svelte";
@@ -14,6 +15,11 @@
     intro: 265, total: 330, streak: 20, artist: 150, tracks: 200, genres: 290, screen: 8, books: 40, summary: 265,
   };
   const day = (iso: string): string => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  let saveError = $state<string | null>(null);
+  const save = (s: Extract<SlideSpec, { kind: "summary" }>): void => {
+    saveError = null;
+    saveCard(s).catch((e: unknown) => (saveError = e instanceof Error ? e.message : String(e)));
+  };
   const hide = (e: Event): void => void ((e.currentTarget as HTMLImageElement).style.visibility = "hidden");
 </script>
 
@@ -72,7 +78,11 @@
       {#if spec.track}<li><small>Top song</small><strong>{spec.track}</strong></li>{/if}
       {#if spec.genre}<li><small>Top genre</small><strong>{spec.genre}</strong></li>{/if}
     </ul>
-    <a class="cta" href={href("/wrapped/details")}>See the full details</a>
+    <div class="actions">
+      <button class="cta" onclick={() => save(spec)}>Save as image</button>
+      <a class="cta plain" href={href("/wrapped/details")}>See the full details</a>
+    </div>
+    {#if saveError}<p class="sub">{saveError}</p>{/if}
   {/if}
 </section>
 
@@ -175,15 +185,26 @@
     display: grid;
     gap: 0;
   }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 0.5rem;
+  }
   .cta {
     pointer-events: auto;
-    align-self: flex-start;
-    margin-top: 0.5rem;
     padding: 0.7rem 1.2rem;
+    border: 1px solid #fff;
     border-radius: 2rem;
+    font: inherit;
+    font-weight: 700;
     color: #000;
     background: #fff;
-    font-weight: 700;
+    cursor: pointer;
+  }
+  .cta.plain {
+    color: #fff;
+    background: none;
   }
   @media (prefers-reduced-motion: no-preference) {
     .slide > :global(*) {
