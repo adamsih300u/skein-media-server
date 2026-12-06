@@ -18,6 +18,7 @@
   import LibraryView from "./routes/LibraryView.svelte";
   import SearchView from "./routes/SearchView.svelte";
   import Welcome from "./routes/Welcome.svelte";
+  import StoryView from "./routes/StoryView.svelte";
   import WrappedView from "./routes/WrappedView.svelte";
 
   const route = $derived(router.route);
@@ -41,6 +42,8 @@
   {:else if route.name === "podcasts"}
     <PodcastsView />
   {:else if route.name === "wrapped"}
+    <StoryView />
+  {:else if route.name === "wrappedDetails"}
     <WrappedView />
   {:else if route.name === "party"}
     {#key route.id}<PartyView id={route.id} />{/key}

@@ -8,6 +8,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
+	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
 )
 
@@ -45,6 +46,14 @@ func wrappedBody(w catalog.Wrapped) apitypes.Wrapped {
 
 // GetWrapped sums up the caller's plays for a year.
 func (s *Server) GetWrapped(ctx context.Context, req apitypes.GetWrappedRequestObject) (apitypes.GetWrappedResponseObject, error) {
+	p, _ := auth.FromContext(ctx)
+	pr, err := s.Auth.Preferences(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	if !pr.Wrapped {
+		return apitypes.GetWrapped403JSONResponse(errBody("Wrapped is turned off in your preferences")), nil
+	}
 	tz := val(req.Params.Tz)
 	if tz == "" {
 		tz = "UTC"

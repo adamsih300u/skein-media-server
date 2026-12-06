@@ -68,6 +68,7 @@ export type MixInfo = Schemas["MixInfo"];
 export type MixDetail = Schemas["MixDetail"];
 export type Wrapped = Schemas["Wrapped"];
 export type WrappedEntry = Schemas["WrappedEntry"];
+export type WrappedGenre = Schemas["WrappedGenre"];
 
 /** Thrown for any non-2xx response, with the server's message. */
 export class ApiError extends Error {

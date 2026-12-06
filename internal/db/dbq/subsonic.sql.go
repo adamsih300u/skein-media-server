@@ -23,7 +23,7 @@ func (q *Queries) GetSubsonicSecret(ctx context.Context, userID uuid.UUID) (stri
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled FROM users WHERE id = $1
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -42,6 +42,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.BlockTags,
 		&i.AcceptRecommendations,
 		&i.PodcastsEnabled,
+		&i.WrappedEnabled,
 	)
 	return i, err
 }

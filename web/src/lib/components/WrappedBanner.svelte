@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getWrapped } from "../api/wrappedEndpoints";
+  import { preferences } from "../preferences.svelte";
   import { href } from "../router.svelte";
   import { isWrappedSeason, listened } from "../wrapped";
 
@@ -9,7 +10,7 @@
 
   // Only worth showing once there is something to look back on.
   $effect(() => {
-    if (!season) return;
+    if (!season || !preferences.wrapped) return;
     getWrapped().then(
       (w) => (minutes = w.plays > 0 ? w.minutes : null),
       () => (minutes = null),
@@ -17,7 +18,7 @@
   });
 </script>
 
-{#if season && minutes !== null}
+{#if season && preferences.wrapped && minutes !== null}
   <a class="banner" href={href("/wrapped")}>
     <strong>Your {year} Wrapped is ready</strong>
     <span>{listened(minutes)} of listening and watching. See your year.</span>

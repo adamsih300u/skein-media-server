@@ -189,6 +189,7 @@ type PlayEvent struct {
 	Kind       string
 	DurationMs int64
 	PlayedAt   time.Time
+	Demo       bool
 }
 
 type Playlist struct {
@@ -331,6 +332,7 @@ type User struct {
 	BlockTags             []string
 	AcceptRecommendations bool
 	PodcastsEnabled       bool
+	WrappedEnabled        bool
 }
 
 type UserItemDatum struct {

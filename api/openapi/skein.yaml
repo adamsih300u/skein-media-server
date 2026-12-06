@@ -1134,7 +1134,7 @@ paths:
       description: |
         Built only from your own play history, and only from items you can
         still see. Plays from before history was kept appear once, at their
-        last play.
+        last play. 403 when the user has opted out in their preferences.
       parameters:
         - { name: year, in: query, schema: { type: integer, minimum: 2000, maximum: 3000 }, description: Defaults to this year }
         - { name: tz, in: query, schema: { type: string }, description: "IANA zone for day boundaries, e.g. America/New_York (default UTC)" }
@@ -1146,6 +1146,7 @@ paths:
               schema: { $ref: "#/components/schemas/Wrapped" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /podcasts/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -2088,9 +2089,10 @@ components:
         nextAt: { type: string, format: date-time, description: When time frees up again; set only when none is left }
     Preferences:
       type: object
-      required: [acceptRecommendations]
+      required: [acceptRecommendations, wrapped]
       properties:
         acceptRecommendations: { type: boolean, description: Let others recommend items to you }
+        wrapped: { type: boolean, description: "Wrapped (the year-in-review story) is on. When off, getWrapped answers 403 and clients hide it." }
     Chapter:
       type: object
       required: [startMs, title]

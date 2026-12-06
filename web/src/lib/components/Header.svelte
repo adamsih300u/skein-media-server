@@ -2,6 +2,7 @@
   import { logout } from "../api/endpoints";
   import SkeinMark from "./SkeinMark.svelte";
   import { podcastAccess } from "../podcasts/access.svelte";
+  import { preferences } from "../preferences.svelte";
   import { href, router } from "../router.svelte";
   import { session } from "../session.svelte";
 
@@ -21,6 +22,7 @@
 
   $effect(() => {
     void podcastAccess.refresh();
+    void preferences.refresh();
   });
 
   // "/" jumps to search from anywhere, like most media apps.
@@ -41,7 +43,7 @@
     <input bind:this={input} bind:value={q} type="search" placeholder="Search  ( / )" aria-label="Search" />
   </form>
   <nav>
-    <a href={href("/wrapped")}>Wrapped</a>
+    {#if preferences.wrapped}<a href={href("/wrapped")}>Wrapped</a>{/if}
     {#if podcastAccess.enabled}<a href={href("/podcasts")}>Podcasts</a>{/if}
     {#if session.user?.isAdmin}<a href={href("/admin")}>Admin</a>{/if}
     <a href={href("/account")}>Account</a>

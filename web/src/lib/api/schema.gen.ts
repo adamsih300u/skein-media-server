@@ -987,7 +987,7 @@ export interface paths {
          * Your year of plays
          * @description Built only from your own play history, and only from items you can
          *     still see. Plays from before history was kept appear once, at their
-         *     last play.
+         *     last play. 403 when the user has opted out in their preferences.
          */
         get: operations["getWrapped"];
         put?: never;
@@ -1810,6 +1810,8 @@ export interface components {
         Preferences: {
             /** @description Let others recommend items to you */
             acceptRecommendations: boolean;
+            /** @description Wrapped (the year-in-review story) is on. When off, getWrapped answers 403 and clients hide it. */
+            wrapped: boolean;
         };
         Chapter: {
             /** Format: int64 */
@@ -4019,6 +4021,7 @@ export interface operations {
             };
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     getPodcast: {

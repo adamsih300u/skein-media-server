@@ -1343,6 +1343,9 @@ type PosterRef struct {
 type Preferences struct {
 	// AcceptRecommendations Let others recommend items to you
 	AcceptRecommendations bool `json:"acceptRecommendations"`
+
+	// Wrapped Wrapped (the year-in-review story) is on. When off, getWrapped answers 403 and clients hide it.
+	Wrapped bool `json:"wrapped"`
 }
 
 // ProgressReport defines model for ProgressReport.
@@ -7398,6 +7401,20 @@ func (response GetWrapped401JSONResponse) VisitGetWrappedResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWrapped403JSONResponse Error
+
+func (response GetWrapped403JSONResponse) VisitGetWrappedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }

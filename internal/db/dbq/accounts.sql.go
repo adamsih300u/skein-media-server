@@ -234,7 +234,7 @@ UPDATE users SET name = $1, is_admin = $2, disabled = $3,
     podcasts_enabled = $7::boolean,
     auth_version = auth_version + 1
 WHERE id = $8
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled
 `
 
 type UpdateUserParams struct {
@@ -275,6 +275,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.BlockTags,
 		&i.AcceptRecommendations,
 		&i.PodcastsEnabled,
+		&i.WrappedEnabled,
 	)
 	return i, err
 }

@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { changePassword, getBudget, getPreferences, setPreferences } from "../lib/api/endpoints";
+  import { changePassword, getBudget } from "../lib/api/endpoints";
+  import type { Preferences } from "../lib/api/client";
   import { allowanceText } from "../lib/budget";
   import AbsImportPanel from "../lib/components/AbsImportPanel.svelte";
   import SubsonicPanel from "../lib/components/SubsonicPanel.svelte";
+  import { preferences } from "../lib/preferences.svelte";
   import { session } from "../lib/session.svelte";
 
   let current = $state("");
@@ -20,21 +22,16 @@
     );
   });
 
-  let accept = $state<boolean | null>(null);
   let prefError = $state<string | null>(null);
   $effect(() => {
-    getPreferences()
-      .then((p) => (accept = p.acceptRecommendations))
-      .catch((e: unknown) => (prefError = e instanceof Error ? e.message : String(e)));
+    void preferences.refresh();
   });
 
-  async function toggleAccept(): Promise<void> {
-    if (accept === null) return;
+  async function change(patch: Partial<Preferences>): Promise<void> {
     prefError = null;
     try {
-      accept = (await setPreferences({ acceptRecommendations: accept })).acceptRecommendations;
+      await preferences.save(patch);
     } catch (e) {
-      accept = !accept;
       prefError = e instanceof Error ? e.message : String(e);
     }
   }
@@ -68,8 +65,18 @@
   {/if}
   <h2>Recommendations</h2>
   <label class="check">
-    <input type="checkbox" disabled={accept === null} bind:checked={() => accept ?? false, (v) => (accept = v)} onchange={toggleAccept} />
+    <input
+      type="checkbox"
+      disabled={!preferences.current}
+      checked={preferences.current?.acceptRecommendations ?? false}
+      onchange={(e) => change({ acceptRecommendations: e.currentTarget.checked })}
+    />
     Let others recommend things to me
+  </label>
+  <h2>Wrapped</h2>
+  <label class="check">
+    <input type="checkbox" disabled={!preferences.current} checked={preferences.wrapped} onchange={(e) => change({ wrapped: e.currentTarget.checked })} />
+    Show my Wrapped, the year-in-review story
   </label>
   {#if prefError}<p class="error">{prefError}</p>{/if}
   <SubsonicPanel />

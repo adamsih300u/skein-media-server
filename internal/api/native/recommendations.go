@@ -101,17 +101,21 @@ func (s *Server) GetPreferences(ctx context.Context, _ apitypes.GetPreferencesRe
 	if err != nil {
 		return nil, err
 	}
-	return apitypes.GetPreferences200JSONResponse{AcceptRecommendations: pr.AcceptRecommendations}, nil
+	return apitypes.GetPreferences200JSONResponse(preferencesBody(pr)), nil
 }
 
 // SetPreferences saves the caller's settings.
 func (s *Server) SetPreferences(ctx context.Context, req apitypes.SetPreferencesRequestObject) (apitypes.SetPreferencesResponseObject, error) {
 	p, _ := auth.FromContext(ctx)
-	pr, err := s.Auth.SetPreferences(ctx, p, auth.Preferences{AcceptRecommendations: req.Body.AcceptRecommendations})
+	pr, err := s.Auth.SetPreferences(ctx, p, auth.Preferences{AcceptRecommendations: req.Body.AcceptRecommendations, Wrapped: req.Body.Wrapped})
 	if err != nil {
 		return nil, err
 	}
-	return apitypes.SetPreferences200JSONResponse{AcceptRecommendations: pr.AcceptRecommendations}, nil
+	return apitypes.SetPreferences200JSONResponse(preferencesBody(pr)), nil
+}
+
+func preferencesBody(pr auth.Preferences) apitypes.Preferences {
+	return apitypes.Preferences{AcceptRecommendations: pr.AcceptRecommendations, Wrapped: pr.Wrapped}
 }
 
 func recipientBody(r catalog.Recipient) apitypes.Recipient {

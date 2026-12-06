@@ -40,6 +40,7 @@ DELETE FROM sessions WHERE token_hash = $1;
 -- A device signing in again replaces its old session instead of piling up.
 DELETE FROM sessions WHERE user_id = $1 AND device_id = $2 AND device_id <> '';
 
--- name: SetAcceptRecommendations :execrows
--- A preference, not an access change, so sessions stay valid.
-UPDATE users SET accept_recommendations = @accept::boolean WHERE id = @id::uuid;
+-- name: SetPreferences :execrows
+-- Preferences, not access changes, so sessions stay valid.
+UPDATE users SET accept_recommendations = @accept::boolean, wrapped_enabled = @wrapped::boolean
+WHERE id = @id::uuid;
