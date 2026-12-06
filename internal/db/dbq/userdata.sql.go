@@ -279,9 +279,30 @@ func (q *Queries) SetPlayed(ctx context.Context, arg SetPlayedParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const setRating = `-- name: SetRating :execrows
+INSERT INTO user_item_data (user_id, item_id, rating)
+SELECT skein_user_id(), i.id, $1::smallint FROM items i WHERE i.id = $2::uuid
+ON CONFLICT (user_id, item_id) DO UPDATE SET
+    rating = EXCLUDED.rating, updated_at = now()
+`
+
+type SetRatingParams struct {
+	Rating int16
+	ItemID uuid.UUID
+}
+
+// Rates a visible item for the caller; 0 clears the rating.
+func (q *Queries) SetRating(ctx context.Context, arg SetRatingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setRating, arg.Rating, arg.ItemID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const userDataForItems = `-- name: UserDataForItems :many
 
-SELECT user_id, item_id, played, play_count, position_ms, last_played_at, is_favorite, updated_at FROM user_item_data
+SELECT user_id, item_id, played, play_count, position_ms, last_played_at, is_favorite, updated_at, rating FROM user_item_data
 WHERE user_id = skein_user_id() AND item_id = ANY($1::uuid[])
 `
 
@@ -306,6 +327,7 @@ func (q *Queries) UserDataForItems(ctx context.Context, ids []uuid.UUID) ([]User
 			&i.LastPlayedAt,
 			&i.IsFavorite,
 			&i.UpdatedAt,
+			&i.Rating,
 		); err != nil {
 			return nil, err
 		}

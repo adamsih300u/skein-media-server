@@ -19,6 +19,7 @@ type UserData struct {
 	PositionMs    int64
 	LastPlayedAt  *time.Time
 	IsFavorite    bool
+	Rating        int // 1 to 5 stars, 0 when not rated
 	UnplayedCount *int64
 }
 
@@ -79,6 +80,21 @@ func (s *Store) SetFavorite(ctx context.Context, id uuid.UUID, fav bool) (UserDa
 	})
 }
 
+// MaxRating is the top of the star scale.
+const MaxRating = 5
+
+// SetRating rates an item for the caller. Stars outside 0 to MaxRating are
+// an ErrInvalid; 0 clears the rating.
+func (s *Store) SetRating(ctx context.Context, id uuid.UUID, stars int) (UserData, error) {
+	if stars < 0 || stars > MaxRating {
+		return UserData{}, ErrInvalid
+	}
+	return s.change(ctx, id, func(q *dbq.Queries) error {
+		_, err := q.SetRating(ctx, dbq.SetRatingParams{Rating: int16(stars), ItemID: id})
+		return err
+	})
+}
+
 // change applies fn to a visible item and reads back its data, all in one
 // transaction. Items the caller can't see are ErrNotFound.
 func (s *Store) change(ctx context.Context, id uuid.UUID, fn func(q *dbq.Queries) error) (UserData, error) {
@@ -120,7 +136,7 @@ func userData(ctx context.Context, q *dbq.Queries, items []Item) (map[uuid.UUID]
 	}
 	for _, r := range rows {
 		out[r.ItemID] = UserData{Played: r.Played, PlayCount: int(r.PlayCount), PositionMs: r.PositionMs,
-			LastPlayedAt: r.LastPlayedAt, IsFavorite: r.IsFavorite}
+			LastPlayedAt: r.LastPlayedAt, IsFavorite: r.IsFavorite, Rating: int(r.Rating)}
 	}
 	if err := withPartData(ctx, q, items, out); err != nil {
 		return nil, err

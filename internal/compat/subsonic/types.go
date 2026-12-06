@@ -27,6 +27,7 @@ type Child struct {
 	DiscNumber    int         `xml:"discNumber,attr,omitempty" json:"discNumber,omitempty"`
 	Created       string      `xml:"created,attr,omitempty" json:"created,omitempty"`
 	Starred       string      `xml:"starred,attr,omitempty" json:"starred,omitempty"`
+	UserRating    int         `xml:"userRating,attr,omitempty" json:"userRating,omitempty"`
 	AlbumID       string      `xml:"albumId,attr,omitempty" json:"albumId,omitempty"`
 	ArtistID      string      `xml:"artistId,attr,omitempty" json:"artistId,omitempty"`
 	Type          string      `xml:"type,attr,omitempty" json:"type,omitempty"`
@@ -50,6 +51,7 @@ type ArtistID3 struct {
 	CoverArt      string     `xml:"coverArt,attr,omitempty" json:"coverArt,omitempty"`
 	AlbumCount    int        `xml:"albumCount,attr" json:"albumCount"`
 	Starred       string     `xml:"starred,attr,omitempty" json:"starred,omitempty"`
+	UserRating    int        `xml:"userRating,attr,omitempty" json:"userRating,omitempty"`
 	MusicBrainzID string     `xml:"musicBrainzId,attr,omitempty" json:"musicBrainzId,omitempty"`
 	Album         []AlbumID3 `xml:"album,omitempty" json:"album,omitempty"`
 }
@@ -67,6 +69,7 @@ type AlbumID3 struct {
 	Genre         string  `xml:"genre,attr,omitempty" json:"genre,omitempty"`
 	Created       string  `xml:"created,attr,omitempty" json:"created,omitempty"`
 	Starred       string  `xml:"starred,attr,omitempty" json:"starred,omitempty"`
+	UserRating    int     `xml:"userRating,attr,omitempty" json:"userRating,omitempty"`
 	MusicBrainzID string  `xml:"musicBrainzId,attr,omitempty" json:"musicBrainzId,omitempty"`
 	Song          []Child `xml:"song,omitempty" json:"song,omitempty"`
 }

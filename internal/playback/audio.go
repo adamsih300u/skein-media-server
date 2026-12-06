@@ -9,6 +9,7 @@ import (
 const (
 	TargetFLAC = "flac"
 	TargetAAC  = "aac"
+	TargetMP3  = "mp3" // only when a client asks for it by name
 )
 
 // losslessCodecs are the source codecs worth keeping lossless when the
@@ -63,10 +64,21 @@ func ForRequest(src Source, want string, maxBps int64) Plan {
 		caps = Caps{Profiles: []Profile{{Container: Family(want), Audio: []string{want}}}}
 	}
 	plan := DecideAudio(src, caps)
+	if plan.Mode == Transcode && want == TargetMP3 {
+		plan.Target = TargetMP3
+	}
 	if maxBps > 0 && totalBitrate(src) > maxBps {
-		return Plan{Mode: Transcode, Audio: Encode, Target: TargetAAC}
+		return Plan{Mode: Transcode, Audio: Encode, Target: lossyTarget(want)}
 	}
 	return plan
+}
+
+// lossyTarget is MP3 for a client that asked for it, AAC for the rest.
+func lossyTarget(want string) string {
+	if want == TargetMP3 {
+		return TargetMP3
+	}
+	return TargetAAC
 }
 
 func totalBitrate(src Source) int64 {
@@ -86,8 +98,11 @@ func (c Caps) plays(family, codec string) bool {
 
 // AudioMIME is the Content-Type of a converted music stream.
 func AudioMIME(target string) string {
-	if target == TargetFLAC {
+	switch target {
+	case TargetFLAC:
 		return "audio/flac"
+	case TargetMP3:
+		return "audio/mpeg"
 	}
 	return "audio/aac"
 }

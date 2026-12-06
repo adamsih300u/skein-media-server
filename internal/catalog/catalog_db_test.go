@@ -87,6 +87,16 @@ func TestCatalogScoped(t *testing.T) {
 	if page.Total != 1 || page.Items[0].ID != wire {
 		t.Errorf("bob favorites: total %d", page.Total)
 	}
+	// Ratings: Bob's own, range checked, and a hidden item is not found.
+	if d, err := s.SetRating(bobCtx, wire, 4); err != nil || d.Rating != 4 {
+		t.Errorf("bob rates: %+v %v", d, err)
+	}
+	if _, err := s.SetRating(bobCtx, wire, 6); !errors.Is(err, ErrInvalid) {
+		t.Errorf("rating 6: %v", err)
+	}
+	if _, err := s.SetRating(aliceCtx, wire, 5); !errors.Is(err, ErrNotFound) {
+		t.Errorf("alice rates hidden series: %v", err)
+	}
 	// Marking the season played fills it in; the series follows.
 	if d, err = s.SetPlayed(bobCtx, s1, true); err != nil || !d.Played || *d.UnplayedCount != 0 {
 		t.Errorf("bob season played: %+v %v", d, err)

@@ -57,6 +57,8 @@ func (v view) starred(it catalog.Item) string {
 	return ""
 }
 
+func (v view) rating(it catalog.Item) int { return v.ud[it.ID].Rating }
+
 func idOf(id *uuid.UUID) string {
 	if id == nil {
 		return ""
@@ -107,7 +109,7 @@ func (v view) song(it catalog.Item) Child {
 		Track: num(it.IndexNumber), DiscNumber: num(it.ParentIndexNumber), Year: num(it.Year), Genre: first(m.Genres),
 		CoverArt: idOf(it.ParentID), Size: size, ContentType: suffixTypes[suffix], Suffix: suffix, Duration: dur,
 		BitRate: audioKbps(it.Streams), Path: virtualPath(m, it, suffix), PlayCount: v.ud[it.ID].PlayCount,
-		Created: stamp(it.DateAdded), Starred: v.starred(it), AlbumID: idOf(it.ParentID), ArtistID: idOf(it.SeriesID),
+		Created: stamp(it.DateAdded), Starred: v.starred(it), UserRating: v.rating(it), AlbumID: idOf(it.ParentID), ArtistID: idOf(it.SeriesID),
 		Type: "music", MediaType: "song", MusicBrainzID: m.Mbid,
 	}
 	if m.RgTrackGain != nil || m.RgAlbumGain != nil {
@@ -147,14 +149,14 @@ func (v view) album(it catalog.Item) AlbumID3 {
 	return AlbumID3{
 		ID: it.ID.String(), Name: it.Name, Artist: m.AlbumArtist, ArtistID: idOf(it.SeriesID), CoverArt: it.ID.String(),
 		SongCount: int(v.kids[it.ID]), Year: num(it.Year), Genre: first(m.Genres), Created: stamp(it.DateAdded),
-		Starred: v.starred(it), MusicBrainzID: m.MbidAlbum,
+		Starred: v.starred(it), UserRating: v.rating(it), MusicBrainzID: m.MbidAlbum,
 	}
 }
 
 func (v view) artist(it catalog.Item) ArtistID3 {
 	return ArtistID3{
 		ID: it.ID.String(), Name: it.Name, CoverArt: it.ID.String(), AlbumCount: int(v.kids[it.ID]),
-		Starred: v.starred(it), MusicBrainzID: v.info[it.ID].MbidArtist,
+		Starred: v.starred(it), UserRating: v.rating(it), MusicBrainzID: v.info[it.ID].MbidArtist,
 	}
 }
 
@@ -187,7 +189,7 @@ func (v view) dirOf(it catalog.Item) Child {
 	a := v.album(it)
 	return Child{
 		ID: a.ID, Parent: idOf(it.SeriesID), IsDir: true, Title: a.Name, Album: a.Name, Artist: a.Artist,
-		Year: a.Year, Genre: a.Genre, CoverArt: a.CoverArt, Created: a.Created, Starred: a.Starred,
+		Year: a.Year, Genre: a.Genre, CoverArt: a.CoverArt, Created: a.Created, Starred: a.Starred, UserRating: a.UserRating,
 		ArtistID: a.ArtistID, AlbumID: a.ID,
 	}
 }

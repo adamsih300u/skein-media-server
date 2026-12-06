@@ -64,3 +64,32 @@ func TestDecideAudioWithoutAudio(t *testing.T) {
 		t.Errorf("a file with no audio: %+v", p)
 	}
 }
+
+func TestForRequestMP3(t *testing.T) {
+	flac := Source{Container: "flac", Streams: media.Streams{{Index: 0, Type: media.Audio, Codec: "flac", BitRate: 900_000}}}
+	mp3 := Source{Container: "mp3", Streams: media.Streams{{Index: 0, Type: media.Audio, Codec: "mp3", BitRate: 320_000}}}
+	tests := []struct {
+		name   string
+		src    Source
+		want   string
+		maxBps int64
+		mode   Mode
+		target string
+	}{
+		{"flac asked as mp3 converts to mp3", flac, "mp3", 0, Transcode, TargetMP3},
+		{"mp3 asked as mp3 plays as is", mp3, "mp3", 0, Direct, ""},
+		{"mp3 over the cap stays mp3", mp3, "mp3", 128_000, Transcode, TargetMP3},
+		{"flac over the cap without a format is aac", flac, "", 128_000, Transcode, TargetAAC},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := ForRequest(tt.src, tt.want, tt.maxBps)
+			if p.Mode != tt.mode || p.Target != tt.target {
+				t.Errorf("mode %q target %q, want %q %q", p.Mode, p.Target, tt.mode, tt.target)
+			}
+		})
+	}
+	if AudioMIME(TargetMP3) != "audio/mpeg" {
+		t.Error("mp3 mime")
+	}
+}

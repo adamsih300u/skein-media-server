@@ -344,6 +344,7 @@ type UserItemDatum struct {
 	LastPlayedAt *time.Time
 	IsFavorite   bool
 	UpdatedAt    time.Time
+	Rating       int16
 }
 
 type UserLibraryAccess struct {

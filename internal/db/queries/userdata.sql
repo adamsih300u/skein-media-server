@@ -100,3 +100,10 @@ INSERT INTO user_item_data (user_id, item_id, played, play_count, last_played_at
 SELECT skein_user_id(), i.id, true, 1, now() FROM items i WHERE i.id = @item_id::uuid AND i.kind = 'track'
 ON CONFLICT (user_id, item_id) DO UPDATE SET
     played = true, play_count = user_item_data.play_count + 1, last_played_at = now(), updated_at = now();
+
+-- name: SetRating :execrows
+-- Rates a visible item for the caller; 0 clears the rating.
+INSERT INTO user_item_data (user_id, item_id, rating)
+SELECT skein_user_id(), i.id, @rating::smallint FROM items i WHERE i.id = @item_id::uuid
+ON CONFLICT (user_id, item_id) DO UPDATE SET
+    rating = EXCLUDED.rating, updated_at = now();

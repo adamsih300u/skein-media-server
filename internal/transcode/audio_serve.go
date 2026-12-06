@@ -28,9 +28,9 @@ type AudioJob struct {
 	Path     string
 	AudioIdx int
 	Codec    string // source codec, to tell DSD from the rest
-	Target   string // playback.TargetFLAC or playback.TargetAAC
+	Target   string // playback.TargetFLAC, TargetAAC or TargetMP3
 	StartMs  int64
-	Kbps     int // AAC only
+	Kbps     int // lossy targets only
 }
 
 // musicArgs builds the ffmpeg arguments: one audio stream in, one stream out
@@ -51,7 +51,11 @@ func musicArgs(j AudioJob) []string {
 	if j.Kbps == 0 {
 		kbps = DefaultAudioKbps
 	}
-	return append(args, "-c:a", "aac", "-b:a", strconv.Itoa(kbps)+"k", "-f", "adts", "pipe:1")
+	b := strconv.Itoa(kbps) + "k"
+	if j.Target == playback.TargetMP3 {
+		return append(args, "-c:a", "libmp3lame", "-b:a", b, "-f", "mp3", "pipe:1")
+	}
+	return append(args, "-c:a", "aac", "-b:a", b, "-f", "adts", "pipe:1")
 }
 
 // AudioServer runs music conversions for the HTTP layer.
