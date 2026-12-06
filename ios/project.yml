@@ -30,6 +30,9 @@ targets:
       path: Skein/Info.plist
       properties:
         CFBundleDisplayName: Skein
+        # XcodeGen writes literal 1 / 1.0 unless told to follow the build settings.
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         UILaunchScreen: {}
         # iPad multitasking needs all four orientations declared.
         UISupportedInterfaceOrientations:
