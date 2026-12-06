@@ -59,6 +59,19 @@ SELECT p.id, p.parent_id::uuid AS book_id, coalesce(p.duration_ms, 0)::bigint AS
                  WHERE o.parent_id = p.parent_id AND o.kind = 'part' AND o.index_number < p.index_number), 0)::bigint AS offset_ms
 FROM items p WHERE p.kind = 'part' AND p.id = ANY (@ids::uuid[]);
 
+-- name: CurrentParts :many
+-- The part each listed book is being played in, from the caller's resume
+-- point. Runs as the user's role.
+WITH spans AS (
+    SELECT p.id, p.parent_id, p.index_number,
+           sum(coalesce(p.duration_ms, 0)) OVER (PARTITION BY p.parent_id ORDER BY p.index_number)::bigint AS end_ms
+    FROM items p WHERE p.kind = 'part' AND p.parent_id = ANY (@book_ids::uuid[])
+)
+SELECT DISTINCT ON (s.parent_id) s.parent_id::uuid AS book_id, s.id AS part_id
+FROM spans s JOIN user_item_data d ON d.item_id = s.parent_id AND d.user_id = skein_user_id()
+WHERE s.end_ms > d.position_ms
+ORDER BY s.parent_id, s.index_number;
+
 -- name: ListBookChapters :many
 SELECT * FROM book_chapters WHERE book_id = $1 ORDER BY idx;
 

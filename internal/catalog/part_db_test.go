@@ -53,4 +53,17 @@ func TestPartProgress(t *testing.T) {
 	if !got[p1].Played || got[p2].Played || got[p2].PositionMs != hour/2 {
 		t.Errorf("parts = %+v / %+v, want part 1 played and part 2 half way", got[p1], got[p2])
 	}
+
+	// Continue listening for a single-file client: the book shows as the part
+	// being played, at its own position.
+	page, err := s.ResumePlayable(ctx, 10)
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != p2 || page.UserData[p2].PositionMs != hour/2 {
+		t.Errorf("resume = %+v, %v; want part 2 half way", page, err)
+	}
+	if _, err := s.ReportProgress(ctx, p1, hour/4); err != nil {
+		t.Fatal(err)
+	}
+	if page, err = s.ResumePlayable(ctx, 10); err != nil || len(page.Items) != 1 || page.Items[0].ID != p1 {
+		t.Errorf("after moving back: %+v, %v; want part 1", page.Items, err)
+	}
 }

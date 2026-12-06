@@ -56,9 +56,10 @@ func (a *api) reportPlayback(record, stopped bool) authed {
 	}
 }
 
-// resume lists the caller's unfinished movies and episodes.
+// resume lists the caller's unfinished movies, episodes and audiobooks, each
+// book as the part it is in.
 func (a *api) resume(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
-	page, err := a.Catalog.Resume(r.Context(), readParams(r).int("Limit", 0))
+	page, err := a.Catalog.ResumePlayable(r.Context(), readParams(r).int("Limit", 0))
 	a.writeItems(w, r, page, err)
 }
 

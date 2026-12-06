@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/media"
@@ -21,6 +22,53 @@ func partIDs(items []Item) []uuid.UUID {
 		}
 	}
 	return ids
+}
+
+// ResumePlayable is Resume for clients that only play single files: each
+// unfinished book is replaced by the part the listener is in. Books whose
+// parts can't be placed are left out, since such a client could not play them.
+func (s *Store) ResumePlayable(ctx context.Context, limit int) (Page, error) {
+	page, err := s.Resume(ctx, limit)
+	if err != nil {
+		return page, err
+	}
+	var books []uuid.UUID
+	for _, it := range page.Items {
+		if it.Kind == media.Book {
+			books = append(books, it.ID)
+		}
+	}
+	if len(books) == 0 {
+		return page, nil
+	}
+	err = s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) error {
+		rows, err := q.CurrentParts(ctx, books)
+		if err != nil {
+			return err
+		}
+		current := make(map[uuid.UUID]uuid.UUID, len(rows))
+		for _, r := range rows {
+			current[r.BookID] = r.PartID
+		}
+		items := make([]Item, 0, len(page.Items))
+		for _, it := range page.Items {
+			if it.Kind != media.Book {
+				items = append(items, it)
+				continue
+			}
+			if id, ok := current[it.ID]; ok {
+				part, err := q.GetItem(ctx, id)
+				if err != nil {
+					return err
+				}
+				items = append(items, part)
+			}
+		}
+		page.Items, page.Total = items, len(items)
+		page.UserData, err = userData(ctx, q, items)
+		return err
+	})
+	return page, err
 }
 
 // reportPart records a position inside a part as a position in its book.
