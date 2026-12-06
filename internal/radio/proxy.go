@@ -1,20 +1,23 @@
+// Package radio proxies internet radio streams. A station URL is typed in by
+// a user, so the proxy dials through netguard and never becomes a way to reach
+// the server's own network.
 package radio
 
 import (
 	"context"
-	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/adamsih300u/skein/internal/netguard"
 )
 
 // Limits on streams one pod relays.
 const (
 	maxStreams  = 32
 	idleTimeout = 30 * time.Second
-	maxRedirect = 5
 )
 
 // passHeaders are what a client needs from the station's reply: the codec
@@ -30,21 +33,7 @@ type Proxy struct {
 
 // NewProxy returns a proxy. allowPrivate is asked at each connection.
 func NewProxy(allowPrivate func() bool) *Proxy {
-	tr := &http.Transport{
-		DialContext:           dialer(allowPrivate).DialContext,
-		Proxy:                 nil, // a proxy in the environment would sidestep the address check
-		TLSHandshakeTimeout:   10 * time.Second,
-		ResponseHeaderTimeout: 15 * time.Second,
-	}
-	return &Proxy{
-		client: &http.Client{Transport: tr, CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= maxRedirect {
-				return errors.New("radio: too many redirects")
-			}
-			return ValidateURL(req.URL.String())
-		}},
-		slots: make(chan struct{}, maxStreams),
-	}
+	return &Proxy{client: netguard.NewClient(allowPrivate), slots: make(chan struct{}, maxStreams)}
 }
 
 // audible reports whether a reply looks like a stream rather than a web page,
@@ -60,7 +49,7 @@ func audible(h http.Header) bool {
 // Serve relays the station at streamURL to w until the client leaves, the
 // station ends or it goes quiet.
 func (p *Proxy) Serve(ctx context.Context, w http.ResponseWriter, r *http.Request, streamURL string) {
-	if err := ValidateURL(streamURL); err != nil {
+	if err := netguard.ValidateURL(streamURL); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}

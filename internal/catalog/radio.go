@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
-	"github.com/adamsih300u/skein/internal/radio"
+	"github.com/adamsih300u/skein/internal/netguard"
 )
 
 // maxPersonalStations bounds how many stations one user keeps.
@@ -30,11 +30,11 @@ func (in StationInput) clean() (StationInput, error) {
 	if in.Name == "" || len(in.Name) > 200 {
 		return in, fmt.Errorf("%w: a name of 1 to 200 characters is required", ErrInvalid)
 	}
-	if err := radio.ValidateURL(in.StreamURL); err != nil {
+	if err := netguard.ValidateURL(in.StreamURL); err != nil {
 		return in, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
 	if in.Homepage != "" {
-		if err := radio.ValidateURL(in.Homepage); err != nil {
+		if err := netguard.ValidateURL(in.Homepage); err != nil {
 			return in, fmt.Errorf("%w: homepage: %v", ErrInvalid, err)
 		}
 	}
