@@ -795,6 +795,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/podcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The podcasts you follow
+         * @description 403 when an admin has not turned podcasts on for your account.
+         */
+        get: operations["listPodcasts"];
+        put?: never;
+        /**
+         * Follow a podcast by its feed address
+         * @description The feed is fetched first, so an address that is not a podcast feed is refused with 400. Following a feed someone else already follows shares its episodes and downloads.
+         */
+        post: operations["followPodcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/podcasts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** One podcast you follow */
+        get: operations["getPodcast"];
+        put?: never;
+        post?: never;
+        /** Stop following a podcast */
+        delete: operations["unfollowPodcast"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/podcasts/{id}/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A podcast's episodes, newest first, with your progress */
+        get: operations["listPodcastEpisodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/podcast-episodes/{id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save your place in an episode, or mark it played
+         * @description Within the last 5% an episode counts as played.
+         */
+        put: operations["setPodcastProgress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/podcast-episodes/{id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An episode's audio, with range support
+         * @description An episode the server has not downloaded yet is fetched first, so the first request can take a while. Accepts `api_key` like the media stream.
+         */
+        get: operations["getPodcastAudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/hls/{session}/{name}": {
         parameters: {
             query?: never;
@@ -1206,6 +1307,8 @@ export interface components {
             allowTags: string[];
             /** @description Items with any of these NFO tags are hidden, even when allowed. Ignored for admins. */
             blockTags: string[];
+            /** @description May follow podcasts; off until an admin turns it on */
+            podcasts: boolean;
             budget?: components["schemas"]["BudgetLimit"];
             /** Format: date-time */
             createdAt: string;
@@ -1226,6 +1329,7 @@ export interface components {
             libraries?: string[];
             allowTags?: string[];
             blockTags?: string[];
+            podcasts?: boolean;
         };
         PasswordReset: {
             password: string;
@@ -1550,6 +1654,54 @@ export interface components {
             /** Format: int64 */
             positionMs: number;
             title?: string;
+        };
+        Podcast: {
+            /** Format: uuid */
+            id: string;
+            /** @description The feed address */
+            url: string;
+            /** @description Empty until the first fetch finishes */
+            title: string;
+            author: string;
+            description: string;
+            /** @description The feed's own artwork address */
+            imageUrl?: string;
+            /** @description Why the last refresh failed; empty when it worked */
+            error?: string;
+            /** Format: date-time */
+            fetchedAt?: string;
+            /** @description How many recent episodes the server keeps downloaded */
+            keepLatest: number;
+            /** Format: int64 */
+            unplayed: number;
+        };
+        NewPodcast: {
+            url: string;
+            /** @description Defaults to 10 */
+            keepLatest?: number;
+        };
+        PodcastEpisode: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /**
+             * Format: int64
+             * @description 0 when the feed doesn't say
+             */
+            durationMs: number;
+            /** @description Ready on the server; others are fetched when played */
+            downloaded: boolean;
+            /** Format: int64 */
+            positionMs: number;
+            played: boolean;
+        };
+        PodcastProgress: {
+            /** Format: int64 */
+            positionMs: number;
+            played?: boolean;
         };
         MediaStream: {
             index: number;
@@ -3258,6 +3410,204 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    listPodcasts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Podcast"][];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    followPodcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPodcast"];
+            };
+        };
+        responses: {
+            /** @description Following */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Podcast"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    getPodcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Podcast"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    unfollowPodcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listPodcastEpisodes: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastEpisode"][];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    setPodcastProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PodcastProgress"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getPodcastAudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": string;
+                };
+            };
+            /** @description Partial audio */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            /** @description No such episode */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The audio could not be fetched */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getHlsFile: {

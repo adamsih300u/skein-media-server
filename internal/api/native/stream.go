@@ -61,6 +61,10 @@ func isStreamRequest(r *http.Request) bool {
 		parts := strings.Split(rest, "/")
 		return len(parts) == 2 && parts[1] == "stream"
 	}
+	if rest, ok := strings.CutPrefix(r.URL.Path, Prefix+"/podcast-episodes/"); ok {
+		parts := strings.Split(rest, "/")
+		return len(parts) == 2 && parts[1] == "audio"
+	}
 	rest, ok := strings.CutPrefix(r.URL.Path, Prefix+"/items/")
 	if !ok {
 		return false

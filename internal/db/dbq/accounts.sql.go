@@ -231,19 +231,21 @@ const updateUser = `-- name: UpdateUser :one
 
 UPDATE users SET name = $1, is_admin = $2, disabled = $3,
     all_libraries = $4, allow_tags = $5::text[], block_tags = $6::text[],
+    podcasts_enabled = $7::boolean,
     auth_version = auth_version + 1
-WHERE id = $7
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations
+WHERE id = $8
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled
 `
 
 type UpdateUserParams struct {
-	Name         string
-	IsAdmin      bool
-	Disabled     bool
-	AllLibraries bool
-	AllowTags    []string
-	BlockTags    []string
-	ID           uuid.UUID
+	Name            string
+	IsAdmin         bool
+	Disabled        bool
+	AllLibraries    bool
+	AllowTags       []string
+	BlockTags       []string
+	PodcastsEnabled bool
+	ID              uuid.UUID
 }
 
 // User administration, login throttle and setup code. These run as the
@@ -256,6 +258,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		arg.AllLibraries,
 		arg.AllowTags,
 		arg.BlockTags,
+		arg.PodcastsEnabled,
 		arg.ID,
 	)
 	var i User
@@ -271,6 +274,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.AllowTags,
 		&i.BlockTags,
 		&i.AcceptRecommendations,
+		&i.PodcastsEnabled,
 	)
 	return i, err
 }

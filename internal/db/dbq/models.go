@@ -206,6 +206,51 @@ type PlaylistShare struct {
 	CanEdit    bool
 }
 
+type PodcastEpisode struct {
+	ID            uuid.UUID
+	FeedID        uuid.UUID
+	Guid          string
+	Title         string
+	Description   string
+	PublishedAt   time.Time
+	DurationMs    int64
+	EnclosureUrl  string
+	Mime          string
+	SizeBytes     int64
+	FilePath      string
+	DownloadError string
+}
+
+type PodcastFeed struct {
+	ID           uuid.UUID
+	Url          string
+	Title        string
+	Author       string
+	Description  string
+	ImageUrl     string
+	Etag         string
+	LastModified string
+	FetchedAt    *time.Time
+	NextFetchAt  time.Time
+	Error        string
+	CreatedAt    time.Time
+}
+
+type PodcastProgress struct {
+	UserID     uuid.UUID
+	EpisodeID  uuid.UUID
+	PositionMs int64
+	Played     bool
+	UpdatedAt  time.Time
+}
+
+type PodcastSubscription struct {
+	UserID     uuid.UUID
+	FeedID     uuid.UUID
+	KeepLatest int32
+	CreatedAt  time.Time
+}
+
 type RadioStation struct {
 	ID        uuid.UUID
 	OwnerID   *uuid.UUID
@@ -276,6 +321,7 @@ type User struct {
 	AllowTags             []string
 	BlockTags             []string
 	AcceptRecommendations bool
+	PodcastsEnabled       bool
 }
 
 type UserItemDatum struct {

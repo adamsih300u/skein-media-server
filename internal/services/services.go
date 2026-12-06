@@ -10,6 +10,7 @@ import (
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
+	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/radio"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
@@ -33,4 +34,6 @@ type Services struct {
 	Proxies httpserver.TrustedProxies
 	// Radio relays internet radio streams.
 	Radio *radio.Proxy
+	// Podcasts follows feeds and serves episodes; nil in tests that don't need it.
+	Podcasts *podcast.Service
 }

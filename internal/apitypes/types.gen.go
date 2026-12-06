@@ -556,6 +556,9 @@ type Account struct {
 	// Libraries Libraries this account sees when allLibraries is false
 	Libraries []openapi_types.UUID `json:"libraries"`
 	Name      string               `json:"name"`
+
+	// Podcasts May follow podcasts; off until an admin turns it on
+	Podcasts bool `json:"podcasts"`
 }
 
 // AccountPatch defines model for AccountPatch.
@@ -567,6 +570,7 @@ type AccountPatch struct {
 	IsAdmin      *bool                 `json:"isAdmin,omitempty"`
 	Libraries    *[]openapi_types.UUID `json:"libraries,omitempty"`
 	Name         *string               `json:"name,omitempty"`
+	Podcasts     *bool                 `json:"podcasts,omitempty"`
 }
 
 // AdminTags defines model for AdminTags.
@@ -994,6 +998,13 @@ type NewLibrary struct {
 	Paths []string    `json:"paths"`
 }
 
+// NewPodcast defines model for NewPodcast.
+type NewPodcast struct {
+	// KeepLatest Defaults to 10
+	KeepLatest *int   `json:"keepLatest,omitempty"`
+	Url        string `json:"url"`
+}
+
 // Palette CSS colors. tiles are the backgrounds a color tile picks from.
 type Palette struct {
 	Accent string `json:"accent"`
@@ -1152,6 +1163,52 @@ type PlaylistUpdate struct {
 
 // PlaylistUpdateShare defines model for PlaylistUpdate.Share.
 type PlaylistUpdateShare string
+
+// Podcast defines model for Podcast.
+type Podcast struct {
+	Author      string `json:"author"`
+	Description string `json:"description"`
+
+	// Error Why the last refresh failed; empty when it worked
+	Error     *string            `json:"error,omitempty"`
+	FetchedAt *time.Time         `json:"fetchedAt,omitempty"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// ImageUrl The feed's own artwork address
+	ImageUrl *string `json:"imageUrl,omitempty"`
+
+	// KeepLatest How many recent episodes the server keeps downloaded
+	KeepLatest int `json:"keepLatest"`
+
+	// Title Empty until the first fetch finishes
+	Title    string `json:"title"`
+	Unplayed int64  `json:"unplayed"`
+
+	// Url The feed address
+	Url string `json:"url"`
+}
+
+// PodcastEpisode defines model for PodcastEpisode.
+type PodcastEpisode struct {
+	Description string `json:"description"`
+
+	// Downloaded Ready on the server; others are fetched when played
+	Downloaded bool `json:"downloaded"`
+
+	// DurationMs 0 when the feed doesn't say
+	DurationMs  int64              `json:"durationMs"`
+	Id          openapi_types.UUID `json:"id"`
+	Played      bool               `json:"played"`
+	PositionMs  int64              `json:"positionMs"`
+	PublishedAt time.Time          `json:"publishedAt"`
+	Title       string             `json:"title"`
+}
+
+// PodcastProgress defines model for PodcastProgress.
+type PodcastProgress struct {
+	Played     *bool `json:"played,omitempty"`
+	PositionMs int64 `json:"positionMs"`
+}
 
 // PosterRef A poster to show on a library tile; the image URL needs the tag.
 type PosterRef struct {
@@ -1460,6 +1517,12 @@ type OrderPlaylistEntriesJSONBody struct {
 // SetPlaylistSharesJSONBody defines body for SetPlaylistShares for application/json ContentType.
 type SetPlaylistSharesJSONBody = []PlaylistGrantInput
 
+// ListPodcastEpisodesParams defines parameters for ListPodcastEpisodes.
+type ListPodcastEpisodesParams struct {
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
 // ListRecommendationsParams defines parameters for ListRecommendations.
 type ListRecommendationsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -1515,6 +1578,12 @@ type OrderPlaylistEntriesJSONRequestBody OrderPlaylistEntriesJSONBody
 
 // SetPlaylistSharesJSONRequestBody defines body for SetPlaylistShares for application/json ContentType.
 type SetPlaylistSharesJSONRequestBody = SetPlaylistSharesJSONBody
+
+// SetPodcastProgressJSONRequestBody defines body for SetPodcastProgress for application/json ContentType.
+type SetPodcastProgressJSONRequestBody = PodcastProgress
+
+// FollowPodcastJSONRequestBody defines body for FollowPodcast for application/json ContentType.
+type FollowPodcastJSONRequestBody = NewPodcast
 
 // CreateStationJSONRequestBody defines body for CreateStation for application/json ContentType.
 type CreateStationJSONRequestBody = StationInput
@@ -1707,6 +1776,27 @@ type ServerInterface interface {
 	// SetPlaylistShares Replace who the playlist is shared with (owner)
 	// (PUT /playlists/{id}/shares)
 	SetPlaylistShares(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetPodcastAudio An episode's audio, with range support
+	// (GET /podcast-episodes/{id}/audio)
+	GetPodcastAudio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// SetPodcastProgress Save your place in an episode, or mark it played
+	// (PUT /podcast-episodes/{id}/progress)
+	SetPodcastProgress(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListPodcasts The podcasts you follow
+	// (GET /podcasts)
+	ListPodcasts(w http.ResponseWriter, r *http.Request)
+	// FollowPodcast Follow a podcast by its feed address
+	// (POST /podcasts)
+	FollowPodcast(w http.ResponseWriter, r *http.Request)
+	// UnfollowPodcast Stop following a podcast
+	// (DELETE /podcasts/{id})
+	UnfollowPodcast(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetPodcast One podcast you follow
+	// (GET /podcasts/{id})
+	GetPodcast(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListPodcastEpisodes A podcast's episodes, newest first, with your progress
+	// (GET /podcasts/{id}/episodes)
+	ListPodcastEpisodes(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ListPodcastEpisodesParams)
 	// ListStations Your stations and the shared ones you may use
 	// (GET /radio)
 	ListStations(w http.ResponseWriter, r *http.Request)
@@ -3456,6 +3546,193 @@ func (siw *ServerInterfaceWrapper) SetPlaylistShares(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetPodcastAudio operation middleware
+func (siw *ServerInterfaceWrapper) GetPodcastAudio(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPodcastAudio(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetPodcastProgress operation middleware
+func (siw *ServerInterfaceWrapper) SetPodcastProgress(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetPodcastProgress(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPodcasts operation middleware
+func (siw *ServerInterfaceWrapper) ListPodcasts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPodcasts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FollowPodcast operation middleware
+func (siw *ServerInterfaceWrapper) FollowPodcast(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FollowPodcast(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnfollowPodcast operation middleware
+func (siw *ServerInterfaceWrapper) UnfollowPodcast(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnfollowPodcast(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPodcast operation middleware
+func (siw *ServerInterfaceWrapper) GetPodcast(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPodcast(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPodcastEpisodes operation middleware
+func (siw *ServerInterfaceWrapper) ListPodcastEpisodes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPodcastEpisodesParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPodcastEpisodes(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListStations operation middleware
 func (siw *ServerInterfaceWrapper) ListStations(w http.ResponseWriter, r *http.Request) {
 
@@ -4053,6 +4330,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/bookmarks", wrapper.ListBookmarks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/bookmarks", wrapper.AddBookmark)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/bookmarks/{id}", wrapper.RemoveBookmark)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts", wrapper.ListPodcasts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/podcasts", wrapper.FollowPodcast)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/podcasts/{id}", wrapper.UnfollowPodcast)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts/{id}", wrapper.GetPodcast)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts/{id}/episodes", wrapper.ListPodcastEpisodes)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/podcast-episodes/{id}/progress", wrapper.SetPodcastProgress)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcast-episodes/{id}/audio", wrapper.GetPodcastAudio)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/hls/{session}/{name}", wrapper.GetHlsFile)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/progress", wrapper.ReportProgress)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/items/{id}/played", wrapper.MarkUnplayed)
@@ -7099,6 +7383,459 @@ func (response SetPlaylistShares404JSONResponse) VisitSetPlaylistSharesResponse(
 	return err
 }
 
+type GetPodcastAudioRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetPodcastAudioResponseObject interface {
+	VisitGetPodcastAudioResponse(w http.ResponseWriter) error
+}
+
+type GetPodcastAudio200AudiompegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetPodcastAudio200AudiompegResponse) VisitGetPodcastAudioResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "audio/mpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetPodcastAudio206Response struct {
+}
+
+func (response GetPodcastAudio206Response) VisitGetPodcastAudioResponse(w http.ResponseWriter) error {
+	w.WriteHeader(206)
+	return nil
+}
+
+type GetPodcastAudio401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetPodcastAudio401JSONResponse) VisitGetPodcastAudioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPodcastAudio403JSONResponse Error
+
+func (response GetPodcastAudio403JSONResponse) VisitGetPodcastAudioResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPodcastAudio404Response struct {
+}
+
+func (response GetPodcastAudio404Response) VisitGetPodcastAudioResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type GetPodcastAudio502Response struct {
+}
+
+func (response GetPodcastAudio502Response) VisitGetPodcastAudioResponse(w http.ResponseWriter) error {
+	w.WriteHeader(502)
+	return nil
+}
+
+type SetPodcastProgressRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *SetPodcastProgressJSONRequestBody
+}
+
+type SetPodcastProgressResponseObject interface {
+	VisitSetPodcastProgressResponse(w http.ResponseWriter) error
+}
+
+type SetPodcastProgress204Response struct {
+}
+
+func (response SetPodcastProgress204Response) VisitSetPodcastProgressResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetPodcastProgress400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetPodcastProgress400JSONResponse) VisitSetPodcastProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPodcastProgress401JSONResponse Error
+
+func (response SetPodcastProgress401JSONResponse) VisitSetPodcastProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPodcastProgress403JSONResponse Error
+
+func (response SetPodcastProgress403JSONResponse) VisitSetPodcastProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPodcastProgress404JSONResponse Error
+
+func (response SetPodcastProgress404JSONResponse) VisitSetPodcastProgressResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPodcastsRequestObject struct {
+}
+
+type ListPodcastsResponseObject interface {
+	VisitListPodcastsResponse(w http.ResponseWriter) error
+}
+
+type ListPodcasts200JSONResponse []Podcast
+
+func (response ListPodcasts200JSONResponse) VisitListPodcastsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPodcasts401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListPodcasts401JSONResponse) VisitListPodcastsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPodcasts403JSONResponse Error
+
+func (response ListPodcasts403JSONResponse) VisitListPodcastsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowPodcastRequestObject struct {
+	Body *FollowPodcastJSONRequestBody
+}
+
+type FollowPodcastResponseObject interface {
+	VisitFollowPodcastResponse(w http.ResponseWriter) error
+}
+
+type FollowPodcast201JSONResponse Podcast
+
+func (response FollowPodcast201JSONResponse) VisitFollowPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowPodcast400JSONResponse struct{ ErrorJSONResponse }
+
+func (response FollowPodcast400JSONResponse) VisitFollowPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowPodcast401JSONResponse Error
+
+func (response FollowPodcast401JSONResponse) VisitFollowPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowPodcast403JSONResponse Error
+
+func (response FollowPodcast403JSONResponse) VisitFollowPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnfollowPodcastRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type UnfollowPodcastResponseObject interface {
+	VisitUnfollowPodcastResponse(w http.ResponseWriter) error
+}
+
+type UnfollowPodcast204Response struct {
+}
+
+func (response UnfollowPodcast204Response) VisitUnfollowPodcastResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UnfollowPodcast401JSONResponse struct{ ErrorJSONResponse }
+
+func (response UnfollowPodcast401JSONResponse) VisitUnfollowPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnfollowPodcast403JSONResponse Error
+
+func (response UnfollowPodcast403JSONResponse) VisitUnfollowPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnfollowPodcast404JSONResponse Error
+
+func (response UnfollowPodcast404JSONResponse) VisitUnfollowPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPodcastRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetPodcastResponseObject interface {
+	VisitGetPodcastResponse(w http.ResponseWriter) error
+}
+
+type GetPodcast200JSONResponse Podcast
+
+func (response GetPodcast200JSONResponse) VisitGetPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPodcast401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetPodcast401JSONResponse) VisitGetPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPodcast403JSONResponse Error
+
+func (response GetPodcast403JSONResponse) VisitGetPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPodcast404JSONResponse Error
+
+func (response GetPodcast404JSONResponse) VisitGetPodcastResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPodcastEpisodesRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params ListPodcastEpisodesParams
+}
+
+type ListPodcastEpisodesResponseObject interface {
+	VisitListPodcastEpisodesResponse(w http.ResponseWriter) error
+}
+
+type ListPodcastEpisodes200JSONResponse []PodcastEpisode
+
+func (response ListPodcastEpisodes200JSONResponse) VisitListPodcastEpisodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPodcastEpisodes401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListPodcastEpisodes401JSONResponse) VisitListPodcastEpisodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPodcastEpisodes403JSONResponse Error
+
+func (response ListPodcastEpisodes403JSONResponse) VisitListPodcastEpisodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPodcastEpisodes404JSONResponse Error
+
+func (response ListPodcastEpisodes404JSONResponse) VisitListPodcastEpisodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListStationsRequestObject struct {
 }
 
@@ -8407,6 +9144,27 @@ type StrictServerInterface interface {
 	// SetPlaylistShares Replace who the playlist is shared with (owner)
 	// (PUT /playlists/{id}/shares)
 	SetPlaylistShares(ctx context.Context, request SetPlaylistSharesRequestObject) (SetPlaylistSharesResponseObject, error)
+	// GetPodcastAudio An episode's audio, with range support
+	// (GET /podcast-episodes/{id}/audio)
+	GetPodcastAudio(ctx context.Context, request GetPodcastAudioRequestObject) (GetPodcastAudioResponseObject, error)
+	// SetPodcastProgress Save your place in an episode, or mark it played
+	// (PUT /podcast-episodes/{id}/progress)
+	SetPodcastProgress(ctx context.Context, request SetPodcastProgressRequestObject) (SetPodcastProgressResponseObject, error)
+	// ListPodcasts The podcasts you follow
+	// (GET /podcasts)
+	ListPodcasts(ctx context.Context, request ListPodcastsRequestObject) (ListPodcastsResponseObject, error)
+	// FollowPodcast Follow a podcast by its feed address
+	// (POST /podcasts)
+	FollowPodcast(ctx context.Context, request FollowPodcastRequestObject) (FollowPodcastResponseObject, error)
+	// UnfollowPodcast Stop following a podcast
+	// (DELETE /podcasts/{id})
+	UnfollowPodcast(ctx context.Context, request UnfollowPodcastRequestObject) (UnfollowPodcastResponseObject, error)
+	// GetPodcast One podcast you follow
+	// (GET /podcasts/{id})
+	GetPodcast(ctx context.Context, request GetPodcastRequestObject) (GetPodcastResponseObject, error)
+	// ListPodcastEpisodes A podcast's episodes, newest first, with your progress
+	// (GET /podcasts/{id}/episodes)
+	ListPodcastEpisodes(ctx context.Context, request ListPodcastEpisodesRequestObject) (ListPodcastEpisodesResponseObject, error)
 	// ListStations Your stations and the shared ones you may use
 	// (GET /radio)
 	ListStations(ctx context.Context, request ListStationsRequestObject) (ListStationsResponseObject, error)
@@ -10060,6 +10818,199 @@ func (sh *strictHandler) SetPlaylistShares(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetPlaylistSharesResponseObject); ok {
 		if err := validResponse.VisitSetPlaylistSharesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPodcastAudio operation middleware
+func (sh *strictHandler) GetPodcastAudio(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetPodcastAudioRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPodcastAudio(ctx, request.(GetPodcastAudioRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPodcastAudio")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPodcastAudioResponseObject); ok {
+		if err := validResponse.VisitGetPodcastAudioResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetPodcastProgress operation middleware
+func (sh *strictHandler) SetPodcastProgress(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request SetPodcastProgressRequestObject
+
+	request.Id = id
+
+	var body SetPodcastProgressJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetPodcastProgress(ctx, request.(SetPodcastProgressRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetPodcastProgress")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetPodcastProgressResponseObject); ok {
+		if err := validResponse.VisitSetPodcastProgressResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPodcasts operation middleware
+func (sh *strictHandler) ListPodcasts(w http.ResponseWriter, r *http.Request) {
+	var request ListPodcastsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListPodcasts(ctx, request.(ListPodcastsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPodcasts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPodcastsResponseObject); ok {
+		if err := validResponse.VisitListPodcastsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FollowPodcast operation middleware
+func (sh *strictHandler) FollowPodcast(w http.ResponseWriter, r *http.Request) {
+	var request FollowPodcastRequestObject
+
+	var body FollowPodcastJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.FollowPodcast(ctx, request.(FollowPodcastRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FollowPodcast")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FollowPodcastResponseObject); ok {
+		if err := validResponse.VisitFollowPodcastResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnfollowPodcast operation middleware
+func (sh *strictHandler) UnfollowPodcast(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UnfollowPodcastRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnfollowPodcast(ctx, request.(UnfollowPodcastRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnfollowPodcast")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnfollowPodcastResponseObject); ok {
+		if err := validResponse.VisitUnfollowPodcastResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPodcast operation middleware
+func (sh *strictHandler) GetPodcast(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetPodcastRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPodcast(ctx, request.(GetPodcastRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPodcast")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPodcastResponseObject); ok {
+		if err := validResponse.VisitGetPodcastResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPodcastEpisodes operation middleware
+func (sh *strictHandler) ListPodcastEpisodes(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ListPodcastEpisodesParams) {
+	var request ListPodcastEpisodesRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListPodcastEpisodes(ctx, request.(ListPodcastEpisodesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPodcastEpisodes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPodcastEpisodesResponseObject); ok {
+		if err := validResponse.VisitListPodcastEpisodesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

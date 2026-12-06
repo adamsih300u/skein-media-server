@@ -36,6 +36,7 @@ type UserInfo struct {
 	Libraries    []uuid.UUID
 	AllowTags    []string
 	BlockTags    []string
+	Podcasts     bool          // may follow podcasts
 	Budget       *budget.Limit // nil: no viewing limit
 	CreatedAt    time.Time
 }
@@ -57,6 +58,7 @@ type UserPatch struct {
 	Libraries    *[]uuid.UUID
 	AllowTags    *[]string
 	BlockTags    *[]string
+	Podcasts     *bool
 }
 
 // ListUsers returns every account with its library access.
@@ -137,7 +139,7 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, p UserPatch) (Us
 			return err
 		}
 		arg := dbq.UpdateUserParams{ID: id, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled, AllLibraries: u.AllLibraries,
-			AllowTags: u.AllowTags, BlockTags: u.BlockTags}
+			AllowTags: u.AllowTags, BlockTags: u.BlockTags, PodcastsEnabled: u.PodcastsEnabled}
 		if p.Name != nil {
 			if arg.Name = strings.TrimSpace(*p.Name); arg.Name == "" {
 				return ErrWeakInput
@@ -146,6 +148,7 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, p UserPatch) (Us
 		setIf(&arg.IsAdmin, p.IsAdmin)
 		setIf(&arg.Disabled, p.Disabled)
 		setIf(&arg.AllLibraries, p.AllLibraries)
+		setIf(&arg.PodcastsEnabled, p.Podcasts)
 		if p.AllowTags != nil {
 			arg.AllowTags = NormalizeTags(*p.AllowTags)
 		}
@@ -269,7 +272,7 @@ func info(u dbq.User, libs []uuid.UUID) UserInfo {
 	}
 	return UserInfo{ID: u.ID, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled,
 		AllLibraries: u.AllLibraries, Libraries: libs, AllowTags: nonNil(u.AllowTags), BlockTags: nonNil(u.BlockTags),
-		CreatedAt: u.CreatedAt}
+		Podcasts: u.PodcastsEnabled, CreatedAt: u.CreatedAt}
 }
 
 func nonNil(s []string) []string {

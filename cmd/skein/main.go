@@ -22,6 +22,7 @@ import (
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/identity"
+	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/providers/httpx"
 	"github.com/adamsih300u/skein/internal/providers/keys"
 	"github.com/adamsih300u/skein/internal/radio"
@@ -66,7 +67,9 @@ func run() error {
 	}
 
 	ks := keys.Load(nil)
+	pods := podcast.New(pool, cfg.DataDir, func() bool { return cfg.RadioAllowPrivate })
 	if cfg.Roles.Has(roles.Catalog) {
+		go pods.Run(ctx)
 		ref := &artwork.Refresher{
 			Providers: newProviders(ks), Store: dbq.New(pool), DataDir: cfg.DataDir,
 			HTTP: httpx.New(httpx.Options{Name: "images", Rate: 20, Burst: 10, Secrets: ks.Secrets()}),
@@ -95,6 +98,7 @@ func run() error {
 		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
 		Radio:      radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),
+		Podcasts:   pods,
 	}
 	if cfg.Roles.Has(roles.API) {
 		if err := svc.Auth.PrepareSetup(ctx); err != nil {
