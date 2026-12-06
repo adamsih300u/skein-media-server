@@ -2,15 +2,19 @@
   import { getWrapped } from "../api/wrappedEndpoints";
   import { preferences } from "../preferences.svelte";
   import { href } from "../router.svelte";
+  import { session } from "../session.svelte";
   import { isWrappedSeason, listened } from "../wrapped";
+  import { hasSeenWrapped } from "../wrappedSeen";
 
   let minutes = $state<number | null>(null);
   const season = isWrappedSeason();
   const year = new Date().getFullYear();
+  // Once watched, the header button is enough.
+  const seen = session.user ? hasSeenWrapped(localStorage, session.user.id, year) : false;
 
   // Only worth showing once there is something to look back on.
   $effect(() => {
-    if (!season || !preferences.wrapped) return;
+    if (!season || seen || !preferences.wrapped) return;
     getWrapped().then(
       (w) => (minutes = w.plays > 0 ? w.minutes : null),
       () => (minutes = null),
@@ -18,7 +22,7 @@
   });
 </script>
 
-{#if season && preferences.wrapped && minutes !== null}
+{#if season && !seen && preferences.wrapped && minutes !== null}
   <a class="banner" href={href("/wrapped")}>
     <strong>Your {year} Wrapped is ready</strong>
     <span>{listened(minutes)} of listening and watching. See your year.</span>

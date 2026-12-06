@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { logout } from "../api/endpoints";
+  import AccountMenu from "./AccountMenu.svelte";
+  import IconLink from "./IconLink.svelte";
   import SkeinMark from "./SkeinMark.svelte";
   import { podcastAccess } from "../podcasts/access.svelte";
   import { preferences } from "../preferences.svelte";
   import { href, router } from "../router.svelte";
-  import { session } from "../session.svelte";
 
   let q = $state(router.route.name === "search" ? router.route.q : "");
   let input = $state<HTMLInputElement>();
@@ -13,11 +13,6 @@
     e.preventDefault();
     const term = q.trim();
     if (term) router.go(href(`/search?q=${encodeURIComponent(term)}`));
-  }
-
-  async function signOut(): Promise<void> {
-    await logout().catch(() => {});
-    session.signOut();
   }
 
   $effect(() => {
@@ -43,11 +38,9 @@
     <input bind:this={input} bind:value={q} type="search" placeholder="Search  ( / )" aria-label="Search" />
   </form>
   <nav>
-    {#if preferences.wrapped}<a href={href("/wrapped")}>Wrapped</a>{/if}
-    {#if podcastAccess.enabled}<a href={href("/podcasts")}>Podcasts</a>{/if}
-    {#if session.user?.isAdmin}<a href={href("/admin")}>Admin</a>{/if}
-    <a href={href("/account")}>Account</a>
-    <button class="link" onclick={signOut}>Sign out {session.user?.name}</button>
+    {#if preferences.wrapped}<IconLink href={href("/wrapped")} icon="wrapped" label="Wrapped" />{/if}
+    {#if podcastAccess.enabled}<IconLink href={href("/podcasts")} icon="podcasts" label="Podcasts" />{/if}
+    <AccountMenu />
   </nav>
 </header>
 
@@ -78,12 +71,7 @@
   nav {
     margin-left: auto;
     display: flex;
-    gap: 1.25rem;
+    gap: 0.5rem;
     align-items: center;
-  }
-  nav a,
-  .link {
-    color: var(--muted);
-    font-size: 0.9rem;
   }
 </style>

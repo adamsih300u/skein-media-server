@@ -5,7 +5,9 @@
   import StoryAudio from "../lib/components/story/StoryAudio.svelte";
   import StoryPlayer from "../lib/components/story/StoryPlayer.svelte";
   import { router } from "../lib/router.svelte";
+  import { session } from "../lib/session.svelte";
   import { buildSlides, durationsOf } from "../lib/story/slides";
+  import { markWrappedSeen } from "../lib/wrappedSeen";
 
   let data = $state<Wrapped | null>(null);
   let error = $state<string | null>(null);
@@ -18,6 +20,14 @@
   });
 
   const slides = $derived(data ? buildSlides(data) : []);
+
+  // Leaving a story that had slides counts as watching it.
+  $effect(() => {
+    const user = session.user;
+    const year = data?.year;
+    if (!user || year === undefined || slides.length === 0) return;
+    return () => markWrappedSeen(localStorage, user.id, year);
+  });
   let paused = $state(false);
   const topTrack = $derived(data?.tracks[0]?.id);
   const close = (): void => router.back();
