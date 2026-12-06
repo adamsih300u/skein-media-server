@@ -4,12 +4,20 @@ options:
   bundleIdPrefix: tv.skein
   deploymentTarget:
     iOS: "17.0"
+packages:
+  SkeinKit:
+    path: Packages/SkeinKit
 targets:
   Skein:
     type: application
     platform: iOS
     sources:
       - Skein
+    dependencies:
+      - package: SkeinKit
+        product: SkeinCore
+      - package: SkeinKit
+        product: SkeinAPI
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tv.skein.iosplayer

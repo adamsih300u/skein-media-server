@@ -1,0 +1,25 @@
+import SkeinCore
+import SwiftUI
+
+/// The round account button: switch user, add one, sign out.
+struct AccountMenu: View {
+    let account: Account
+    @Environment(SessionManager.self) private var session
+
+    var body: some View {
+        Menu {
+            Text("\(account.userName) on \(account.serverName)")
+            ForEach(session.accounts.filter { $0.id != account.id }) { other in
+                Button("Switch to \(other.userName)") { session.switchTo(other) }
+            }
+            Button("Add user", systemImage: "person.badge.plus") { session.addUser() }
+            Button("Use another server", systemImage: "server.rack") { session.useAnotherServer() }
+            Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                Task { await session.signOut() }
+            }
+        } label: {
+            Image(systemName: "person.crop.circle").font(.title2)
+        }
+        .accessibilityLabel("Account")
+    }
+}

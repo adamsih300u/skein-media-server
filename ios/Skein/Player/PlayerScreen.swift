@@ -1,0 +1,129 @@
+import SkeinCore
+import SwiftUI
+
+/// Creates the playback session when the player opens and closes it when it goes.
+struct PlayerScreen: View {
+    let tile: Tile
+    @Environment(SessionManager.self) private var session
+    @State private var model: PlayerModel?
+
+    var body: some View {
+        Group {
+            if let model { PlayerContent(model: model) } else { Color.black.ignoresSafeArea() }
+        }
+        .task {
+            let created = PlayerModel(tile: tile, session: session)
+            model = created
+            await created.start()
+        }
+        .onDisappear { model?.close() }
+    }
+}
+
+/// Portrait stacks the picture over the controls. Landscape fills the screen
+/// with the picture and floats the controls over it, hiding them while playing.
+struct PlayerContent: View {
+    let model: PlayerModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var controlsVisible = true
+    @State private var hideTimer: Task<Void, Never>?
+
+    var body: some View {
+        GeometryReader { geo in
+            let landscape = geo.size.width > geo.size.height
+            ZStack {
+                Color.black.ignoresSafeArea()
+                if model.isAudioOnly {
+                    AudioLayout(model: model, landscape: landscape, close: dismiss.callAsFunction)
+                } else if landscape {
+                    fullScreenVideo
+                } else {
+                    portraitVideo
+                }
+                status
+            }
+            .statusBarHidden(landscape && !model.isAudioOnly)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var video: some View {
+        ZStack {
+            VideoSurface(player: model.player, active: scenePhase == .active)
+            SubtitleOverlay(text: model.cueText)
+        }
+    }
+
+    private var portraitVideo: some View {
+        VStack(spacing: 16) {
+            PlayerTopBar(model: model, close: dismiss.callAsFunction).padding(.horizontal)
+            video.aspectRatio(16.0 / 9.0, contentMode: .fit)
+            VStack(spacing: 20) {
+                ScrubberBar(model: model)
+                TransportRow(model: model)
+            }
+            .padding(.horizontal)
+            Spacer()
+        }
+    }
+
+    private var fullScreenVideo: some View {
+        ZStack {
+            video.ignoresSafeArea()
+            Color.clear.contentShape(Rectangle()).onTapGesture { toggleControls() }
+            if controlsVisible {
+                VStack {
+                    PlayerTopBar(model: model, close: dismiss.callAsFunction)
+                    Spacer()
+                    TransportRow(model: model, size: 40)
+                    Spacer()
+                    ScrubberBar(model: model)
+                }
+                .padding()
+                .background(
+                    LinearGradient(colors: [.black.opacity(0.6), .clear, .black.opacity(0.6)],
+                                   startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+                .transition(.opacity)
+            }
+        }
+        .onChange(of: model.isPlaying) { _, playing in
+            if playing { scheduleHide() } else { show() }
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch model.phase {
+        case .loading:
+            ProgressView().controlSize(.large).tint(.white)
+        case .failed(let message):
+            VStack(spacing: 12) {
+                Text(message).multilineTextAlignment(.center)
+                Button("Close", action: dismiss.callAsFunction).buttonStyle(.borderedProminent)
+            }
+            .padding(24)
+            .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(.white)
+        case .ready:
+            EmptyView()
+        }
+    }
+
+    private func toggleControls() {
+        if controlsVisible { withAnimation { controlsVisible = false } } else { show() }
+    }
+
+    private func show() {
+        hideTimer?.cancel()
+        withAnimation { controlsVisible = true }
+        if model.isPlaying { scheduleHide() }
+    }
+
+    private func scheduleHide() {
+        hideTimer?.cancel()
+        hideTimer = Task {
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { withAnimation { controlsVisible = false } }
+        }
+    }
+}

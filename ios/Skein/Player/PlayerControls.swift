@@ -1,0 +1,133 @@
+import SkeinCore
+import SwiftUI
+
+func clockText(_ seconds: Double) -> String {
+    let total = Int(max(seconds, 0).rounded())
+    let (h, m, s) = (total / 3600, total % 3600 / 60, total % 60)
+    return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+}
+
+/// Back 15, play or pause, forward 30.
+struct TransportRow: View {
+    let model: PlayerModel
+    var size: CGFloat = 44
+
+    var body: some View {
+        HStack(spacing: size) {
+            Button { model.skip(by: -15) } label: { Image(systemName: "gobackward.15") }
+                .accessibilityLabel("Back 15 seconds")
+            Button { model.togglePlay() } label: {
+                Image(systemName: model.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                    .font(.system(size: size * 1.5))
+            }
+            .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
+            Button { model.skip(by: 30) } label: { Image(systemName: "goforward.30") }
+                .accessibilityLabel("Forward 30 seconds")
+        }
+        .font(.system(size: size * 0.7))
+        .foregroundStyle(.white)
+    }
+}
+
+struct ScrubberBar: View {
+    let model: PlayerModel
+    @State private var dragging: Double?
+
+    var body: some View {
+        let shown = dragging ?? model.position
+        VStack(spacing: 2) {
+            Slider(
+                value: Binding(get: { shown }, set: { dragging = $0 }),
+                in: 0...max(model.duration, 1)
+            ) { editing in
+                if !editing, let target = dragging {
+                    model.seek(to: target)
+                    dragging = nil
+                }
+            }
+            HStack {
+                Text(clockText(shown))
+                Spacer()
+                Text("-" + clockText(model.duration - shown))
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.white.opacity(0.8))
+        }
+    }
+}
+
+/// The Audio and Subtitles buttons; each shows only when there is a choice.
+struct TrackMenus: View {
+    let model: PlayerModel
+
+    var body: some View {
+        HStack(spacing: 18) {
+            if model.audioTracks.count > 1 {
+                Menu {
+                    Picker("Audio", selection: Binding(
+                        get: { model.audioIndex },
+                        set: { if let index = $0 { model.selectAudio(index) } })
+                    ) {
+                        ForEach(model.audioTracks) { Text($0.label).tag(Int?.some($0.id)) }
+                    }
+                } label: { Image(systemName: "speaker.wave.2") }
+                .accessibilityLabel("Audio")
+            }
+            if !model.subtitleTracks.isEmpty {
+                Menu {
+                    Picker("Subtitles", selection: Binding(
+                        get: { model.subtitleIndex },
+                        set: { model.selectSubtitle($0) })
+                    ) {
+                        Text("Off").tag(Int?.none)
+                        ForEach(model.subtitleTracks) { Text($0.label).tag(Int?.some($0.id)) }
+                    }
+                } label: { Image(systemName: "captions.bubble") }
+                .accessibilityLabel("Subtitles")
+            }
+        }
+        .font(.title3)
+        .foregroundStyle(.white)
+    }
+}
+
+struct SubtitleOverlay: View {
+    let text: String?
+
+    var body: some View {
+        if let text {
+            Text(text)
+                .font(.callout.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 6))
+                .foregroundStyle(.white)
+                .padding(.bottom, 24)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+struct PlayerTopBar: View {
+    let model: PlayerModel
+    let close: () -> Void
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Button(action: close) { Image(systemName: "chevron.down") }
+                .accessibilityLabel("Close player")
+            VStack(alignment: .leading, spacing: 0) {
+                Text(model.tile.title).font(.headline).lineLimit(1)
+                if !model.summary.isEmpty {
+                    Text(model.summary).font(.caption).foregroundStyle(.white.opacity(0.7))
+                }
+            }
+            Spacer()
+            TrackMenus(model: model)
+        }
+        .font(.title3)
+        .foregroundStyle(.white)
+    }
+}

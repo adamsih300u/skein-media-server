@@ -7,5 +7,6 @@
 | 0003 | Per-user isolation: app checks over Postgres RLS | Accepted |
 | 0004 | iOS client: native SwiftUI, built and shipped with Codemagic | Accepted |
 | 0005 | People and credits as tables | Accepted |
+| 0006 | iOS player: AVPlayer, server-planned playback, power-aware by rule | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.
