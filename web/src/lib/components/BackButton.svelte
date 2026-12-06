@@ -12,11 +12,8 @@
 
 <style>
   .bar {
-    /* Pinned just under the header, so Back is in reach however far the page
-       has scrolled. Only as wide as the button, so it never covers content. */
-    position: sticky;
-    top: 4rem;
-    z-index: 5;
+    /* In the page flow, above the content, so it can never sit on top of a
+       page title (a pinned button covered the library name). */
     width: fit-content;
     margin: 0 0 0 2rem;
     padding: 0.5rem 0 0;

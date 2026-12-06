@@ -11,9 +11,9 @@
   }
   const { library }: Props = $props();
 
-  const tabs = ["mixes", "artists", "albums", "playlists", "radio"] as const;
+  const tabs = ["artists", "albums", "playlists", "radio", "mixes"] as const;
   type Tab = (typeof tabs)[number];
-  let tab = $state<Tab>("mixes");
+  let tab = $state<Tab>("artists");
 
   const loadArtists = $derived((offset: number, limit: number) =>
     listItems({ libraryId: library.id, kinds: ["artist"], sort: "name", offset, limit }),
