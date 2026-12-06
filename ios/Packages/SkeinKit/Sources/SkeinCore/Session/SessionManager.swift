@@ -79,6 +79,28 @@ public final class SessionManager {
         open(account)
     }
 
+    // MARK: playback
+
+    /// Asks the server how to play an item on this device and returns the URL
+    /// and headers for the player. The server converts only what this device
+    /// cannot play.
+    public func playbackSource(
+        itemID: String, audioIndex: Int? = nil, maxHeight: Int? = nil
+    ) async throws -> PlaybackSource {
+        guard case .signedIn(let account) = state, let service,
+              let token = tokens.token(for: account.id) else { throw SkeinError.unauthorized }
+        var capabilities = DeviceCapabilities.current
+        capabilities.maxHeight = maxHeight
+        let plan = try await service.planPlayback(id: itemID, capabilities: capabilities, audioIndex: audioIndex)
+        return try PlaybackSource.make(plan: plan, server: account.server, token: token)
+    }
+
+    /// Loads subtitle tracks for one item with the signed-in user's token.
+    public func subtitleLoader(itemID: String) -> SubtitleLoader? {
+        guard case .signedIn(let account) = state, let token = tokens.token(for: account.id) else { return nil }
+        return SubtitleLoader(server: account.server, token: token, itemID: itemID)
+    }
+
     // MARK: switching and leaving
 
     public func switchTo(_ account: Account) {

@@ -12,6 +12,7 @@ public typealias ItemPage = Components.Schemas.ItemPage
 public typealias ItemDetail = Components.Schemas.ItemDetail
 public typealias ItemKind = Components.Schemas.ItemKind
 public typealias PlaybackPlan = Components.Schemas.PlaybackPlan
+public typealias MediaStream = Components.Schemas.MediaStream
 public typealias Appearance = Components.Schemas.Appearance
 public typealias Theme = Components.Schemas.Theme
 public typealias Palette = Components.Schemas.Palette

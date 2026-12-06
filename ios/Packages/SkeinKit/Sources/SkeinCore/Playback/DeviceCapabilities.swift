@@ -15,10 +15,15 @@ typealias CodecLimit = Components.Schemas.CodecLimit
 public struct DeviceCapabilities: Sendable, Equatable {
     public var hevc: Bool
     public var av1: Bool
+    /// When set, the server scales anything taller down while converting, so
+    /// a phone on battery is not sent more picture than it is worth decoding.
+    /// Files that play directly are not affected.
+    public var maxHeight: Int?
 
-    public init(hevc: Bool, av1: Bool) {
+    public init(hevc: Bool, av1: Bool, maxHeight: Int? = nil) {
         self.hevc = hevc
         self.av1 = av1
+        self.maxHeight = maxHeight
     }
 
     /// The running device's hardware decoders.
@@ -54,9 +59,12 @@ public struct DeviceCapabilities: Sendable, Equatable {
             CodecProfile(container: "aac", video: [], audio: ["aac"]),
         ]
         // Apple decoders take 8-bit H.264 only; 10-bit H.264 gets converted.
-        var limits = [CodecLimit(codec: "h264", maxBitDepth: 8)]
+        var limits = [CodecLimit(codec: "h264", maxBitDepth: 8, maxHeight: maxHeight)]
         // HEVC and AV1 decode 10-bit in hardware where they decode at all.
         limits.append(CodecLimit(codec: "vp9", maxBitDepth: 8))
+        for codec in ["hevc", "av1"] where maxHeight != nil {
+            limits.append(CodecLimit(codec: codec, maxHeight: maxHeight))
+        }
         return Caps(profiles: profiles, limits: limits)
     }
 }

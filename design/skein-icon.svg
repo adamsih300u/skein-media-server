@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1024" height="1024">
+<rect width="200" height="200" fill="#101114"/>
+<g transform="translate(100 100) scale(0.84) translate(-100 -100)" fill="#6aa8ff">
+<circle cx="100" cy="100" r="90" fill="none" stroke="#6aa8ff" stroke-width="7"/>
+<g transform="translate(100 102) scale(1.2) translate(-100 -68.5)"><path d="M0,-7 L1.3,-3 L10,3 L2,1.8 L1.2,7 L0,5 L-1.2,7 L-2,1.8 L-10,3 L-1.3,-3 Z" transform="translate(100 46) scale(1.0)"/><path d="M0,-7 L1.3,-3 L10,3 L2,1.8 L1.2,7 L0,5 L-1.2,7 L-2,1.8 L-10,3 L-1.3,-3 Z" transform="translate(83 61) scale(0.91)"/><path d="M0,-7 L1.3,-3 L10,3 L2,1.8 L1.2,7 L0,5 L-1.2,7 L-2,1.8 L-10,3 L-1.3,-3 Z" transform="translate(117 61) scale(0.91)"/><path d="M0,-7 L1.3,-3 L10,3 L2,1.8 L1.2,7 L0,5 L-1.2,7 L-2,1.8 L-10,3 L-1.3,-3 Z" transform="translate(66 76) scale(0.8200000000000001)"/><path d="M0,-7 L1.3,-3 L10,3 L2,1.8 L1.2,7 L0,5 L-1.2,7 L-2,1.8 L-10,3 L-1.3,-3 Z" transform="translate(134 76) scale(0.8200000000000001)"/><path d="M0,-7 L1.3,-3 L10,3 L2,1.8 L1.2,7 L0,5 L-1.2,7 L-2,1.8 L-10,3 L-1.3,-3 Z" transform="translate(49 91) scale(0.73)"/><path d="M0,-7 L1.3,-3 L10,3 L2,1.8 L1.2,7 L0,5 L-1.2,7 L-2,1.8 L-10,3 L-1.3,-3 Z" transform="translate(151 91) scale(0.73)"/></g>
+</g></svg>
