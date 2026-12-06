@@ -28,6 +28,8 @@ workflows:
           include: true
       cancel_previous_builds: true
     scripts:
+      - name: Copy the shared OpenAPI spec into SkeinAPI
+        script: sh scripts/sync-spec.sh
       - name: Generate the Xcode project
         script: |
           brew install xcodegen
