@@ -1,0 +1,10 @@
+# Architecture decision records
+
+| # | Title | Status |
+|---|-------|--------|
+| 0001 | Go, one static binary, role flags | Accepted |
+| 0002 | Jellyfin API first, Emby best effort | Accepted |
+| 0003 | Per-user isolation: app checks over Postgres RLS | Accepted |
+| 0004 | iOS client: native SwiftUI, built and shipped with Codemagic | Proposed |
+
+New ADR: copy `0000-template.md`, take the next number, add a row here.
