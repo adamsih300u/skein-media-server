@@ -15,11 +15,11 @@ import (
 // musicFixture is one music library with a plain track and an explicit one,
 // and three users: an owner, a viewer who blocks "explicit", and a stranger.
 type musicFixture struct {
-	s                     *Store
-	plain, explicit       uuid.UUID
-	owner, viewer, other  context.Context
-	viewerID, otherID     uuid.UUID
-	ownerID               uuid.UUID
+	s                    *Store
+	plain, explicit      uuid.UUID
+	owner, viewer, other context.Context
+	viewerID, otherID    uuid.UUID
+	ownerID              uuid.UUID
 }
 
 func newMusicFixture(t *testing.T) musicFixture {

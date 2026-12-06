@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ItemDetail } from "../lib/api/client";
   import { getItem, listItems } from "../lib/api/endpoints";
+  import { createParty } from "../lib/api/partyEndpoints";
   import { books } from "../lib/books/engine.svelte";
   import BookSection from "../lib/components/BookSection.svelte";
   import CastList from "../lib/components/CastList.svelte";
@@ -14,6 +15,7 @@
   import StreamTable from "../lib/components/StreamTable.svelte";
   import { bytes, episodeCode } from "../lib/format";
   import { imageUrl } from "../lib/images";
+  import { href, router } from "../lib/router.svelte";
 
   interface Props {
     id: string;
@@ -61,6 +63,17 @@
     playing = { id: item.id, name: item.name, detail, logo: imageUrl(item, "logo", 600), extra: false, fromStart };
   }
 
+  // Opens a room for this title and goes to it, where its link can be shared.
+  async function watchTogether(): Promise<void> {
+    if (!item) return;
+    try {
+      const room = await createParty(item.id);
+      router.go(href(`/party/${room.id}`));
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
   const backdrop = $derived(item ? imageUrl(item, "backdrop", 1920) : undefined);
   const loadSeasons = $derived((offset: number, limit: number) =>
     listItems({ parentId: id, sort: "index", offset, limit }),
@@ -74,6 +87,9 @@
   {:else if item}
     {#if backdrop}<div class="backdrop" style:background-image={`url("${backdrop}")`}></div>{/if}
     <ItemHero {item} onplay={play} />
+    {#if item.kind === "movie" || item.kind === "episode"}
+      <p><button onclick={() => void watchTogether()}>Watch together</button></p>
+    {/if}
     <ItemSynopsis meta={item.metadata} />
 
     {#if item.kind === "artist" || item.kind === "album" || item.kind === "track"}

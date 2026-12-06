@@ -11,6 +11,7 @@
   import AdminView from "./routes/AdminView.svelte";
   import Home from "./routes/Home.svelte";
   import ItemView from "./routes/ItemView.svelte";
+  import PartyView from "./routes/PartyView.svelte";
   import PodcastsView from "./routes/PodcastsView.svelte";
   import PodcastView from "./routes/PodcastView.svelte";
   import SeriesView from "./routes/SeriesView.svelte";
@@ -41,6 +42,8 @@
     <PodcastsView />
   {:else if route.name === "wrapped"}
     <WrappedView />
+  {:else if route.name === "party"}
+    {#key route.id}<PartyView id={route.id} />{/key}
   {:else if route.name === "podcast"}
     {#key route.id}<PodcastView id={route.id} />{/key}
   {:else if route.name === "search"}

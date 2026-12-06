@@ -6,6 +6,8 @@
   import { explain } from "../playback/explain";
   import { attachHls, type HlsSession } from "../playback/hls";
   import { Idle } from "../playback/idle.svelte";
+  import { bindVideo } from "../party/bind";
+  import { PartySession } from "../party/session.svelte";
   import { handleKey } from "../playback/keys";
   import { reportWhilePlaying } from "../playback/progress";
   import { showSubtitle } from "../playback/tracks";
@@ -22,9 +24,16 @@
     logo?: string | undefined;
     /** Ignore the saved resume point. */
     fromStart?: boolean;
+    /** A watch-together room to follow; the room, not the resume point, decides where to start. */
+    party?: string | undefined;
     onclose: () => void;
   }
-  const { id, name, detail, logo, fromStart = false, onclose }: Props = $props();
+  const { id, name, detail, logo, fromStart = false, party, onclose }: Props = $props();
+
+  const room = $derived(party ? new PartySession(party) : undefined);
+  $effect(() => {
+    if (video && room) return bindVideo(video, room);
+  });
 
   let dialog = $state<HTMLDialogElement>();
   let video = $state<HTMLVideoElement>();
@@ -179,7 +188,7 @@
   }
 
   function start(): void {
-    if (!video) return;
+    if (!video || room) return;
     if (resumeSec) video.currentTime = resumeSec;
     video.play().catch(() => {}); // blocked autoplay leaves the controls to the viewer
   }
@@ -192,7 +201,7 @@
   }
 
   function ready(): void {
-    video?.play().catch(() => {});
+    if (!room) video?.play().catch(() => {});
   }
 </script>
 
@@ -232,6 +241,11 @@
     onstats={() => (showStats = !showStats)}
     onclose={() => dialog?.close()}
   />
+  {#if room}
+    <p class="room" class:idle={!idle.awake && !ctl.paused}>
+      {#if room.status === "closed"}{room.error}{:else if room.state}Watching together: {room.state.members.join(", ")}{:else}Joining the room&hellip;{/if}
+    </p>
+  {/if}
   {#if plan && showStats}<StatsOverlay {plan} {video} bandwidth={() => hls?.bandwidth() ?? 0} />{/if}
   {#if problem}<p class="note problem" role="alert">{problem}</p>{/if}
 </dialog>
@@ -285,5 +299,19 @@
   }
   .problem {
     color: var(--error);
+  }
+  .room {
+    position: absolute;
+    right: 1rem;
+    top: 1rem;
+    margin: 0;
+    padding: 0.35rem 0.8rem;
+    border-radius: 1rem;
+    font-size: 0.85rem;
+    background: #000a;
+    transition: opacity 0.3s;
+  }
+  .room.idle {
+    opacity: 0;
   }
 </style>

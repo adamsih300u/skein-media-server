@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
 )
@@ -200,5 +199,3 @@ func (s *Server) ListShareableUsers(ctx context.Context, _ apitypes.ListShareabl
 	}
 	return out, nil
 }
-
-

@@ -15,6 +15,7 @@ export type Route =
   | { name: "series"; id: string }
   | { name: "podcasts" }
   | { name: "wrapped" }
+  | { name: "party"; id: string }
   | { name: "podcast"; id: string }
   | { name: "search"; q: string }
   | { name: "admin"; tab: AdminTab }
@@ -37,6 +38,8 @@ function parse(url: URL): Route {
       return { name: "podcasts" };
     case "wrapped":
       return { name: "wrapped" };
+    case "party":
+      return parts[1] ? { name: "party", id: parts[1] } : { name: "notFound" };
     case "podcast":
       return parts[1] ? { name: "podcast", id: parts[1] } : { name: "notFound" };
     case "search":

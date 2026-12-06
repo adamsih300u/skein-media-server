@@ -118,7 +118,9 @@ func parseYear(s string) *int32 {
 	return &v
 }
 
-func truthy(s string) bool { return s == "1" || strings.EqualFold(s, "true") || strings.EqualFold(s, "yes") }
+func truthy(s string) bool {
+	return s == "1" || strings.EqualFold(s, "true") || strings.EqualFold(s, "yes")
+}
 
 // ofTotal reads "3/12" or "3" plus an optional separate total tag.
 func ofTotal(n, total string) (*int32, *int32) {
