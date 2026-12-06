@@ -1,0 +1,50 @@
+# Codemagic build for the iOS app. See docs/adr/0004 and ios/project.yml.
+#
+# One-time setup in Codemagic (Teams > Integrations > Developer Portal):
+#   an App Store Connect API key saved under the name `skein_asc`.
+# The bundle ID below must match ios/project.yml and the App Store Connect record.
+
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      app_store_connect: skein_asc
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: net.pilbeams.skein
+      vars:
+        XCODE_PROJECT: ios/Skein.xcodeproj
+        XCODE_SCHEME: Skein
+    # Manual start, or push a tag such as ios-0.1.0. No build on every commit.
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "ios-*"
+          include: true
+      cancel_previous_builds: true
+    scripts:
+      - name: Generate the Xcode project
+        script: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+      - name: Build the IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME" \
+            --archive-flags="CURRENT_PROJECT_VERSION=$PROJECT_BUILD_NUMBER"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Internal testers get the build without Beta App Review.
+        submit_to_testflight: false

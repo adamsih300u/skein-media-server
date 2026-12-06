@@ -35,3 +35,7 @@ Thumbs.db
 .vscode/
 .bastion/
 .bastion-scratch/
+
+# iOS (generated on the build machine)
+/ios/*.xcodeproj/
+/ios/Skein/Info.plist
