@@ -1,7 +1,7 @@
 # Codemagic build for the iOS app. See docs/adr/0004 and ios/project.yml.
 #
 # One-time setup in Codemagic (Teams > Integrations > Developer Portal):
-#   an App Store Connect API key saved under the name `skein_asc`.
+#   an App Store Connect API key saved under the name `Bastion`.
 # The bundle ID below must match ios/project.yml and the App Store Connect record.
 
 workflows:
@@ -10,7 +10,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 30
     integrations:
-      app_store_connect: skein_asc
+      app_store_connect: Bastion
     environment:
       xcode: latest
       ios_signing:
