@@ -70,7 +70,7 @@ func planBody(f catalog.File, plan playback.Plan, hls string) apitypes.PlaybackP
 	if plan.AudioIdx >= 0 {
 		b.AudioIndex = &plan.AudioIdx
 	}
-	addTracks(&b, f.Streams)
+	addTracks(&b, f.Streams, f.Path)
 	if plan.Mode == playback.Direct {
 		mime, url := playback.MIME(plan.Container), streamURL(f.ID)
 		b.MimeType, b.StreamUrl = &mime, &url

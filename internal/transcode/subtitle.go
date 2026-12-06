@@ -22,8 +22,22 @@ func SubtitleArgs(input string, index int) []string {
 	}
 }
 
+// SubtitleFileArgs converts a subtitle file to WebVTT on stdout.
+func SubtitleFileArgs(input string) []string {
+	return []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-i", input, "-f", "webvtt", "pipe:1"}
+}
+
 // Subtitle returns stream index of input as WebVTT.
 func (m *Manager) Subtitle(ctx context.Context, input string, index int) ([]byte, error) {
+	return m.extractSubtitle(ctx, SubtitleArgs(input, index), "subtitle "+strconv.Itoa(index))
+}
+
+// SubtitleFile returns a subtitle file (SRT, ASS, SSA or VTT) as WebVTT.
+func (m *Manager) SubtitleFile(ctx context.Context, input string) ([]byte, error) {
+	return m.extractSubtitle(ctx, SubtitleFileArgs(input), "subtitle file")
+}
+
+func (m *Manager) extractSubtitle(ctx context.Context, args []string, what string) ([]byte, error) {
 	select {
 	case m.subSlots <- struct{}{}:
 		defer func() { <-m.subSlots }()
@@ -32,9 +46,9 @@ func (m *Manager) Subtitle(ctx context.Context, input string, index int) ([]byte
 	}
 	ctx, cancel := context.WithTimeout(ctx, subtitleTimeout)
 	defer cancel()
-	out, err := m.Command(ctx, SubtitleArgs(input, index)).Output()
+	out, err := m.Command(ctx, args).Output()
 	if err != nil {
-		return nil, fmt.Errorf("transcode: subtitle %d: %w", index, err)
+		return nil, fmt.Errorf("transcode: %s: %w", what, err)
 	}
 	return out, nil
 }

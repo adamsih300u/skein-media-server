@@ -9,16 +9,18 @@ import (
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/subtitles"
 )
 
 // addTracks lists what the viewer can switch between: every audio track,
-// and the text subtitles (bitmap ones need burning in, which isn't offered).
-func addTracks(b *apitypes.PlaybackPlan, streams media.Streams) {
+// and the text subtitles, inside the file or beside it (bitmap ones need
+// burning in, which isn't offered).
+func addTracks(b *apitypes.PlaybackPlan, streams media.Streams, path string) {
 	if v, ok := streams.First(media.Video); ok {
 		vs := streamsBody(media.Streams{v})[0]
 		b.VideoStream = &vs
 	}
-	audio, subs := streamsBody(streams.Of(media.Audio)), streamsBody(streams.Text())
+	audio, subs := streamsBody(streams.Of(media.Audio)), streamsBody(subtitles.Tracks(streams, path))
 	b.AudioTracks, b.SubtitleTracks = &audio, &subs
 }
 
@@ -26,9 +28,6 @@ func addTracks(b *apitypes.PlaybackPlan, streams media.Streams) {
 // applies row-level security, so a hidden item is a 404 here too.
 func (s *Server) GetSubtitle(ctx context.Context, req apitypes.GetSubtitleRequestObject) (apitypes.GetSubtitleResponseObject, error) {
 	missing := apitypes.GetSubtitle404JSONResponse(errBody("no such subtitle"))
-	if s.Transcode == nil {
-		return missing, nil
-	}
 	f, err := s.Catalog.File(ctx, req.Id)
 	if errors.Is(err, catalog.ErrNotFound) {
 		return missing, nil
@@ -36,10 +35,10 @@ func (s *Server) GetSubtitle(ctx context.Context, req apitypes.GetSubtitleReques
 	if err != nil {
 		return nil, err
 	}
-	if st, ok := f.Streams.ByIndex(req.Index, media.Subtitle); !ok || !st.IsText() {
+	vtt, err := subtitles.Fetch(ctx, s.Transcode, f.Streams, f.Path, req.Index)
+	if errors.Is(err, subtitles.ErrNoTrack) {
 		return missing, nil
 	}
-	vtt, err := s.Transcode.Subtitle(ctx, f.Path, req.Index)
 	if err != nil {
 		return nil, err
 	}
