@@ -119,6 +119,12 @@
     flex: 1;
     color: var(--error);
   }
+  /* A mid-width window keeps mute but gives the volume's room to the position bar. */
+  @media (max-width: 72rem) {
+    .group :global(.volume input) {
+      display: none;
+    }
+  }
   @media (max-width: 52rem) {
     .bar {
       grid-template-columns: 3rem 1fr auto auto;

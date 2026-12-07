@@ -78,7 +78,8 @@ func (s *Store) Delivering(ctx context.Context, p auth.Principal, media uuid.UUI
 	}
 	err := s.q.SaveDelivery(ctx, dbq.SaveDeliveryParams{
 		UserID: p.UserID, Device: device(p), MediaID: media, Mode: string(plan.Mode),
-		Video: string(plan.Video), Audio: string(plan.Audio), Reasons: reasons, Encoder: encoder,
+		Video: string(named(plan.Video, playback.None)), Audio: string(named(plan.Audio, untouched(plan.Mode))),
+		Reasons: reasons, Encoder: encoder,
 	})
 	if err == nil {
 		err = s.q.PruneDeliveries(ctx, p.UserID)
@@ -155,6 +156,21 @@ func (s *Store) away(ctx context.Context, r *http.Request) bool {
 	}
 	set, err := s.network.Get(ctx)
 	return err == nil && !s.network.See(r, set).Local
+}
+
+// named fills in an action a plan left unsaid, as the audio-only planners do.
+func named(a, unsaid playback.Action) playback.Action {
+	if a == "" {
+		return unsaid
+	}
+	return a
+}
+
+func untouched(m playback.Mode) playback.Action {
+	if m == playback.Direct {
+		return playback.Copy
+	}
+	return playback.None
 }
 
 func clip(v string) string {

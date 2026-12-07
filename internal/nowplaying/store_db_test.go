@@ -61,6 +61,11 @@ func TestNowPlaying(t *testing.T) {
 	if got := only(); got.Title != "Tiger" {
 		t.Errorf("a guess replaced the report: %s", got.Title)
 	}
+	// Audio-only planners leave actions unsaid; clients must get real values.
+	s.Delivering(ctx, p, one, playback.Plan{Mode: playback.Direct}, "")
+	if d := only().Delivery; d.Video != playback.None || d.Audio != playback.Copy {
+		t.Errorf("unsaid actions = %+v", d)
+	}
 	// A late stop for something else clears nothing.
 	s.Stopped(ctx, p, two)
 	only()
