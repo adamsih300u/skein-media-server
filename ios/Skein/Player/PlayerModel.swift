@@ -24,6 +24,8 @@ final class PlayerModel {
     private(set) var audioIndex: Int?
     private(set) var subtitleIndex: Int?
     private(set) var cueText: String?
+    /// Says that subtitles are still loading, or that they failed.
+    private(set) var subtitleNotice: String?
     /// How the server is delivering this item, for the statistics panel.
     private(set) var plan: PlaybackPlan?
     var showsStats = false
@@ -35,6 +37,7 @@ final class PlayerModel {
     @ObservationIgnored private var reporter = ProgressReporter()
     @ObservationIgnored private var tuning: PlaybackTuning
     @ObservationIgnored private var timeline = CueTimeline.empty
+    @ObservationIgnored private var seekGate = SeekGate()
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
@@ -91,8 +94,10 @@ final class PlayerModel {
         // A little slack lets the decoder land on the nearest keyframe, which
         // costs far less than a frame-exact seek.
         let slack = CMTime(seconds: 1, preferredTimescale: 600)
+        let ticket = seekGate.begin()
         Task {
             await player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: slack, toleranceAfter: slack)
+            seekGate.finish(ticket)
             report(force: true)
             publishNowPlaying()
         }
@@ -109,13 +114,25 @@ final class PlayerModel {
         subtitleIndex = index
         timeline = .empty
         cueText = nil
+        subtitleNotice = nil
         installTimeObserver()
         guard let index, let loader = session.subtitleLoader(itemID: tile.id) else { return }
-        Task {
-            if let loaded = try? await loader.load(streamIndex: index), subtitleIndex == index {
-                timeline = loaded
-                cueText = loaded.text(at: position)
-            }
+        Task { await loadSubtitle(index, with: loader) }
+    }
+
+    private func loadSubtitle(_ index: Int, with loader: SubtitleLoader) async {
+        subtitleNotice = "Loading subtitles…"
+        do {
+            let loaded = try await loader.load(streamIndex: index)
+            guard subtitleIndex == index else { return }
+            timeline = loaded
+            cueText = loaded.text(at: position)
+            subtitleNotice = nil
+        } catch {
+            guard subtitleIndex == index else { return }
+            subtitleNotice = "The subtitles could not be loaded."
+            try? await Task.sleep(for: .seconds(5))
+            if subtitleIndex == index { subtitleNotice = nil }
         }
     }
 
@@ -141,6 +158,7 @@ final class PlayerModel {
         let item = AVPlayerItem(asset: asset)
         apply(tuning, to: item)
         observe(item)
+        seekGate.reset()
         player.replaceCurrentItem(with: item)
         audioTracks = TrackOption.audio(from: source.plan)
         subtitleTracks = TrackOption.subtitles(from: source.plan)
@@ -192,7 +210,7 @@ final class PlayerModel {
     }
 
     private func tick(_ seconds: Double) {
-        guard seconds.isFinite else { return }
+        guard seconds.isFinite, !seekGate.isSeeking else { return }
         position = seconds
         let text = timeline.text(at: seconds)
         if text != cueText { cueText = text }

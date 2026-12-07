@@ -1,17 +1,23 @@
-package keyframes
+// Package matroska reads the parts of a Matroska file Skein needs without
+// reading the whole file: the index at its ends and single blocks.
+package matroska
 
 import (
 	"encoding/binary"
+	"errors"
 	"io"
 )
 
-// maxElement bounds an element read into memory.
-const maxElement = 64 << 20
+// ErrNoIndex means the file carries no usable index.
+var ErrNoIndex = errors.New("matroska: no usable index")
 
-// element is one EBML element: its id and where its data lies in the file.
-type element struct {
-	id         uint32
-	start, end int64
+// MaxElement bounds an element read into memory.
+const MaxElement = 64 << 20
+
+// Element is one EBML element: its id and where its data lies in the file.
+type Element struct {
+	ID         uint32
+	Start, End int64
 }
 
 // vint decodes an EBML variable-length integer. Ids keep their marker bit.
@@ -36,36 +42,36 @@ func vint(b []byte, keepMarker bool) (value uint64, n int) {
 	return value, n
 }
 
-// header reads the element that starts at off.
-func header(r io.ReaderAt, off int64) (element, error) {
+// Header reads the element that starts at off.
+func Header(r io.ReaderAt, off int64) (Element, error) {
 	var b [12]byte
 	n, err := r.ReadAt(b[:], off)
 	if n == 0 {
-		return element{}, err
+		return Element{}, err
 	}
 	id, a := vint(b[:n], true)
 	if a == 0 || a > 4 {
-		return element{}, ErrNoIndex
+		return Element{}, ErrNoIndex
 	}
 	size, c := vint(b[a:n], false)
 	if c == 0 {
-		return element{}, ErrNoIndex
+		return Element{}, ErrNoIndex
 	}
 	start := off + int64(a+c)
 	end := start + int64(size)
 	if size == 1<<(7*c)-1 { // unknown size: runs to the end of its parent
 		end = 1<<62 - 1
 	}
-	return element{id: uint32(id), start: start, end: end}, nil
+	return Element{ID: uint32(id), Start: start, End: end}, nil
 }
 
-// body loads an element's data.
-func body(r io.ReaderAt, e element) ([]byte, error) {
-	if e.end < e.start || e.end-e.start > maxElement {
+// Body loads an element's data.
+func Body(r io.ReaderAt, e Element) ([]byte, error) {
+	if e.End < e.Start || e.End-e.Start > MaxElement {
 		return nil, ErrNoIndex
 	}
-	b := make([]byte, e.end-e.start)
-	_, err := r.ReadAt(b, e.start)
+	b := make([]byte, e.End-e.Start)
+	_, err := r.ReadAt(b, e.Start)
 	return b, err
 }
 

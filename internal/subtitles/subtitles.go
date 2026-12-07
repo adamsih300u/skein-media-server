@@ -36,5 +36,8 @@ func Fetch(ctx context.Context, tm *transcode.Manager, streams media.Streams, pa
 	if st, ok := streams.ByIndex(index, media.Subtitle); !ok || !st.IsText() {
 		return nil, ErrNoTrack
 	}
+	if vtt, err := indexed(path, index); err == nil {
+		return vtt, nil
+	}
 	return tm.Subtitle(ctx, path, index)
 }

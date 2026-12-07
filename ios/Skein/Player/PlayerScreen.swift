@@ -51,7 +51,7 @@ struct PlayerContent: View {
     private var video: some View {
         ZStack {
             VideoSurface(player: model.player, active: scenePhase == .active)
-            SubtitleOverlay(text: model.cueText)
+            SubtitleOverlay(text: model.cueText ?? model.subtitleNotice)
         }
     }
 
@@ -83,7 +83,9 @@ struct PlayerContent: View {
                     Spacer()
                     TransportRow(model: model, size: 40)
                     Spacer()
-                    ScrubberBar(model: model)
+                    ScrubberBar(model: model) { scrubbing in
+                        if scrubbing { hideTimer?.cancel() } else { show() }
+                    }
                 }
                 .padding()
                 .background(

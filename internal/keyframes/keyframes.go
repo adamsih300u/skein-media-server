@@ -41,7 +41,7 @@ func fromIndex(path string) ([]float64, error) {
 	}
 	switch {
 	case bytes.HasPrefix(head, []byte{0x1A, 0x45, 0xDF, 0xA3}):
-		return matroska(f)
+		return mkv(f)
 	case string(head[4:8]) == "ftyp":
 		return mp4(f)
 	}

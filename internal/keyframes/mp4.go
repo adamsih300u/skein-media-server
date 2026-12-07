@@ -3,6 +3,8 @@ package keyframes
 import (
 	"encoding/binary"
 	"io"
+
+	"github.com/adamsih300u/skein/internal/matroska"
 )
 
 // mp4 reads the sync samples of the first video track from moov.
@@ -23,7 +25,7 @@ func mp4(r io.ReaderAt) ([]float64, error) {
 			off += size
 			continue
 		}
-		moov, err := body(r, element{start: off + skip, end: off + size})
+		moov, err := matroska.Body(r, matroska.Element{Start: off + skip, End: off + size})
 		if err != nil {
 			return nil, err
 		}

@@ -31,6 +31,8 @@ struct TransportRow: View {
 
 struct ScrubberBar: View {
     let model: PlayerModel
+    /// Told when a drag starts and ends, so the controls can stay up for it.
+    var onScrubbing: (Bool) -> Void = { _ in }
     @State private var dragging: Double?
 
     var body: some View {
@@ -40,6 +42,7 @@ struct ScrubberBar: View {
                 value: Binding(get: { shown }, set: { dragging = $0 }),
                 in: 0...max(model.duration, 1)
             ) { editing in
+                onScrubbing(editing)
                 if !editing, let target = dragging {
                     model.seek(to: target)
                     dragging = nil
