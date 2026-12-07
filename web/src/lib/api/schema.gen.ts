@@ -1624,6 +1624,8 @@ export interface components {
              */
             parentId: string;
             kind: components["schemas"]["ExtraKind"];
+            /** @description Title for the section of extras of this kind */
+            heading: string;
             name: string;
             /** Format: int64 */
             durationMs?: number;

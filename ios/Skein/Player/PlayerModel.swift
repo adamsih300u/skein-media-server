@@ -56,7 +56,7 @@ final class PlayerModel {
         try? audioSession.setActive(true)
         power.onChange = { [weak self] _ in self?.retune() }
         setUpRemoteCommands()
-        await load(audioIndex: nil, resumeAt: nil)
+        await load(audioIndex: nil, resumeAt: tile.fromStart ? 0 : nil)
     }
 
     func close() {

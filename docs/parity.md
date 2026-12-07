@@ -6,7 +6,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 |---------|-----|-----|---------|----|
 | Sign in, switch user | yes | yes (switching users not yet checked) | no | no |
 | Browse libraries | yes | yes | no | no |
-| Search | yes | no | no | no |
+| Search | yes | built, awaiting TestFlight check | no | no |
 | Video playback, direct play and transcode | yes | yes | no | no |
 | Subtitles, audio track choice | yes | subtitles yes; audio choice awaiting check | no | no |
 | Music, Mixes, radio | yes | no | no | no |
@@ -17,7 +17,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Power-aware playback (Low Power Mode, heat, metered network) | no | built, awaiting TestFlight check | no | no |
 | Lock screen and headphone controls | no | built, awaiting TestFlight check | no | no |
 | Playback statistics | yes | built, awaiting TestFlight check | no | no |
-| Title pages (synopsis, cast, extras) | yes | no | no | no |
+| Title pages (synopsis, cast, extras) | yes | built, awaiting TestFlight check | no | no |
 | Favorites and watched marks | yes | no | no | no |
 | Playlists and play queue | yes | no | no | no |
 | Recommendations between users | yes | no | no | no |

@@ -14,8 +14,12 @@ public struct Tile: Identifiable, Hashable, Sendable {
     /// 0 to 1 when partly watched, else nil.
     public let progress: Double?
     public let played: Bool
-    /// Items with children open a list; the rest open their detail page.
+    /// Items with children hold other items.
     public let hasChildren: Bool
+    /// Video titles have a page; music and books go straight to list or player.
+    public let opensPage: Bool
+    /// Set to play from the beginning instead of the saved position.
+    public var fromStart = false
 
     public init(item: Item) {
         id = item.id
@@ -26,7 +30,24 @@ public struct Tile: Identifiable, Hashable, Sendable {
         played = item.userData?.played ?? false
         progress = Self.progress(position: item.userData?.positionMs, duration: item.durationMs)
         hasChildren = Self.containers.contains(item.kind)
+        opensPage = Self.titled.contains(item.kind)
     }
+
+    /// A movie's bonus video: playable, with no page or saved state of its own.
+    public init(extra: Extra) {
+        id = extra.id
+        kind = .movie
+        title = extra.name
+        subtitle = extra.durationMs.flatMap(TitlePage.runtime)
+        imageTag = nil
+        played = false
+        progress = nil
+        hasChildren = false
+        opensPage = false
+        fromStart = true
+    }
+
+    static let titled: Set<ItemKind> = [.movie, .series, .season, .episode]
 
     static let containers: Set<ItemKind> = [.series, .season, .artist, .album, .author, .book]
 

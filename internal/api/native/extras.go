@@ -27,6 +27,7 @@ func (s *Server) ListItemExtras(ctx context.Context, req apitypes.ListItemExtras
 func extraBody(x catalog.Extra) apitypes.Extra {
 	return apitypes.Extra{
 		Id: x.ID, ParentId: x.ParentID, Kind: apitypes.ExtraKind(x.Kind), Name: x.Name,
+		Heading:    x.Kind.Heading(),
 		DurationMs: x.DurationMs, Width: intp(x.Width), Height: intp(x.Height),
 		Container: x.Container, SizeBytes: x.SizeBytes,
 	}

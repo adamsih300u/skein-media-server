@@ -17,3 +17,15 @@ extension EnvironmentValues {
         set { self[PlayActionKey.self] = newValue }
     }
 }
+
+private struct PlaybackCountKey: EnvironmentKey {
+    static let defaultValue = 0
+}
+
+extension EnvironmentValues {
+    /// Goes up each time the player closes; screens reload watched state on it.
+    var playbackCount: Int {
+        get { self[PlaybackCountKey.self] }
+        set { self[PlaybackCountKey.self] = newValue }
+    }
+}

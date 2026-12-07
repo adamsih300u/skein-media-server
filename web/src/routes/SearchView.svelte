@@ -7,8 +7,9 @@
   }
   const { q }: Props = $props();
 
+  // No sort: the server then puts the best match first, as on every client.
   const load = $derived((offset: number, limit: number) =>
-    listItems({ search: q, kinds: ["movie", "series", "episode"], sort: "name", offset, limit }),
+    listItems({ search: q, kinds: ["movie", "series", "episode"], offset, limit }),
   );
 </script>
 

@@ -1894,11 +1894,12 @@ components:
       enum: [trailer, behindthescenes, deletedscene, featurette, interview, scene, short, clip, other]
     Extra:
       type: object
-      required: [id, parentId, kind, name]
+      required: [id, parentId, kind, heading, name]
       properties:
         id: { type: string, format: uuid }
         parentId: { type: string, format: uuid, description: The movie it belongs to }
         kind: { $ref: "#/components/schemas/ExtraKind" }
+        heading: { type: string, description: Title for the section of extras of this kind }
         name: { type: string }
         durationMs: { type: integer, format: int64 }
         width: { type: integer }

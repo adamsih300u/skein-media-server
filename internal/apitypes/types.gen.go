@@ -804,12 +804,15 @@ type Error struct {
 
 // Extra defines model for Extra.
 type Extra struct {
-	Container  *string            `json:"container,omitempty"`
-	DurationMs *int64             `json:"durationMs,omitempty"`
-	Height     *int               `json:"height,omitempty"`
-	Id         openapi_types.UUID `json:"id"`
-	Kind       ExtraKind          `json:"kind"`
-	Name       string             `json:"name"`
+	Container  *string `json:"container,omitempty"`
+	DurationMs *int64  `json:"durationMs,omitempty"`
+
+	// Heading Title for the section of extras of this kind
+	Heading string             `json:"heading"`
+	Height  *int               `json:"height,omitempty"`
+	Id      openapi_types.UUID `json:"id"`
+	Kind    ExtraKind          `json:"kind"`
+	Name    string             `json:"name"`
 
 	// ParentId The movie it belongs to
 	ParentId  openapi_types.UUID `json:"parentId"`

@@ -10,22 +10,35 @@ struct HomeView: View {
     @State private var resume: [Tile] = []
     @State private var latest: [Tile] = []
     @State private var message: String?
+    @State private var query = ""
+    @Environment(\.playbackCount) private var playbackCount
 
     var body: some View {
+        Group {
+            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                shelves
+            } else {
+                SearchResults(query: query, account: account)
+            }
+        }
+        .navigationTitle("Skein")
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountMenu(account: account) } }
+        .searchable(text: $query, prompt: "Movies and shows")
+    }
+
+    private var shelves: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if let message { Text(message).foregroundStyle(.red).padding(.horizontal) }
-                TileRow(title: "Continue", tiles: resume, server: account.server)
+                TileRow(title: "Continue", tiles: resume, server: account.server, playsDirectly: true)
                 LibraryShelf(libraries: libraries, server: account.server)
                 TileRow(title: "Recently added", tiles: latest, server: account.server)
             }
             .padding(.vertical)
         }
-        .navigationTitle("Skein")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountMenu(account: account) } }
         // SwiftUI cancels the refresh task when state changes under it.
         .refreshable { await Task { await load() }.value }
-        .task { await load() }
+        .task(id: playbackCount) { await load() }
     }
 
     private func load() async {

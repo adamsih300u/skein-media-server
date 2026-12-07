@@ -1,0 +1,42 @@
+import SkeinAPI
+
+/// What a title page shows, worked out from the server's detail answer so the
+/// views only lay it out.
+public struct TitlePage: Sendable {
+    public let tile: Tile
+    /// Year or episode code, running time, content rating and score.
+    public let facts: [String]
+    public let metadata: ItemMetadata?
+    /// Where playback would resume, 0 when not started.
+    public let resumeSeconds: Double
+    public let backdropTag: String?
+
+    public var isPlayable: Bool { tile.kind == .movie || tile.kind == .episode }
+
+    public init(detail: ItemDetail) {
+        let item = detail.value1
+        let meta = detail.value2.metadata
+        tile = Tile(item: item)
+        metadata = meta
+        resumeSeconds = Double(item.userData?.positionMs ?? 0) / 1000
+        backdropTag = item.imageTags?.additionalProperties["backdrop"]
+        let when = item.kind == .episode ? Tile.subtitle(for: item) : item.year.map(String.init)
+        facts = [
+            when,
+            item.durationMs.flatMap(Self.runtime),
+            meta?.contentRating,
+            meta?.rating.flatMap(Self.score),
+        ].compactMap { $0 }.filter { !$0.isEmpty }
+    }
+
+    static func runtime(_ milliseconds: Int64) -> String? {
+        let minutes = Int((Double(milliseconds) / 60_000).rounded())
+        guard minutes > 0 else { return nil }
+        return minutes < 60 ? "\(minutes)m" : "\(minutes / 60)h \(minutes % 60)m"
+    }
+
+    static func score<Number: BinaryFloatingPoint>(_ value: Number) -> String? {
+        let tenths = Int((Double(value) * 10).rounded())
+        return tenths > 0 ? "★ \(tenths / 10).\(tenths % 10)" : nil
+    }
+}

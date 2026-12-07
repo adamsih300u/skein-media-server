@@ -43,6 +43,18 @@ func (k ExtraKind) Rank() int {
 	return len(ExtraKinds)
 }
 
+// Heading titles a section holding the extras of this kind. The server sends
+// it, so every client words the sections the same way.
+func (k ExtraKind) Heading() string {
+	switch k {
+	case ExtraBehindTheScenes:
+		return k.Label()
+	case ExtraOther:
+		return "Other extras"
+	}
+	return k.Label() + "s"
+}
+
 // Label is the name clients show for the kind.
 func (k ExtraKind) Label() string {
 	switch k {

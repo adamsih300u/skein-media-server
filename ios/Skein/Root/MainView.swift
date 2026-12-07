@@ -6,14 +6,22 @@ import SwiftUI
 struct MainView: View {
     let account: Account
     @State private var playing: Tile?
+    @State private var finished = 0
 
     var body: some View {
         NavigationStack {
             HomeView(account: account)
-                .navigationDestination(for: Tile.self) { ChildrenView(tile: $0, account: account) }
+                .navigationDestination(for: Tile.self) { tile in
+                    if tile.opensPage {
+                        TitleView(tile: tile, account: account)
+                    } else {
+                        ChildrenView(tile: tile, account: account)
+                    }
+                }
                 .navigationDestination(for: Library.self) { LibraryView(library: $0, account: account) }
         }
         .environment(\.playAction, PlayAction { playing = $0 })
-        .fullScreenCover(item: $playing) { PlayerScreen(tile: $0) }
+        .environment(\.playbackCount, finished)
+        .fullScreenCover(item: $playing, onDismiss: { finished += 1 }) { PlayerScreen(tile: $0) }
     }
 }
