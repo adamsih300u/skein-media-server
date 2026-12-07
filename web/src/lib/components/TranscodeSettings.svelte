@@ -10,8 +10,6 @@
 
   let view = $state<TranscodeSettingsView | null>(null);
   let form = $state<TranscodeSettings | null>(null);
-  let streamGb = $state(0);
-  let scratchGb = $state(0);
   let busy = $state(false);
   let saved = $state(false);
   let error = $state<string | null>(null);
@@ -21,8 +19,6 @@
   function show(next: TranscodeSettingsView): void {
     view = next;
     form = { ...next.settings };
-    streamGb = gb(next.settings.streamLimitMb);
-    scratchGb = gb(next.settings.scratchLimitMb);
   }
 
   $effect(() => {
@@ -38,13 +34,7 @@
     saved = false;
     error = null;
     try {
-      show(
-        await setTranscodeSettings({
-          ...form,
-          streamLimitMb: Math.round(streamGb * 1024),
-          scratchLimitMb: Math.round(scratchGb * 1024),
-        }),
-      );
+      show(await setTranscodeSettings(form));
       saved = true;
     } catch (err) {
       error = message(err);
@@ -61,22 +51,10 @@
       Convert ahead of the viewer (seconds)
       <input type="number" min="30" max="1800" required bind:value={form.aheadSeconds} />
     </label>
-    <label>
-      Keep behind for rewinds (seconds)
-      <input type="number" min="10" max="600" required bind:value={form.behindSeconds} />
-    </label>
-    <label>
-      Most scratch space per stream (GB)
-      <input type="number" min="0.25" max="64" step="any" required bind:value={streamGb} />
-    </label>
-    <label>
-      Shared by all streams (GB, 0 = all of it)
-      <input type="number" min="0" max="1024" step="any" required bind:value={scratchGb} />
-    </label>
     {#if view.scratch}
       <p class="muted">
-        Scratch space is {gb(view.scratch.sizeMb)} GB and streams share up to {gb(view.scratch.sharedMb)} GB of it.
-        Its size is set where the server is deployed (SKEIN_TRANSCODE_SIZE).
+        Streams share the {gb(view.scratch.sizeMb)} GB scratch space evenly. Its size is set where the server is
+        deployed (SKEIN_TRANSCODE_SIZE).
       </p>
     {/if}
     <label>

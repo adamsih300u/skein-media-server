@@ -1,6 +1,6 @@
 # 0009. Transcode settings are admin-set; viewers share the scratch space
 
-- Status: Accepted
+- Status: Superseded by 0010
 - Date: 2026-12-07
 
 ## Context

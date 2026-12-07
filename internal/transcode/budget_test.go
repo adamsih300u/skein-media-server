@@ -4,27 +4,25 @@ import "testing"
 
 func TestStreamsShareTheScratchSpace(t *testing.T) {
 	b := newBudget(t.TempDir())
-	b.set(Limits{Bytes: 600, Shared: 900})
+	usable := b.size() / 10 * 9
 	one, two, three := &Session{}, &Session{}, &Session{}
-	if got := b.share(one).Bytes; got != 600 {
-		t.Errorf("alone: %d, want the per-stream cap 600", got)
+	if got := b.share(one).Bytes; got != usable {
+		t.Errorf("alone: %d, want all of %d", got, usable)
 	}
 	b.share(two)
-	if got := b.share(three).Bytes; got != 300 {
-		t.Errorf("three streams: %d, want 300 each", got)
+	if got := b.share(three).Bytes; got != usable/3 {
+		t.Errorf("three streams: %d, want %d each", got, usable/3)
 	}
 	b.release(two)
 	b.release(three)
-	if got := b.share(one).Bytes; got != 600 {
-		t.Errorf("after the others stop: %d, want 600", got)
+	if got := b.share(one).Bytes; got != usable {
+		t.Errorf("after the others stop: %d, want %d", got, usable)
 	}
 }
 
-func TestSharedLimitNeverExceedsTheFilesystem(t *testing.T) {
-	b := newBudget(t.TempDir())
-	b.set(Limits{Bytes: 1, Shared: 1 << 62})
-	size, shared := b.scratch()
-	if size <= 0 || shared > size {
-		t.Errorf("size %d, shared %d", size, shared)
+func TestUnreadableScratchFallsBackToTheDefaultCap(t *testing.T) {
+	b := newBudget(t.TempDir() + "/missing")
+	if got := b.share(&Session{}).Bytes; got != DefaultLimits.Bytes {
+		t.Errorf("%d, want %d", got, DefaultLimits.Bytes)
 	}
 }

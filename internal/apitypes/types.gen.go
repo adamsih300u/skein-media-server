@@ -1554,9 +1554,6 @@ type TranscodeReport struct {
 
 // TranscodeScratch defines model for TranscodeScratch.
 type TranscodeScratch struct {
-	// SharedMb What all streams together may use of it
-	SharedMb int `json:"sharedMb"`
-
 	// SizeMb Size of the scratch filesystem
 	SizeMb int `json:"sizeMb"`
 }
@@ -1566,17 +1563,8 @@ type TranscodeSettings struct {
 	// AheadSeconds How far past the player ffmpeg runs
 	AheadSeconds int `json:"aheadSeconds"`
 
-	// BehindSeconds Kept for a short rewind
-	BehindSeconds int `json:"behindSeconds"`
-
 	// Encoder auto, software, or an ffmpeg H.264 encoder name
 	Encoder string `json:"encoder"`
-
-	// ScratchLimitMb Shared by all streams; 0 = the whole scratch space, otherwise at least 512
-	ScratchLimitMb int `json:"scratchLimitMb"`
-
-	// StreamLimitMb Most scratch one stream may use
-	StreamLimitMb int `json:"streamLimitMb"`
 }
 
 // TranscodeSettingsView defines model for TranscodeSettingsView.

@@ -26,10 +26,7 @@ func (s *Server) SetTranscodeSettings(ctx context.Context, req apitypes.SetTrans
 		return apitypes.SetTranscodeSettings403JSONResponse(errBody(adminOnly)), nil
 	}
 	b := req.Body
-	err := s.TranscodeSettings.Store.Set(ctx, tcconfig.Settings{
-		AheadSeconds: b.AheadSeconds, BehindSeconds: b.BehindSeconds,
-		StreamLimitMB: b.StreamLimitMb, ScratchLimitMB: b.ScratchLimitMb, Encoder: b.Encoder,
-	})
+	err := s.TranscodeSettings.Store.Set(ctx, tcconfig.Settings{AheadSeconds: b.AheadSeconds, Encoder: b.Encoder})
 	if errors.Is(err, tcconfig.ErrInvalid) {
 		return apitypes.SetTranscodeSettings400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
 	}
@@ -50,17 +47,14 @@ func (s *Server) transcodeView(ctx context.Context) (apitypes.TranscodeSettingsV
 		return apitypes.TranscodeSettingsView{}, err
 	}
 	view := apitypes.TranscodeSettingsView{
-		Settings: apitypes.TranscodeSettings{
-			AheadSeconds: set.AheadSeconds, BehindSeconds: set.BehindSeconds,
-			StreamLimitMb: set.StreamLimitMB, ScratchLimitMb: set.ScratchLimitMB, Encoder: set.Encoder,
-		},
+		Settings:       apitypes.TranscodeSettings{AheadSeconds: set.AheadSeconds, Encoder: set.Encoder},
 		EncoderChoices: s.TranscodeSettings.Choices(ctx, set.Encoder),
 	}
 	if m := s.TranscodeSettings.Manager; m != nil {
 		enc := m.Encoder()
 		view.ActiveEncoder = &enc
-		if size, shared := m.Scratch(); size > 0 {
-			view.Scratch = &apitypes.TranscodeScratch{SizeMb: int(size >> 20), SharedMb: int(shared >> 20)}
+		if size := m.ScratchSize(); size > 0 {
+			view.Scratch = &apitypes.TranscodeScratch{SizeMb: int(size >> 20)}
 		}
 	}
 	return view, nil

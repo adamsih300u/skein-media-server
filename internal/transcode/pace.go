@@ -13,11 +13,11 @@ import (
 type Limits struct {
 	Ahead  time.Duration // ffmpeg is suspended this far past the player
 	Behind time.Duration // segments kept for a short rewind
-	Bytes  int64         // per session; matters for very high bitrates
-	Shared int64         // all sessions together; 0 = the whole scratch space
+	Bytes  int64         // per session: its share of the scratch space
 }
 
-// DefaultLimits holds three minutes of a very high bitrate film per stream.
+// DefaultLimits apply until settings say otherwise. Bytes is used only when
+// the size of the scratch space can't be read.
 var DefaultLimits = Limits{Ahead: 2 * time.Minute, Behind: time.Minute, Bytes: 2 << 30}
 
 // keep is how many segments either side of the player are never deleted for

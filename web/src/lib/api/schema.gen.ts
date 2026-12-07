@@ -1497,12 +1497,6 @@ export interface components {
         TranscodeSettings: {
             /** @description How far past the player ffmpeg runs */
             aheadSeconds: number;
-            /** @description Kept for a short rewind */
-            behindSeconds: number;
-            /** @description Most scratch one stream may use */
-            streamLimitMb: number;
-            /** @description Shared by all streams; 0 = the whole scratch space, otherwise at least 512 */
-            scratchLimitMb: number;
             /** @description auto, software, or an ffmpeg H.264 encoder name */
             encoder: string;
         };
@@ -1516,8 +1510,6 @@ export interface components {
         TranscodeScratch: {
             /** @description Size of the scratch filesystem */
             sizeMb: number;
-            /** @description What all streams together may use of it */
-            sharedMb: number;
         };
         Account: {
             /** Format: uuid */

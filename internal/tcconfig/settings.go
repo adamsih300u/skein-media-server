@@ -21,32 +21,20 @@ var ErrInvalid = errors.New("invalid transcode settings")
 
 // Settings is how the server converts video.
 type Settings struct {
-	AheadSeconds   int    `json:"aheadSeconds"`
-	BehindSeconds  int    `json:"behindSeconds"`
-	StreamLimitMB  int    `json:"streamLimitMb"`
-	ScratchLimitMB int    `json:"scratchLimitMb"` // 0 = the whole scratch space
-	Encoder        string `json:"encoder"`
+	AheadSeconds int    `json:"aheadSeconds"`
+	Encoder      string `json:"encoder"`
 }
 
-type bounds struct {
-	name      string
-	v, lo, hi int
-}
+// The range of AheadSeconds.
+const (
+	minAhead = 30
+	maxAhead = 1800
+)
 
 // Validate reports the first setting out of range.
 func (s Settings) Validate() error {
-	checks := []bounds{
-		{"aheadSeconds", s.AheadSeconds, 30, 1800},
-		{"behindSeconds", s.BehindSeconds, 10, 600},
-		{"streamLimitMb", s.StreamLimitMB, 256, 65536},
-	}
-	if s.ScratchLimitMB != 0 {
-		checks = append(checks, bounds{"scratchLimitMb", s.ScratchLimitMB, 512, 1 << 20})
-	}
-	for _, c := range checks {
-		if c.v < c.lo || c.v > c.hi {
-			return fmt.Errorf("%w: %s must be between %d and %d", ErrInvalid, c.name, c.lo, c.hi)
-		}
+	if s.AheadSeconds < minAhead || s.AheadSeconds > maxAhead {
+		return fmt.Errorf("%w: aheadSeconds must be between %d and %d", ErrInvalid, minAhead, maxAhead)
 	}
 	if !validEncoder(s.Encoder) {
 		return fmt.Errorf("%w: unknown encoder %q", ErrInvalid, s.Encoder)
@@ -64,21 +52,12 @@ func Defaults(ahead time.Duration, encoder string) Settings {
 	if !validEncoder(encoder) {
 		encoder = Software
 	}
-	d := transcode.DefaultLimits
-	return Settings{
-		AheadSeconds:  min(max(int(ahead.Seconds()), 30), 1800),
-		BehindSeconds: int(d.Behind.Seconds()),
-		StreamLimitMB: int(d.Bytes >> 20),
-		Encoder:       encoder,
-	}
+	return Settings{AheadSeconds: min(max(int(ahead.Seconds()), minAhead), maxAhead), Encoder: encoder}
 }
 
 // Limits is the settings as the transcode manager takes them.
 func (s Settings) Limits() transcode.Limits {
-	return transcode.Limits{
-		Ahead:  time.Duration(s.AheadSeconds) * time.Second,
-		Behind: time.Duration(s.BehindSeconds) * time.Second,
-		Bytes:  int64(s.StreamLimitMB) << 20,
-		Shared: int64(s.ScratchLimitMB) << 20,
-	}
+	l := transcode.DefaultLimits
+	l.Ahead = time.Duration(s.AheadSeconds) * time.Second
+	return l
 }

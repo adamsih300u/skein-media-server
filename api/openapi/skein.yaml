@@ -1739,12 +1739,9 @@ components:
         present: { type: boolean }
     TranscodeSettings:
       type: object
-      required: [aheadSeconds, behindSeconds, streamLimitMb, scratchLimitMb, encoder]
+      required: [aheadSeconds, encoder]
       properties:
         aheadSeconds: { type: integer, minimum: 30, maximum: 1800, description: How far past the player ffmpeg runs }
-        behindSeconds: { type: integer, minimum: 10, maximum: 600, description: Kept for a short rewind }
-        streamLimitMb: { type: integer, minimum: 256, maximum: 65536, description: Most scratch one stream may use }
-        scratchLimitMb: { type: integer, minimum: 0, maximum: 1048576, description: "Shared by all streams; 0 = the whole scratch space, otherwise at least 512" }
         encoder: { type: string, description: "auto, software, or an ffmpeg H.264 encoder name" }
     TranscodeSettingsView:
       type: object
@@ -1758,10 +1755,9 @@ components:
         scratch: { $ref: "#/components/schemas/TranscodeScratch" }
     TranscodeScratch:
       type: object
-      required: [sizeMb, sharedMb]
+      required: [sizeMb]
       properties:
         sizeMb: { type: integer, description: Size of the scratch filesystem }
-        sharedMb: { type: integer, description: What all streams together may use of it }
     Account:
       type: object
       required: [id, name, isAdmin, disabled, allLibraries, libraries, allowTags, blockTags, podcasts, createdAt]

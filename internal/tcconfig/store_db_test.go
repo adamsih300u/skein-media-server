@@ -15,7 +15,7 @@ func TestSavedSettingsWinOverDefaults(t *testing.T) {
 	if err != nil || got.AheadSeconds != 120 {
 		t.Fatalf("before saving: %+v, %v", got, err)
 	}
-	want := Settings{AheadSeconds: 300, BehindSeconds: 90, StreamLimitMB: 4096, ScratchLimitMB: 8192, Encoder: Software}
+	want := Settings{AheadSeconds: 300, Encoder: Software}
 	if err := store.Set(ctx, want); err != nil {
 		t.Fatal(err)
 	}

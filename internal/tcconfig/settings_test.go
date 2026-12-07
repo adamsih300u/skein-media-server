@@ -21,8 +21,6 @@ func TestDefaultsAreValidWhateverTheEnvironmentSays(t *testing.T) {
 func TestOutOfRangeSettingsAreRefused(t *testing.T) {
 	for name, change := range map[string]func(*Settings){
 		"ahead":   func(s *Settings) { s.AheadSeconds = 1 },
-		"stream":  func(s *Settings) { s.StreamLimitMB = 1 },
-		"scratch": func(s *Settings) { s.ScratchLimitMB = 100 },
 		"encoder": func(s *Settings) { s.Encoder = "-i /etc/passwd" },
 	} {
 		s := Defaults(2*time.Minute, Auto)
