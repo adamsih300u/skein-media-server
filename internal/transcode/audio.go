@@ -20,7 +20,7 @@ func audioArgs(j Job) ([]string, error) {
 	case playback.Copy:
 		return []string{"-map", "0:" + strconv.Itoa(j.Plan.AudioIdx), "-c:a", "copy"}, nil
 	case playback.Encode:
-		ch := outChannels(j.Audio.Channels)
+		ch := audioChannels(j.Audio.Channels, j.Plan.MaxBitRate)
 		return []string{
 			"-map", "0:" + strconv.Itoa(j.Plan.AudioIdx),
 			"-c:a", "aac",

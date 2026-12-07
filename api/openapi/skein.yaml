@@ -107,6 +107,35 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /network/settings:
+    get:
+      operationId: getNetworkSettings
+      summary: Which networks are local and the limit away from them (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkSettingsView" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setNetworkSettings
+      summary: Change the local networks and the remote limit (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NetworkSettings" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkSettingsView" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /setup:
     get:
       operationId: getSetupState
@@ -1737,6 +1766,23 @@ components:
       properties:
         path: { type: string }
         present: { type: boolean }
+    NetworkSettings:
+      type: object
+      required: [localNetworks, remoteMaxKbps]
+      properties:
+        localNetworks:
+          type: array
+          description: Addresses or CIDRs that count as local; empty restores the defaults
+          items: { type: string }
+        remoteMaxKbps: { type: integer, minimum: 0, maximum: 200000, description: Per-stream limit for other addresses, 0 for none }
+    NetworkSettingsView:
+      type: object
+      required: [settings, yourAddress, yourAddressIsLocal, untrustedProxy]
+      properties:
+        settings: { $ref: "#/components/schemas/NetworkSettings" }
+        yourAddress: { type: string, description: The address the server sees for this request }
+        yourAddressIsLocal: { type: boolean }
+        untrustedProxy: { type: boolean, description: A forwarding header arrived from a proxy that is not trusted }
     TranscodeSettings:
       type: object
       required: [aheadSeconds, encoder]

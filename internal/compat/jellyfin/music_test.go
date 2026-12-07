@@ -47,7 +47,7 @@ func TestTrackRoute(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest("GET", "/Audio/x/universal?"+tc.query, nil)
-			p := a.trackRoute(tc.universal, readParams(r), f)
+			p := a.trackRoute(tc.universal, readParams(r), f, f.Source(0))
 			if p.Mode != tc.mode || p.Target != tc.target {
 				t.Errorf("mode %q target %q, want %q %q", p.Mode, p.Target, tc.mode, tc.target)
 			}

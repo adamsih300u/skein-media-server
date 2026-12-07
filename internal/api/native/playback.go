@@ -29,15 +29,20 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	if err != nil {
 		return nil, err
 	}
+	limit, err := s.Network.Limit(ctx, requestFrom(ctx))
+	if err != nil {
+		return nil, err
+	}
 	if f.Kind.IsAudio() {
-		return apitypes.PlanPlayback200JSONResponse(trackPlanBody(f, capsFrom(req.Body.Capabilities))), nil
+		return apitypes.PlanPlayback200JSONResponse(trackPlanBody(f, f.Source(limit), capsFrom(req.Body.Capabilities))), nil
 	}
 	if st, err := s.refuseIfSpent(ctx); err != nil {
 		return nil, err
 	} else if st != nil {
 		return apitypes.PlanPlayback403JSONResponse(statusBody(*st)), nil
 	}
-	src := playback.Source{Container: f.Container, Streams: f.Streams, AudioPick: val(req.Body.AudioIndex)}
+	src := f.Source(limit)
+	src.AudioPick = val(req.Body.AudioIndex)
 	plan := playback.Decide(src, capsFrom(req.Body.Capabilities))
 	var hls string
 	if plan.Mode != playback.Direct && s.Transcode != nil && plan.Video != playback.None {

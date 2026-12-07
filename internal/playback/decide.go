@@ -54,6 +54,11 @@ func Decide(src Source, caps Caps) Plan {
 		}
 	}
 
+	if src.OverLimit() {
+		plan.Video = Encode
+		plan.Reasons = append(plan.Reasons, overReason("video", src.MaxBitRate))
+	}
+
 	if len(plan.Reasons) == 0 {
 		plan.Mode = Direct
 		return plan
@@ -62,6 +67,9 @@ func Decide(src Source, caps Caps) Plan {
 	plan.Mode = Remux
 	if plan.Video == Encode {
 		plan.Mode = Transcode
+		if plan.MaxBitRate = src.MaxBitRate; plan.MaxBitRate > 0 && hasAudio {
+			plan.Audio = Encode // so the whole stream's size is known
+		}
 	}
 	return plan
 }

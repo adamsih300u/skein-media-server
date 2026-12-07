@@ -66,8 +66,8 @@ func audioPath(item uuid.UUID, target, token string, kbps int) string {
 
 // trackPlaybackInfo answers PlaybackInfo for a music track: the file as it is
 // when the client plays it, else a converted stream. Music has no viewing budget.
-func (a *api) trackPlaybackInfo(w http.ResponseWriter, r *http.Request, f catalog.File, req PlaybackInfoRequest) {
-	plan := playback.DecideAudio(playback.Source{Container: f.Container, Streams: f.Streams}, req.DeviceProfile.audioCaps(f.Streams, f.Container))
+func (a *api) trackPlaybackInfo(w http.ResponseWriter, r *http.Request, f catalog.File, src playback.Source, req PlaybackInfoRequest) {
+	plan := playback.DecideAudio(src, req.DeviceProfile.audioCaps(f.Streams, f.Container))
 	m := sourceInfo(source{id: f.ID, container: f.Container, streams: f.Streams, durationMs: f.DurationMs}, &plan, "")
 	if plan.Mode != playback.Direct {
 		m.SupportsTranscoding = true
@@ -94,7 +94,12 @@ func (a *api) audioStream(w http.ResponseWriter, r *http.Request, _ auth.Princip
 		return
 	}
 	ps := readParams(r)
-	plan := a.trackRoute(file == "universal", ps, f)
+	limit, err := a.Network.Limit(r.Context(), r)
+	if a.fail(w, r, err) {
+		return
+	}
+	src := f.Source(limit)
+	plan := playback.CapAudio(src, a.trackRoute(file == "universal", ps, f, src))
 	trackstream.Serve(w, r, a.Transcode, f, plan, trackstream.Options{
 		StartMs: int64(ps.int("StartTimeTicks", 0)) / ticksPerMs, Kbps: ps.int("AudioBitRate", 0) / 1000,
 	})
@@ -104,14 +109,13 @@ func (a *api) audioStream(w http.ResponseWriter, r *http.Request, _ auth.Princip
 // TranscodingTarget is taken as given; otherwise the request's own limits
 // (Static, Container, AudioCodec, MaxStreamingBitrate) go through the shared
 // audio decision.
-func (a *api) trackRoute(universal bool, ps params, f catalog.File) playback.Plan {
+func (a *api) trackRoute(universal bool, ps params, f catalog.File, src playback.Source) playback.Plan {
 	switch target := ps.str("TranscodingTarget"); {
 	case target == playback.TargetFLAC || target == playback.TargetAAC:
 		return playback.Plan{Mode: playback.Transcode, Audio: playback.Encode, Target: target}
 	case ps.bool("Static"):
 		return playback.Plan{Mode: playback.Direct}
 	}
-	src := playback.Source{Container: f.Container, Streams: f.Streams}
 	var plan playback.Plan
 	if universal {
 		list := ps.list("Container")

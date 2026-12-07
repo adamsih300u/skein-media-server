@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TranscodeSettings, TranscodeSettingsView } from "../api/client";
   import { getTranscodeSettings, setTranscodeSettings } from "../api/endpoints";
+  import "./settings-form.css";
 
   const encoderLabels: Record<string, string> = {
     auto: "Automatic (hardware when it works)",
@@ -46,7 +47,7 @@
 
 <h2>Transcode settings</h2>
 {#if view && form}
-  <form onsubmit={save}>
+  <form class="settings" onsubmit={save}>
     <label>
       Convert ahead of the viewer (seconds)
       <input type="number" min="30" max="1800" required bind:value={form.aheadSeconds} />
@@ -71,34 +72,6 @@
     </div>
   </form>
 {:else if error}
-  <p class="error">{error}</p>
+  <p class="settings error">{error}</p>
 {/if}
 
-<style>
-  form {
-    display: grid;
-    gap: 1rem;
-    max-width: 28rem;
-    margin-bottom: 2rem;
-  }
-  label {
-    display: grid;
-    gap: 0.35rem;
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-  .row {
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-  }
-  .muted {
-    color: var(--muted);
-    font-size: 0.85rem;
-    margin: 0;
-  }
-  .error {
-    color: var(--error);
-    margin: 0;
-  }
-</style>

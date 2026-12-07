@@ -1060,6 +1060,27 @@ type MusicInfo struct {
 	TrackTotal  *int        `json:"trackTotal,omitempty"`
 }
 
+// NetworkSettings defines model for NetworkSettings.
+type NetworkSettings struct {
+	// LocalNetworks Addresses or CIDRs that count as local; empty restores the defaults
+	LocalNetworks []string `json:"localNetworks"`
+
+	// RemoteMaxKbps Per-stream limit for other addresses
+	RemoteMaxKbps int `json:"remoteMaxKbps"`
+}
+
+// NetworkSettingsView defines model for NetworkSettingsView.
+type NetworkSettingsView struct {
+	Settings NetworkSettings `json:"settings"`
+
+	// UntrustedProxy A forwarding header arrived from a proxy that is not trusted
+	UntrustedProxy bool `json:"untrustedProxy"`
+
+	// YourAddress The address the server sees for this request
+	YourAddress        string `json:"yourAddress"`
+	YourAddressIsLocal bool   `json:"yourAddressIsLocal"`
+}
+
 // NewAccount defines model for NewAccount.
 type NewAccount struct {
 	// AllLibraries Defaults to true
@@ -1822,6 +1843,9 @@ type CreateLibraryJSONRequestBody = NewLibrary
 // UpdateLibraryOptionsJSONRequestBody defines body for UpdateLibraryOptions for application/json ContentType.
 type UpdateLibraryOptionsJSONRequestBody = LibraryOptionsPatch
 
+// SetNetworkSettingsJSONRequestBody defines body for SetNetworkSettings for application/json ContentType.
+type SetNetworkSettingsJSONRequestBody = NetworkSettings
+
 // CreatePartyJSONRequestBody defines body for CreateParty for application/json ContentType.
 type CreatePartyJSONRequestBody = NewParty
 
@@ -2031,6 +2055,12 @@ type ServerInterface interface {
 	// GetMix The tracks of one mix. Daily mixes stay the same through the day.
 	// (GET /mixes/{id})
 	GetMix(w http.ResponseWriter, r *http.Request, id string)
+	// GetNetworkSettings Which networks are local and the limit away from them (admin)
+	// (GET /network/settings)
+	GetNetworkSettings(w http.ResponseWriter, r *http.Request)
+	// SetNetworkSettings Change the local networks and the remote limit (admin)
+	// (PUT /network/settings)
+	SetNetworkSettings(w http.ResponseWriter, r *http.Request)
 	// CreateParty Open a watch-together room for something you can play
 	// (POST /parties)
 	CreateParty(w http.ResponseWriter, r *http.Request)
@@ -3733,6 +3763,34 @@ func (siw *ServerInterfaceWrapper) GetMix(w http.ResponseWriter, r *http.Request
 	handler.ServeHTTP(w, r)
 }
 
+// GetNetworkSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetNetworkSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetNetworkSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetNetworkSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetNetworkSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetNetworkSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateParty operation middleware
 func (siw *ServerInterfaceWrapper) CreateParty(w http.ResponseWriter, r *http.Request) {
 
@@ -4856,6 +4914,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transcode", wrapper.GetTranscodeReport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transcode/settings", wrapper.GetTranscodeSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/transcode/settings", wrapper.SetTranscodeSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/network/settings", wrapper.GetNetworkSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/network/settings", wrapper.SetNetworkSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/setup", wrapper.GetSetupState)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/setup", wrapper.CompleteSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
@@ -7596,6 +7656,119 @@ func (response GetMix404JSONResponse) VisitGetMixResponse(w http.ResponseWriter)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNetworkSettingsRequestObject struct {
+}
+
+type GetNetworkSettingsResponseObject interface {
+	VisitGetNetworkSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetNetworkSettings200JSONResponse NetworkSettingsView
+
+func (response GetNetworkSettings200JSONResponse) VisitGetNetworkSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNetworkSettings401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetNetworkSettings401JSONResponse) VisitGetNetworkSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNetworkSettings403JSONResponse Error
+
+func (response GetNetworkSettings403JSONResponse) VisitGetNetworkSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetNetworkSettingsRequestObject struct {
+	Body *SetNetworkSettingsJSONRequestBody
+}
+
+type SetNetworkSettingsResponseObject interface {
+	VisitSetNetworkSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetNetworkSettings200JSONResponse NetworkSettingsView
+
+func (response SetNetworkSettings200JSONResponse) VisitSetNetworkSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetNetworkSettings400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetNetworkSettings400JSONResponse) VisitSetNetworkSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetNetworkSettings401JSONResponse Error
+
+func (response SetNetworkSettings401JSONResponse) VisitSetNetworkSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetNetworkSettings403JSONResponse Error
+
+func (response SetNetworkSettings403JSONResponse) VisitSetNetworkSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -10426,6 +10599,12 @@ type StrictServerInterface interface {
 	// GetMix The tracks of one mix. Daily mixes stay the same through the day.
 	// (GET /mixes/{id})
 	GetMix(ctx context.Context, request GetMixRequestObject) (GetMixResponseObject, error)
+	// GetNetworkSettings Which networks are local and the limit away from them (admin)
+	// (GET /network/settings)
+	GetNetworkSettings(ctx context.Context, request GetNetworkSettingsRequestObject) (GetNetworkSettingsResponseObject, error)
+	// SetNetworkSettings Change the local networks and the remote limit (admin)
+	// (PUT /network/settings)
+	SetNetworkSettings(ctx context.Context, request SetNetworkSettingsRequestObject) (SetNetworkSettingsResponseObject, error)
 	// CreateParty Open a watch-together room for something you can play
 	// (POST /parties)
 	CreateParty(ctx context.Context, request CreatePartyRequestObject) (CreatePartyResponseObject, error)
@@ -11992,6 +12171,61 @@ func (sh *strictHandler) GetMix(w http.ResponseWriter, r *http.Request, id strin
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMixResponseObject); ok {
 		if err := validResponse.VisitGetMixResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetNetworkSettings operation middleware
+func (sh *strictHandler) GetNetworkSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetNetworkSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetNetworkSettings(ctx, request.(GetNetworkSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetNetworkSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetNetworkSettingsResponseObject); ok {
+		if err := validResponse.VisitGetNetworkSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetNetworkSettings operation middleware
+func (sh *strictHandler) SetNetworkSettings(w http.ResponseWriter, r *http.Request) {
+	var request SetNetworkSettingsRequestObject
+
+	var body SetNetworkSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetNetworkSettings(ctx, request.(SetNetworkSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetNetworkSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetNetworkSettingsResponseObject); ok {
+		if err := validResponse.VisitSetNetworkSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

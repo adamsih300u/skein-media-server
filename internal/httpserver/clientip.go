@@ -73,3 +73,13 @@ func (t TrustedProxies) ClientIP(r *http.Request) string {
 	}
 	return peer.Unmap().String()
 }
+
+// TrustsPeer reports whether the connection itself comes from a trusted proxy.
+func (t TrustedProxies) TrustsPeer(r *http.Request) bool {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	peer, err := netip.ParseAddr(host)
+	return err == nil && t.trusts(peer)
+}

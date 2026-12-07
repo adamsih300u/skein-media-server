@@ -37,7 +37,7 @@ func DecideAudio(src Source, caps Caps) Plan {
 	plan.AudioIdx, plan.Audio = audio.Index, Copy
 	if caps.plays(plan.Container, audio.Codec) {
 		plan.Mode = Direct
-		return plan
+		return CapAudio(src, plan)
 	}
 	why := Reason{"container", plan.Container}
 	if !caps.decodes(audio.Codec, func(p Profile) []string { return p.Audio }) {
@@ -48,7 +48,7 @@ func DecideAudio(src Source, caps Caps) Plan {
 	if isLossless(audio.Codec) && caps.decodes(TargetFLAC, func(p Profile) []string { return p.Audio }) {
 		plan.Target = TargetFLAC
 	}
-	return plan
+	return CapAudio(src, plan)
 }
 
 // ForRequest decides a plain stream request, as Jellyfin's /Audio/{id}/stream
@@ -67,7 +67,7 @@ func ForRequest(src Source, want string, maxBps int64) Plan {
 	if plan.Mode == Transcode && want == TargetMP3 {
 		plan.Target = TargetMP3
 	}
-	if maxBps > 0 && totalBitrate(src) > maxBps {
+	if maxBps > 0 && src.rate() > maxBps {
 		return Plan{Mode: Transcode, Audio: Encode, Target: lossyTarget(want)}
 	}
 	return plan

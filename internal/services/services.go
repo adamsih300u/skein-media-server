@@ -10,6 +10,7 @@ import (
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
+	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/radio"
@@ -36,6 +37,8 @@ type Services struct {
 	TranscodeSettings *tcconfig.Applier
 	// Proxies decides whose X-Forwarded-For is believed, for the login throttle.
 	Proxies httpserver.TrustedProxies
+	// Network says who is local and limits streams to everyone else.
+	Network *netpolicy.Policy
 	// Radio relays internet radio streams.
 	Radio *radio.Proxy
 	// Podcasts follows feeds and serves episodes; nil in tests that don't need it.

@@ -15,8 +15,8 @@ import (
 
 // trackPlanBody plans a music track: the file as it is, or a converted
 // stream. Music is not subject to the viewing-time budget.
-func trackPlanBody(f catalog.File, caps playback.Caps) apitypes.PlaybackPlan {
-	plan := playback.DecideAudio(playback.Source{Container: f.Container, Streams: f.Streams}, caps)
+func trackPlanBody(f catalog.File, src playback.Source, caps playback.Caps) apitypes.PlaybackPlan {
+	plan := playback.DecideAudio(src, caps)
 	b := planBody(f, plan, "")
 	if plan.Mode == playback.Transcode && plan.Target != "" {
 		url, mime := audioURL(f.ID, plan.Target), playback.AudioMIME(plan.Target)
@@ -41,9 +41,17 @@ func (s *Server) GetTrackAudio(ctx context.Context, req apitypes.GetTrackAudioRe
 	if s.Transcode == nil {
 		return apitypes.GetTrackAudio503Response{}, nil
 	}
+	limit, err := s.Network.Limit(ctx, requestFrom(ctx))
+	if err != nil {
+		return nil, err
+	}
+	target := string(req.Params.Codec)
+	if target == playback.TargetFLAC && f.Source(limit).OverLimit() {
+		target = playback.TargetAAC
+	}
 	audio, _ := f.Streams.PrimaryAudio()
 	job := transcode.AudioJob{
-		Path: f.Path, AudioIdx: audio.Index, Codec: audio.Codec, Target: string(req.Params.Codec),
+		Path: f.Path, AudioIdx: audio.Index, Codec: audio.Codec, Target: target,
 		StartMs: val(req.Params.Start), Kbps: val(req.Params.Bitrate),
 	}
 	return audioResponse{r: requestFrom(ctx), srv: s.Transcode.Audio, job: job}, nil

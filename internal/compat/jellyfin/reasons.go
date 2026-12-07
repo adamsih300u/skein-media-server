@@ -18,7 +18,10 @@ func transcodeReasons(plan playback.Plan) []string {
 		}
 	}
 	for _, r := range plan.Reasons {
+		_, over := r.OverValue()
 		switch {
+		case over:
+			add("ContainerBitrateExceedsLimit")
 		case r.Part == "video":
 			add("VideoCodecNotSupported")
 		case r.Part == "audio" && r.Value == "another track":

@@ -29,6 +29,7 @@ func videoArgs(j Job) ([]string, error) {
 		return args, nil
 	case playback.Encode:
 		args := append([]string{"-map", "0:" + strconv.Itoa(j.Video.Index)}, encoderFlags(j.Encoder)...)
+		args = append(args, rateFlags(j.Encoder, videoBudget(j))...)
 		return append(args,
 			"-pix_fmt", "yuv420p",
 			"-vf", videoFilter(j),
@@ -40,10 +41,10 @@ func videoArgs(j Job) ([]string, error) {
 	return nil, unknown("video", j.Plan.Video)
 }
 
-// videoFilter scales down to MaxHeight (keeping even dimensions) and
+// videoFilter scales down (keeping even dimensions) and
 // tone-maps HDR sources.
 func videoFilter(j Job) string {
-	scale := fmt.Sprintf("scale=-2:'min(ih,%d)'", MaxHeight)
+	scale := fmt.Sprintf("scale=-2:'min(ih,%d)'", height(videoBudget(j)))
 	if hdrTransfers[j.Video.ColorTrans] {
 		return tonemap + "," + scale
 	}

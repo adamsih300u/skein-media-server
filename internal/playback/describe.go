@@ -11,7 +11,10 @@ import (
 // Text says why one part of the file can't be taken as it is.
 func (r Reason) Text() string {
 	hlsCodec, inHLS := strings.CutSuffix(r.Value, " in HLS")
+	limit, over := r.OverValue()
 	switch {
+	case over:
+		return "streams away from home are limited to " + limit
 	case inHLS:
 		return fmt.Sprintf("%s %s can't go into HLS as it is", hlsCodec, r.Part)
 	case r.Part == "container":

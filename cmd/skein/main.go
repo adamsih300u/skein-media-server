@@ -22,6 +22,7 @@ import (
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/identity"
+	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/providers/httpx"
@@ -111,6 +112,7 @@ func run() error {
 		Transcode:  tc,
 		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
+		Network:    netpolicy.New(pool, cfg.TrustedProxies),
 
 		TranscodeSettings: tcs,
 		Radio:             radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),

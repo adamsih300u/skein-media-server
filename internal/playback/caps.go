@@ -53,6 +53,9 @@ type Source struct {
 	// AudioPick is the stream index of the audio the viewer chose; 0 means
 	// the file's default track.
 	AudioPick int
+	BitRate   int64 // the whole file's bits per second, 0 if unknown
+	// MaxBitRate is the viewer's limit in bits per second, 0 for none.
+	MaxBitRate int64
 }
 
 // Action is what happens to one stream on its way to the client.
@@ -75,4 +78,6 @@ type Plan struct {
 	Reasons   []Reason
 	// Target is the codec an audio-only Encode ends as (see DecideAudio).
 	Target string
+	// MaxBitRate bounds encoded output, 0 for no bound.
+	MaxBitRate int64
 }

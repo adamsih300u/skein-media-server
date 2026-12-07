@@ -20,6 +20,7 @@ type File struct {
 	Container  string
 	Streams    media.Streams
 	DurationMs int64
+	SizeBytes  int64
 	ResumeMs   int64
 	Extra      bool // a trailer or other bonus video; it has no watch state
 }
@@ -43,7 +44,7 @@ func file(ctx context.Context, q *dbq.Queries, id uuid.UUID) (File, error) {
 		if !it.Kind.Playable() || it.Path == nil {
 			return File{}, ErrNotFound
 		}
-		f := File{Kind: it.Kind, ID: it.ID, Path: *it.Path, Container: deref(it.Container), Streams: it.Streams, DurationMs: deref(it.DurationMs)}
+		f := File{Kind: it.Kind, ID: it.ID, Path: *it.Path, Container: deref(it.Container), Streams: it.Streams, DurationMs: deref(it.DurationMs), SizeBytes: deref(it.SizeBytes)}
 		rows, err := q.UserDataForItems(ctx, []uuid.UUID{id})
 		if err == nil && len(rows) > 0 {
 			f.ResumeMs = rows[0].PositionMs
@@ -57,7 +58,7 @@ func file(ctx context.Context, q *dbq.Queries, id uuid.UUID) (File, error) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return File{}, ErrNotFound
 	}
-	return File{ID: x.ID, Path: x.Path, Container: deref(x.Container), Streams: x.Streams, DurationMs: deref(x.DurationMs), Extra: true}, err
+	return File{ID: x.ID, Path: x.Path, Container: deref(x.Container), Streams: x.Streams, DurationMs: deref(x.DurationMs), SizeBytes: deref(x.SizeBytes), Extra: true}, err
 }
 
 // ReportProgress records where the caller is in a movie or episode. Past

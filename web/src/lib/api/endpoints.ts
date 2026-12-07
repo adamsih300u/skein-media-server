@@ -36,6 +36,8 @@ import {
   type TranscodeReport,
   type TranscodeSettings,
   type TranscodeSettingsView,
+  type NetworkSettings,
+  type NetworkSettingsView,
   type UserData,
   type SystemInfo,
   type User,
@@ -52,6 +54,12 @@ export const getTranscodeSettings = async (): Promise<TranscodeSettingsView> =>
 
 export const setTranscodeSettings = async (body: TranscodeSettings): Promise<TranscodeSettingsView> =>
   unwrap(await api.PUT("/transcode/settings", { body }));
+
+export const getNetworkSettings = async (): Promise<NetworkSettingsView> =>
+  unwrap(await api.GET("/network/settings"));
+
+export const setNetworkSettings = async (body: NetworkSettings): Promise<NetworkSettingsView> =>
+  unwrap(await api.PUT("/network/settings", { body }));
 
 /** The theme and tile style. Public, so the sign-in page can wear it. */
 export const getAppearance = async (): Promise<Appearance> => unwrap(await api.GET("/appearance"));

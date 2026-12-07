@@ -14,6 +14,7 @@ import (
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/playback"
+	"github.com/adamsih300u/skein/internal/trackstream"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
 
@@ -54,8 +55,12 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 	if a.fail(w, r, err) {
 		return
 	}
+	limit, err := a.Network.Limit(r.Context(), r)
+	if a.fail(w, r, err) {
+		return
+	}
 	if f.Kind.IsAudio() {
-		a.trackPlaybackInfo(w, r, f, req)
+		a.trackPlaybackInfo(w, r, f, f.Source(limit), req)
 		return
 	}
 	if st, err := a.Catalog.Budget(r.Context(), p.IsAdmin); a.fail(w, r, err) {
@@ -64,7 +69,7 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 		httpserver.WriteJSON(w, http.StatusOK, PlaybackInfoResponse{MediaSources: []MediaSourceInfo{}, ErrorCode: "NotAllowed"})
 		return
 	}
-	src := playback.Source{Container: f.Container, Streams: f.Streams}
+	src := f.Source(limit)
 	if req.AudioStreamIndex != nil {
 		src.AudioPick = *req.AudioStreamIndex
 	}
@@ -130,5 +135,9 @@ func (a *api) videoStream(w http.ResponseWriter, r *http.Request, _ auth.Princip
 	if a.fail(w, r, err) {
 		return
 	}
-	playback.ServeFile(w, r, f.Path, f.Container)
+	limit, err := a.Network.Limit(r.Context(), r)
+	if a.fail(w, r, err) {
+		return
+	}
+	trackstream.ServeAsIs(w, r, a.Transcode, f, limit)
 }

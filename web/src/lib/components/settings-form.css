@@ -1,0 +1,27 @@
+/* The look of an admin settings form, shared so the screens match. */
+form.settings {
+  display: grid;
+  gap: 1rem;
+  max-width: 28rem;
+  margin-bottom: 2rem;
+}
+.settings label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.settings .row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.settings .muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+.settings .error {
+  color: var(--error);
+  margin: 0;
+}

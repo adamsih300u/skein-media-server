@@ -8,7 +8,8 @@ import (
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
-	"github.com/adamsih300u/skein/internal/playback"
+	"github.com/adamsih300u/skein/internal/trackstream"
+	"github.com/adamsih300u/skein/internal/transcode"
 )
 
 // GetItemStream serves the media file itself. The caller's access to it was
@@ -22,17 +23,24 @@ func (s *Server) GetItemStream(ctx context.Context, req apitypes.GetItemStreamRe
 	if err != nil {
 		return nil, err
 	}
-	return streamResponse{r: requestFrom(ctx), f: f}, nil
+	r := requestFrom(ctx)
+	limit, err := s.Network.Limit(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	return streamResponse{r: r, m: s.Transcode, f: f, limit: limit}, nil
 }
 
 // streamResponse hands the file to the shared direct-play server.
 type streamResponse struct {
-	r *http.Request
-	f catalog.File
+	r     *http.Request
+	m     *transcode.Manager
+	f     catalog.File
+	limit int64
 }
 
 func (v streamResponse) VisitGetItemStreamResponse(w http.ResponseWriter) error {
-	playback.ServeFile(w, v.r, v.f.Path, v.f.Container)
+	trackstream.ServeAsIs(w, v.r, v.m, v.f, v.limit)
 	return nil
 }
 

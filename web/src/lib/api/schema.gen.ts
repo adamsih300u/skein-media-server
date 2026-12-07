@@ -83,6 +83,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/network/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which networks are local and the limit away from them (admin) */
+        get: operations["getNetworkSettings"];
+        /** Change the local networks and the remote limit (admin) */
+        put: operations["setNetworkSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/setup": {
         parameters: {
             query?: never;
@@ -1494,6 +1512,20 @@ export interface components {
             path: string;
             present: boolean;
         };
+        NetworkSettings: {
+            /** @description Addresses or CIDRs that count as local; empty restores the defaults */
+            localNetworks: string[];
+            /** @description Per-stream limit for other addresses */
+            remoteMaxKbps: number;
+        };
+        NetworkSettingsView: {
+            settings: components["schemas"]["NetworkSettings"];
+            /** @description The address the server sees for this request */
+            yourAddress: string;
+            yourAddressIsLocal: boolean;
+            /** @description A forwarding header arrived from a proxy that is not trusted */
+            untrustedProxy: boolean;
+        };
         TranscodeSettings: {
             /** @description How far past the player ffmpeg runs */
             aheadSeconds: number;
@@ -2430,6 +2462,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TranscodeSettingsView"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    getNetworkSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkSettingsView"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    setNetworkSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkSettings"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkSettingsView"];
                 };
             };
             400: components["responses"]["Error"];

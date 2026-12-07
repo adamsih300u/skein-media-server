@@ -42,7 +42,11 @@ func (a *api) stream(c *call) {
 		return
 	}
 	maxBps := int64(c.int("maxBitRate", 0)) * 1000
-	plan := playback.ForRequest(playback.Source{Container: f.Container, Streams: f.Streams}, c.str("format"), maxBps)
+	limit, err := a.Network.Limit(c.r.Context(), c.r)
+	if c.check(err) {
+		return
+	}
+	plan := playback.ForRequest(f.Source(limit), c.str("format"), maxBps)
 	trackstream.Serve(c.w, c.r, a.Transcode, f, plan, trackstream.Options{
 		StartMs: int64(max(c.int("timeOffset", 0), 0)) * 1000, Kbps: c.int("maxBitRate", 0),
 	})
