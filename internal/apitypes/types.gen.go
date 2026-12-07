@@ -1552,6 +1552,42 @@ type TranscodeReport struct {
 	Version string `json:"version"`
 }
 
+// TranscodeScratch defines model for TranscodeScratch.
+type TranscodeScratch struct {
+	// SharedMb What all streams together may use of it
+	SharedMb int `json:"sharedMb"`
+
+	// SizeMb Size of the scratch filesystem
+	SizeMb int `json:"sizeMb"`
+}
+
+// TranscodeSettings defines model for TranscodeSettings.
+type TranscodeSettings struct {
+	// AheadSeconds How far past the player ffmpeg runs
+	AheadSeconds int `json:"aheadSeconds"`
+
+	// BehindSeconds Kept for a short rewind
+	BehindSeconds int `json:"behindSeconds"`
+
+	// Encoder auto, software, or an ffmpeg H.264 encoder name
+	Encoder string `json:"encoder"`
+
+	// ScratchLimitMb Shared by all streams; 0 = the whole scratch space, otherwise at least 512
+	ScratchLimitMb int `json:"scratchLimitMb"`
+
+	// StreamLimitMb Most scratch one stream may use
+	StreamLimitMb int `json:"streamLimitMb"`
+}
+
+// TranscodeSettingsView defines model for TranscodeSettingsView.
+type TranscodeSettingsView struct {
+	// ActiveEncoder Encoder new videos use; absent without a transcode role
+	ActiveEncoder  *string           `json:"activeEncoder,omitempty"`
+	EncoderChoices []string          `json:"encoderChoices"`
+	Scratch        *TranscodeScratch `json:"scratch,omitempty"`
+	Settings       TranscodeSettings `json:"settings"`
+}
+
 // User defines model for User.
 type User struct {
 	Id      openapi_types.UUID `json:"id"`
@@ -1837,6 +1873,9 @@ type UpdateStationJSONRequestBody = StationInput
 // CompleteSetupJSONRequestBody defines body for CompleteSetup for application/json ContentType.
 type CompleteSetupJSONRequestBody = SetupRequest
 
+// SetTranscodeSettingsJSONRequestBody defines body for SetTranscodeSettings for application/json ContentType.
+type SetTranscodeSettingsJSONRequestBody = TranscodeSettings
+
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewAccount
 
@@ -2106,6 +2145,12 @@ type ServerInterface interface {
 	// GetTranscodeReport Which video encoders this server has, and whether they work (admin)
 	// (GET /transcode)
 	GetTranscodeReport(w http.ResponseWriter, r *http.Request)
+	// GetTranscodeSettings How this server converts video (admin)
+	// (GET /transcode/settings)
+	GetTranscodeSettings(w http.ResponseWriter, r *http.Request)
+	// SetTranscodeSettings Change how this server converts video (admin)
+	// (PUT /transcode/settings)
+	SetTranscodeSettings(w http.ResponseWriter, r *http.Request)
 	// ListUsers Every account with its library access (admin)
 	// (GET /users)
 	ListUsers(w http.ResponseWriter, r *http.Request)
@@ -4497,6 +4542,34 @@ func (siw *ServerInterfaceWrapper) GetTranscodeReport(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetTranscodeSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetTranscodeSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTranscodeSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetTranscodeSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetTranscodeSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetTranscodeSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListUsers operation middleware
 func (siw *ServerInterfaceWrapper) ListUsers(w http.ResponseWriter, r *http.Request) {
 
@@ -4793,6 +4866,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/appearance", wrapper.GetAppearance)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/appearance", wrapper.SetAppearance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transcode", wrapper.GetTranscodeReport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transcode/settings", wrapper.GetTranscodeSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/transcode/settings", wrapper.SetTranscodeSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/setup", wrapper.GetSetupState)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/setup", wrapper.CompleteSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
@@ -9558,6 +9633,119 @@ func (response GetTranscodeReport404JSONResponse) VisitGetTranscodeReportRespons
 	return err
 }
 
+type GetTranscodeSettingsRequestObject struct {
+}
+
+type GetTranscodeSettingsResponseObject interface {
+	VisitGetTranscodeSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetTranscodeSettings200JSONResponse TranscodeSettingsView
+
+func (response GetTranscodeSettings200JSONResponse) VisitGetTranscodeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTranscodeSettings401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetTranscodeSettings401JSONResponse) VisitGetTranscodeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTranscodeSettings403JSONResponse Error
+
+func (response GetTranscodeSettings403JSONResponse) VisitGetTranscodeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTranscodeSettingsRequestObject struct {
+	Body *SetTranscodeSettingsJSONRequestBody
+}
+
+type SetTranscodeSettingsResponseObject interface {
+	VisitSetTranscodeSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetTranscodeSettings200JSONResponse TranscodeSettingsView
+
+func (response SetTranscodeSettings200JSONResponse) VisitSetTranscodeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTranscodeSettings400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetTranscodeSettings400JSONResponse) VisitSetTranscodeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTranscodeSettings401JSONResponse Error
+
+func (response SetTranscodeSettings401JSONResponse) VisitSetTranscodeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTranscodeSettings403JSONResponse Error
+
+func (response SetTranscodeSettings403JSONResponse) VisitSetTranscodeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListUsersRequestObject struct {
 }
 
@@ -10352,6 +10540,12 @@ type StrictServerInterface interface {
 	// GetTranscodeReport Which video encoders this server has, and whether they work (admin)
 	// (GET /transcode)
 	GetTranscodeReport(ctx context.Context, request GetTranscodeReportRequestObject) (GetTranscodeReportResponseObject, error)
+	// GetTranscodeSettings How this server converts video (admin)
+	// (GET /transcode/settings)
+	GetTranscodeSettings(ctx context.Context, request GetTranscodeSettingsRequestObject) (GetTranscodeSettingsResponseObject, error)
+	// SetTranscodeSettings Change how this server converts video (admin)
+	// (PUT /transcode/settings)
+	SetTranscodeSettings(ctx context.Context, request SetTranscodeSettingsRequestObject) (SetTranscodeSettingsResponseObject, error)
 	// ListUsers Every account with its library access (admin)
 	// (GET /users)
 	ListUsers(ctx context.Context, request ListUsersRequestObject) (ListUsersResponseObject, error)
@@ -12765,6 +12959,61 @@ func (sh *strictHandler) GetTranscodeReport(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetTranscodeReportResponseObject); ok {
 		if err := validResponse.VisitGetTranscodeReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTranscodeSettings operation middleware
+func (sh *strictHandler) GetTranscodeSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetTranscodeSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTranscodeSettings(ctx, request.(GetTranscodeSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTranscodeSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTranscodeSettingsResponseObject); ok {
+		if err := validResponse.VisitGetTranscodeSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetTranscodeSettings operation middleware
+func (sh *strictHandler) SetTranscodeSettings(w http.ResponseWriter, r *http.Request) {
+	var request SetTranscodeSettingsRequestObject
+
+	var body SetTranscodeSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetTranscodeSettings(ctx, request.(SetTranscodeSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetTranscodeSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetTranscodeSettingsResponseObject); ok {
+		if err := validResponse.VisitSetTranscodeSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

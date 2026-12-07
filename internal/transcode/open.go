@@ -40,6 +40,9 @@ func (m *Manager) Begin(ctx context.Context, o Owner, src Source, plan playback.
 	if duration <= 0 {
 		return "", errors.New("transcode: the file's duration is unknown; rescan it")
 	}
+	if m.Refresh != nil {
+		m.Refresh(ctx)
+	}
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		return "", err

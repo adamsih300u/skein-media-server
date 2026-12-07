@@ -14,7 +14,8 @@ services:
     environment:
       SKEIN_SERVER_NAME: skein
       SKEIN_TRANSCODE_DIR: /transcode
-      # How far past the player ffmpeg may run before it is paused.
+      # Default for how far past the player ffmpeg may run. Admin > Transcode
+      # settings, once saved, win.
       SKEIN_TRANSCODE_AHEAD: ${SKEIN_TRANSCODE_AHEAD:-2m}
       # Optional overrides of the built-in provider keys, and a fanart.tv personal key.
       SKEIN_TMDB_API_KEY: ${SKEIN_TMDB_API_KEY:-}
@@ -28,7 +29,8 @@ services:
     volumes:
       - ${SKEIN_DATA:-./data}/config:/config
       - ${SKEIN_MEDIA:-./data/media}:/media:ro
-    # HLS segments live in memory, size-capped.
+    # HLS segments live in memory, size-capped and shared by all viewers.
+    # Raise SKEIN_TRANSCODE_SIZE on hosts with RAM to spare.
     tmpfs:
       - /transcode:size=${SKEIN_TRANSCODE_SIZE:-2g},uid=${SKEIN_UID:-1000},gid=${SKEIN_GID:-1000}
     depends_on:

@@ -28,7 +28,8 @@ type Config struct {
 	// size-capped tmpfs. TranscodeIdle is how long an unused session lives.
 	TranscodeDir  string
 	TranscodeIdle time.Duration
-	// TranscodeAhead is how far past the player ffmpeg may run.
+	// TranscodeAhead is how far past the player ffmpeg may run. It and
+	// VideoEncoder are defaults until an admin saves transcode settings.
 	TranscodeAhead time.Duration
 	// VideoEncoder is "auto" (use a hardware encoder that passed its test),
 	// "software", or an ffmpeg encoder name such as h264_rkmpp.

@@ -78,7 +78,9 @@ func TestSeekingStaysOnThePlannedTimeline(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			m := NewManager(ctx, t.TempDir(), FFmpeg("ffmpeg"), time.Minute)
-			m.Limits.Ahead = 30 * time.Second
+			l := m.Limits()
+			l.Ahead = 30 * time.Second
+			m.SetLimits(l)
 			src := Source{Path: path, DurationMs: lengthOf(t, path), Streams: media.Streams{
 				{Index: 0, Type: media.Video, Codec: "h264", Height: 120},
 				{Index: 1, Type: media.Audio, Codec: "ac3", Channels: 1},

@@ -25,3 +25,4 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Chapters and bookmarks | yes | no | no | no |
 | Account settings (password, preferences, viewing budget) | yes | no | no | no |
 | Server administration | yes | no | no | no |
+| Transcode settings (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |

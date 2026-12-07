@@ -75,6 +75,38 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /transcode/settings:
+    get:
+      operationId: getTranscodeSettings
+      summary: How this server converts video (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TranscodeSettingsView" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setTranscodeSettings
+      summary: Change how this server converts video (admin)
+      description: >
+        Saved in the database, so every transcode pod shares it. Limits apply
+        at once on the pod that saves and otherwise when the next video starts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TranscodeSettings" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TranscodeSettingsView" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /setup:
     get:
       operationId: getSetupState
@@ -1705,6 +1737,31 @@ components:
       properties:
         path: { type: string }
         present: { type: boolean }
+    TranscodeSettings:
+      type: object
+      required: [aheadSeconds, behindSeconds, streamLimitMb, scratchLimitMb, encoder]
+      properties:
+        aheadSeconds: { type: integer, minimum: 30, maximum: 1800, description: How far past the player ffmpeg runs }
+        behindSeconds: { type: integer, minimum: 10, maximum: 600, description: Kept for a short rewind }
+        streamLimitMb: { type: integer, minimum: 256, maximum: 65536, description: Most scratch one stream may use }
+        scratchLimitMb: { type: integer, minimum: 0, maximum: 1048576, description: "Shared by all streams; 0 = the whole scratch space, otherwise at least 512" }
+        encoder: { type: string, description: "auto, software, or an ffmpeg H.264 encoder name" }
+    TranscodeSettingsView:
+      type: object
+      required: [settings, encoderChoices]
+      properties:
+        settings: { $ref: "#/components/schemas/TranscodeSettings" }
+        encoderChoices:
+          type: array
+          items: { type: string }
+        activeEncoder: { type: string, description: Encoder new videos use; absent without a transcode role }
+        scratch: { $ref: "#/components/schemas/TranscodeScratch" }
+    TranscodeScratch:
+      type: object
+      required: [sizeMb, sharedMb]
+      properties:
+        sizeMb: { type: integer, description: Size of the scratch filesystem }
+        sharedMb: { type: integer, description: What all streams together may use of it }
     Account:
       type: object
       required: [id, name, isAdmin, disabled, allLibraries, libraries, allowTags, blockTags, podcasts, createdAt]

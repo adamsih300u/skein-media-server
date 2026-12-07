@@ -10,5 +10,6 @@
 | 0006 | iOS player: AVPlayer, server-planned playback, power-aware by rule | Accepted |
 | 0007 | Wrapped inferences are worded and ranked by the server | Accepted |
 | 0008 | HLS: full playlist up front, converter paced to the player | Accepted |
+| 0009 | Transcode settings are admin-set; viewers share the scratch space | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

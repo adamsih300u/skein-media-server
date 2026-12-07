@@ -26,7 +26,8 @@ type Session struct {
 
 	job     Job // template for runs
 	plan    layout
-	limits  Limits
+	limits  Limits // this session's share, refreshed each step
+	budget  *budget
 	command Command
 	origin  Origin
 	ctx     context.Context
@@ -50,7 +51,7 @@ func newSession(ctx context.Context, id, dir string, j Job, plan layout, m *Mana
 		return nil, err
 	}
 	return &Session{
-		ID: id, Dir: dir, job: j, plan: plan, limits: m.Limits, command: m.Command, origin: m.Origin, ctx: ctx,
+		ID: id, Dir: dir, job: j, plan: plan, limits: m.budget.get(), budget: m.budget, command: m.Command, origin: m.Origin, ctx: ctx,
 		have: map[int]int64{}, waiting: map[int]int{}, playhead: plan.at(j.StartSec), last: time.Now(),
 	}, nil
 }
@@ -102,6 +103,7 @@ func (s *Session) park() {
 	for i := range s.have {
 		s.drop(i)
 	}
+	s.budget.release(s)
 }
 
 func (s *Session) drop(i int) {

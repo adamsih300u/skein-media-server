@@ -14,7 +14,7 @@
   const name = (codec: string): string => codecNames[codec] ?? codec;
 </script>
 
-<h2>Transcode</h2>
+<h2>Encoders</h2>
 {#await report}
   <p class="muted">Testing encoders…</p>
 {:then r}

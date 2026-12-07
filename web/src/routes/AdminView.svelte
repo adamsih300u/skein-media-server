@@ -6,6 +6,7 @@
   import LibrariesAdmin from "../lib/components/LibrariesAdmin.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
   import TranscodeAdmin from "../lib/components/TranscodeAdmin.svelte";
+  import TranscodeSettings from "../lib/components/TranscodeSettings.svelte";
   import TabBar, { type Tab } from "../lib/components/TabBar.svelte";
   import UsersAdmin from "../lib/components/UsersAdmin.svelte";
   import { type AdminTab, href } from "../lib/router.svelte";
@@ -60,6 +61,7 @@
   {:else if tab === "appearance"}
     <AppearanceAdmin />
   {:else if tab === "transcode"}
+    <TranscodeSettings />
     <TranscodeAdmin />
   {:else}
     {#await info then server}

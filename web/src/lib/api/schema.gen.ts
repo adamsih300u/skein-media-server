@@ -62,6 +62,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transcode/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How this server converts video (admin) */
+        get: operations["getTranscodeSettings"];
+        /**
+         * Change how this server converts video (admin)
+         * @description Saved in the database, so every transcode pod shares it. Limits apply at once on the pod that saves and otherwise when the next video starts.
+         */
+        put: operations["setTranscodeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/setup": {
         parameters: {
             query?: never;
@@ -1473,6 +1494,31 @@ export interface components {
             path: string;
             present: boolean;
         };
+        TranscodeSettings: {
+            /** @description How far past the player ffmpeg runs */
+            aheadSeconds: number;
+            /** @description Kept for a short rewind */
+            behindSeconds: number;
+            /** @description Most scratch one stream may use */
+            streamLimitMb: number;
+            /** @description Shared by all streams; 0 = the whole scratch space, otherwise at least 512 */
+            scratchLimitMb: number;
+            /** @description auto, software, or an ffmpeg H.264 encoder name */
+            encoder: string;
+        };
+        TranscodeSettingsView: {
+            settings: components["schemas"]["TranscodeSettings"];
+            encoderChoices: string[];
+            /** @description Encoder new videos use; absent without a transcode role */
+            activeEncoder?: string;
+            scratch?: components["schemas"]["TranscodeScratch"];
+        };
+        TranscodeScratch: {
+            /** @description Size of the scratch filesystem */
+            sizeMb: number;
+            /** @description What all streams together may use of it */
+            sharedMb: number;
+        };
         Account: {
             /** Format: uuid */
             id: string;
@@ -2348,6 +2394,55 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    getTranscodeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscodeSettingsView"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    setTranscodeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranscodeSettings"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscodeSettingsView"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     getSetupState: {

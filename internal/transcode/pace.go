@@ -9,15 +9,16 @@ import (
 	"time"
 )
 
-// Limits bounds how much of a session is on disk at once.
+// Limits bounds how much of the sessions is on disk at once.
 type Limits struct {
 	Ahead  time.Duration // ffmpeg is suspended this far past the player
 	Behind time.Duration // segments kept for a short rewind
 	Bytes  int64         // per session; matters for very high bitrates
+	Shared int64         // all sessions together; 0 = the whole scratch space
 }
 
-// DefaultLimits suits a 2 GB scratch space with a few viewers.
-var DefaultLimits = Limits{Ahead: 2 * time.Minute, Behind: time.Minute, Bytes: 768 << 20}
+// DefaultLimits holds three minutes of a very high bitrate film per stream.
+var DefaultLimits = Limits{Ahead: 2 * time.Minute, Behind: time.Minute, Bytes: 2 << 30}
 
 // keep is how many segments either side of the player are never deleted for
 // size.
@@ -30,6 +31,7 @@ func (s *Session) step() {
 	if r == nil {
 		return
 	}
+	s.limits = s.budget.share(s)
 	exited := r.exited() // read before the playlist, so nothing is missed
 	for _, p := range r.pieces() {
 		if err := s.take(r, p); err != nil {

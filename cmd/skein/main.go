@@ -30,6 +30,7 @@ import (
 	"github.com/adamsih300u/skein/internal/roles"
 	"github.com/adamsih300u/skein/internal/scanner"
 	"github.com/adamsih300u/skein/internal/services"
+	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
 	"github.com/adamsih300u/skein/internal/version"
 )
@@ -85,9 +86,16 @@ func run() error {
 	var enc *hwenc.Reporter
 	if cfg.Roles.Has(roles.Transcode) {
 		tc = transcode.NewManager(ctx, cfg.TranscodeDir, transcode.FFmpeg(cfg.FFmpeg), cfg.TranscodeIdle)
-		tc.Probe, tc.Origin, tc.Limits.Ahead = cfg.FFprobe, transcode.FFprobe(cfg.FFprobe), cfg.TranscodeAhead
+		tc.Probe, tc.Origin = cfg.FFprobe, transcode.FFprobe(cfg.FFprobe)
 		enc = &hwenc.Reporter{Run: hwenc.FFmpeg(cfg.FFmpeg), PinsFile: ffmpegPins, TTL: 10 * time.Minute}
-		go chooseEncoder(ctx, tc, enc, cfg.VideoEncoder)
+	}
+	tcs := &tcconfig.Applier{
+		Store:   tcconfig.NewStore(pool, tcconfig.Defaults(cfg.TranscodeAhead, cfg.VideoEncoder)),
+		Manager: tc, Reporter: enc,
+	}
+	if tc != nil {
+		tc.Refresh = tcs.Refresh
+		go tcs.Start(ctx)
 	}
 
 	art := artwork.NewService(pool, cfg.DataDir)
@@ -103,9 +111,11 @@ func run() error {
 		Transcode:  tc,
 		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
-		Radio:      radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),
-		Podcasts:   pods,
-		Parties:    party.NewHub(),
+
+		TranscodeSettings: tcs,
+		Radio:             radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),
+		Podcasts:          pods,
+		Parties:           party.NewHub(),
 	}
 	if cfg.Roles.Has(roles.API) {
 		if err := svc.Auth.PrepareSetup(ctx); err != nil {

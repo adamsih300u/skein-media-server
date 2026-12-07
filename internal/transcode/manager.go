@@ -29,7 +29,8 @@ type Manager struct {
 	Origin  Origin        // reads where a run's first piece starts
 	Probe   string        // ffprobe binary, for files without a keyframe index
 	IdleMax time.Duration // a session unused this long stops ffmpeg and frees disk
-	Limits  Limits
+	// Refresh, if set, reloads settings before a session is planned.
+	Refresh func(context.Context)
 	// Audio converts music tracks on the fly; it shares Command.
 	Audio *AudioServer
 
@@ -38,6 +39,7 @@ type Manager struct {
 	sessions map[string]*Session
 	subSlots chan struct{} // bounds concurrent subtitle extractions
 	enc      chosen        // H.264 encoder for new sessions
+	budget   *budget       // limits, shared between sessions
 }
 
 // UseEncoder sets the H.264 encoder new sessions use. Names without
@@ -55,7 +57,7 @@ func (m *Manager) Encoder() string { return m.enc.get() }
 
 // NewManager starts the idle reaper; it and every session end with ctx.
 func NewManager(ctx context.Context, root string, command Command, idleMax time.Duration) *Manager {
-	m := &Manager{Root: root, Command: command, Origin: FFprobe("ffprobe"), Probe: "ffprobe", Limits: DefaultLimits,
+	m := &Manager{Root: root, Command: command, Origin: FFprobe("ffprobe"), Probe: "ffprobe", budget: newBudget(root),
 		Audio: NewAudioServer(command), IdleMax: idleMax, ctx: ctx, sessions: map[string]*Session{}, subSlots: make(chan struct{}, subtitleSlots)}
 	go m.reap()
 	return m

@@ -13,6 +13,7 @@ import (
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/radio"
+	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
 
@@ -31,6 +32,8 @@ type Services struct {
 	// Encoders reports the video encoders this server's ffmpeg has; nil
 	// without the transcode role.
 	Encoders *hwenc.Reporter
+	// TranscodeSettings stores and applies the admin's conversion settings.
+	TranscodeSettings *tcconfig.Applier
 	// Proxies decides whose X-Forwarded-For is believed, for the login throttle.
 	Proxies httpserver.TrustedProxies
 	// Radio relays internet radio streams.

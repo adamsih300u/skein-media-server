@@ -34,6 +34,8 @@ import {
   type RecommendTargets,
   type Session,
   type TranscodeReport,
+  type TranscodeSettings,
+  type TranscodeSettingsView,
   type UserData,
   type SystemInfo,
   type User,
@@ -44,6 +46,12 @@ export const getSystemInfo = async (): Promise<SystemInfo> => unwrap(await api.G
 
 export const getTranscodeReport = async (): Promise<TranscodeReport> =>
   unwrap(await api.GET("/transcode"));
+
+export const getTranscodeSettings = async (): Promise<TranscodeSettingsView> =>
+  unwrap(await api.GET("/transcode/settings"));
+
+export const setTranscodeSettings = async (body: TranscodeSettings): Promise<TranscodeSettingsView> =>
+  unwrap(await api.PUT("/transcode/settings", { body }));
 
 /** The theme and tile style. Public, so the sign-in page can wear it. */
 export const getAppearance = async (): Promise<Appearance> => unwrap(await api.GET("/appearance"));
