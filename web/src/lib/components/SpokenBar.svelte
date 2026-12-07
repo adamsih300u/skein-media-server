@@ -3,6 +3,7 @@
   import { clock } from "../format";
   import type { SpokenPlayer } from "../spoken";
   import Icon from "./Icon.svelte";
+  import SeekBar from "./SeekBar.svelte";
 
   // The bar along the bottom while a book or an episode is open. Like the
   // music bar it survives page changes, so listening carries on while you browse.
@@ -21,7 +22,6 @@
   }
   const { player, label, title, href, line, art, onstep, extra }: Props = $props();
 
-  const left = $derived(Math.max(player.duration - player.position, 0));
   const sleepLabel = $derived(player.sleep.minutes === 0 ? "Sleep" : `${Math.ceil(player.sleep.left / 60_000)} min`);
 
   let height = $state(0);
@@ -45,11 +45,7 @@
     <button class="icon" onclick={player.forward} aria-label="Forward 30 seconds" title="Forward 30 seconds"><Icon name="forward" size={24} /></button>
     {#if onstep}<button class="icon" onclick={() => onstep(1)} aria-label="Next chapter"><Icon name="next" /></button>{/if}
   </div>
-  <div class="seek">
-    <span>{clock(player.position)}</span>
-    <input type="range" min="0" max={player.duration || 1} step="1000" value={player.position} aria-label="Seek" onchange={(e) => player.seek(Number(e.currentTarget.value))} />
-    <span>-{clock(left)}</span>
-  </div>
+  <SeekBar position={player.position} duration={player.duration} step={1000} elapsed={clock} total={(at) => `-${clock(Math.max(player.duration - at, 0))}`} onseek={(to) => player.seek(to)} />
   <div class="opts">
     <button class="icon txt" class:on={player.rate !== 1} onclick={() => player.cycleSpeed()} aria-label="Speed {player.rate}" title="Playback speed">{player.rate}×</button>
     {@render extra?.()}
@@ -94,20 +90,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .meta span,
-  .seek span {
+  .meta span {
     color: var(--muted);
     font-size: 0.8rem;
   }
   .transport,
-  .opts,
-  .seek {
+  .opts {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-  }
-  .seek input {
-    flex: 1;
   }
   .icon {
     background: none;
@@ -126,7 +117,6 @@
     .bar {
       grid-template-columns: 3rem 1fr auto;
     }
-    .seek,
     .opts .txt,
     .transport .icon:not(.play) {
       display: none;

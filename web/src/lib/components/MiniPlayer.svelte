@@ -5,6 +5,7 @@
   import { gainLabels, nextGainMode } from "../music/replaygain";
   import Icon from "./Icon.svelte";
   import QueuePanel from "./QueuePanel.svelte";
+  import SeekBar from "./SeekBar.svelte";
 
   // The bar along the bottom while anything is queued. It survives page
   // changes, which is what lets an album keep playing while you browse.
@@ -42,15 +43,14 @@
       <button class="icon" onclick={() => music.next()} aria-label="Next"><Icon name="next" /></button>
       <button class="icon" class:on={music.repeat !== "off"} onclick={() => music.cycleRepeat()} aria-label="Repeat {music.repeat}"><Icon name="repeat" size={18} />{#if music.repeat === "one"}<sup>1</sup>{/if}</button>
     </div>
-    <div class="seek">
-      <span>{clock(music.time)}</span>
-      {#if live}
+    {#if live}
+      <div class="seek">
+        <span>{clock(music.time)}</span>
         <span class="liveTag">LIVE</span>
-      {:else}
-        <input type="range" min="0" max={music.duration || 1} step="1" value={music.time} aria-label="Seek" onchange={(e) => music.seek(Number(e.currentTarget.value))} />
-        <span>{clock(music.duration)}</span>
-      {/if}
-    </div>
+      </div>
+    {:else}
+      <SeekBar position={music.time} duration={music.duration} step={1} elapsed={clock} total={() => clock(music.duration)} onseek={(to) => music.seek(to)} />
+    {/if}
     <div class="opts">
       <button
         class="icon txt level"
@@ -114,9 +114,6 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-  }
-  .seek input {
-    flex: 1;
   }
   .icon {
     background: none;
