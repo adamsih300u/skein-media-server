@@ -9,6 +9,8 @@ public struct TitlePage: Sendable {
     public let metadata: ItemMetadata?
     /// Where playback would resume, 0 when not started.
     public let resumeSeconds: Double
+    /// What is left to watch if started now; 0 for anything not playable.
+    public let secondsLeft: Double
     public let backdropTag: String?
 
     public var isPlayable: Bool { tile.kind == .movie || tile.kind == .episode }
@@ -19,6 +21,8 @@ public struct TitlePage: Sendable {
         tile = Tile(item: item)
         metadata = meta
         resumeSeconds = Double(item.userData?.positionMs ?? 0) / 1000
+        let watchable = item.kind == .movie || item.kind == .episode
+        secondsLeft = watchable ? max(Double(item.durationMs ?? 0) / 1000 - resumeSeconds, 0) : 0
         backdropTag = item.imageTags?.additionalProperties["backdrop"]
         let when = item.kind == .episode ? Tile.subtitle(for: item) : item.year.map(String.init)
         facts = [

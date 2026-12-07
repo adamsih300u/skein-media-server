@@ -31,3 +31,5 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Now Playing list (admin) | built, awaiting check | built, awaiting TestFlight check | no | no |
 | Limit for streams away from home (server side, ADR 0013) | built, awaiting check | built, awaiting check (server enforced) | no | no |
 | Network settings (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
+| "Ends at" times on movie and episode pages and in the video player (with a clock) | built, awaiting check | built, awaiting TestFlight check | no | no |
+| "Stops at" on the sleep timer, end time on the music queue | built, awaiting check | no (iPhone has no sleep timer or queue yet) | no | no |

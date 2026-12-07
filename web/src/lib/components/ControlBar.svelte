@@ -6,6 +6,7 @@
   import BarMenu, { type MenuItem } from "./BarMenu.svelte";
   import Icon from "./Icon.svelte";
   import PlayerButton from "./PlayerButton.svelte";
+  import PlayerClock from "./PlayerClock.svelte";
   import PlayerTitle from "./PlayerTitle.svelte";
   import Scrubber from "./Scrubber.svelte";
   import SeekButtons from "./SeekButtons.svelte";
@@ -67,7 +68,10 @@
 </button>
 
 <div class="dock" class:awake={awake || open !== null} role="toolbar" aria-label="Player controls">
-  <PlayerTitle {name} {detail} {logo} />
+  <div class="head">
+    <PlayerTitle {name} {detail} {logo} />
+    <PlayerClock remainingMs={(ctl.duration - ctl.time) * 1000} />
+  </div>
   <Scrubber time={ctl.time} duration={ctl.duration} buffered={ctl.bufferedEnd} {chapters} onseek={(s) => ctl.seek(s)} />
   <div class="row">
     <div class="cluster">
@@ -97,6 +101,7 @@
     inset: auto 0 0;
     z-index: 2;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.3rem;
     padding: 4rem 2rem 0.8rem;
     color: #fff;
@@ -114,11 +119,18 @@
     visibility: visible;
     transition-delay: 0s;
   }
-  .row {
+  .head {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 1rem;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap; /* a phone gets two rows of buttons */
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1rem;
   }
   .cluster {
     display: flex;

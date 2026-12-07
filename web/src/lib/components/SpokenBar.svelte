@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { Chapter } from "../api/client";
+  import { endsAt } from "../endsAt";
   import { loudness } from "../playback/loudness.svelte";
   import { SKIP_BACK_MS, SKIP_FORWARD_MS, type SpokenPlayer } from "../spoken";
+  import { wallClock } from "../wallClock.svelte";
   import AudioBar from "./AudioBar.svelte";
   import PlayerButton from "./PlayerButton.svelte";
   import VolumeSlider from "./VolumeSlider.svelte";
@@ -28,6 +30,7 @@
   const back = SKIP_BACK_MS / 1000;
   const ahead = SKIP_FORWARD_MS / 1000;
   const sleepLabel = $derived(player.sleep.minutes === 0 ? "Sleep" : `${Math.ceil(player.sleep.left / 60_000)} min`);
+  const stopsAt = $derived(player.sleep.minutes === 0 ? "" : endsAt(player.sleep.left, wallClock.now));
 </script>
 
 <AudioBar
@@ -55,7 +58,7 @@
     </PlayerButton>
     {@render extra?.()}
     <PlayerButton class={["wide", { on: player.sleep.minutes > 0 }]} label="Sleep timer" onclick={() => player.sleep.cycle()}>
-      <small>{sleepLabel}</small>
+      <small class="sleep">{sleepLabel}{#if stopsAt}<span>Stops at {stopsAt}</span>{/if}</small>
     </PlayerButton>
     <div class="wide">
       <VolumeSlider level={loudness.level} muted={loudness.muted} onlevel={loudness.set} onmute={loudness.toggleMute} />
@@ -63,3 +66,14 @@
     <PlayerButton label="Close player" onclick={() => player.close()}>✕</PlayerButton>
   {/snippet}
 </AudioBar>
+
+<style>
+  .sleep {
+    display: grid;
+    line-height: 1.15;
+  }
+  .sleep span {
+    font-size: 0.65rem;
+    opacity: 0.8;
+  }
+</style>

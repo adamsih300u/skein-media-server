@@ -51,6 +51,10 @@ struct ScrubberBar: View {
             HStack {
                 Text(clockText(shown))
                 Spacer()
+                if !model.isAudioOnly {
+                    PlayerClock(secondsLeft: model.duration - shown)
+                    Spacer()
+                }
                 Text("-" + clockText(model.duration - shown))
             }
             .font(.caption.monospacedDigit())

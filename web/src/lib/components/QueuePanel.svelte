@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { endsAt } from "../endsAt";
   import { music } from "../music/engine.svelte";
+  import { queueEnds, queueLeftMs } from "../music/queue";
+  import { wallClock } from "../wallClock.svelte";
   import { clock } from "../format";
 
   // The play queue: what is playing, what comes next. Click a row to jump to
@@ -18,12 +21,13 @@
     dragFrom = dragOver = null;
   }
 
-  const left = $derived(music.queue.slice(music.index + 1).reduce((n, e) => n + (e.durationMs ?? 0), 0) / 1000);
+  const left = $derived(queueLeftMs(music.queue, music.index, (music.duration - music.time) * 1000));
+  const ends = $derived(queueEnds(music.queue, music.index, music.repeat) ? endsAt(left, wallClock.now) : "");
 </script>
 
 <section class="panel" aria-label="Play queue">
   <header>
-    <h2>Queue <small>{music.queue.length} · {clock(left * 1000)} left</small></h2>
+    <h2>Queue <small>{music.queue.length} · {clock(left)} left{ends ? ` · ends ${ends}` : ""}</small></h2>
     <button class="link" disabled={music.index >= music.queue.length - 1} onclick={() => music.clearUpcoming()}>Clear upcoming</button>
     <button class="link" onclick={onclose} aria-label="Close queue">✕</button>
   </header>

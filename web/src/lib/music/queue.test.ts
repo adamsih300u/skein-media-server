@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryKey, insertAfter, moveEntry, nextIndex, removeEntry, shuffleAfter, skipIndex } from "./queue";
+import { entryKey, insertAfter, queueEnds, queueLeftMs, moveEntry, nextIndex, removeEntry, shuffleAfter, skipIndex } from "./queue";
 
 describe("nextIndex", () => {
   it("stops at the end with repeat off", () => {
@@ -81,5 +81,19 @@ describe("insertAfter", () => {
 describe("entryKey", () => {
   it("differs for the same id queued twice", () => {
     expect(entryKey("a")).not.toBe(entryKey("a"));
+  });
+});
+
+describe("queue end", () => {
+  const track = (durationMs?: number) => ({ key: "k", id: "i", kind: "track" as const, title: "t", ...(durationMs ? { durationMs } : {}) });
+  const queue = [track(1000), track(2000), track(3000)];
+  it("counts the rest of the playing track and all that follow", () => {
+    expect(queueLeftMs(queue, 1, 500)).toBe(3500);
+  });
+  it("has no end with repeat, live radio or an unknown length", () => {
+    expect(queueEnds(queue, 0, "off")).toBe(true);
+    expect(queueEnds(queue, 0, "all")).toBe(false);
+    expect(queueEnds([...queue, { ...track(), kind: "station" as const }], 0, "off")).toBe(false);
+    expect(queueEnds([track()], 0, "off")).toBe(false);
   });
 });

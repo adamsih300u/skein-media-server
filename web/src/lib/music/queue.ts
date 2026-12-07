@@ -27,6 +27,16 @@ export function skipIndex(i: number, length: number, repeat: Repeat): number | n
   return nextIndex(i, length, repeat === "one" ? "all" : repeat);
 }
 
+/** Time until the queue runs out: the rest of the playing entry, then everything after it. */
+export function queueLeftMs(queue: readonly QueueEntry[], index: number, currentLeftMs: number): number {
+  return queue.slice(index + 1).reduce((n, e) => n + (e.durationMs ?? 0), Math.max(currentLeftMs, 0));
+}
+
+/** Whether the queue has a knowable end: no repeat, no live radio, every length known. */
+export function queueEnds(queue: readonly QueueEntry[], index: number, repeat: Repeat): boolean {
+  return index >= 0 && repeat === "off" && queue.slice(index).every((e) => e.kind !== "station" && !!e.durationMs);
+}
+
 /** The entries after `index`, in random order; the ones up to it stay put. */
 export function shuffleAfter<T>(items: readonly T[], index: number, random: () => number = Math.random): T[] {
   const head = items.slice(0, index + 1);

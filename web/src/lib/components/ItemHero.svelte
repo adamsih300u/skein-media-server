@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { ItemDetail } from "../api/client";
+  import { endsAt } from "../endsAt";
   import { clock, duration, episodeCode, resolution } from "../format";
   import { imageUrl } from "../images";
   import { isSquare } from "../shape";
+  import { wallClock } from "../wallClock.svelte";
   import { isWatchable } from "../watchable";
   import RecommendDialog from "./RecommendDialog.svelte";
   import UserDataButtons from "./UserDataButtons.svelte";
@@ -25,10 +27,13 @@
   const logo = $derived(imageUrl(item, "logo", 800));
   const art = $derived(imageUrl(item, "primary", 400));
   const resumeMs = $derived(item.userData?.positionMs ?? 0);
+  // What is left to watch if started now. Books are heard over days, so no time for them.
+  const ends = $derived(item.kind === "movie" || episode ? endsAt((item.durationMs ?? 0) - resumeMs, wallClock.now) : "");
   const facts = $derived(
     [
       episode ? episodeCode(item) : item.year ? String(item.year) : "",
       duration(item.durationMs),
+      ends && `Ends at ${ends}`,
       resolution(item.width, item.height),
       item.metadata?.contentRating ?? "",
       item.metadata?.rating ? `★ ${item.metadata.rating.toFixed(1)}` : "",

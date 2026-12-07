@@ -20,6 +20,7 @@ final class TitlePageTests: XCTestCase {
         let page = TitlePage(detail: detail)
         XCTAssertEqual(page.facts, ["1999", "1h 52m", "PG", "★ 7.3"])
         XCTAssertEqual(page.resumeSeconds, 90)
+        XCTAssertEqual(page.secondsLeft, 6630)
         XCTAssertTrue(page.isPlayable)
         XCTAssertTrue(page.tile.opensPage)
     }
