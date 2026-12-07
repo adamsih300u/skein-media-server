@@ -3,6 +3,7 @@
   import { clock, duration, episodeCode, resolution } from "../format";
   import { imageUrl } from "../images";
   import { isSquare } from "../shape";
+  import { isWatchable } from "../watchable";
   import RecommendDialog from "./RecommendDialog.svelte";
   import UserDataButtons from "./UserDataButtons.svelte";
 
@@ -16,8 +17,8 @@
 
   const book = $derived(item.kind === "book");
   const playable = $derived(item.kind === "movie" || item.kind === "episode" || book);
-  // Authors and books have favorites, but "watched" means nothing for them.
-  const watchable = $derived(item.kind !== "author" && !book);
+  // Music and audiobooks have favorites but no watched button.
+  const watchable = $derived(isWatchable(item.kind));
   const episode = $derived(item.kind === "episode");
   // Square art is also smaller, so tracks and chapters start higher.
   const square = $derived(isSquare(item.kind));

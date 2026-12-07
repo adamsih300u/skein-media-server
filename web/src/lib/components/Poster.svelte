@@ -4,6 +4,7 @@
   import { imageSrcset, imageTag, imageUrl } from "../images";
   import { href } from "../router.svelte";
   import { isSquare } from "../shape";
+  import { isWatchable } from "../watchable";
 
   interface Props {
     item: Item;
@@ -31,6 +32,7 @@
     item.userData?.positionMs && item.durationMs ? Math.min(100, (item.userData.positionMs / item.durationMs) * 100) : 0,
   );
   const label = $derived(title(item));
+  const playedWord = $derived(isWatchable(item.kind) ? "Watched" : "Played");
   const h = $derived(hue(label));
 </script>
 
@@ -52,7 +54,7 @@
     {#if item.newCount && item.newCount > 1}
       <b class="badge" title="New episodes">{item.newCount}</b>
     {:else if item.userData?.played}
-      <b class="badge" title="Watched" aria-label="Watched">&#10003;</b>
+      <b class="badge" title={playedWord} aria-label={playedWord}>&#10003;</b>
     {:else if item.userData?.unplayedCount}
       <b class="badge" title="Unwatched episodes">{item.userData.unplayedCount}</b>
     {/if}

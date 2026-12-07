@@ -9,7 +9,7 @@
     data: UserData | undefined;
     folder: boolean;
     icons?: boolean;
-    /** False where watched means nothing, as for authors and books. */
+    /** False where watched means nothing, as for music and audiobooks. */
     watchable?: boolean;
   }
   const { itemId, data, folder, icons = false, watchable = true }: Props = $props();

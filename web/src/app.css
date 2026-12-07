@@ -41,6 +41,14 @@ textarea {
   padding: 0.5rem 0.65rem;
 }
 
+/* A slider is not a text box: padding or a border here would shorten the
+   part you can drag, leaving dead space at both ends. */
+input[type="range"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
