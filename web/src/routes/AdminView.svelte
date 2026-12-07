@@ -7,6 +7,7 @@
   import NetworkSettings from "../lib/components/NetworkSettings.svelte";
   import NowPlaying from "../lib/components/NowPlaying.svelte";
   import ScanAdmin from "../lib/components/ScanAdmin.svelte";
+  import KeysAdmin from "../lib/components/KeysAdmin.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
   import TranscodeAdmin from "../lib/components/TranscodeAdmin.svelte";
   import TranscodeSettings from "../lib/components/TranscodeSettings.svelte";
@@ -24,6 +25,7 @@
     libraries: "Libraries",
     scanning: "Scanning",
     users: "Users",
+    keys: "API keys",
     appearance: "Appearance",
     transcode: "Transcode",
     network: "Network",
@@ -68,6 +70,8 @@
     <ScanAdmin />
   {:else if tab === "users"}
     <UsersAdmin {libraries} />
+  {:else if tab === "keys"}
+    <KeysAdmin />
   {:else if tab === "appearance"}
     <AppearanceAdmin />
   {:else if tab === "transcode"}

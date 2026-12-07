@@ -192,7 +192,7 @@ paths:
   /account/keys:
     get:
       operationId: listApiKeys
-      summary: Your keys, and for an admin every scan key
+      summary: Your keys, and for an admin every scan and server key
       responses:
         "200":
           description: OK
@@ -1931,10 +1931,10 @@ components:
           items: { type: string }
     ApiKeyScope:
       type: string
-      enum: [app, scan]
+      enum: [app, scan, server]
       description: >
         app acts as its owner on the Jellyfin API, without admin rights; scan
-        only calls the scan hook
+        only asks for scans; server syncs any user's watched marks (admin)
     NewApiKey:
       type: object
       required: [name, scope]

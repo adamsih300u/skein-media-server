@@ -179,6 +179,7 @@ func TestKeysHooksAndSync(t *testing.T) {
 		t.Errorf("queued %q", got)
 	}
 
+	checkServerKey(t, svc, owner, call, film)
 	checkArrConnection(t, call, queued, func() { exec(`DELETE FROM scan_jobs`) }, scanKey, appKey)
 	exec(`DELETE FROM scan_jobs`)
 	if code, _ := call("POST", "/api/v1/hooks/scan", "", "X-Api-Key", scanKey); code != 202 {

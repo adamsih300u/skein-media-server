@@ -19,23 +19,25 @@ const (
 	AppKey KeyScope = "app"
 	// ScanKey only asks for library scans, by webhook or as a "Jellyfin" server.
 	ScanKey KeyScope = "scan"
+	// ServerKey syncs any user's watched marks through the Jellyfin API.
+	ServerKey KeyScope = "server"
 )
 
 const maxKeyName = 80
 
 var (
-	ErrKeyInput    = errors.New("a key needs a name of up to 80 characters and a scope of app or scan")
-	ErrKeyAdmin    = errors.New("only an admin can make a scan key")
+	ErrKeyInput    = errors.New("a key needs a name of up to 80 characters and a scope of app, scan or server")
+	ErrKeyAdmin    = errors.New("only an admin can make a scan or server key")
 	ErrKeyNotFound = errors.New("key not found")
 )
 
 // CreateKey makes a key for p and returns it; it can't be read back later.
 func (s *Service) CreateKey(ctx context.Context, p Principal, name string, scope KeyScope) (string, dbq.ApiKey, error) {
 	name = strings.TrimSpace(name)
-	if name == "" || len(name) > maxKeyName || (scope != AppKey && scope != ScanKey) {
+	if name == "" || len(name) > maxKeyName || (scope != AppKey && scope != ScanKey && scope != ServerKey) {
 		return "", dbq.ApiKey{}, ErrKeyInput
 	}
-	if scope == ScanKey && !p.IsAdmin {
+	if scope != AppKey && !p.IsAdmin {
 		return "", dbq.ApiKey{}, ErrKeyAdmin
 	}
 	key, hash, err := newToken()
@@ -48,7 +50,7 @@ func (s *Service) CreateKey(ctx context.Context, p Principal, name string, scope
 	return key, row, err
 }
 
-// Keys lists p's keys, and for an admin every scan key.
+// Keys lists p's keys, and for an admin every scan and server key.
 func (s *Service) Keys(ctx context.Context, p Principal) ([]dbq.ListAPIKeysRow, error) {
 	return s.q.ListAPIKeys(ctx, dbq.ListAPIKeysParams{UserID: p.UserID, IsAdmin: p.IsAdmin})
 }

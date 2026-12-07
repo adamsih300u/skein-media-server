@@ -8,10 +8,11 @@ import (
 	"github.com/adamsih300u/skein/internal/db/dbq"
 )
 
-// Mine lists the library titles one user is playing. A nil Store has none.
-func (s *Store) Mine(ctx context.Context, user uuid.UUID) ([]dbq.MyNowPlayingRow, error) {
+// Titles lists the library titles one user is playing, or everyone's. A nil
+// Store has none.
+func (s *Store) Titles(ctx context.Context, user uuid.UUID, everyone bool) ([]dbq.PlayingTitlesRow, error) {
 	if s == nil {
 		return nil, nil
 	}
-	return s.q.MyNowPlaying(ctx, user)
+	return s.q.PlayingTitles(ctx, dbq.PlayingTitlesParams{UserID: user, Everyone: everyone})
 }

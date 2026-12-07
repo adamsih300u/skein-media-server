@@ -19,7 +19,7 @@ import (
 
 func (a *api) registerArr(mux *http.ServeMux) {
 	// GET /items serves players too, so it falls back to the scan key.
-	mux.HandleFunc("GET /items", a.userOr(a.items, a.requireScanKey(noItems)))
+	mux.HandleFunc("GET /items", a.resolve(a.items, a.requireScanKey(noItems), true))
 	mux.HandleFunc("GET /system/configuration", a.scanOnly(emptyConfiguration))
 	mux.HandleFunc("GET /library/mediafolders", a.scanOnly(noItems))
 	mux.HandleFunc("POST /library/media/updated", a.scanOnly(a.mediaUpdated))

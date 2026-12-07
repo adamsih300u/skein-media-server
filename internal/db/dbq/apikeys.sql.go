@@ -51,7 +51,7 @@ func (q *Queries) CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) (Api
 
 const deleteAPIKey = `-- name: DeleteAPIKey :one
 DELETE FROM api_keys
-WHERE id = $1 AND (user_id = $2 OR ($3::boolean AND scope = 'scan'))
+WHERE id = $1 AND (user_id = $2 OR ($3::boolean AND scope <> 'app'))
 RETURNING key_hash
 `
 
@@ -92,8 +92,8 @@ type GetAPIKeyUserRow struct {
 	BlockTags    []string
 }
 
-// Keys of disabled users don't resolve, nor do the scan keys of someone who
-// is no longer an admin.
+// Keys of disabled users don't resolve, nor do the scan or server keys of
+// someone who is no longer an admin.
 func (q *Queries) GetAPIKeyUser(ctx context.Context, arg GetAPIKeyUserParams) (GetAPIKeyUserRow, error) {
 	row := q.db.QueryRow(ctx, getAPIKeyUser, arg.KeyHash, arg.Scope)
 	var i GetAPIKeyUserRow
@@ -113,7 +113,7 @@ func (q *Queries) GetAPIKeyUser(ctx context.Context, arg GetAPIKeyUserParams) (G
 const listAPIKeys = `-- name: ListAPIKeys :many
 SELECT k.id, k.name, k.scope, k.created_at, k.last_used_at, u.name AS user_name
 FROM api_keys k JOIN users u ON u.id = k.user_id
-WHERE k.user_id = $1 OR ($2::boolean AND k.scope = 'scan')
+WHERE k.user_id = $1 OR ($2::boolean AND k.scope <> 'app')
 ORDER BY k.created_at
 `
 
@@ -131,7 +131,7 @@ type ListAPIKeysRow struct {
 	UserName   string
 }
 
-// The caller's own keys; an admin also sees every scan key.
+// The caller's own keys; an admin also sees every scan and server key.
 func (q *Queries) ListAPIKeys(ctx context.Context, arg ListAPIKeysParams) ([]ListAPIKeysRow, error) {
 	rows, err := q.db.Query(ctx, listAPIKeys, arg.UserID, arg.IsAdmin)
 	if err != nil {

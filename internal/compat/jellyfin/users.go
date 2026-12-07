@@ -55,10 +55,10 @@ func (a *api) me(w http.ResponseWriter, _ *http.Request, p auth.Principal) {
 	httpserver.WriteJSON(w, http.StatusOK, a.userDto(p))
 }
 
-// user is GET /Users/{id}. requireUser already limits other ids to admins.
+// user is GET /Users/{id}. The middleware already limits who may name others.
 func (a *api) user(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id, ok := namedUser(r)
-	if !ok || id == p.UserID {
+	if !ok || (id == p.UserID && p.KeyScope != auth.ServerKey) {
 		a.me(w, r, p)
 		return
 	}
@@ -73,9 +73,10 @@ func (a *api) user(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	httpserver.WriteJSON(w, http.StatusOK, a.accountDto(u))
 }
 
-// users is GET /Users: every account for admins, only yourself otherwise.
+// users is GET /Users: every account for admins and server keys, only
+// yourself otherwise.
 func (a *api) users(w http.ResponseWriter, r *http.Request, p auth.Principal) {
-	if !p.IsAdmin {
+	if !p.IsAdmin && p.KeyScope != auth.ServerKey {
 		httpserver.WriteJSON(w, http.StatusOK, []UserDto{a.userDto(p)})
 		return
 	}

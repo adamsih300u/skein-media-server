@@ -146,7 +146,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your keys, and for an admin every scan key */
+        /** Your keys, and for an admin every scan and server key */
         get: operations["listApiKeys"];
         put?: never;
         /** Make a key for a tool that can't sign in */
@@ -1645,10 +1645,10 @@ export interface components {
             libraries: string[];
         };
         /**
-         * @description app acts as its owner on the Jellyfin API, without admin rights; scan only calls the scan hook
+         * @description app acts as its owner on the Jellyfin API, without admin rights; scan only asks for scans; server syncs any user's watched marks (admin)
          * @enum {string}
          */
-        ApiKeyScope: "app" | "scan";
+        ApiKeyScope: "app" | "scan" | "server";
         NewApiKey: {
             name: string;
             scope: components["schemas"]["ApiKeyScope"];

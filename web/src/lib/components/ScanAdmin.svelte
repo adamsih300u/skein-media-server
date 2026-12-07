@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getScanSettings, setScanSettings } from "../api/keyEndpoints";
-  import ApiKeysPanel from "./ApiKeysPanel.svelte";
+  import { href } from "../router.svelte";
   import "./settings-form.css";
 
   const choices: [number, string][] = [
@@ -15,7 +15,6 @@
   let minutes = $state<number | null>(null);
   let saved = $state(false);
   let error = $state<string | null>(null);
-  const secure = location.protocol === "https:";
 
   const fail = (e: unknown): void => void (error = e instanceof Error ? e.message : String(e));
   $effect(() => void getScanSettings().then((s) => void (minutes = s.intervalMinutes), fail));
@@ -45,40 +44,12 @@
   <p class="settings error">{error}</p>
 {/if}
 
-<h2>Sonarr, Radarr and Lidarr</h2>
 <p class="muted">
-  Have them tell Skein as soon as files change. In each app, add <b>Settings, Connect, Emby / Jellyfin</b> and fill in:
+  Sonarr, Radarr and Lidarr can also report changes at once. Set that up under <a href={href("/admin/keys")}>API keys</a>.
 </p>
-<dl>
-  <dt>Host</dt>
-  <dd><code>{location.hostname}</code></dd>
-  <dt>Port</dt>
-  <dd><code>{location.port || (secure ? "443" : "80")}</code></dd>
-  <dt>Use SSL</dt>
-  <dd>{secure ? "on" : "off"}</dd>
-  <dt>API key</dt>
-  <dd>a scan key from below</dd>
-  <dt>Send notifications</dt>
-  <dd>off</dd>
-</dl>
-<p class="muted">
-  A scan key can only ask for scans. Scripts may instead POST to
-  <code>{location.origin}/api/v1/hooks/scan</code> with the key in an <code>X-Api-Key</code> header.
-</p>
-<ApiKeysPanel scope="scan" suggest="Sonarr" />
 
 <style>
-  .muted,
-  dt {
+  .muted {
     color: var(--muted);
-  }
-  dl {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0.4rem 1rem;
-  }
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
   }
 </style>

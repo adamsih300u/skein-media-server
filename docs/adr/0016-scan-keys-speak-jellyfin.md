@@ -1,6 +1,6 @@
 # 0016. Scan keys also work as Sonarr's Emby / Jellyfin connection
 
-- Status: Accepted
+- Status: Superseded by 0017
 - Date: 2026-12-07
 - Supersedes: 0015
 

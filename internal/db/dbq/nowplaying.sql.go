@@ -127,13 +127,21 @@ func (q *Queries) ListNowPlaying(ctx context.Context) ([]ListNowPlayingRow, erro
 	return items, nil
 }
 
-const myNowPlaying = `-- name: MyNowPlaying :many
-SELECT n.media_id, i.name, i.kind, n.device, n.device_name, n.client, n.position_ms, n.paused
-FROM now_playing n JOIN items i ON i.id = n.media_id
-WHERE n.user_id = $1 AND n.media_kind = 'item' AND n.expires_at > clock_timestamp()
+const playingTitles = `-- name: PlayingTitles :many
+SELECT n.user_id, u.name AS user_name, n.media_id, i.name, i.kind, n.device, n.device_name, n.client,
+    n.position_ms, n.paused
+FROM now_playing n JOIN items i ON i.id = n.media_id JOIN users u ON u.id = n.user_id
+WHERE ($1::boolean OR n.user_id = $2) AND n.media_kind = 'item' AND n.expires_at > clock_timestamp()
 `
 
-type MyNowPlayingRow struct {
+type PlayingTitlesParams struct {
+	Everyone bool
+	UserID   uuid.UUID
+}
+
+type PlayingTitlesRow struct {
+	UserID     uuid.UUID
+	UserName   string
 	MediaID    uuid.UUID
 	Name       string
 	Kind       media.ItemKind
@@ -144,18 +152,20 @@ type MyNowPlayingRow struct {
 	Paused     bool
 }
 
-// The library titles one user is playing, for sync tools that must not write
-// over a live position.
-func (q *Queries) MyNowPlaying(ctx context.Context, userID uuid.UUID) ([]MyNowPlayingRow, error) {
-	rows, err := q.db.Query(ctx, myNowPlaying, userID)
+// The library titles being played by one user, or by everyone, for sync tools
+// that must not write over a live position.
+func (q *Queries) PlayingTitles(ctx context.Context, arg PlayingTitlesParams) ([]PlayingTitlesRow, error) {
+	rows, err := q.db.Query(ctx, playingTitles, arg.Everyone, arg.UserID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MyNowPlayingRow{}
+	items := []PlayingTitlesRow{}
 	for rows.Next() {
-		var i MyNowPlayingRow
+		var i PlayingTitlesRow
 		if err := rows.Scan(
+			&i.UserID,
+			&i.UserName,
 			&i.MediaID,
 			&i.Name,
 			&i.Kind,

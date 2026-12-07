@@ -97,18 +97,19 @@ type activeSession struct {
 	} `json:"PlayState"`
 }
 
-// sessions is GET /Sessions: what the caller is playing now, so a sync tool
-// leaves a live position alone.
+// sessions is GET /Sessions: what is playing now, so a sync tool leaves a live
+// position alone. A server key that names no user sees everyone's.
 func (a *api) sessions(w http.ResponseWriter, r *http.Request, p auth.Principal) {
-	rows, err := a.NowPlaying.Mine(r.Context(), p.UserID)
+	_, named := namedUser(r)
+	rows, err := a.NowPlaying.Titles(r.Context(), p.UserID, p.KeyScope == auth.ServerKey && !named)
 	if a.fail(w, r, err) {
 		return
 	}
 	out := make([]activeSession, len(rows))
 	for i, n := range rows {
 		s := &out[i]
-		s.ID = formatID(uuid.NewSHA1(p.UserID, []byte(n.Device)))
-		s.UserID, s.UserName = formatID(p.UserID), p.UserName
+		s.ID = formatID(uuid.NewSHA1(n.UserID, []byte(n.Device)))
+		s.UserID, s.UserName = formatID(n.UserID), n.UserName
 		s.Client, s.DeviceID, s.DeviceName = n.Client, n.Device, n.DeviceName
 		s.LastActivity = time.Now().UTC().Format(time.RFC3339Nano)
 		s.NowPlayingItem.ID, s.NowPlayingItem.Name = formatID(n.MediaID), n.Name
@@ -144,13 +145,13 @@ func providerIDs(it catalog.Item) map[string]string {
 }
 
 // forSync adjusts items for sync tools. Paths are given when asked for, to
-// admins and app keys only: they show how the server's disks are laid out.
+// admins and app or server keys only: they show how the server's disks are laid out.
 //
-// An app key is also told the file's date as DateCreated, as Jellyfin does by
+// Those keys are also told the file's date as DateCreated, as Jellyfin does by
 // default. Sync tools take it as the age of "not watched": told when Skein
 // happened to scan the file, they would rank that above every older viewing.
 func forSync(r *http.Request, p auth.Principal, items []catalog.Item, out []BaseItemDto) {
-	app := p.KeyScope == auth.AppKey
+	app := p.KeyScope == auth.AppKey || p.KeyScope == auth.ServerKey
 	paths := (app || p.IsAdmin) && (len(items) == 1 && r.PathValue("itemId") != "" ||
 		slices.ContainsFunc(readParams(r).list("Fields"), func(f string) bool { return strings.EqualFold(f, "Path") }))
 	for i, it := range items {

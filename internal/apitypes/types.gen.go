@@ -20,8 +20,9 @@ import (
 
 // Defines values for ApiKeyScope.
 const (
-	App  ApiKeyScope = "app"
-	Scan ApiKeyScope = "scan"
+	App    ApiKeyScope = "app"
+	Scan   ApiKeyScope = "scan"
+	Server ApiKeyScope = "server"
 )
 
 // Valid indicates whether the value is a known member of the ApiKeyScope enum.
@@ -30,6 +31,8 @@ func (e ApiKeyScope) Valid() bool {
 	case App:
 		return true
 	case Scan:
+		return true
+	case Server:
 		return true
 	default:
 		return false
@@ -715,12 +718,12 @@ type ApiKey struct {
 	LastUsedAt *time.Time         `json:"lastUsedAt,omitempty"`
 	Name       string             `json:"name"`
 
-	// Scope app acts as its owner on the Jellyfin API, without admin rights; scan only calls the scan hook
+	// Scope app acts as its owner on the Jellyfin API, without admin rights; scan only asks for scans; server syncs any user's watched marks (admin)
 	Scope    ApiKeyScope `json:"scope"`
 	UserName string      `json:"userName"`
 }
 
-// ApiKeyScope app acts as its owner on the Jellyfin API, without admin rights; scan only calls the scan hook
+// ApiKeyScope app acts as its owner on the Jellyfin API, without admin rights; scan only asks for scans; server syncs any user's watched marks (admin)
 type ApiKeyScope string
 
 // Appearance defines model for Appearance.
@@ -1184,7 +1187,7 @@ type NewAccount struct {
 type NewApiKey struct {
 	Name string `json:"name"`
 
-	// Scope app acts as its owner on the Jellyfin API, without admin rights; scan only calls the scan hook
+	// Scope app acts as its owner on the Jellyfin API, without admin rights; scan only asks for scans; server syncs any user's watched marks (admin)
 	Scope ApiKeyScope `json:"scope"`
 }
 
@@ -2087,7 +2090,7 @@ type ServerInterface interface {
 	// ImportAudiobookshelf Add your Audiobookshelf progress and bookmarks to the books here
 	// (POST /account/import/audiobookshelf)
 	ImportAudiobookshelf(w http.ResponseWriter, r *http.Request)
-	// ListApiKeys Your keys, and for an admin every scan key
+	// ListApiKeys Your keys, and for an admin every scan and server key
 	// (GET /account/keys)
 	ListApiKeys(w http.ResponseWriter, r *http.Request)
 	// CreateApiKey Make a key for a tool that can't sign in
@@ -11267,7 +11270,7 @@ type StrictServerInterface interface {
 	// ImportAudiobookshelf Add your Audiobookshelf progress and bookmarks to the books here
 	// (POST /account/import/audiobookshelf)
 	ImportAudiobookshelf(ctx context.Context, request ImportAudiobookshelfRequestObject) (ImportAudiobookshelfResponseObject, error)
-	// ListApiKeys Your keys, and for an admin every scan key
+	// ListApiKeys Your keys, and for an admin every scan and server key
 	// (GET /account/keys)
 	ListApiKeys(ctx context.Context, request ListApiKeysRequestObject) (ListApiKeysResponseObject, error)
 	// CreateApiKey Make a key for a tool that can't sign in

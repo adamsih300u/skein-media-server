@@ -34,5 +34,6 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | "Ends at" times on movie and episode pages and in the video player (with a clock) | built, awaiting check | built, awaiting TestFlight check | no | no |
 | "Stops at" on the sleep timer, end time on the music queue | built, awaiting check | no (iPhone has no sleep timer or queue yet) | no | no |
 | Timed scans, Sonarr and Radarr connection and hook (server side) | built, awaiting check | n/a (server does it) | n/a (same) | n/a (same) |
+| Server keys: one admin key to sync every user (ADR 0017) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Scan settings and scan keys (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | App keys for sync tools (account page, ADR 0015) | built, awaiting check | no (made once, on web) | no (same) | no (same) |

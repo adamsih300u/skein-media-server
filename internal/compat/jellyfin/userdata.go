@@ -81,12 +81,12 @@ func (a *api) setUserData(set, clear setter, dated func(time.Time) setter) authe
 
 // registerUserData mounts the watch-state and favorite routes.
 func (a *api) registerUserData(mux *http.ServeMux) {
-	played := a.requireUser(a.setUserData(a.played(true), a.played(false), a.playedAt))
-	fav := a.requireUser(a.setUserData(a.favorite(true), a.favorite(false), nil))
-	update := a.requireUser(a.updateUserData)
+	played := a.syncUser(a.setUserData(a.played(true), a.played(false), a.playedAt))
+	fav := a.syncUser(a.setUserData(a.favorite(true), a.favorite(false), nil))
+	update := a.syncUser(a.updateUserData)
 	mux.HandleFunc("POST /users/{userId}/items/{itemId}/userdata", update)
 	mux.HandleFunc("POST /useritems/{itemId}/userdata", update)
-	mux.HandleFunc("GET /sessions", a.requireUser(a.sessions))
+	mux.HandleFunc("GET /sessions", a.syncUser(a.sessions))
 	for _, m := range []string{"POST", "DELETE"} {
 		mux.HandleFunc(m+" /users/{userId}/playeditems/{itemId}", played)
 		mux.HandleFunc(m+" /userplayeditems/{itemId}", played)
