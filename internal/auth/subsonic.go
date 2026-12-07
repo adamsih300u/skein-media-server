@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"log/slog"
 	"strings"
 
 	"github.com/google/uuid"
@@ -33,6 +34,17 @@ type SubsonicCreds struct {
 	APIKey   string
 	Client   string
 	ClientIP string
+}
+
+// method names the proof being checked; a token wins over a password.
+func (c SubsonicCreds) method() string {
+	switch {
+	case c.Token != "" && c.Salt != "":
+		return "token"
+	case strings.HasPrefix(c.Password, "enc:"):
+		return "password-hex"
+	}
+	return "password-plain"
 }
 
 // SubsonicLogin authenticates one Subsonic request. It opens no session: the
@@ -66,6 +78,8 @@ func (s *Service) SubsonicLogin(ctx context.Context, c SubsonicCreds) (Principal
 		return Principal{}, err
 	}
 	if !ok {
+		// Says how the app tried, never what it sent.
+		slog.Info("subsonic sign-in rejected", "app", c.Client, "method", c.method())
 		return Principal{}, s.failed(ctx, cred)
 	}
 	s.succeeded(ctx, cred)
