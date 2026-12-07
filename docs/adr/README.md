@@ -12,5 +12,8 @@
 | 0008 | HLS: full playlist up front, converter paced to the player | Accepted |
 | 0009 | Transcode settings are admin-set; viewers share the scratch space | Superseded by 0010 |
 | 0010 | Two transcode settings; the scratch space divides itself | Accepted |
+| 0011 | Transcode workers behind one URL; shared state in Postgres | Accepted |
+| 0012 | Watch-together members share conversions, with no forced downgrade | Accepted |
+| 0013 | Local networks and a per-stream limit for everyone else | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.
