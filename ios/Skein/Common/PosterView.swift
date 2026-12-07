@@ -16,7 +16,10 @@ struct PosterView: View {
             theme.colors.panel
             if let url {
                 AsyncImage(url: url) { phase in
-                    if let image = phase.image { image.resizable().scaledToFill() }
+                    if let image = phase.image {
+                        // Square tiles show a tall book jacket whole.
+                        image.resizable().aspectRatio(contentMode: aspect == 1 ? .fit : .fill)
+                    }
                 }
             } else {
                 Image(systemName: symbol).font(.largeTitle).foregroundStyle(theme.colors.muted)
@@ -38,14 +41,7 @@ struct PosterView: View {
         return ImageURL.make(server: server, itemID: tile.id, tag: tag, maxWidth: Int(width * scale))
     }
 
-    /// Width over height: covers are tall, album art is square, episodes are wide.
-    private var aspect: CGFloat {
-        switch tile.kind {
-        case .artist, .album, .track, .part: return 1
-        case .episode: return 16.0 / 9.0
-        default: return 2.0 / 3.0
-        }
-    }
+    private var aspect: CGFloat { CGFloat(ItemShape.aspect(for: tile.kind)) }
 
     private var symbol: String {
         switch tile.kind {

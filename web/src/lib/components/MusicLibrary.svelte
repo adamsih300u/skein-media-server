@@ -11,9 +11,9 @@
   }
   const { library }: Props = $props();
 
-  const tabs = ["artists", "albums", "playlists", "radio", "mixes"] as const;
+  const tabs = ["albums", "artists", "playlists", "radio", "mixes"] as const;
   type Tab = (typeof tabs)[number];
-  let tab = $state<Tab>("artists");
+  let tab = $state<Tab>("albums");
 
   const loadArtists = $derived((offset: number, limit: number) =>
     listItems({ libraryId: library.id, kinds: ["artist"], sort: "name", offset, limit }),
@@ -33,9 +33,9 @@
   {#if tab === "mixes"}
     <MixesPanel />
   {:else if tab === "artists"}
-    <PosterGrid load={loadArtists} empty="No artists yet. If a scan is running, they will appear shortly." />
+    <PosterGrid square load={loadArtists} empty="No artists yet. If a scan is running, they will appear shortly." />
   {:else if tab === "albums"}
-    <PosterGrid load={loadAlbums} empty="No albums yet." />
+    <PosterGrid square load={loadAlbums} empty="No albums yet." />
   {:else if tab === "playlists"}
     <PlaylistsPanel />
   {:else}

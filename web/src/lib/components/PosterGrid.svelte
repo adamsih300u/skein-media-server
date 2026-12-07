@@ -7,9 +7,11 @@
     /** Loads one page starting at offset. Changing it resets the grid. */
     load: (offset: number, limit: number) => Promise<ItemPage>;
     wide?: boolean;
+    /** Shapes the loading placeholders; each poster shapes itself. */
+    square?: boolean;
     empty?: string;
   }
-  const { load, wide = false, empty = "Nothing here yet." }: Props = $props();
+  const { load, wide = false, square = false, empty = "Nothing here yet." }: Props = $props();
 
   const PAGE = 120;
   let items = $state<Item[]>([]);
@@ -71,7 +73,7 @@
   {/each}
   {#if loading && items.length === 0}
     {#each { length: 12 }, i (i)}
-      <div class="ghost" class:wide></div>
+      <div class="ghost" class:wide class:square></div>
     {/each}
   {/if}
 </div>
@@ -91,6 +93,9 @@
     border-radius: 0.4rem;
     background: var(--panel);
     animation: pulse 1.2s ease-in-out infinite alternate;
+  }
+  .ghost.square {
+    aspect-ratio: 1;
   }
   .ghost.wide {
     aspect-ratio: 16 / 9;

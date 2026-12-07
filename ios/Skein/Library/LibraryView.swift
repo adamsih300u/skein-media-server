@@ -2,9 +2,35 @@ import SkeinAPI
 import SkeinCore
 import SwiftUI
 
-/// A library's top level, loaded a page at a time as the user scrolls.
+/// A library's top level, with a switch when it can be listed more than one way.
 struct LibraryView: View {
     let library: Library
+    let account: Account
+    @State private var chosen: LibrarySection?
+
+    var body: some View {
+        let sections = LibraryTop.sections(for: library)
+        let current = chosen ?? sections[0]
+        VStack(spacing: 0) {
+            if sections.count > 1 {
+                Picker("Show", selection: Binding(get: { current }, set: { chosen = $0 })) {
+                    ForEach(sections, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding([.horizontal, .top])
+            }
+            // A new identity per section starts its list afresh.
+            LibraryGrid(library: library, kind: current.kind, account: account).id(current)
+        }
+        .navigationTitle(library.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// One list of a library, loaded a page at a time as the user scrolls.
+private struct LibraryGrid: View {
+    let library: Library
+    let kind: ItemKind
     let account: Account
     @Environment(SessionManager.self) private var session
     @State private var tiles: [Tile] = []
@@ -25,8 +51,6 @@ struct LibraryView: View {
             }
             .padding()
         }
-        .navigationTitle(library.name)
-        .navigationBarTitleDisplayMode(.inline)
         .task { await loadMore() }
     }
 
@@ -36,7 +60,7 @@ struct LibraryView: View {
         defer { loading = false }
         do {
             let page = try await service.items(
-                libraryID: library.id, kinds: LibraryTop.kinds(for: library), offset: tiles.count)
+                libraryID: library.id, kinds: [kind], offset: tiles.count)
             total = page.total
             tiles += page.items.map(Tile.init(item:))
         } catch is CancellationError {

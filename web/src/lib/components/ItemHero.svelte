@@ -2,6 +2,7 @@
   import type { ItemDetail } from "../api/client";
   import { clock, duration, episodeCode, resolution } from "../format";
   import { imageUrl } from "../images";
+  import { isSquare } from "../shape";
   import RecommendDialog from "./RecommendDialog.svelte";
   import UserDataButtons from "./UserDataButtons.svelte";
 
@@ -18,8 +19,8 @@
   // Authors and books have favorites, but "watched" means nothing for them.
   const watchable = $derived(item.kind !== "author" && !book);
   const episode = $derived(item.kind === "episode");
-  // Album and artist art is square, and smaller so the tracks start higher.
-  const music = $derived(item.kind === "artist" || item.kind === "album" || item.kind === "track");
+  // Square art is also smaller, so tracks and chapters start higher.
+  const square = $derived(isSquare(item.kind));
   const logo = $derived(imageUrl(item, "logo", 800));
   const art = $derived(imageUrl(item, "primary", 400));
   const resumeMs = $derived(item.userData?.positionMs ?? 0);
@@ -35,7 +36,7 @@
 </script>
 
 <header>
-  {#if art}<img class:still={episode} class:square={music} class="art" src={art} alt="" />{/if}
+  {#if art}<img class:still={episode} class:square class="art" src={art} alt="" />{/if}
   <div class="info">
     <h1>
       {#if logo}<img class="logo" src={logo} alt={item.name} />{:else}{item.name}{/if}
@@ -77,6 +78,7 @@
   .square {
     width: 10rem;
     aspect-ratio: 1;
+    object-fit: contain;
   }
   .info {
     min-width: 0;

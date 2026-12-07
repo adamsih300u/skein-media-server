@@ -30,7 +30,7 @@
   {:else if series}
     <h1>{series.name}</h1>
     <p class="muted">{series.bookCount} {series.bookCount === 1 ? "book" : "books"}</p>
-    <PosterGrid {load} empty="No books in this series." />
+    <PosterGrid square {load} empty="No books in this series." />
   {/if}
 </main>
 

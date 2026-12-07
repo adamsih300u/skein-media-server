@@ -3,6 +3,7 @@
   import { subtitle, title } from "../format";
   import { imageSrcset, imageTag, imageUrl } from "../images";
   import { href } from "../router.svelte";
+  import { isSquare } from "../shape";
 
   interface Props {
     item: Item;
@@ -33,7 +34,7 @@
   const h = $derived(hue(label));
 </script>
 
-<a class="poster" class:wide href={href(`/item/${item.id}`)} title={label}>
+<a class="poster" class:wide class:square={!wide && isSquare(item.kind)} href={href(`/item/${item.id}`)} title={label}>
   <div class="art" style:--h={h}>
     {#if src && !failed}
       <img
@@ -80,6 +81,16 @@
     box-shadow: 0 1px 3px #0006;
     transition: transform 120ms ease, box-shadow 120ms ease;
     overflow: hidden;
+  }
+  .square {
+    contain-intrinsic-size: 10rem 13rem;
+  }
+  .square .art {
+    aspect-ratio: 1;
+  }
+  /* Show a tall book jacket whole rather than cutting off its title. */
+  .square img {
+    object-fit: contain;
   }
   .wide .art {
     aspect-ratio: 16 / 9;

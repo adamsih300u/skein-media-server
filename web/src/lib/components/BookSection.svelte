@@ -30,7 +30,7 @@
 
 {#if item.kind === "author"}
   <h2>Books</h2>
-  <PosterGrid load={loadBooks} empty="No books are visible to you." />
+  <PosterGrid square load={loadBooks} empty="No books are visible to you." />
 {:else if item.kind === "book"}
   {#if item.book}<BookInfo info={item.book} />{/if}
   {#if chapters.length > 0}<h2>Chapters</h2>

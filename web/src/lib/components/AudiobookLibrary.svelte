@@ -9,9 +9,9 @@
   }
   const { library }: Props = $props();
 
-  const tabs = ["authors", "series", "books"] as const;
+  const tabs = ["books", "authors", "series"] as const;
   type Tab = (typeof tabs)[number];
-  let tab = $state<Tab>("authors");
+  let tab = $state<Tab>("books");
 
   const loadAuthors = $derived((offset: number, limit: number) =>
     listItems({ libraryId: library.id, kinds: ["author"], sort: "name", offset, limit }),
@@ -29,11 +29,11 @@
     {/each}
   </nav>
   {#if tab === "authors"}
-    <PosterGrid load={loadAuthors} empty="No authors yet. If a scan is running, they will appear shortly." />
+    <PosterGrid square load={loadAuthors} empty="No authors yet. If a scan is running, they will appear shortly." />
   {:else if tab === "series"}
     <SeriesGrid libraryId={library.id} />
   {:else}
-    <PosterGrid load={loadBooks} empty="No books yet." />
+    <PosterGrid square load={loadBooks} empty="No books yet." />
   {/if}
 </main>
 

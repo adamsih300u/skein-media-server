@@ -53,7 +53,7 @@
 
 {#if item.kind === "artist"}
   <h2>Albums</h2>
-  <PosterGrid load={loadAlbums} empty="No albums are visible to you." />
+  <PosterGrid square load={loadAlbums} empty="No albums are visible to you." />
 {:else if item.kind === "album"}
   <TrackList {tracks} {line} {art} />
 {/if}
