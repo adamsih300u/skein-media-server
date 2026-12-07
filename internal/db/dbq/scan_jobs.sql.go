@@ -15,14 +15,14 @@ const claimScan = `-- name: ClaimScan :one
 UPDATE scan_jobs SET state = 'running', started_at = now(), heartbeat_at = now()
 WHERE id = (
     SELECT j.id FROM scan_jobs j
-    WHERE (j.state = 'queued' AND NOT EXISTS (
+    WHERE (j.state = 'queued' AND j.run_after <= now() AND NOT EXISTS (
               SELECT 1 FROM scan_jobs r WHERE r.library_id = j.library_id AND r.state = 'running'))
        OR (j.state = 'running' AND j.heartbeat_at < now() - interval '2 minutes')
     ORDER BY j.created_at
     FOR UPDATE SKIP LOCKED
     LIMIT 1
 )
-RETURNING id, library_id, state, error, files_seen, files_probed, items_removed, created_at, started_at, heartbeat_at, finished_at
+RETURNING id, library_id, state, error, files_seen, files_probed, items_removed, created_at, started_at, heartbeat_at, finished_at, run_after
 `
 
 // Takes the oldest queued job whose library is not already being scanned,
@@ -42,18 +42,51 @@ func (q *Queries) ClaimScan(ctx context.Context) (ScanJob, error) {
 		&i.StartedAt,
 		&i.HeartbeatAt,
 		&i.FinishedAt,
+		&i.RunAfter,
 	)
 	return i, err
 }
 
-const enqueueScan = `-- name: EnqueueScan :exec
-INSERT INTO scan_jobs (library_id) VALUES ($1)
+const enqueueDueScans = `-- name: EnqueueDueScans :execrows
+INSERT INTO scan_jobs (library_id)
+SELECT l.id FROM libraries l
+WHERE NOT EXISTS (
+    SELECT 1 FROM scan_jobs j
+    WHERE j.library_id = l.id
+      AND (j.state IN ('queued', 'running')
+           OR coalesce(j.finished_at, j.created_at) > now() - make_interval(mins => $1::int)))
 ON CONFLICT (library_id) WHERE state = 'queued' DO NOTHING
 `
 
-// Coalesces with an already queued job for the same library.
-func (q *Queries) EnqueueScan(ctx context.Context, libraryID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, enqueueScan, libraryID)
+// The timed scan: every library not scanned within the interval and with no
+// scan waiting or running. Safe to run from several processes.
+func (q *Queries) EnqueueDueScans(ctx context.Context, intervalMinutes int32) (int64, error) {
+	result, err := q.db.Exec(ctx, enqueueDueScans, intervalMinutes)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const enqueueScan = `-- name: EnqueueScan :exec
+INSERT INTO scan_jobs (library_id, run_after)
+VALUES ($1, now() + make_interval(secs => $2::int))
+ON CONFLICT (library_id) WHERE state = 'queued' DO UPDATE SET run_after = CASE
+    WHEN $2::int = 0 THEN now()
+    ELSE least(greatest(scan_jobs.run_after, excluded.run_after), scan_jobs.created_at + interval '5 minutes')
+END
+`
+
+type EnqueueScanParams struct {
+	LibraryID    uuid.UUID
+	DelaySeconds int32
+}
+
+// Coalesces with an already queued job for the same library. A delayed request
+// pushes that job back, so a burst of imports is scanned once, but never past
+// five minutes after it was first asked for. An immediate request runs it now.
+func (q *Queries) EnqueueScan(ctx context.Context, arg EnqueueScanParams) error {
+	_, err := q.db.Exec(ctx, enqueueScan, arg.LibraryID, arg.DelaySeconds)
 	return err
 }
 
@@ -101,7 +134,7 @@ func (q *Queries) HeartbeatScan(ctx context.Context, arg HeartbeatScanParams) er
 }
 
 const latestScans = `-- name: LatestScans :many
-SELECT DISTINCT ON (library_id) id, library_id, state, error, files_seen, files_probed, items_removed, created_at, started_at, heartbeat_at, finished_at
+SELECT DISTINCT ON (library_id) id, library_id, state, error, files_seen, files_probed, items_removed, created_at, started_at, heartbeat_at, finished_at, run_after
 FROM scan_jobs
 ORDER BY library_id, id DESC
 `
@@ -127,6 +160,7 @@ func (q *Queries) LatestScans(ctx context.Context) ([]ScanJob, error) {
 			&i.StartedAt,
 			&i.HeartbeatAt,
 			&i.FinishedAt,
+			&i.RunAfter,
 		); err != nil {
 			return nil, err
 		}

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -66,20 +67,21 @@ func (s *Store) CreateLibrary(ctx context.Context, name string, kind media.Libra
 	if err != nil {
 		return Library{}, err
 	}
-	if err := s.RequestScan(ctx, row.ID); err != nil {
+	if err := s.RequestScan(ctx, row.ID, 0); err != nil {
 		return Library{}, err
 	}
 	return Library{ID: row.ID, Name: row.Name, Kind: row.Kind, Paths: row.Paths, Scan: &ScanStatus{State: ScanQueued}}, nil
 }
 
-// RequestScan queues a scan; it coalesces with one already queued.
-func (s *Store) RequestScan(ctx context.Context, libraryID uuid.UUID) error {
+// RequestScan queues a scan to start after delay; it coalesces with one
+// already queued.
+func (s *Store) RequestScan(ctx context.Context, libraryID uuid.UUID, delay time.Duration) error {
 	if _, err := s.q.GetLibrary(ctx, libraryID); errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	} else if err != nil {
 		return err
 	}
-	return s.q.EnqueueScan(ctx, libraryID)
+	return s.q.EnqueueScan(ctx, dbq.EnqueueScanParams{LibraryID: libraryID, DelaySeconds: int32(delay.Seconds())})
 }
 
 // ErrInvalid marks a request the caller must fix.

@@ -1,6 +1,7 @@
 package jellyfin
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -23,6 +24,9 @@ func (a *api) requireUser(h authed) http.HandlerFunc {
 			return
 		}
 		p, err := a.Auth.Validate(r.Context(), ca.Token)
+		if errors.Is(err, auth.ErrUnauthorized) {
+			p, err = a.Auth.ValidateKey(r.Context(), ca.Token, auth.AppKey)
+		}
 		if err != nil {
 			w.WriteHeader(http.StatusUnauthorized)
 			return

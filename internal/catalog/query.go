@@ -26,7 +26,7 @@ const (
 )
 
 // MaxLimit caps one page so a client can't ask for the whole library at once.
-const MaxLimit = 500
+const MaxLimit = 1000 // sync tools page by 1000
 
 // Query filters an item listing. Zero values mean "no filter".
 type Query struct {

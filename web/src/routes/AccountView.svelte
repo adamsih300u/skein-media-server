@@ -2,6 +2,7 @@
   import { changePassword, getBudget } from "../lib/api/endpoints";
   import type { Preferences } from "../lib/api/client";
   import { allowanceText } from "../lib/budget";
+  import AppKeys from "../lib/components/AppKeys.svelte";
   import AbsImportPanel from "../lib/components/AbsImportPanel.svelte";
   import SubsonicPanel from "../lib/components/SubsonicPanel.svelte";
   import { preferences } from "../lib/preferences.svelte";
@@ -80,6 +81,7 @@
   </label>
   {#if prefError}<p class="error">{prefError}</p>{/if}
   <SubsonicPanel />
+  <AppKeys />
   <AbsImportPanel />
   <h2>Change password</h2>
   <form onsubmit={submit}>

@@ -59,5 +59,5 @@ func (s *Store) RequestMetadataRescan(ctx context.Context, id uuid.UUID) error {
 	if err := s.q.ResetLibraryMetadata(ctx, id); err != nil {
 		return err
 	}
-	return s.q.EnqueueScan(ctx, id)
+	return s.q.EnqueueScan(ctx, dbq.EnqueueScanParams{LibraryID: id})
 }

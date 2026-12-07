@@ -6,6 +6,7 @@
   import LibrariesAdmin from "../lib/components/LibrariesAdmin.svelte";
   import NetworkSettings from "../lib/components/NetworkSettings.svelte";
   import NowPlaying from "../lib/components/NowPlaying.svelte";
+  import ScanAdmin from "../lib/components/ScanAdmin.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
   import TranscodeAdmin from "../lib/components/TranscodeAdmin.svelte";
   import TranscodeSettings from "../lib/components/TranscodeSettings.svelte";
@@ -21,6 +22,7 @@
   const labels: Record<AdminTab, string> = {
     playing: "Now Playing",
     libraries: "Libraries",
+    scanning: "Scanning",
     users: "Users",
     appearance: "Appearance",
     transcode: "Transcode",
@@ -62,6 +64,8 @@
     <NowPlaying />
   {:else if tab === "libraries"}
     <LibrariesAdmin {libraries} {refresh} />
+  {:else if tab === "scanning"}
+    <ScanAdmin />
   {:else if tab === "users"}
     <UsersAdmin {libraries} />
   {:else if tab === "appearance"}

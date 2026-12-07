@@ -104,10 +104,10 @@ func (w *writer) folderID(ctx context.Context, q *dbq.Queries, f *folder) (uuid.
 }
 
 // removeMissing deletes items whose files are gone, then empty seasons, series, albums and artists.
-func (w *writer) removeMissing(ctx context.Context, seen map[string]bool) (int64, error) {
+func (w *writer) removeMissing(ctx context.Context, seen map[string]bool, g guard) (int64, error) {
 	var gone []uuid.UUID
 	for key, old := range w.known {
-		if old.kind.Playable() && !seen[key] {
+		if old.kind.Playable() && !seen[key] && !g.protects(key) {
 			gone = append(gone, old.id)
 		}
 	}

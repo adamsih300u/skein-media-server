@@ -2,6 +2,7 @@ package scanner
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"log/slog"
 	"path/filepath"
@@ -35,6 +36,8 @@ type file struct {
 
 // walked is everything one walk of a library root found.
 type walked struct {
+	unreadable []string // could not be listed; their titles are kept
+
 	files    []file
 	extras   []extraFile // bonus videos; only movie libraries use them
 	sidecars []string    // artwork and .nfo paths; no stat, so no extra NFS calls
@@ -53,6 +56,7 @@ func walk(ctx context.Context, root string, exts map[string]bool, withExtras boo
 				return err
 			}
 			slog.Warn("scan: skipping unreadable path", "path", path, "err", err)
+			out.unreadable = append(out.unreadable, path)
 			return nil
 		}
 		name := d.Name()
@@ -75,6 +79,9 @@ func walk(ctx context.Context, root string, exts map[string]bool, withExtras boo
 		}
 		info, err := d.Info()
 		if err != nil {
+			if !errors.Is(err, fs.ErrNotExist) {
+				out.unreadable = append(out.unreadable, path)
+			}
 			return nil
 		}
 		f := file{root: root, path: path, size: info.Size(), mtime: info.ModTime().UTC().Truncate(time.Microsecond)}

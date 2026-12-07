@@ -1,0 +1,107 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/adamsih300u/skein/internal/db/dbq"
+)
+
+// KeyScope is all a long-lived key can do (ADR 0015).
+type KeyScope string
+
+const (
+	// AppKey acts as its owner on the Jellyfin API, never as an admin.
+	AppKey KeyScope = "app"
+	// ScanKey only asks for library scans.
+	ScanKey KeyScope = "scan"
+)
+
+const maxKeyName = 80
+
+var (
+	ErrKeyInput    = errors.New("a key needs a name of up to 80 characters and a scope of app or scan")
+	ErrKeyAdmin    = errors.New("only an admin can make a scan key")
+	ErrKeyNotFound = errors.New("key not found")
+)
+
+// CreateKey makes a key for p and returns it; it can't be read back later.
+func (s *Service) CreateKey(ctx context.Context, p Principal, name string, scope KeyScope) (string, dbq.ApiKey, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || len(name) > maxKeyName || (scope != AppKey && scope != ScanKey) {
+		return "", dbq.ApiKey{}, ErrKeyInput
+	}
+	if scope == ScanKey && !p.IsAdmin {
+		return "", dbq.ApiKey{}, ErrKeyAdmin
+	}
+	key, hash, err := newToken()
+	if err != nil {
+		return "", dbq.ApiKey{}, err
+	}
+	row, err := s.q.CreateAPIKey(ctx, dbq.CreateAPIKeyParams{
+		ID: uuid.New(), UserID: p.UserID, Name: name, Scope: string(scope), KeyHash: hash,
+	})
+	return key, row, err
+}
+
+// Keys lists p's keys, and for an admin every scan key.
+func (s *Service) Keys(ctx context.Context, p Principal) ([]dbq.ListAPIKeysRow, error) {
+	return s.q.ListAPIKeys(ctx, dbq.ListAPIKeysParams{UserID: p.UserID, IsAdmin: p.IsAdmin})
+}
+
+// DeleteKey revokes a key. Other pods notice within the cache TTL.
+func (s *Service) DeleteKey(ctx context.Context, p Principal, id uuid.UUID) error {
+	hash, err := s.q.DeleteAPIKey(ctx, dbq.DeleteAPIKeyParams{ID: id, UserID: p.UserID, IsAdmin: p.IsAdmin})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrKeyNotFound
+	}
+	if err != nil {
+		return err
+	}
+	s.keys.drop(string(hash))
+	return nil
+}
+
+// ValidateKey resolves a key of the given scope. The principal never carries
+// admin rights, though an admin's app key still sees every library.
+func (s *Service) ValidateKey(ctx context.Context, key string, scope KeyScope) (Principal, error) {
+	if key == "" {
+		return Principal{}, ErrUnauthorized
+	}
+	hash := hashToken(key)
+	cacheKey := string(hash)
+	if p, ok := s.keys.get(cacheKey); ok && p.KeyScope == scope {
+		return p, nil
+	}
+	row, err := s.q.GetAPIKeyUser(ctx, dbq.GetAPIKeyUserParams{KeyHash: hash, Scope: string(scope)})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Principal{}, ErrUnauthorized
+	}
+	if err != nil {
+		return Principal{}, err
+	}
+	libs, err := s.q.UserLibraries(ctx, row.UserID)
+	if err != nil {
+		return Principal{}, err
+	}
+	p := Principal{
+		SessionID: row.KeyID, UserID: row.UserID, UserName: row.UserName, KeyScope: scope,
+		AllLibraries: row.AllLibraries || row.IsAdmin, Libraries: libs,
+		AllowTags: row.AllowTags, BlockTags: row.BlockTags, Token: key,
+		Device: Device{ID: "key-" + row.KeyID.String(), Name: row.KeyName, Client: row.KeyName},
+	}
+	s.keys.put(cacheKey, p)
+	_ = s.q.TouchAPIKey(ctx, row.KeyID)
+	return p, nil
+}
+
+// forget drops a user's cached sessions (except keep) and keys, so changes to
+// the account apply on this pod at once.
+func (s *Service) forget(user, keep uuid.UUID) {
+	s.cache.dropUser(user, keep)
+	s.keys.dropUser(user, keep)
+}

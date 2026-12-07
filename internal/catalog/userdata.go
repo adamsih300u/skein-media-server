@@ -54,8 +54,14 @@ func (s *Store) UserData(ctx context.Context, items []Item) (map[uuid.UUID]UserD
 // SetPlayed marks an item (or every episode under a series or season)
 // played or unplayed for the caller, and returns the item's new data.
 func (s *Store) SetPlayed(ctx context.Context, id uuid.UUID, played bool) (UserData, error) {
+	return s.SetPlayedAt(ctx, id, played, nil)
+}
+
+// SetPlayedAt is SetPlayed with the date the title was watched, so a synced
+// mark keeps its history; nil means now.
+func (s *Store) SetPlayedAt(ctx context.Context, id uuid.UUID, played bool, at *time.Time) (UserData, error) {
 	return s.change(ctx, id, func(q *dbq.Queries) error {
-		_, err := q.SetPlayed(ctx, dbq.SetPlayedParams{Played: played, Root: id})
+		_, err := q.SetPlayed(ctx, dbq.SetPlayedParams{Played: played, PlayedAt: at, Root: id})
 		return err
 	})
 }

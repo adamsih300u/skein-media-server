@@ -31,6 +31,7 @@ import (
 	"github.com/adamsih300u/skein/internal/radio"
 	"github.com/adamsih300u/skein/internal/roles"
 	"github.com/adamsih300u/skein/internal/scanner"
+	"github.com/adamsih300u/skein/internal/scanschedule"
 	"github.com/adamsih300u/skein/internal/services"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -83,6 +84,7 @@ func run() error {
 	if cfg.Roles.Has(roles.Scanner) {
 		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
+		go scanschedule.New(pool).Run(ctx)
 	}
 	var tc *transcode.Manager
 	var enc *hwenc.Reporter
@@ -116,6 +118,8 @@ func run() error {
 		Proxies:    cfg.TrustedProxies,
 		Network:    network,
 		NowPlaying: nowplaying.New(pool, network),
+
+		ScanSchedule: scanschedule.New(pool),
 
 		TranscodeSettings: tcs,
 		Radio:             radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),

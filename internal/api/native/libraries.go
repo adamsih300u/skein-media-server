@@ -55,7 +55,7 @@ func (s *Server) ScanLibrary(ctx context.Context, req apitypes.ScanLibraryReques
 	if !isAdmin(ctx) {
 		return apitypes.ScanLibrary403JSONResponse(errBody(adminOnly)), nil
 	}
-	err := s.Catalog.RequestScan(manage(ctx), req.Id)
+	err := s.Catalog.RequestScan(manage(ctx), req.Id, 0)
 	if errors.Is(err, catalog.ErrNotFound) {
 		return apitypes.ScanLibrary404JSONResponse(errBody("library not found")), nil
 	}

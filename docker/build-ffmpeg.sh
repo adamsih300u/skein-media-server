@@ -24,7 +24,7 @@ stage_libs() {
 	done
 }
 
-flags="--enable-gpl --enable-version3 --enable-libx264 --enable-libzimg --enable-vaapi"
+flags="--enable-gpl --enable-version3 --enable-libx264 --enable-libmp3lame --enable-libzimg --enable-vaapi"
 pins="ffmpeg=$ff"
 
 cd /tmp

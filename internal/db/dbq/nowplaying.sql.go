@@ -9,6 +9,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/adamsih300u/skein/internal/media"
 	"github.com/google/uuid"
 )
 
@@ -115,6 +116,54 @@ func (q *Queries) ListNowPlaying(ctx context.Context) ([]ListNowPlayingRow, erro
 			&i.EpisodeTitle,
 			&i.FeedTitle,
 			&i.StationName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const myNowPlaying = `-- name: MyNowPlaying :many
+SELECT n.media_id, i.name, i.kind, n.device, n.device_name, n.client, n.position_ms, n.paused
+FROM now_playing n JOIN items i ON i.id = n.media_id
+WHERE n.user_id = $1 AND n.media_kind = 'item' AND n.expires_at > clock_timestamp()
+`
+
+type MyNowPlayingRow struct {
+	MediaID    uuid.UUID
+	Name       string
+	Kind       media.ItemKind
+	Device     string
+	DeviceName string
+	Client     string
+	PositionMs int64
+	Paused     bool
+}
+
+// The library titles one user is playing, for sync tools that must not write
+// over a live position.
+func (q *Queries) MyNowPlaying(ctx context.Context, userID uuid.UUID) ([]MyNowPlayingRow, error) {
+	rows, err := q.db.Query(ctx, myNowPlaying, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MyNowPlayingRow{}
+	for rows.Next() {
+		var i MyNowPlayingRow
+		if err := rows.Scan(
+			&i.MediaID,
+			&i.Name,
+			&i.Kind,
+			&i.Device,
+			&i.DeviceName,
+			&i.Client,
+			&i.PositionMs,
+			&i.Paused,
 		); err != nil {
 			return nil, err
 		}

@@ -178,7 +178,7 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, p UserPatch) (Us
 		out = info(u, libs)
 		return nil
 	})
-	s.cache.dropUser(id, uuid.Nil) // access or admin rights may have changed
+	s.forget(id, uuid.Nil) // access or admin rights may have changed
 	if err == nil {
 		out.Budget, err = s.userBudget(ctx, id)
 	}
@@ -194,7 +194,7 @@ func (s *Service) DeleteUser(ctx context.Context, id uuid.UUID) error {
 		}
 		return err
 	})
-	s.cache.dropUser(id, uuid.Nil)
+	s.forget(id, uuid.Nil)
 	return err
 }
 

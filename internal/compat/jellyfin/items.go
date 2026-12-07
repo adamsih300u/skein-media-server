@@ -32,10 +32,14 @@ func (a *api) userViews(w http.ResponseWriter, r *http.Request, _ auth.Principal
 }
 
 // items is GET /Items, the workhorse browse endpoint.
-func (a *api) items(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+func (a *api) items(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	ps := readParams(r)
 	if ids := ps.list("Ids"); len(ids) > 0 {
 		a.itemsByID(w, r, ids)
+		return
+	}
+	if asksForRoot(ps) {
+		a.userViews(w, r, p)
 		return
 	}
 	if wantsPlaylists(ps) {
@@ -63,7 +67,7 @@ func (a *api) items(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 		return
 	}
 	musicScope(&q, ps)
-	a.writePage(w, r, q)
+	a.writePage(w, r, p, q)
 }
 
 // scopeToParent applies ParentId, which may name a library or an item.
@@ -94,7 +98,11 @@ func (a *api) scopeToParent(ctx context.Context, q *catalog.Query, parent *uuid.
 	return nil
 }
 
-func (a *api) writePage(w http.ResponseWriter, r *http.Request, q catalog.Query) {
+func (a *api) writePage(w http.ResponseWriter, r *http.Request, p auth.Principal, q catalog.Query) {
+	countOnly := readParams(r).str("Limit") == "0"
+	if countOnly {
+		q.Limit = 1
+	}
 	page, err := a.Catalog.Items(r.Context(), q)
 	if a.fail(w, r, err) {
 		return
@@ -106,11 +114,15 @@ func (a *api) writePage(w http.ResponseWriter, r *http.Request, q catalog.Query)
 	if slices.ContainsFunc(readParams(r).list("Fields"), func(f string) bool { return strings.EqualFold(f, "MediaSources") }) {
 		withSources(page.Items, dtos)
 	}
+	withPaths(r, p, page.Items, dtos)
+	if countOnly {
+		dtos = []BaseItemDto{}
+	}
 	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: dtos, TotalRecordCount: page.Total, StartIndex: q.Offset})
 }
 
 // item is GET /Items/{id}; the id may be a library.
-func (a *api) item(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+func (a *api) item(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id, err := parseID(r.PathValue("itemId"))
 	if err != nil {
 		http.NotFound(w, r)
@@ -145,6 +157,11 @@ func (a *api) item(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 		return
 	}
 	withSources(items, dtos)
+	if p.IsAdmin || p.KeyScope == auth.AppKey {
+		if it.Path != nil {
+			dtos[0].Path = *it.Path
+		}
+	}
 	httpserver.WriteJSON(w, http.StatusOK, dtos[0])
 }
 

@@ -13,17 +13,17 @@ import (
 const latestLimit = 20
 
 // seasons is GET /Shows/{seriesId}/Seasons.
-func (a *api) seasons(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+func (a *api) seasons(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id, err := parseID(r.PathValue("seriesId"))
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	a.writePage(w, r, catalog.Query{ParentID: &id, Kinds: []media.ItemKind{media.Season}, Sort: catalog.SortIndex})
+	a.writePage(w, r, p, catalog.Query{ParentID: &id, Kinds: []media.ItemKind{media.Season}, Sort: catalog.SortIndex})
 }
 
 // episodes is GET /Shows/{seriesId}/Episodes, optionally for one SeasonId.
-func (a *api) episodes(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+func (a *api) episodes(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id, err := parseID(r.PathValue("seriesId"))
 	if err != nil {
 		http.NotFound(w, r)
@@ -39,7 +39,7 @@ func (a *api) episodes(w http.ResponseWriter, r *http.Request, _ auth.Principal)
 	} else {
 		q.SeriesID = &id
 	}
-	a.writePage(w, r, q)
+	a.writePage(w, r, p, q)
 }
 
 // latest is GET /Items/Latest: a bare array, not a QueryResult. Like

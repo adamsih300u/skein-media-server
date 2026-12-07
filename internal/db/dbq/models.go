@@ -11,6 +11,16 @@ import (
 	"github.com/google/uuid"
 )
 
+type ApiKey struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Name       string
+	Scope      string
+	KeyHash    []byte
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+}
+
 type ArtJob struct {
 	ID          int64
 	LibraryID   uuid.UUID
@@ -376,6 +386,7 @@ type ScanJob struct {
 	StartedAt    *time.Time
 	HeartbeatAt  *time.Time
 	FinishedAt   *time.Time
+	RunAfter     time.Time
 }
 
 type ServerValue struct {

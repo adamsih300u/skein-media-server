@@ -54,3 +54,10 @@ LEFT JOIN podcast_feeds f ON f.id = e.feed_id
 LEFT JOIN radio_stations r ON n.media_kind = 'station' AND r.id = n.media_id
 WHERE n.expires_at > clock_timestamp()
 ORDER BY n.started_at, u.name;
+
+-- name: MyNowPlaying :many
+-- The library titles one user is playing, for sync tools that must not write
+-- over a live position.
+SELECT n.media_id, i.name, i.kind, n.device, n.device_name, n.client, n.position_ms, n.paused
+FROM now_playing n JOIN items i ON i.id = n.media_id
+WHERE n.user_id = @user_id AND n.media_kind = 'item' AND n.expires_at > clock_timestamp();

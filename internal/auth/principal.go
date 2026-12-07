@@ -31,6 +31,8 @@ type Principal struct {
 	BlockTags []string
 	Device    Device
 	Token     string
+	// KeyScope is set when the caller used a long-lived key, not a session.
+	KeyScope KeyScope
 }
 
 // Scope is what the principal sees when browsing. It applies to admins too,

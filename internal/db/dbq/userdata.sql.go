@@ -7,6 +7,7 @@ package dbq
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -248,31 +249,32 @@ const setPlayed = `-- name: SetPlayed :execrows
 INSERT INTO user_item_data (user_id, item_id, played, play_count, last_played_at)
 SELECT skein_user_id(), e.id, $1::boolean,
        CASE WHEN $1::boolean THEN 1 ELSE 0 END,
-       CASE WHEN $1::boolean THEN now() END
+       CASE WHEN $1::boolean THEN coalesce($2::timestamptz, now()) END
 FROM items e
 WHERE e.kind IN ('movie', 'episode', 'track')
-  AND (e.id = $2::uuid OR e.series_id = $2::uuid OR e.parent_id = $2::uuid)
+  AND (e.id = $3::uuid OR e.series_id = $3::uuid OR e.parent_id = $3::uuid)
 ON CONFLICT (user_id, item_id) DO UPDATE SET
     played = EXCLUDED.played,
     play_count = CASE
         WHEN NOT EXCLUDED.played THEN 0
         WHEN user_item_data.played THEN user_item_data.play_count
         ELSE user_item_data.play_count + 1 END,
-    last_played_at = CASE WHEN EXCLUDED.played THEN now() END,
+    last_played_at = EXCLUDED.last_played_at,
     position_ms = 0,
     updated_at = now()
 `
 
 type SetPlayedParams struct {
-	Played bool
-	Root   uuid.UUID
+	Played   bool
+	PlayedAt *time.Time
+	Root     uuid.UUID
 }
 
 // Marks a movie, episode or track, or everything under a series, season,
 // artist or album.
 // Items come from a SELECT on items, so hidden items are never touched.
 func (q *Queries) SetPlayed(ctx context.Context, arg SetPlayedParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setPlayed, arg.Played, arg.Root)
+	result, err := q.db.Exec(ctx, setPlayed, arg.Played, arg.PlayedAt, arg.Root)
 	if err != nil {
 		return 0, err
 	}
@@ -294,6 +296,53 @@ type SetRatingParams struct {
 // Rates a visible item for the caller; 0 clears the rating.
 func (q *Queries) SetRating(ctx context.Context, arg SetRatingParams) (int64, error) {
 	result, err := q.db.Exec(ctx, setRating, arg.Rating, arg.ItemID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setUserState = `-- name: SetUserState :execrows
+INSERT INTO user_item_data (user_id, item_id, played, play_count, position_ms, last_played_at, is_favorite)
+SELECT skein_user_id(), i.id,
+       coalesce($1::boolean, false),
+       CASE WHEN $1::boolean THEN 1 ELSE 0 END,
+       coalesce($2::bigint, 0),
+       coalesce($3::timestamptz, CASE WHEN $1::boolean THEN now() END),
+       coalesce($4::boolean, false)
+FROM items i WHERE i.id = $5::uuid
+ON CONFLICT (user_id, item_id) DO UPDATE SET
+    played = coalesce($1::boolean, user_item_data.played),
+    play_count = CASE
+        WHEN NOT $1::boolean THEN 0
+        WHEN $1::boolean AND NOT user_item_data.played THEN user_item_data.play_count + 1
+        ELSE user_item_data.play_count END,
+    position_ms = coalesce($2::bigint, user_item_data.position_ms),
+    last_played_at = coalesce($3::timestamptz,
+        CASE WHEN $1::boolean AND NOT user_item_data.played THEN now()
+             ELSE user_item_data.last_played_at END),
+    is_favorite = coalesce($4::boolean, user_item_data.is_favorite),
+    updated_at = now()
+`
+
+type SetUserStateParams struct {
+	Played     *bool
+	PositionMs *int64
+	PlayedAt   *time.Time
+	Favorite   *bool
+	ItemID     uuid.UUID
+}
+
+// Writes the parts given, for sync tools that bring their own dates. A play
+// is counted once, when the title goes from unwatched to watched.
+func (q *Queries) SetUserState(ctx context.Context, arg SetUserStateParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setUserState,
+		arg.Played,
+		arg.PositionMs,
+		arg.PlayedAt,
+		arg.Favorite,
+		arg.ItemID,
+	)
 	if err != nil {
 		return 0, err
 	}

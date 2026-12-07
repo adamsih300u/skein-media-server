@@ -18,6 +18,24 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for ApiKeyScope.
+const (
+	App  ApiKeyScope = "app"
+	Scan ApiKeyScope = "scan"
+)
+
+// Valid indicates whether the value is a known member of the ApiKeyScope enum.
+func (e ApiKeyScope) Valid() bool {
+	switch e {
+	case App:
+		return true
+	case Scan:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ArtProvider.
 const (
 	ArtProviderFanarttv ArtProvider = "fanarttv"
@@ -690,6 +708,21 @@ type AdminTags struct {
 	Tags []string `json:"tags"`
 }
 
+// ApiKey defines model for ApiKey.
+type ApiKey struct {
+	CreatedAt  time.Time          `json:"createdAt"`
+	Id         openapi_types.UUID `json:"id"`
+	LastUsedAt *time.Time         `json:"lastUsedAt,omitempty"`
+	Name       string             `json:"name"`
+
+	// Scope app acts as its owner on the Jellyfin API, without admin rights; scan only calls the scan hook
+	Scope    ApiKeyScope `json:"scope"`
+	UserName string      `json:"userName"`
+}
+
+// ApiKeyScope app acts as its owner on the Jellyfin API, without admin rights; scan only calls the scan hook
+type ApiKeyScope string
+
 // Appearance defines model for Appearance.
 type Appearance struct {
 	Settings AppearanceSettings `json:"settings"`
@@ -806,6 +839,12 @@ type CodecProfile struct {
 
 	// Video Example: ["h264","av1"]
 	Video []string `json:"video"`
+}
+
+// CreatedApiKey defines model for CreatedApiKey.
+type CreatedApiKey struct {
+	Id  openapi_types.UUID `json:"id"`
+	Key string             `json:"key"`
 }
 
 // Credentials defines model for Credentials.
@@ -1139,6 +1178,14 @@ type NewAccount struct {
 	Libraries    *[]openapi_types.UUID `json:"libraries,omitempty"`
 	Name         string                `json:"name"`
 	Password     string                `json:"password"`
+}
+
+// NewApiKey defines model for NewApiKey.
+type NewApiKey struct {
+	Name string `json:"name"`
+
+	// Scope app acts as its owner on the Jellyfin API, without admin rights; scan only calls the scan hook
+	Scope ApiKeyScope `json:"scope"`
 }
 
 // NewBookmark defines model for NewBookmark.
@@ -1508,6 +1555,36 @@ type ReplayGain struct {
 
 // Role defines model for Role.
 type Role string
+
+// ScanHook defines model for ScanHook.
+type ScanHook struct {
+	Artist    *ScanHookFolder `json:"artist,omitempty"`
+	EventType *string         `json:"eventType,omitempty"`
+	Movie     *struct {
+		FolderPath *string `json:"folderPath,omitempty"`
+	} `json:"movie,omitempty"`
+
+	// Path A changed folder
+	Path   *string         `json:"path,omitempty"`
+	Series *ScanHookFolder `json:"series,omitempty"`
+}
+
+// ScanHookFolder defines model for ScanHookFolder.
+type ScanHookFolder struct {
+	Path *string `json:"path,omitempty"`
+}
+
+// ScanHookResult defines model for ScanHookResult.
+type ScanHookResult struct {
+	// Libraries Names of the libraries queued for a scan
+	Libraries []string `json:"libraries"`
+}
+
+// ScanSettings defines model for ScanSettings.
+type ScanSettings struct {
+	// IntervalMinutes Minutes between timed scans, 15 to 10080; 0 turns them off
+	IntervalMinutes int `json:"intervalMinutes"`
+}
 
 // ScanState defines model for ScanState.
 type ScanState string
@@ -1897,6 +1974,9 @@ type ListRecommendationsParams struct {
 // ImportAudiobookshelfJSONRequestBody defines body for ImportAudiobookshelf for application/json ContentType.
 type ImportAudiobookshelfJSONRequestBody = AbsImport
 
+// CreateApiKeyJSONRequestBody defines body for CreateApiKey for application/json ContentType.
+type CreateApiKeyJSONRequestBody = NewApiKey
+
 // ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
 type ChangePasswordJSONRequestBody = PasswordChange
 
@@ -1908,6 +1988,9 @@ type SetAppearanceJSONRequestBody = AppearanceSettings
 
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = Credentials
+
+// ScanHookJSONRequestBody defines body for ScanHook for application/json ContentType.
+type ScanHookJSONRequestBody = ScanHook
 
 // SetAdminTagsJSONRequestBody defines body for SetAdminTags for application/json ContentType.
 type SetAdminTagsJSONRequestBody = AdminTags
@@ -1975,6 +2058,9 @@ type CreateStationJSONRequestBody = StationInput
 // UpdateStationJSONRequestBody defines body for UpdateStation for application/json ContentType.
 type UpdateStationJSONRequestBody = StationInput
 
+// SetScanSettingsJSONRequestBody defines body for SetScanSettings for application/json ContentType.
+type SetScanSettingsJSONRequestBody = ScanSettings
+
 // CompleteSetupJSONRequestBody defines body for CompleteSetup for application/json ContentType.
 type CompleteSetupJSONRequestBody = SetupRequest
 
@@ -2001,6 +2087,15 @@ type ServerInterface interface {
 	// ImportAudiobookshelf Add your Audiobookshelf progress and bookmarks to the books here
 	// (POST /account/import/audiobookshelf)
 	ImportAudiobookshelf(w http.ResponseWriter, r *http.Request)
+	// ListApiKeys Your keys, and for an admin every scan key
+	// (GET /account/keys)
+	ListApiKeys(w http.ResponseWriter, r *http.Request)
+	// CreateApiKey Make a key for a tool that can't sign in
+	// (POST /account/keys)
+	CreateApiKey(w http.ResponseWriter, r *http.Request)
+	// DeleteApiKey Revoke a key
+	// (DELETE /account/keys/{id})
+	DeleteApiKey(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(w http.ResponseWriter, r *http.Request)
@@ -2034,6 +2129,9 @@ type ServerInterface interface {
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(w http.ResponseWriter, r *http.Request)
+	// ScanHook Tell the server that files changed
+	// (POST /hooks/scan)
+	ScanHook(w http.ResponseWriter, r *http.Request)
 
 	// (GET /items)
 	ListItems(w http.ResponseWriter, r *http.Request, params ListItemsParams)
@@ -2250,6 +2348,12 @@ type ServerInterface interface {
 	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
 	// (DELETE /recommendations/{id})
 	EndRecommendation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetScanSettings How often libraries are re-read (admin)
+	// (GET /scan/settings)
+	GetScanSettings(w http.ResponseWriter, r *http.Request)
+	// SetScanSettings Change how often libraries are re-read (admin)
+	// (PUT /scan/settings)
+	SetScanSettings(w http.ResponseWriter, r *http.Request)
 	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
 	// (GET /series/{id})
 	GetBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -2325,6 +2429,60 @@ func (siw *ServerInterfaceWrapper) ImportAudiobookshelf(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ImportAudiobookshelf(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListApiKeys operation middleware
+func (siw *ServerInterfaceWrapper) ListApiKeys(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListApiKeys(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateApiKey operation middleware
+func (siw *ServerInterfaceWrapper) CreateApiKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateApiKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteApiKey operation middleware
+func (siw *ServerInterfaceWrapper) DeleteApiKey(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteApiKey(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2491,6 +2649,20 @@ func (siw *ServerInterfaceWrapper) ListShareableUsers(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListShareableUsers(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScanHook operation middleware
+func (siw *ServerInterfaceWrapper) ScanHook(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScanHook(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4669,6 +4841,34 @@ func (siw *ServerInterfaceWrapper) EndRecommendation(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetScanSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetScanSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScanSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetScanSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetScanSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetScanSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetBookSeries operation middleware
 func (siw *ServerInterfaceWrapper) GetBookSeries(w http.ResponseWriter, r *http.Request) {
 
@@ -5079,6 +5279,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/transcode/settings", wrapper.SetTranscodeSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/network/settings", wrapper.GetNetworkSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/network/settings", wrapper.SetNetworkSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/scan/settings", wrapper.GetScanSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/scan/settings", wrapper.SetScanSettings)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/hooks/scan", wrapper.ScanHook)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/keys", wrapper.ListApiKeys)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/keys", wrapper.CreateApiKey)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/account/keys/{id}", wrapper.DeleteApiKey)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/setup", wrapper.GetSetupState)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/setup", wrapper.CompleteSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
@@ -5262,6 +5468,149 @@ func (response ImportAudiobookshelf401JSONResponse) VisitImportAudiobookshelfRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListApiKeysRequestObject struct {
+}
+
+type ListApiKeysResponseObject interface {
+	VisitListApiKeysResponse(w http.ResponseWriter) error
+}
+
+type ListApiKeys200JSONResponse []ApiKey
+
+func (response ListApiKeys200JSONResponse) VisitListApiKeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListApiKeys401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListApiKeys401JSONResponse) VisitListApiKeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApiKeyRequestObject struct {
+	Body *CreateApiKeyJSONRequestBody
+}
+
+type CreateApiKeyResponseObject interface {
+	VisitCreateApiKeyResponse(w http.ResponseWriter) error
+}
+
+type CreateApiKey201JSONResponse CreatedApiKey
+
+func (response CreateApiKey201JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApiKey400JSONResponse struct{ ErrorJSONResponse }
+
+func (response CreateApiKey400JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApiKey401JSONResponse Error
+
+func (response CreateApiKey401JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateApiKey403JSONResponse Error
+
+func (response CreateApiKey403JSONResponse) VisitCreateApiKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteApiKeyRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DeleteApiKeyResponseObject interface {
+	VisitDeleteApiKeyResponse(w http.ResponseWriter) error
+}
+
+type DeleteApiKey204Response struct {
+}
+
+func (response DeleteApiKey204Response) VisitDeleteApiKeyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteApiKey401JSONResponse struct{ ErrorJSONResponse }
+
+func (response DeleteApiKey401JSONResponse) VisitDeleteApiKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteApiKey404JSONResponse Error
+
+func (response DeleteApiKey404JSONResponse) VisitDeleteApiKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -5716,6 +6065,56 @@ func (response ListShareableUsers401JSONResponse) VisitListShareableUsersRespons
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScanHookRequestObject struct {
+	Body *ScanHookJSONRequestBody
+}
+
+type ScanHookResponseObject interface {
+	VisitScanHookResponse(w http.ResponseWriter) error
+}
+
+type ScanHook202JSONResponse ScanHookResult
+
+func (response ScanHook202JSONResponse) VisitScanHookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScanHook400JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScanHook400JSONResponse) VisitScanHookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScanHook401JSONResponse Error
+
+func (response ScanHook401JSONResponse) VisitScanHookResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -9878,6 +10277,119 @@ func (response EndRecommendation404JSONResponse) VisitEndRecommendationResponse(
 	return err
 }
 
+type GetScanSettingsRequestObject struct {
+}
+
+type GetScanSettingsResponseObject interface {
+	VisitGetScanSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetScanSettings200JSONResponse ScanSettings
+
+func (response GetScanSettings200JSONResponse) VisitGetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScanSettings401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetScanSettings401JSONResponse) VisitGetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScanSettings403JSONResponse Error
+
+func (response GetScanSettings403JSONResponse) VisitGetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetScanSettingsRequestObject struct {
+	Body *SetScanSettingsJSONRequestBody
+}
+
+type SetScanSettingsResponseObject interface {
+	VisitSetScanSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetScanSettings200JSONResponse ScanSettings
+
+func (response SetScanSettings200JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetScanSettings400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetScanSettings400JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetScanSettings401JSONResponse Error
+
+func (response SetScanSettings401JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetScanSettings403JSONResponse Error
+
+func (response SetScanSettings403JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetBookSeriesRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -10755,6 +11267,15 @@ type StrictServerInterface interface {
 	// ImportAudiobookshelf Add your Audiobookshelf progress and bookmarks to the books here
 	// (POST /account/import/audiobookshelf)
 	ImportAudiobookshelf(ctx context.Context, request ImportAudiobookshelfRequestObject) (ImportAudiobookshelfResponseObject, error)
+	// ListApiKeys Your keys, and for an admin every scan key
+	// (GET /account/keys)
+	ListApiKeys(ctx context.Context, request ListApiKeysRequestObject) (ListApiKeysResponseObject, error)
+	// CreateApiKey Make a key for a tool that can't sign in
+	// (POST /account/keys)
+	CreateApiKey(ctx context.Context, request CreateApiKeyRequestObject) (CreateApiKeyResponseObject, error)
+	// DeleteApiKey Revoke a key
+	// (DELETE /account/keys/{id})
+	DeleteApiKey(ctx context.Context, request DeleteApiKeyRequestObject) (DeleteApiKeyResponseObject, error)
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(ctx context.Context, request ChangePasswordRequestObject) (ChangePasswordResponseObject, error)
@@ -10788,6 +11309,9 @@ type StrictServerInterface interface {
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(ctx context.Context, request ListShareableUsersRequestObject) (ListShareableUsersResponseObject, error)
+	// ScanHook Tell the server that files changed
+	// (POST /hooks/scan)
+	ScanHook(ctx context.Context, request ScanHookRequestObject) (ScanHookResponseObject, error)
 
 	// (GET /items)
 	ListItems(ctx context.Context, request ListItemsRequestObject) (ListItemsResponseObject, error)
@@ -11004,6 +11528,12 @@ type StrictServerInterface interface {
 	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
 	// (DELETE /recommendations/{id})
 	EndRecommendation(ctx context.Context, request EndRecommendationRequestObject) (EndRecommendationResponseObject, error)
+	// GetScanSettings How often libraries are re-read (admin)
+	// (GET /scan/settings)
+	GetScanSettings(ctx context.Context, request GetScanSettingsRequestObject) (GetScanSettingsResponseObject, error)
+	// SetScanSettings Change how often libraries are re-read (admin)
+	// (PUT /scan/settings)
+	SetScanSettings(ctx context.Context, request SetScanSettingsRequestObject) (SetScanSettingsResponseObject, error)
 	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
 	// (GET /series/{id})
 	GetBookSeries(ctx context.Context, request GetBookSeriesRequestObject) (GetBookSeriesResponseObject, error)
@@ -11141,6 +11671,87 @@ func (sh *strictHandler) ImportAudiobookshelf(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ImportAudiobookshelfResponseObject); ok {
 		if err := validResponse.VisitImportAudiobookshelfResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListApiKeys operation middleware
+func (sh *strictHandler) ListApiKeys(w http.ResponseWriter, r *http.Request) {
+	var request ListApiKeysRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListApiKeys(ctx, request.(ListApiKeysRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListApiKeys")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListApiKeysResponseObject); ok {
+		if err := validResponse.VisitListApiKeysResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateApiKey operation middleware
+func (sh *strictHandler) CreateApiKey(w http.ResponseWriter, r *http.Request) {
+	var request CreateApiKeyRequestObject
+
+	var body CreateApiKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateApiKey(ctx, request.(CreateApiKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateApiKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateApiKeyResponseObject); ok {
+		if err := validResponse.VisitCreateApiKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteApiKey operation middleware
+func (sh *strictHandler) DeleteApiKey(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DeleteApiKeyRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteApiKey(ctx, request.(DeleteApiKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteApiKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteApiKeyResponseObject); ok {
+		if err := validResponse.VisitDeleteApiKeyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -11435,6 +12046,40 @@ func (sh *strictHandler) ListShareableUsers(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListShareableUsersResponseObject); ok {
 		if err := validResponse.VisitListShareableUsersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScanHook operation middleware
+func (sh *strictHandler) ScanHook(w http.ResponseWriter, r *http.Request) {
+	var request ScanHookRequestObject
+
+	var body ScanHookJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScanHook(ctx, request.(ScanHookRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScanHook")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScanHookResponseObject); ok {
+		if err := validResponse.VisitScanHookResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -13445,6 +14090,61 @@ func (sh *strictHandler) EndRecommendation(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(EndRecommendationResponseObject); ok {
 		if err := validResponse.VisitEndRecommendationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScanSettings operation middleware
+func (sh *strictHandler) GetScanSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetScanSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScanSettings(ctx, request.(GetScanSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScanSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScanSettingsResponseObject); ok {
+		if err := validResponse.VisitGetScanSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetScanSettings operation middleware
+func (sh *strictHandler) SetScanSettings(w http.ResponseWriter, r *http.Request) {
+	var request SetScanSettingsRequestObject
+
+	var body SetScanSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetScanSettings(ctx, request.(SetScanSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetScanSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetScanSettingsResponseObject); ok {
+		if err := validResponse.VisitSetScanSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

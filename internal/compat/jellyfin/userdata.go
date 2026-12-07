@@ -34,6 +34,12 @@ func (a *api) played(v bool) setter {
 	}
 }
 
+func (a *api) playedAt(at time.Time) setter {
+	return func(ctx context.Context, id uuid.UUID) (catalog.UserData, error) {
+		return a.Catalog.SetPlayedAt(ctx, id, true, &at)
+	}
+}
+
 func (a *api) favorite(v bool) setter {
 	return func(ctx context.Context, id uuid.UUID) (catalog.UserData, error) {
 		return a.Catalog.SetFavorite(ctx, id, v)
@@ -42,8 +48,9 @@ func (a *api) favorite(v bool) setter {
 
 // setUserData serves PlayedItems and FavoriteItems (POST sets, DELETE
 // clears) in both the /Users/{userId}/... and the 10.9+ /User... forms.
+// dated, when given, replaces set for a request carrying DatePlayed.
 // It answers with the item's UserItemDataDto.
-func (a *api) setUserData(set, clear setter) authed {
+func (a *api) setUserData(set, clear setter, dated func(time.Time) setter) authed {
 	return func(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 		if !selfOnly(r, p) {
 			w.WriteHeader(http.StatusForbidden)
@@ -57,6 +64,8 @@ func (a *api) setUserData(set, clear setter) authed {
 		fn := set
 		if r.Method == http.MethodDelete {
 			fn = clear
+		} else if at := playedDate(readParams(r).str("DatePlayed")); at != nil && dated != nil {
+			fn = dated(*at)
 		}
 		d, err := fn(r.Context(), id)
 		if errors.Is(err, catalog.ErrNotFound) {
@@ -72,8 +81,12 @@ func (a *api) setUserData(set, clear setter) authed {
 
 // registerUserData mounts the watch-state and favorite routes.
 func (a *api) registerUserData(mux *http.ServeMux) {
-	played := a.requireUser(a.setUserData(a.played(true), a.played(false)))
-	fav := a.requireUser(a.setUserData(a.favorite(true), a.favorite(false)))
+	played := a.requireUser(a.setUserData(a.played(true), a.played(false), a.playedAt))
+	fav := a.requireUser(a.setUserData(a.favorite(true), a.favorite(false), nil))
+	update := a.requireUser(a.updateUserData)
+	mux.HandleFunc("POST /users/{userId}/items/{itemId}/userdata", update)
+	mux.HandleFunc("POST /useritems/{itemId}/userdata", update)
+	mux.HandleFunc("GET /sessions", a.requireUser(a.sessions))
 	for _, m := range []string{"POST", "DELETE"} {
 		mux.HandleFunc(m+" /users/{userId}/playeditems/{itemId}", played)
 		mux.HandleFunc(m+" /userplayeditems/{itemId}", played)

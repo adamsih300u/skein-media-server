@@ -13,7 +13,7 @@ WHERE user_id = skein_user_id() AND item_id = ANY(@ids::uuid[]);
 INSERT INTO user_item_data (user_id, item_id, played, play_count, last_played_at)
 SELECT skein_user_id(), e.id, @played::boolean,
        CASE WHEN @played::boolean THEN 1 ELSE 0 END,
-       CASE WHEN @played::boolean THEN now() END
+       CASE WHEN @played::boolean THEN coalesce(sqlc.narg('played_at')::timestamptz, now()) END
 FROM items e
 WHERE e.kind IN ('movie', 'episode', 'track')
   AND (e.id = @root::uuid OR e.series_id = @root::uuid OR e.parent_id = @root::uuid)
@@ -23,8 +23,32 @@ ON CONFLICT (user_id, item_id) DO UPDATE SET
         WHEN NOT EXCLUDED.played THEN 0
         WHEN user_item_data.played THEN user_item_data.play_count
         ELSE user_item_data.play_count + 1 END,
-    last_played_at = CASE WHEN EXCLUDED.played THEN now() END,
+    last_played_at = EXCLUDED.last_played_at,
     position_ms = 0,
+    updated_at = now();
+
+-- name: SetUserState :execrows
+-- Writes the parts given, for sync tools that bring their own dates. A play
+-- is counted once, when the title goes from unwatched to watched.
+INSERT INTO user_item_data (user_id, item_id, played, play_count, position_ms, last_played_at, is_favorite)
+SELECT skein_user_id(), i.id,
+       coalesce(sqlc.narg('played')::boolean, false),
+       CASE WHEN sqlc.narg('played')::boolean THEN 1 ELSE 0 END,
+       coalesce(sqlc.narg('position_ms')::bigint, 0),
+       coalesce(sqlc.narg('played_at')::timestamptz, CASE WHEN sqlc.narg('played')::boolean THEN now() END),
+       coalesce(sqlc.narg('favorite')::boolean, false)
+FROM items i WHERE i.id = @item_id::uuid
+ON CONFLICT (user_id, item_id) DO UPDATE SET
+    played = coalesce(sqlc.narg('played')::boolean, user_item_data.played),
+    play_count = CASE
+        WHEN NOT sqlc.narg('played')::boolean THEN 0
+        WHEN sqlc.narg('played')::boolean AND NOT user_item_data.played THEN user_item_data.play_count + 1
+        ELSE user_item_data.play_count END,
+    position_ms = coalesce(sqlc.narg('position_ms')::bigint, user_item_data.position_ms),
+    last_played_at = coalesce(sqlc.narg('played_at')::timestamptz,
+        CASE WHEN sqlc.narg('played')::boolean AND NOT user_item_data.played THEN now()
+             ELSE user_item_data.last_played_at END),
+    is_favorite = coalesce(sqlc.narg('favorite')::boolean, user_item_data.is_favorite),
     updated_at = now();
 
 -- name: SetFavorite :execrows

@@ -38,13 +38,13 @@ func (a *api) registerMusic(mux *http.ServeMux) {
 
 // artists is GET /Artists and /Artists/AlbumArtists. Every artist Skein has
 // is an album artist, so both answer alike.
-func (a *api) artists(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+func (a *api) artists(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	ps := readParams(r)
 	q := catalog.Query{Kinds: []media.ItemKind{media.Artist}, Search: ps.str("SearchTerm"),
 		Offset: ps.int("StartIndex", 0), Limit: ps.int("Limit", 100), LibraryID: ps.id("ParentId")}
 	q.Sort, q.Desc = sortFrom(ps)
 	q.Played, q.Favorite = userFilters(ps)
-	a.writePage(w, r, q)
+	a.writePage(w, r, p, q)
 }
 
 func wantsPlaylists(ps params) bool {

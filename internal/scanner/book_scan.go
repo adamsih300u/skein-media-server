@@ -27,6 +27,7 @@ func (s *Scanner) scanBooks(ctx context.Context, lib dbq.Library, prog *Progress
 	start := time.Now()
 	var files []file
 	var sidecars []string
+	var unreadable []string
 	for _, root := range lib.Paths {
 		found, err := walk(ctx, root, bookExts, false)
 		if err != nil {
@@ -34,6 +35,7 @@ func (s *Scanner) scanBooks(ctx context.Context, lib dbq.Library, prog *Progress
 		}
 		files = append(files, found.files...)
 		sidecars = append(sidecars, found.sidecars...)
+		unreadable = append(unreadable, found.unreadable...)
 	}
 	prog.Seen.Store(int64(len(files)))
 
@@ -70,7 +72,8 @@ func (s *Scanner) scanBooks(ctx context.Context, lib dbq.Library, prog *Progress
 		}
 		s.extractCovers(ctx, covers)
 	}
-	gone, err := (&writer{q: s.q, lib: lib.ID, known: known}).removeMissing(ctx, seen)
+	g := newGuard(lib.Paths, files, unreadable, known)
+	gone, err := (&writer{q: s.q, lib: lib.ID, known: known}).removeMissing(ctx, seen, g)
 	if err != nil {
 		return err
 	}
@@ -78,7 +81,7 @@ func (s *Scanner) scanBooks(ctx context.Context, lib dbq.Library, prog *Progress
 	s.finishBooks(ctx, lib, sidecars)
 	slog.Info("book scan finished", "library", lib.Name, "files", len(files), "probed", prog.Probed.Load(),
 		"removed", gone, "took", time.Since(start).Round(time.Millisecond))
-	return nil
+	return g.empty
 }
 
 // finishBooks does the work that follows a scan and never fails it: sidecars,

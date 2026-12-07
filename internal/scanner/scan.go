@@ -73,6 +73,7 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	var files []file
 	var sidecars []string
 	var extras []extraFile
+	var unreadable []string
 	for _, root := range lib.Paths {
 		found, err := walk(ctx, root, videoExts, true)
 		if err != nil {
@@ -81,6 +82,7 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 		files = append(files, found.files...)
 		sidecars = append(sidecars, found.sidecars...)
 		extras = append(extras, found.extras...)
+		unreadable = append(unreadable, found.unreadable...)
 	}
 	prog.Seen.Store(int64(len(files)))
 
@@ -112,7 +114,8 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	if err := s.probeAndWrite(ctx, changed, prog, &w); err != nil {
 		return err
 	}
-	removed, err := w.removeMissing(ctx, seen)
+	g := newGuard(lib.Paths, files, unreadable, known)
+	removed, err := w.removeMissing(ctx, seen, g)
 	if err != nil {
 		return err
 	}
@@ -134,7 +137,7 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	}
 	slog.Info("scan finished", "library", lib.Name, "files", len(files), "sidecars", len(sidecars), "probed", prog.Probed.Load(),
 		"written", len(changed), "removed", removed, "took", time.Since(start).Round(time.Millisecond))
-	return nil
+	return g.empty
 }
 
 func unchanged(old existing, f file) bool {

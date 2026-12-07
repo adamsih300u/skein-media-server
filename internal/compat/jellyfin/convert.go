@@ -75,7 +75,7 @@ func (a *api) itemDto(it catalog.Item, names map[uuid.UUID]string, children map[
 		ProductionYear: it.Year, Width: it.Width, Height: it.Height,
 		DateCreated: it.DateAdded.UTC().Format(time.RFC3339Nano), LocationType: "FileSystem",
 		ImageTags: map[string]string{}, BackdropImageTags: []string{}, UserData: UserItemData{Key: id, ItemID: id},
-		MediaType: "Unknown",
+		MediaType: "Unknown", ProviderIDs: providerIDs(it),
 	}
 	if it.Kind.Playable() {
 		d.MediaType = "Video"

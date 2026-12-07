@@ -19,6 +19,7 @@ var publicOps = map[string]bool{
 	"CompleteSetup": true,
 	"Login":         true,
 	"GetItemImage":  true, // <img> tags can't send a token; Jellyfin's image endpoint is public too
+	"ScanHook":      true, // takes a scan key, checked by the handler
 }
 
 // bearer resolves an `Authorization: Bearer` token to a principal when one

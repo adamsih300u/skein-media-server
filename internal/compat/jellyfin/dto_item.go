@@ -38,6 +38,9 @@ type BaseItemDto struct {
 	CommunityRating *float64     `json:"CommunityRating,omitempty"`
 	PremiereDate    string       `json:"PremiereDate,omitempty"`
 
+	ProviderIDs map[string]string `json:"ProviderIds,omitempty"`
+	Path        string            `json:"Path,omitempty"`
+
 	MediaSources []MediaSourceInfo `json:"MediaSources,omitempty"`
 
 	// Music. Clients show an album and artist line on every track.

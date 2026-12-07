@@ -136,6 +136,99 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /scan/settings:
+    get:
+      operationId: getScanSettings
+      summary: How often libraries are re-read (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScanSettings" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setScanSettings
+      summary: Change how often libraries are re-read (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScanSettings" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScanSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /hooks/scan:
+    post:
+      operationId: scanHook
+      summary: Tell the server that files changed
+      description: >
+        For Sonarr, Radarr, Lidarr and scripts. Takes a scan key, not a
+        session: as `X-Api-Key`, or as the password of Basic authentication
+        (the webhook screens of those apps have the field). Their payloads are
+        understood as sent; a request with no body scans every library. Scans
+        start about half a minute later, so a burst of imports is one scan.
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScanHook" }
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScanHookResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /account/keys:
+    get:
+      operationId: listApiKeys
+      summary: Your keys, and for an admin every scan key
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ApiKey" }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createApiKey
+      summary: Make a key for a tool that can't sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewApiKey" }
+      responses:
+        "201":
+          description: Made; the key is shown only now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedApiKey" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /account/keys/{id}:
+    delete:
+      operationId: deleteApiKey
+      summary: Revoke a key
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Revoked }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /setup:
     get:
       operationId: getSetupState
@@ -1806,6 +1899,64 @@ components:
       properties:
         path: { type: string }
         present: { type: boolean }
+    ScanSettings:
+      type: object
+      required: [intervalMinutes]
+      properties:
+        intervalMinutes:
+          type: integer
+          description: Minutes between timed scans, 15 to 10080; 0 turns them off
+    ScanHook:
+      type: object
+      properties:
+        eventType: { type: string }
+        path: { type: string, description: A changed folder, for scripts }
+        series: { $ref: "#/components/schemas/ScanHookFolder" }
+        artist: { $ref: "#/components/schemas/ScanHookFolder" }
+        movie:
+          type: object
+          properties:
+            folderPath: { type: string }
+    ScanHookFolder:
+      type: object
+      properties:
+        path: { type: string }
+    ScanHookResult:
+      type: object
+      required: [libraries]
+      properties:
+        libraries:
+          type: array
+          description: Names of the libraries queued for a scan
+          items: { type: string }
+    ApiKeyScope:
+      type: string
+      enum: [app, scan]
+      description: >
+        app acts as its owner on the Jellyfin API, without admin rights; scan
+        only calls the scan hook
+    NewApiKey:
+      type: object
+      required: [name, scope]
+      properties:
+        name: { type: string }
+        scope: { $ref: "#/components/schemas/ApiKeyScope" }
+    ApiKey:
+      type: object
+      required: [id, name, scope, userName, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        scope: { $ref: "#/components/schemas/ApiKeyScope" }
+        userName: { type: string }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time }
+    CreatedApiKey:
+      type: object
+      required: [id, key]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
     NetworkSettings:
       type: object
       required: [localNetworks, remoteMaxKbps]

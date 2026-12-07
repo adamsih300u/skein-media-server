@@ -36,6 +36,7 @@ type Service struct {
 	pool     *pgxpool.Pool
 	q        *dbq.Queries
 	cache    *tokenCache
+	keys     *tokenCache // long-lived keys, apart so they never pass as sessions
 	throttle Throttle
 	dataDir  string
 }
@@ -45,6 +46,7 @@ type Service struct {
 func NewService(pool *pgxpool.Pool, dataDir string) *Service {
 	return &Service{
 		pool: pool, q: dbq.New(pool), cache: newTokenCache(30*time.Second, 50_000),
+		keys: newTokenCache(30*time.Second, 1_000),
 		throttle: DefaultThrottle, dataDir: dataDir,
 	}
 }
@@ -159,7 +161,7 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 // pods notice within the session cache TTL.
 func (s *Service) endSessions(ctx context.Context, q *dbq.Queries, user, keep uuid.UUID) error {
 	_, err := q.DeleteUserSessions(ctx, dbq.DeleteUserSessionsParams{UserID: user, Keep: keep})
-	s.cache.dropUser(user, keep)
+	s.forget(user, keep)
 	return err
 }
 
