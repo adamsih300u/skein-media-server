@@ -50,7 +50,7 @@ func (s *Server) ListItems(ctx context.Context, req apitypes.ListItemsRequestObj
 			out.Items[i].ChildCount = &n
 		}
 	}
-	return out, nil
+	return out, s.nameParents(ctx, page.Items, out.Items)
 }
 
 // GetItem returns one item with its streams.

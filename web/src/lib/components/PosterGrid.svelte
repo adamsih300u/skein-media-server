@@ -9,9 +9,10 @@
     wide?: boolean;
     /** Shapes the loading placeholders; each poster shapes itself. */
     square?: boolean;
+    withYear?: boolean;
     empty?: string;
   }
-  const { load, wide = false, square = false, empty = "Nothing here yet." }: Props = $props();
+  const { load, wide = false, square = false, withYear = false, empty = "Nothing here yet." }: Props = $props();
 
   const PAGE = 120;
   let items = $state<Item[]>([]);
@@ -69,7 +70,7 @@
 
 <div class="grid" class:wide>
   {#each items as item (item.id)}
-    <Poster {item} {wide} />
+    <Poster {item} {wide} {withYear} />
   {/each}
   {#if loading && items.length === 0}
     {#each { length: 12 }, i (i)}

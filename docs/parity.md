@@ -6,6 +6,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 |---------|-----|-----|---------|----|
 | Sign in, switch user | yes | yes (switching users not yet checked) | no | no |
 | Browse libraries | yes | yes | no | no |
+| Albums and books labelled by artist or author, sortable | built, awaiting check | built, awaiting TestFlight check | no | no |
 | Search | yes | built, awaiting TestFlight check | no | no |
 | Video playback, direct play and transcode | yes | yes | no | no |
 | Scrub and resume anywhere in converted video (server side, ADR 0008) | built, awaiting check | built, awaiting check | no | no |

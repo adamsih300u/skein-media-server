@@ -22,6 +22,7 @@ const (
 	SortIndex     SortField = "index"    // season/episode order
 	SortSequence  SortField = "sequence" // a book series' own order; needs BookSeriesID
 	SortRandom    SortField = "random"
+	SortArtist    SortField = "artist" // albums by artist, books by author
 )
 
 // MaxLimit caps one page so a client can't ask for the whole library at once.
@@ -225,6 +226,9 @@ func (q Query) orderBy(searchPos int) string {
 		return fmt.Sprintf("(SELECT sort_seq FROM book_series_links l WHERE l.book_id = items.id AND l.series_id = '%s') %s NULLS LAST, sort_name, id", *q.BookSeriesID, dir)
 	case SortRandom:
 		return "random()"
+	case SortArtist:
+		// Each artist's own releases run oldest first, whichever way the artists go.
+		return "(SELECT p.sort_name FROM items p WHERE p.id = items.parent_id) " + dir + " NULLS LAST, parent_id, year NULLS LAST, sort_name, id"
 	default:
 		return "sort_name " + dir + ", id"
 	}

@@ -21,8 +21,14 @@ export function title(item: Item): string {
 }
 
 /** Secondary line under a poster or row title. */
-export function subtitle(item: Item): string {
+export function subtitle(item: Item, withYear = false): string {
   switch (item.kind) {
+    case "album":
+    case "book": {
+      // Whose it is matters more than when; the year joins it when sorting by year.
+      const year = item.year && (withYear || !item.artistName) ? String(item.year) : "";
+      return [item.artistName, year].filter(Boolean).join(" · ");
+    }
     case "episode":
       return item.seriesName ? `${episodeCode(item)} · ${item.name}` : episodeCode(item);
     case "series":

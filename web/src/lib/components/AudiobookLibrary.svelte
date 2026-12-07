@@ -2,6 +2,7 @@
   import type { Library } from "../api/client";
   import { listItems } from "../api/endpoints";
   import PosterGrid from "./PosterGrid.svelte";
+  import SortedGrid from "./SortedGrid.svelte";
   import SeriesGrid from "./SeriesGrid.svelte";
 
   interface Props {
@@ -15,9 +16,6 @@
 
   const loadAuthors = $derived((offset: number, limit: number) =>
     listItems({ libraryId: library.id, kinds: ["author"], sort: "name", offset, limit }),
-  );
-  const loadBooks = $derived((offset: number, limit: number) =>
-    listItems({ libraryId: library.id, kinds: ["book"], sort: "name", offset, limit }),
   );
 </script>
 
@@ -33,7 +31,7 @@
   {:else if tab === "series"}
     <SeriesGrid libraryId={library.id} />
   {:else}
-    <PosterGrid square load={loadBooks} empty="No books yet." />
+    <SortedGrid libraryId={library.id} kind="book" empty="No books yet." />
   {/if}
 </main>
 

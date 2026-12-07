@@ -7,6 +7,7 @@ struct LibraryView: View {
     let library: Library
     let account: Account
     @State private var chosen: LibrarySection?
+    @AppStorage("librarySort") private var sort = LibrarySort.title
 
     var body: some View {
         let sections = LibraryTop.sections(for: library)
@@ -20,10 +21,23 @@ struct LibraryView: View {
                 .padding([.horizontal, .top])
             }
             // A new identity per section starts its list afresh.
-            LibraryGrid(library: library, kind: current.kind, account: account).id(current)
+            let order = LibrarySort.applies(to: current.kind) ? sort : .title
+            LibraryGrid(library: library, kind: current.kind, sort: order, account: account)
+                .id("\(current.title) \(order.rawValue)")
         }
         .navigationTitle(library.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if LibrarySort.applies(to: current.kind) {
+                Menu {
+                    Picker("Sort by", selection: $sort) {
+                        ForEach(LibrarySort.allCases, id: \.self) { Text($0.label(for: current.kind)).tag($0) }
+                    }
+                } label: {
+                    Label("Sort", systemImage: "arrow.up.arrow.down")
+                }
+            }
+        }
     }
 }
 
@@ -31,6 +45,7 @@ struct LibraryView: View {
 private struct LibraryGrid: View {
     let library: Library
     let kind: ItemKind
+    let sort: LibrarySort
     let account: Account
     @Environment(SessionManager.self) private var session
     @State private var tiles: [Tile] = []
@@ -60,7 +75,7 @@ private struct LibraryGrid: View {
         defer { loading = false }
         do {
             let page = try await service.items(
-                libraryID: library.id, kinds: [kind], offset: tiles.count)
+                libraryID: library.id, kinds: [kind], sort: sort, offset: tiles.count)
             total = page.total
             tiles += page.items.map(Tile.init(item:))
         } catch is CancellationError {

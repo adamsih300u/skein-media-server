@@ -67,7 +67,9 @@ public struct Tile: Identifiable, Hashable, Sendable {
             return parts.isEmpty ? nil : parts.joined(separator: " ")
         case .movie, .series:
             return item.year.map(String.init)
-        case .season, .album, .book:
+        case .album, .book:
+            return item.artistName ?? item.year.map(String.init)
+        case .season:
             return item.childCount.map { "\($0) \($0 == 1 ? "item" : "items")" }
         default:
             return nil

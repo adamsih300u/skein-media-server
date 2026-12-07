@@ -2088,7 +2088,7 @@ components:
         positionMs: { type: integer, format: int64, minimum: 0 }
     SortField:
       type: string
-      enum: [name, dateAdded, year, index, sequence, random]
+      enum: [name, dateAdded, year, index, sequence, random, artist]
     Item:
       type: object
       required: [id, libraryId, kind, name, dateAdded]
@@ -2106,7 +2106,8 @@ components:
         width: { type: integer }
         height: { type: integer }
         childCount: { type: integer, format: int64 }
-        seriesName: { type: string, description: Latest only; set on episodes }
+        seriesName: { type: string, description: The show an episode belongs to; set in lists }
+        artistName: { type: string, description: "An album's artist or a book's author; set in lists" }
         newCount: { type: integer, description: Latest only; how many new items this tile stands for }
         dateAdded: { type: string, format: date-time }
         imageTags: { $ref: "#/components/schemas/ImageTags" }

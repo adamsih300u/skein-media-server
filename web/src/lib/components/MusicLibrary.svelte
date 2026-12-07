@@ -5,6 +5,7 @@
   import PlaylistsPanel from "./PlaylistsPanel.svelte";
   import PosterGrid from "./PosterGrid.svelte";
   import RadioPanel from "./RadioPanel.svelte";
+  import SortedGrid from "./SortedGrid.svelte";
 
   interface Props {
     library: Library;
@@ -17,9 +18,6 @@
 
   const loadArtists = $derived((offset: number, limit: number) =>
     listItems({ libraryId: library.id, kinds: ["artist"], sort: "name", offset, limit }),
-  );
-  const loadAlbums = $derived((offset: number, limit: number) =>
-    listItems({ libraryId: library.id, kinds: ["album"], sort: "name", offset, limit }),
   );
 </script>
 
@@ -35,7 +33,7 @@
   {:else if tab === "artists"}
     <PosterGrid square load={loadArtists} empty="No artists yet. If a scan is running, they will appear shortly." />
   {:else if tab === "albums"}
-    <PosterGrid square load={loadAlbums} empty="No albums yet." />
+    <SortedGrid libraryId={library.id} kind="album" empty="No albums yet." />
   {:else if tab === "playlists"}
     <PlaylistsPanel />
   {:else}

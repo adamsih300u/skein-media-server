@@ -33,10 +33,6 @@ func (s *Server) LatestItems(ctx context.Context, req apitypes.LatestItemsReques
 	if err != nil {
 		return nil, err
 	}
-	names, err := s.seriesNames(ctx, page.Items)
-	if err != nil {
-		return nil, err
-	}
 	out := apitypes.LatestItems200JSONResponse{Total: page.Total, Items: make([]apitypes.Item, len(page.Items))}
 	for i, it := range page.Items {
 		b := itemBody(it, tags[it.ID], page.UserData[it.ID])
@@ -46,10 +42,7 @@ func (s *Server) LatestItems(ctx context.Context, req apitypes.LatestItemsReques
 		if n := page.NewCount[it.ID]; n > 0 {
 			b.NewCount = &n
 		}
-		if it.Kind == media.Episode && it.SeriesID != nil {
-			b.SeriesName = strp(names[*it.SeriesID])
-		}
 		out.Items[i] = b
 	}
-	return out, nil
+	return out, s.nameParents(ctx, page.Items, out.Items)
 }

@@ -194,40 +194,40 @@ func (e ItemImageSource) Valid() bool {
 
 // Defines values for ItemKind.
 const (
-	Album   ItemKind = "album"
-	Artist  ItemKind = "artist"
-	Author  ItemKind = "author"
-	Book    ItemKind = "book"
-	Episode ItemKind = "episode"
-	Movie   ItemKind = "movie"
-	Part    ItemKind = "part"
-	Season  ItemKind = "season"
-	Series  ItemKind = "series"
-	Track   ItemKind = "track"
+	ItemKindAlbum   ItemKind = "album"
+	ItemKindArtist  ItemKind = "artist"
+	ItemKindAuthor  ItemKind = "author"
+	ItemKindBook    ItemKind = "book"
+	ItemKindEpisode ItemKind = "episode"
+	ItemKindMovie   ItemKind = "movie"
+	ItemKindPart    ItemKind = "part"
+	ItemKindSeason  ItemKind = "season"
+	ItemKindSeries  ItemKind = "series"
+	ItemKindTrack   ItemKind = "track"
 )
 
 // Valid indicates whether the value is a known member of the ItemKind enum.
 func (e ItemKind) Valid() bool {
 	switch e {
-	case Album:
+	case ItemKindAlbum:
 		return true
-	case Artist:
+	case ItemKindArtist:
 		return true
-	case Author:
+	case ItemKindAuthor:
 		return true
-	case Book:
+	case ItemKindBook:
 		return true
-	case Episode:
+	case ItemKindEpisode:
 		return true
-	case Movie:
+	case ItemKindMovie:
 		return true
-	case Part:
+	case ItemKindPart:
 		return true
-	case Season:
+	case ItemKindSeason:
 		return true
-	case Series:
+	case ItemKindSeries:
 		return true
-	case Track:
+	case ItemKindTrack:
 		return true
 	default:
 		return false
@@ -473,28 +473,31 @@ func (e ScanState) Valid() bool {
 
 // Defines values for SortField.
 const (
-	DateAdded SortField = "dateAdded"
-	Index     SortField = "index"
-	Name      SortField = "name"
-	Random    SortField = "random"
-	Sequence  SortField = "sequence"
-	Year      SortField = "year"
+	SortFieldArtist    SortField = "artist"
+	SortFieldDateAdded SortField = "dateAdded"
+	SortFieldIndex     SortField = "index"
+	SortFieldName      SortField = "name"
+	SortFieldRandom    SortField = "random"
+	SortFieldSequence  SortField = "sequence"
+	SortFieldYear      SortField = "year"
 )
 
 // Valid indicates whether the value is a known member of the SortField enum.
 func (e SortField) Valid() bool {
 	switch e {
-	case DateAdded:
+	case SortFieldArtist:
 		return true
-	case Index:
+	case SortFieldDateAdded:
 		return true
-	case Name:
+	case SortFieldIndex:
 		return true
-	case Random:
+	case SortFieldName:
 		return true
-	case Sequence:
+	case SortFieldRandom:
 		return true
-	case Year:
+	case SortFieldSequence:
+		return true
+	case SortFieldYear:
 		return true
 	default:
 		return false
@@ -839,6 +842,8 @@ type ImageTags map[string]string
 
 // Item defines model for Item.
 type Item struct {
+	// ArtistName An album's artist or a book's author; set in lists
+	ArtistName *string            `json:"artistName,omitempty"`
 	ChildCount *int64             `json:"childCount,omitempty"`
 	DateAdded  time.Time          `json:"dateAdded"`
 	DurationMs *int64             `json:"durationMs,omitempty"`
@@ -858,7 +863,7 @@ type Item struct {
 	ParentIndexNumber *int                `json:"parentIndexNumber,omitempty"`
 	SeriesId          *openapi_types.UUID `json:"seriesId,omitempty"`
 
-	// SeriesName Latest only; set on episodes
+	// SeriesName The show an episode belongs to; set in lists
 	SeriesName *string `json:"seriesName,omitempty"`
 
 	// UserData The caller's own state for an item; never another user's
@@ -869,6 +874,9 @@ type Item struct {
 
 // ItemDetail defines model for ItemDetail.
 type ItemDetail struct {
+	// ArtistName An album's artist or a book's author; set in lists
+	ArtistName *string `json:"artistName,omitempty"`
+
 	// Book What metadata says about a book. Absent fields are empty.
 	Book       *BookInfo          `json:"book,omitempty"`
 	ChildCount *int64             `json:"childCount,omitempty"`
@@ -900,7 +908,7 @@ type ItemDetail struct {
 	Path     *string             `json:"path,omitempty"`
 	SeriesId *openapi_types.UUID `json:"seriesId,omitempty"`
 
-	// SeriesName Latest only; set on episodes
+	// SeriesName The show an episode belongs to; set in lists
 	SeriesName *string       `json:"seriesName,omitempty"`
 	SizeBytes  *int64        `json:"sizeBytes,omitempty"`
 	Streams    []MediaStream `json:"streams"`

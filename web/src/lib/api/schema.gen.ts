@@ -1788,7 +1788,7 @@ export interface components {
             positionMs: number;
         };
         /** @enum {string} */
-        SortField: "name" | "dateAdded" | "year" | "index" | "sequence" | "random";
+        SortField: "name" | "dateAdded" | "year" | "index" | "sequence" | "random" | "artist";
         Item: {
             /** Format: uuid */
             id: string;
@@ -1809,8 +1809,10 @@ export interface components {
             height?: number;
             /** Format: int64 */
             childCount?: number;
-            /** @description Latest only; set on episodes */
+            /** @description The show an episode belongs to; set in lists */
             seriesName?: string;
+            /** @description An album's artist or a book's author; set in lists */
+            artistName?: string;
             /** @description Latest only; how many new items this tile stands for */
             newCount?: number;
             /** Format: date-time */

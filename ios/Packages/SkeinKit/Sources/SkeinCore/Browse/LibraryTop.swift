@@ -6,6 +6,33 @@ public struct LibrarySection: Hashable, Sendable {
     public let kind: ItemKind
 }
 
+/// How an album or book list can be ordered.
+public enum LibrarySort: String, CaseIterable, Sendable {
+    case title, artist, newest, added
+
+    public static func applies(to kind: ItemKind) -> Bool { kind == .album || kind == .book }
+
+    public func label(for kind: ItemKind) -> String {
+        switch self {
+        case .title: return "Title"
+        case .artist: return kind == .book ? "Author" : "Album artist"
+        case .newest: return "Newest release"
+        case .added: return "Recently added"
+        }
+    }
+
+    public var field: Components.Schemas.SortField {
+        switch self {
+        case .title: return .name
+        case .artist: return .artist
+        case .newest: return .year
+        case .added: return .dateAdded
+        }
+    }
+
+    public var descending: Bool { self == .newest || self == .added }
+}
+
 /// The lists a library's top level offers, the first one shown on opening.
 /// A shows library opens on series, not on every episode it holds.
 public enum LibraryTop {

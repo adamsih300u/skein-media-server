@@ -7,7 +7,6 @@ import (
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
-	"github.com/adamsih300u/skein/internal/media"
 )
 
 // GetRecommendTargets lists who the caller may recommend an item to.
@@ -66,17 +65,16 @@ func (s *Server) ListRecommendations(ctx context.Context, req apitypes.ListRecom
 	if err != nil {
 		return nil, err
 	}
-	names, err := s.seriesNames(ctx, items)
-	if err != nil {
+	bodies := make([]apitypes.Item, len(page.Items))
+	for i, r := range page.Items {
+		bodies[i] = itemBody(r.Item, tags[r.Item.ID], page.UserData[r.Item.ID])
+	}
+	if err := s.nameParents(ctx, items, bodies); err != nil {
 		return nil, err
 	}
 	out := apitypes.ListRecommendations200JSONResponse{Items: make([]apitypes.Recommendation, len(page.Items))}
 	for i, r := range page.Items {
-		it := itemBody(r.Item, tags[r.Item.ID], page.UserData[r.Item.ID])
-		if r.Item.Kind == media.Episode && r.Item.SeriesID != nil {
-			it.SeriesName = strp(names[*r.Item.SeriesID])
-		}
-		out.Items[i] = apitypes.Recommendation{Id: r.ID, From: r.From, Note: r.Note, CreatedAt: r.CreatedAt, Item: it}
+		out.Items[i] = apitypes.Recommendation{Id: r.ID, From: r.From, Note: r.Note, CreatedAt: r.CreatedAt, Item: bodies[i]}
 	}
 	return out, nil
 }

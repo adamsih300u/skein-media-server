@@ -95,10 +95,14 @@ public struct SkeinService: Sendable {
     }
 
     /// One page of a library's top level (see `LibraryTop`), by name.
-    public func items(libraryID: String, kinds: [ItemKind], offset: Int, limit: Int = 60) async throws -> ItemPage {
+    public func items(
+        libraryID: String, kinds: [ItemKind], sort: LibrarySort = .title, offset: Int, limit: Int = 60
+    ) async throws -> ItemPage {
         try await call {
             switch try await client.listItems(
-                query: .init(libraryId: libraryID, kinds: kinds, sort: .name, offset: offset, limit: limit)
+                query: .init(
+                    libraryId: libraryID, kinds: kinds, sort: sort.field, desc: sort.descending,
+                    offset: offset, limit: limit)
             ) {
             case .ok(let ok): return try ok.body.json
             default: throw SkeinError.server("Unexpected answer.")

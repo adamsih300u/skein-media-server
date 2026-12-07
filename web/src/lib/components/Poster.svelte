@@ -9,8 +9,10 @@
   interface Props {
     item: Item;
     wide?: boolean;
+    /** Show the release year beside an album's artist or a book's author. */
+    withYear?: boolean;
   }
-  const { item, wide = false }: Props = $props();
+  const { item, wide = false, withYear = false }: Props = $props();
 
   // Wide cards show an episode still, or a landscape thumb, else a backdrop.
   const kind = $derived<ImageKind>(
@@ -61,7 +63,7 @@
     {#if progress > 0}<i class="progress" style:width="{progress}%"></i>{/if}
   </div>
   <div class="name">{label}</div>
-  <div class="sub">{subtitle(item)}</div>
+  <div class="sub">{subtitle(item, withYear)}</div>
 </a>
 
 <style>
