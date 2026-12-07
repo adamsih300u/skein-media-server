@@ -3,7 +3,7 @@
   import { books } from "../books/engine.svelte";
   import { imageUrl } from "../images";
   import { href } from "../router.svelte";
-  import Icon from "./Icon.svelte";
+  import PlayerButton from "./PlayerButton.svelte";
   import SpokenBar from "./SpokenBar.svelte";
 
   const book = $derived(books.book);
@@ -26,19 +26,11 @@
     href={href(`/item/${book.id}`)}
     line={chapter ?? ""}
     art={imageUrl(book, "primary", 96)}
+    chapters={books.chapters}
     onstep={(d) => books.chapterStep(d)}
   >
     {#snippet extra()}
-      <button class="icon" class:on={marked} onclick={() => void mark().catch(() => {})} aria-label="Add bookmark" title={marked ? "Bookmarked" : "Add bookmark"}><Icon name="bookmark" size={20} /></button>
+      <PlayerButton class={{ on: marked }} label="Add bookmark" title={marked ? "Bookmarked" : "Add bookmark"} icon="bookmark" size={20} onclick={() => void mark().catch(() => {})} />
     {/snippet}
   </SpokenBar>
 {/if}
-
-<style>
-  .icon {
-    background: none;
-    padding: 0.25rem;
-    display: inline-flex;
-    color: inherit;
-  }
-</style>

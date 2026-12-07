@@ -19,7 +19,15 @@ export function loadVolume(): Volume | null {
   }
 }
 
+const watchers = new Set<(v: Volume) => void>();
+
+/** Hear about every volume change made by any player on this page. */
+export function watchVolume(fn: (v: Volume) => void): void {
+  watchers.add(fn);
+}
+
 export function saveVolume(v: Volume): void {
+  for (const fn of watchers) fn(v);
   try {
     localStorage.setItem(KEY, JSON.stringify(v));
   } catch {

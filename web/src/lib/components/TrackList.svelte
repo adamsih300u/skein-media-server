@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Item } from "../api/client";
   import { music } from "../music/engine.svelte";
-  import { clock, trackEntry } from "../music/entries";
+  import { clock } from "../format";
+  import { trackEntry } from "../music/entries";
   import type { QueueEntry } from "../music/queue";
   import AddToPlaylist from "./AddToPlaylist.svelte";
 
@@ -30,7 +31,7 @@
       <button class="row" onclick={() => music.play(entries, i)}>
         <span class="n">{playing(t.id) ? "♪" : num(t, i)}</span>
         <span class="t">{t.name}</span>
-        <span class="d">{clock((t.durationMs ?? 0) / 1000)}</span>
+        <span class="d">{clock(t.durationMs ?? 0)}</span>
       </button>
       <button class="link q" title="Play next" aria-label="Play next" onclick={() => entries[i] && music.playNext([entries[i]])}>⤵</button>
       <button class="link q" title="Add to end of queue" aria-label="Add to queue" onclick={() => entries[i] && music.enqueue([entries[i]])}>＋</button>

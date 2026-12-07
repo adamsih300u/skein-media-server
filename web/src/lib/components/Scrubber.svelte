@@ -1,13 +1,21 @@
 <script lang="ts">
   import type { Chapter } from "../api/client";
   import { clock } from "../format";
-  import type { PlayerController } from "../playback/controller.svelte";
 
+  // The one position bar, for video, music, books and podcasts. While it is
+  // held it shows the held spot, so playback can't pull it back.
   interface Props {
-    ctl: PlayerController;
-    chapters: Chapter[];
+    /** Seconds. */
+    time: number;
+    duration: number;
+    /** End of the buffered range, in seconds. */
+    buffered?: number;
+    chapters?: readonly Chapter[];
+    onseek: (seconds: number) => void;
+    /** The spot being dragged to, or null once let go. */
+    ondrag?: (seconds: number | null) => void;
   }
-  const { ctl, chapters }: Props = $props();
+  const { time, duration, buffered = 0, chapters = [], onseek, ondrag }: Props = $props();
 
   const KEY_SECONDS = 5;
   const BIG_KEY_SECONDS = 30;
@@ -16,19 +24,20 @@
   let hover = $state<number | null>(null); // fraction under the pointer
   let drag = $state<number | null>(null); // fraction being dragged to
 
-  const frac = $derived(drag ?? (ctl.duration > 0 ? ctl.time / ctl.duration : 0));
-  const buffered = $derived(ctl.duration > 0 ? ctl.bufferedEnd / ctl.duration : 0);
-  const marks = $derived(ctl.duration > 0 ? chapters.map((c) => c.startMs / 1000 / ctl.duration).filter((f) => f > 0 && f < 1) : []);
+  const frac = $derived(drag ?? (duration > 0 ? Math.min(time / duration, 1) : 0));
+  const loaded = $derived(duration > 0 ? buffered / duration : 0);
+  const marks = $derived(duration > 0 ? chapters.map((c) => c.startMs / 1000 / duration).filter((f) => f > 0 && f < 1) : []);
+  $effect(() => ondrag?.(drag === null ? null : drag * duration));
 
   const at = (e: PointerEvent): number => {
     const r = track?.getBoundingClientRect();
     return r && r.width > 0 ? Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1) : 0;
   };
-  const ms = (f: number): number => f * ctl.duration * 1000;
+  const ms = (f: number): number => f * duration * 1000;
   const chapterAt = (f: number): string => chapters.filter((c) => c.startMs <= ms(f)).at(-1)?.title ?? "";
 
   function down(e: PointerEvent): void {
-    if (ctl.duration <= 0) return;
+    if (duration <= 0) return;
     track?.setPointerCapture(e.pointerId);
     drag = hover = at(e);
   }
@@ -37,22 +46,22 @@
     if (drag !== null) drag = hover;
   }
   function up(): void {
-    if (drag !== null) ctl.seek(drag * ctl.duration);
+    if (drag !== null) onseek(drag * duration);
     drag = null;
   }
 
   function key(e: KeyboardEvent): void {
     const step = e.shiftKey ? BIG_KEY_SECONDS : KEY_SECONDS;
     const to: Record<string, number> = {
-      ArrowLeft: ctl.time - step,
-      ArrowRight: ctl.time + step,
+      ArrowLeft: Math.max(time - step, 0),
+      ArrowRight: Math.min(time + step, duration),
       Home: 0,
-      End: ctl.duration,
+      End: duration,
     };
     const t = to[e.key];
     if (t === undefined) return;
     e.preventDefault();
-    ctl.seek(t);
+    onseek(t);
   }
 
   const shown = $derived(hover ?? frac);
@@ -66,9 +75,9 @@
   tabindex="0"
   aria-label="Seek"
   aria-valuemin={0}
-  aria-valuemax={Math.round(ctl.duration)}
-  aria-valuenow={Math.round(frac * ctl.duration)}
-  aria-valuetext={`${clock(ms(frac))} of ${clock(ctl.duration * 1000)}`}
+  aria-valuemax={Math.round(duration)}
+  aria-valuenow={Math.round(frac * duration)}
+  aria-valuetext={`${clock(ms(frac))} of ${clock(duration * 1000)}`}
   bind:this={track}
   onpointerdown={down}
   onpointermove={move}
@@ -78,7 +87,7 @@
   onkeydown={key}
 >
   <div class="rail">
-    <div class="buffered" style:width={`${buffered * 100}%`}></div>
+    <div class="buffered" style:width={`${loaded * 100}%`}></div>
     <div class="played" style:width={`${frac * 100}%`}></div>
     {#each marks as m (m)}<i style:left={`${m * 100}%`}></i>{/each}
   </div>
@@ -94,6 +103,7 @@
 <style>
   .scrub {
     position: relative;
+    width: 100%;
     height: 1.4rem;
     display: flex;
     align-items: center;
@@ -123,7 +133,7 @@
     background: #fff5;
   }
   .played {
-    background: var(--accent, #6cf);
+    background: var(--accent);
   }
   /* A thin gap in the rail at each chapter start. */
   i {

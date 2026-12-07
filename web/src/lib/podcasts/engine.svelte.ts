@@ -7,6 +7,7 @@ import { takeFocus } from "../audioFocus";
 import { SleepTimer } from "../books/sleep.svelte";
 import { nextSpeed } from "../books/timeline";
 import { bindMediaSession } from "../music/mediasession";
+import { loudness } from "../playback/loudness.svelte";
 import { SAVE_EVERY_MS, SKIP_BACK_MS, SKIP_FORWARD_MS, SPEED_KEY, type SpokenPlayer } from "../spoken";
 
 export class PodcastPlayer implements SpokenPlayer {
@@ -29,6 +30,7 @@ export class PodcastPlayer implements SpokenPlayer {
   constructor() {
     const el = this.#el;
     el.preload = "auto";
+    loudness.attach(el);
     el.addEventListener("loadedmetadata", () => this.#measured());
     el.addEventListener("timeupdate", () => this.#sync());
     el.addEventListener("pause", () => this.#paused(true));

@@ -5,6 +5,7 @@
   import { trackLabel } from "../playback/tracks";
   import BarMenu, { type MenuItem } from "./BarMenu.svelte";
   import Icon from "./Icon.svelte";
+  import PlayerButton from "./PlayerButton.svelte";
   import PlayerTitle from "./PlayerTitle.svelte";
   import Scrubber from "./Scrubber.svelte";
   import SeekButtons from "./SeekButtons.svelte";
@@ -67,14 +68,12 @@
 
 <div class="dock" class:awake={awake || open !== null} role="toolbar" aria-label="Player controls">
   <PlayerTitle {name} {detail} {logo} />
-  <Scrubber {ctl} {chapters} />
+  <Scrubber time={ctl.time} duration={ctl.duration} buffered={ctl.bufferedEnd} {chapters} onseek={(s) => ctl.seek(s)} />
   <div class="row">
     <div class="cluster">
-      <button type="button" class="play" aria-label={ctl.paused ? "Play" : "Pause"} title={`${ctl.paused ? "Play" : "Pause"} (Space)`} onclick={() => ctl.toggle()}>
-        <Icon name={ctl.paused ? "play" : "pause"} size={26} />
-      </button>
+      <PlayerButton label={ctl.paused ? "Play" : "Pause"} title={`${ctl.paused ? "Play" : "Pause"} (Space)`} icon={ctl.paused ? "play" : "pause"} size={26} onclick={() => ctl.toggle()} />
       <SeekButtons {ctl} {chapters} />
-      <VolumeSlider {ctl} />
+      <VolumeSlider level={ctl.volume} muted={ctl.muted} key="M" onlevel={(v) => ctl.setVolume(v)} onmute={() => ctl.toggleMute()} />
       <span class="time">{clock(ctl.time * 1000)} / {clock(ctl.duration * 1000)}</span>
     </div>
     <div class="cluster">
@@ -82,16 +81,12 @@
       <BarMenu label="Audio" items={audioItems} open={open === "audio"} ontoggle={toggle("audio")}><Icon name="audio" /></BarMenu>
       <BarMenu label="More" items={moreItems} open={open === "more"} ontoggle={toggle("more")}><Icon name="more" /></BarMenu>
       {#if ctl.pipAvailable}
-        <button type="button" aria-label="Picture in picture" title="Picture in picture" aria-pressed={ctl.pip} onclick={() => ctl.togglePip()}><Icon name="pip" /></button>
+        <PlayerButton label="Picture in picture" icon="pip" aria-pressed={ctl.pip} onclick={() => ctl.togglePip()} />
       {/if}
       {#if ctl.cast}
-        <button type="button" aria-label={ctl.cast === "airplay" ? "AirPlay" : "Cast"} title={ctl.cast === "airplay" ? "AirPlay" : "Cast"} onclick={() => ctl.openCast()}>
-          <Icon name={ctl.cast} />
-        </button>
+        <PlayerButton label={ctl.cast === "airplay" ? "AirPlay" : "Cast"} icon={ctl.cast} onclick={() => ctl.openCast()} />
       {/if}
-      <button type="button" aria-label={ctl.fullscreen ? "Exit fullscreen" : "Fullscreen"} title="Fullscreen (F)" onclick={() => ctl.toggleFullscreen()}>
-        <Icon name={ctl.fullscreen ? "exitFullscreen" : "fullscreen"} />
-      </button>
+      <PlayerButton label={ctl.fullscreen ? "Exit fullscreen" : "Fullscreen"} title="Fullscreen (F)" icon={ctl.fullscreen ? "exitFullscreen" : "fullscreen"} onclick={() => ctl.toggleFullscreen()} />
     </div>
   </div>
 </div>
@@ -104,6 +99,7 @@
     display: grid;
     gap: 0.3rem;
     padding: 4rem 2rem 0.8rem;
+    color: #fff;
     background: linear-gradient(transparent, #000c);
     opacity: 0;
     visibility: hidden;
@@ -134,21 +130,6 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     text-shadow: 0 1px 6px #000;
-  }
-  .cluster > button {
-    display: grid;
-    place-items: center;
-    padding: 0.4rem;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: #fff;
-  }
-  .cluster > button:hover {
-    background: #fff2;
-  }
-  .cluster > button[aria-pressed="true"] {
-    color: var(--accent, #6cf);
   }
   /* Same size and place as the Back button on other pages. */
   .exit {

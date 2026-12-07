@@ -8,6 +8,7 @@
 
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import PlayerButton from "./PlayerButton.svelte";
 
   interface Props {
     /** Accessible name and tooltip of the trigger. */
@@ -24,9 +25,9 @@
 </script>
 
 <div class="slot" data-menu>
-  <button type="button" class="trigger" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onclick={ontoggle}>
+  <PlayerButton {label} aria-haspopup="menu" aria-expanded={open} onclick={ontoggle}>
     {@render children()}
-  </button>
+  </PlayerButton>
   {#if open}
     <ul class="menu" role="menu" aria-label={label}>
       {#each items as item, i (i)}
@@ -43,19 +44,6 @@
 <style>
   .slot {
     position: relative;
-  }
-  .trigger {
-    display: grid;
-    place-items: center;
-    padding: 0.4rem;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: #fff;
-  }
-  .trigger:hover,
-  .trigger[aria-expanded="true"] {
-    background: #fff2;
   }
   .menu {
     position: absolute;
@@ -87,7 +75,7 @@
     background: #fff2;
   }
   .menu button[aria-checked="true"] {
-    color: var(--accent, #6cf);
+    color: var(--accent);
   }
   .empty {
     padding: 0.4rem 0.8rem;

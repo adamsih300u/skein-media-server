@@ -4,7 +4,7 @@
 // deck's gain node. This is the only code that drives the audio elements.
 import { scrobble } from "../api/musicEndpoints";
 import { takeFocus } from "../audioFocus";
-import { loadVolume, saveVolume } from "../playback/volume";
+import { loudness } from "../playback/loudness.svelte";
 import { Deck } from "./deck";
 import { bindMediaSession, publishNowPlaying } from "./mediasession";
 import {
@@ -40,7 +40,6 @@ export class MusicEngine {
   repeat = $state<Repeat>("off");
   shuffle = $state(false);
   gainMode = $state<GainMode>(loadGainMode());
-  volume = $state(loadVolume()?.level ?? 1);
   /** Artist and album of the current entry, as the server's tags give them. */
   line = $state("");
   error = $state<string | null>(null);
@@ -56,6 +55,7 @@ export class MusicEngine {
   #gen = 0;
 
   constructor() {
+    loudness.attach(...this.#decks.map((d) => d.el));
     this.#decks.forEach((d, i) => {
       const on = (name: string, fn: () => void): void => d.el.addEventListener(name, () => i === this.#cur && fn());
       on("pause", () => (this.paused = true));
@@ -189,12 +189,6 @@ export class MusicEngine {
     this.time = s;
   }
 
-  setVolume(level: number): void {
-    this.volume = Math.min(Math.max(level, 0), 1);
-    for (const d of this.#decks) d.el.volume = this.volume;
-    saveVolume({ level: this.volume, muted: false });
-  }
-
   cycleRepeat(): void {
     this.repeat = this.repeat === "off" ? "all" : this.repeat === "all" ? "one" : "off";
     this.#repreload();
@@ -263,7 +257,6 @@ export class MusicEngine {
       this.line = src.line ?? this.line;
       publishNowPlaying(entry, this.line);
       this.#deck.load(src.url, gainFactor(src.replayGain, this.gainMode));
-      this.#deck.el.volume = this.volume;
       await this.#deck.el.play();
       this.waiting = false;
       void this.#preload(gen);
@@ -293,7 +286,6 @@ export class MusicEngine {
       const src = await resolve(entry);
       if (gen !== this.#gen) return;
       this.#idle.load(src.url, gainFactor(src.replayGain, this.gainMode));
-      this.#idle.el.volume = this.volume;
       this.#pre = { index: to, src };
     } catch {
       /* the track is resolved again when its turn comes */

@@ -20,10 +20,3 @@ export function trackEntry(item: Item, line: string, art?: Art): QueueEntry {
 export function stationEntry(s: Station): QueueEntry {
   return { key: entryKey(s.id), id: s.id, kind: "station", title: s.name, line: s.tags.join(", ") || "Internet radio" };
 }
-
-/** m:ss for a length in seconds. */
-export function clock(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-  const s = Math.floor(seconds);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}

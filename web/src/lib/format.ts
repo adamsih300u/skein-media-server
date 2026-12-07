@@ -58,7 +58,7 @@ const pad = (n: number): string => String(n).padStart(2, "0");
 
 /** A playback position: 1:05:09 or 4:30. */
 export function clock(ms: number): string {
-  const s = Math.floor(ms / 1000);
+  const s = Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 1000) : 0;
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;

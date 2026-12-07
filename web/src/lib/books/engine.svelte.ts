@@ -5,6 +5,7 @@ import type { Chapter, Item } from "../api/client";
 import { listChapters, listItems, reportProgress } from "../api/endpoints";
 import { takeFocus } from "../audioFocus";
 import { bindMediaSession } from "../music/mediasession";
+import { loudness } from "../playback/loudness.svelte";
 import { planSource, seekedUrl } from "../music/source";
 import { SAVE_EVERY_MS, SKIP_BACK_MS, SKIP_FORWARD_MS, SPEED_KEY, type SpokenPlayer } from "../spoken";
 import { SleepTimer } from "./sleep.svelte";
@@ -42,6 +43,7 @@ export class BookPlayer implements SpokenPlayer {
   constructor() {
     const el = this.#el;
     el.preload = "auto";
+    loudness.attach(el);
     el.addEventListener("timeupdate", () => this.#sync());
     el.addEventListener("pause", () => this.#paused(true));
     el.addEventListener("play", () => this.#paused(false));

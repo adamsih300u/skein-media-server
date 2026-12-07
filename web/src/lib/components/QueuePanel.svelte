@@ -1,6 +1,6 @@
 <script lang="ts">
   import { music } from "../music/engine.svelte";
-  import { clock } from "../music/entries";
+  import { clock } from "../format";
 
   // The play queue: what is playing, what comes next. Click a row to jump to
   // it; the arrows reorder, the cross removes.
@@ -23,7 +23,7 @@
 
 <section class="panel" aria-label="Play queue">
   <header>
-    <h2>Queue <small>{music.queue.length} · {clock(left)} left</small></h2>
+    <h2>Queue <small>{music.queue.length} · {clock(left * 1000)} left</small></h2>
     <button class="link" disabled={music.index >= music.queue.length - 1} onclick={() => music.clearUpcoming()}>Clear upcoming</button>
     <button class="link" onclick={onclose} aria-label="Close queue">✕</button>
   </header>
@@ -60,7 +60,7 @@
         <button class="row" onclick={() => music.jump(i)}>
           <span class="n">{i === music.index ? (music.paused ? "❚❚" : "♪") : i + 1}</span>
           <span class="t"><strong>{e.title}</strong><small>{e.line}</small></span>
-          <span class="d">{e.kind === "station" ? "LIVE" : clock((e.durationMs ?? 0) / 1000)}</span>
+          <span class="d">{e.kind === "station" ? "LIVE" : clock(e.durationMs ?? 0)}</span>
         </button>
         <button class="link" aria-label="Move up" disabled={i === 0} onclick={() => music.move(i, i - 1)}>↑</button>
         <button class="link" aria-label="Move down" disabled={i === music.queue.length - 1} onclick={() => music.move(i, i + 1)}>↓</button>
