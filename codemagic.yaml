@@ -19,7 +19,7 @@ workflows:
       vars:
         XCODE_PROJECT: ios/Skein.xcodeproj
         XCODE_SCHEME: Skein
-    # Manual start, or push a tag such as ios-0.1.0. No build on every commit.
+    # Manual start, or push a tag such as ios-1.0.1. No build on every commit.
     triggering:
       events:
         - tag
