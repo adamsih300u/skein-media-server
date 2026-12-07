@@ -4,6 +4,7 @@
 // deck's gain node. This is the only code that drives the audio elements.
 import { scrobble } from "../api/musicEndpoints";
 import { takeFocus } from "../audioFocus";
+import { announce } from "../nowPlaying";
 import { loudness } from "../playback/loudness.svelte";
 import { Deck } from "./deck";
 import { bindMediaSession, publishNowPlaying } from "./mediasession";
@@ -338,3 +339,10 @@ export class MusicEngine {
 }
 
 export const music = new MusicEngine();
+
+announce(() => {
+  const e = music.entry;
+  return e
+    ? { kind: e.kind === "station" ? "station" : "item", id: e.id, positionMs: music.time * 1000, durationMs: e.kind === "station" ? 0 : Math.round(music.duration * 1000), paused: music.paused }
+    : null;
+});

@@ -11,6 +11,7 @@ import (
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/netpolicy"
+	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/radio"
@@ -45,4 +46,6 @@ type Services struct {
 	Podcasts *podcast.Service
 	// Parties holds watch-together rooms; nil in tests that don't need it.
 	Parties *party.Hub
+	// NowPlaying is who is playing what; a nil one records nothing.
+	NowPlaying *nowplaying.Store
 }

@@ -27,5 +27,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Account settings (password, preferences, viewing budget) | yes | no | no | no |
 | Server administration | yes | no | no | no |
 | Transcode settings (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
+| Reports what it is playing to Now Playing (Jellyfin and Subsonic apps too, ADR 0014) | built, awaiting check | built, awaiting TestFlight check | no | no |
+| Now Playing list (admin) | built, awaiting check | built, awaiting TestFlight check | no | no |
 | Limit for streams away from home (server side, ADR 0013) | built, awaiting check | built, awaiting check (server enforced) | no | no |
 | Network settings (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |

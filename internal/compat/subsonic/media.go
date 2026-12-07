@@ -6,6 +6,7 @@ import (
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/trackstream"
 )
@@ -47,6 +48,11 @@ func (a *api) stream(c *call) {
 		return
 	}
 	plan := playback.ForRequest(f.Source(limit), c.str("format"), maxBps)
+	a.NowPlaying.Delivering(c.r.Context(), c.p, f.ID, plan, "")
+	a.NowPlaying.Playing(c.r.Context(), c.p, c.r, nowplaying.State{
+		Media: f.ID, Kind: nowplaying.Item, DurationMs: f.DurationMs, Inferred: true,
+		PositionMs: int64(max(c.int("timeOffset", 0), 0)) * 1000,
+	})
 	trackstream.Serve(c.w, c.r, a.Transcode, f, plan, trackstream.Options{
 		StartMs: int64(max(c.int("timeOffset", 0), 0)) * 1000, Kbps: c.int("maxBitRate", 0),
 	})

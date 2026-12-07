@@ -601,6 +601,46 @@ paths:
                 items: { $ref: "#/components/schemas/Extra" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /me/now-playing:
+    put:
+      operationId: reportNowPlaying
+      summary: What this device is playing, sent about every ten seconds
+      description: >
+        Send while something is loaded, playing or paused, and at once when
+        that changes. A report lapses after 45 seconds (ADR 0014). How the
+        file is delivered is not part of it: the server knows.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NowPlayingReport" }
+      responses:
+        "204": { description: Noted }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: stopNowPlaying
+      summary: This device stopped playing something
+      parameters:
+        - { name: id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Noted }
+        "401": { $ref: "#/components/responses/Error" }
+  /now-playing:
+    get:
+      operationId: listNowPlaying
+      summary: Everything being played now, by every user and app (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ActiveStream" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /items/{id}/playback:
     post:
       operationId: planPlayback
@@ -2086,6 +2126,42 @@ components:
       required: [positionMs]
       properties:
         positionMs: { type: integer, format: int64, minimum: 0 }
+    NowPlayingReport:
+      type: object
+      required: [kind, id, positionMs, paused]
+      properties:
+        kind: { type: string, enum: [item, episode, station], description: "item covers movies, episodes, tracks, book parts and extras; episode is a podcast episode" }
+        id: { type: string, format: uuid }
+        positionMs: { type: integer, format: int64, minimum: 0, description: What the viewer sees; for a book, in the whole book }
+        durationMs: { type: integer, format: int64, minimum: 0 }
+        paused: { type: boolean }
+        client: { type: string, maxLength: 100, description: The app's name, such as "Skein for iPhone" }
+    ActiveStream:
+      type: object
+      required: [userName, deviceName, client, away, paused, title, subtitle, positionMs, durationMs, startedAt]
+      properties:
+        userName: { type: string }
+        deviceName: { type: string }
+        client: { type: string }
+        away: { type: boolean, description: Outside the local networks }
+        paused: { type: boolean }
+        title: { type: string }
+        subtitle: { type: string }
+        artItemId: { type: string, format: uuid, description: An item whose primary image illustrates it }
+        positionMs: { type: integer, format: int64 }
+        durationMs: { type: integer, format: int64, description: 0 for a live stream }
+        startedAt: { type: string, format: date-time }
+        delivery: { $ref: "#/components/schemas/StreamDelivery" }
+    StreamDelivery:
+      type: object
+      required: [mode, label, video, audio, reasons]
+      properties:
+        mode: { $ref: "#/components/schemas/PlaybackMode" }
+        label: { type: string, description: Worded by the server, such as "Converting video" }
+        video: { $ref: "#/components/schemas/StreamAction" }
+        audio: { $ref: "#/components/schemas/StreamAction" }
+        reasons: { type: array, items: { type: string } }
+        encoder: { type: string, description: The video encoder in use, when video is converted }
     SortField:
       type: string
       enum: [name, dateAdded, year, index, sequence, random, artist]

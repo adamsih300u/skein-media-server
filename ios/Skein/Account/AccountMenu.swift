@@ -5,10 +5,14 @@ import SwiftUI
 struct AccountMenu: View {
     let account: Account
     @Environment(SessionManager.self) private var session
+    @State private var showsNowPlaying = false
 
     var body: some View {
         Menu {
             Text("\(account.userName) on \(account.serverName)")
+            if account.isAdmin {
+                Button("Now Playing", systemImage: "waveform") { showsNowPlaying = true }
+            }
             ForEach(session.accounts.filter { $0.id != account.id }) { other in
                 Button("Switch to \(other.userName)") { session.switchTo(other) }
             }
@@ -21,5 +25,6 @@ struct AccountMenu: View {
             Image(systemName: "person.crop.circle").font(.title2)
         }
         .accessibilityLabel("Account")
+        .sheet(isPresented: $showsNowPlaying) { NowPlayingView(account: account) }
     }
 }

@@ -196,6 +196,22 @@ type MusicInfo struct {
 	RgAlbumPeak *float32
 }
 
+type NowPlaying struct {
+	UserID     uuid.UUID
+	Device     string
+	MediaID    uuid.UUID
+	MediaKind  string
+	DeviceName string
+	Client     string
+	Away       bool
+	PositionMs int64
+	DurationMs int64
+	Paused     bool
+	Inferred   bool
+	StartedAt  time.Time
+	ExpiresAt  time.Time
+}
+
 type Party struct {
 	ID         string
 	ItemID     uuid.UUID
@@ -245,6 +261,18 @@ type PlayEvent struct {
 	DurationMs int64
 	PlayedAt   time.Time
 	Demo       bool
+}
+
+type PlaybackDelivery struct {
+	UserID    uuid.UUID
+	Device    string
+	MediaID   uuid.UUID
+	Mode      string
+	Video     string
+	Audio     string
+	Reasons   []string
+	Encoder   string
+	PlannedAt time.Time
 }
 
 type Playlist struct {

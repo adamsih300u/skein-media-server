@@ -78,7 +78,7 @@ func (a *api) trackPlaybackInfo(w http.ResponseWriter, r *http.Request, f catalo
 }
 
 // audioStream is /Audio/{id}/stream[.ext] and /Audio/{id}/universal.
-func (a *api) audioStream(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+func (a *api) audioStream(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	file := r.PathValue("file")
 	id, err := parseID(r.PathValue("itemId"))
 	if err != nil || (file != "universal" && file != "stream" && !strings.HasPrefix(file, "stream.")) {
@@ -100,6 +100,7 @@ func (a *api) audioStream(w http.ResponseWriter, r *http.Request, _ auth.Princip
 	}
 	src := f.Source(limit)
 	plan := playback.CapAudio(src, a.trackRoute(file == "universal", ps, f, src))
+	a.delivering(r.Context(), p, f.ID, plan)
 	trackstream.Serve(w, r, a.Transcode, f, plan, trackstream.Options{
 		StartMs: int64(ps.int("StartTimeTicks", 0)) / ticksPerMs, Kbps: ps.int("AudioBitRate", 0) / 1000,
 	})

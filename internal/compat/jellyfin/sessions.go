@@ -8,6 +8,7 @@ import (
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
+	"github.com/adamsih300u/skein/internal/nowplaying"
 )
 
 // maxReportBody bounds a playback report, which is a few hundred bytes.
@@ -18,18 +19,16 @@ const maxReportBody = 64 << 10
 type PlaybackReport struct {
 	ItemID        string `json:"ItemId"`
 	PositionTicks int64  `json:"PositionTicks"`
+	IsPaused      bool   `json:"IsPaused"`
 }
 
 // reportPlayback records where the caller is. Jellyfin sends a start, then
 // progress ticks, then a stop; all three carry the position, and the
 // catalog's one settle rule (watched past 90%, resume past 30 s) applies to
-// each. The start report only announces the session, so it records nothing.
+// each. The start report only announces the session, so it saves no position.
+// All three feed Now Playing.
 func (a *api) reportPlayback(record, stopped bool) authed {
-	return func(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
-		if !record {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
+	return func(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 		var rep PlaybackReport
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxReportBody)).Decode(&rep); err != nil {
 			http.Error(w, "bad request body", http.StatusBadRequest)
@@ -41,6 +40,23 @@ func (a *api) reportPlayback(record, stopped bool) authed {
 			return
 		}
 		posMs := rep.PositionTicks / ticksPerMs
+		if _, err := a.Catalog.File(r.Context(), id); errors.Is(err, catalog.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		} else if a.fail(w, r, err) {
+			return
+		}
+		if stopped {
+			a.NowPlaying.Stopped(r.Context(), p, id)
+		} else {
+			a.NowPlaying.Playing(r.Context(), p, r, nowplaying.State{
+				Media: id, Kind: nowplaying.Item, PositionMs: posMs, Paused: rep.IsPaused,
+			})
+		}
+		if !record {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		_, err = a.Catalog.ReportProgress(r.Context(), id, posMs)
 		if err == nil && stopped {
 			err = a.scrobbleIfPlayed(r.Context(), id, posMs)

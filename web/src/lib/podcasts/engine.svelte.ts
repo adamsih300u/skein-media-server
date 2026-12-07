@@ -4,6 +4,7 @@
 import type { Podcast, PodcastEpisode } from "../api/client";
 import { podcastAudioUrl, setPodcastProgress } from "../api/podcastEndpoints";
 import { takeFocus } from "../audioFocus";
+import { announce } from "../nowPlaying";
 import { SleepTimer } from "../books/sleep.svelte";
 import { nextSpeed } from "../books/timeline";
 import { bindMediaSession } from "../music/mediasession";
@@ -156,3 +157,8 @@ export class PodcastPlayer implements SpokenPlayer {
 }
 
 export const podcasts = new PodcastPlayer();
+
+announce(() => {
+  const e = podcasts.episode;
+  return e ? { kind: "episode", id: e.id, positionMs: podcasts.position, durationMs: podcasts.duration, paused: podcasts.paused } : null;
+});

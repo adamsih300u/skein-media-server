@@ -5,6 +5,7 @@
   import Attribution from "../lib/components/Attribution.svelte";
   import LibrariesAdmin from "../lib/components/LibrariesAdmin.svelte";
   import NetworkSettings from "../lib/components/NetworkSettings.svelte";
+  import NowPlaying from "../lib/components/NowPlaying.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
   import TranscodeAdmin from "../lib/components/TranscodeAdmin.svelte";
   import TranscodeSettings from "../lib/components/TranscodeSettings.svelte";
@@ -18,6 +19,7 @@
   const { tab }: Props = $props();
 
   const labels: Record<AdminTab, string> = {
+    playing: "Now Playing",
     libraries: "Libraries",
     users: "Users",
     appearance: "Appearance",
@@ -56,7 +58,9 @@
   <h1>Admin</h1>
   <TabBar {tabs} active={tab} label="Admin sections" />
 
-  {#if tab === "libraries"}
+  {#if tab === "playing"}
+    <NowPlaying />
+  {:else if tab === "libraries"}
     <LibrariesAdmin {libraries} {refresh} />
   {:else if tab === "users"}
     <UsersAdmin {libraries} />

@@ -4,6 +4,7 @@
 import type { Chapter, Item } from "../api/client";
 import { listChapters, listItems, reportProgress } from "../api/endpoints";
 import { takeFocus } from "../audioFocus";
+import { announce } from "../nowPlaying";
 import { bindMediaSession } from "../music/mediasession";
 import { loudness } from "../playback/loudness.svelte";
 import { planSource, seekedUrl } from "../music/source";
@@ -52,6 +53,11 @@ export class BookPlayer implements SpokenPlayer {
     el.addEventListener("ended", () => this.#ended());
     el.addEventListener("error", () => this.book && (this.error = "This book failed to play."));
     addEventListener("pagehide", () => this.#save(true));
+  }
+
+  /** The id of the file playing now. */
+  get partId(): string | undefined {
+    return this.#parts[this.#part]?.id;
   }
 
   /** The index of the chapter playing now, or -1. */
@@ -225,3 +231,8 @@ export class BookPlayer implements SpokenPlayer {
 }
 
 export const books = new BookPlayer();
+
+announce(() => {
+  const id = books.partId;
+  return books.book && id ? { kind: "item", id, positionMs: books.position, durationMs: books.duration, paused: books.paused } : null;
+});

@@ -1,6 +1,7 @@
 package jellyfin
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -84,6 +85,7 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 		}
 		session, hls = sid, hlsPath(f.ID, sid, readClientAuth(r).Token, reasonsParam(plan))
 	}
+	a.delivering(r.Context(), p, f.ID, plan)
 	httpserver.WriteJSON(w, http.StatusOK, PlaybackInfoResponse{
 		PlaySessionID: session,
 		MediaSources:  []MediaSourceInfo{sourceInfo(source{id: f.ID, container: f.Container, streams: f.Streams, durationMs: f.DurationMs}, &plan, hls)},
@@ -120,7 +122,7 @@ func (a *api) hlsFile(w http.ResponseWriter, r *http.Request, p auth.Principal) 
 
 // videoStream is /Videos/{id}/stream[.ext]: the file as it is, for direct
 // play. Item access is checked under row-level security by the catalog.
-func (a *api) videoStream(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
+func (a *api) videoStream(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	file := r.PathValue("file")
 	id, err := parseID(r.PathValue("itemId"))
 	if err != nil || (file != "stream" && !strings.HasPrefix(file, "stream.")) {
@@ -139,5 +141,15 @@ func (a *api) videoStream(w http.ResponseWriter, r *http.Request, _ auth.Princip
 	if a.fail(w, r, err) {
 		return
 	}
+	a.delivering(r.Context(), p, f.ID, playback.Plan{Mode: playback.Direct, Video: playback.Copy, Audio: playback.Copy})
 	trackstream.ServeAsIs(w, r, a.Transcode, f, limit)
+}
+
+// delivering records how the caller is being sent id, for Now Playing.
+func (a *api) delivering(ctx context.Context, p auth.Principal, id uuid.UUID, plan playback.Plan) {
+	encoder := ""
+	if a.Transcode != nil {
+		encoder = a.Transcode.Encoder()
+	}
+	a.NowPlaying.Delivering(ctx, p, id, plan, encoder)
 }

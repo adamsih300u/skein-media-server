@@ -15,8 +15,7 @@ import (
 
 // trackPlanBody plans a music track: the file as it is, or a converted
 // stream. Music is not subject to the viewing-time budget.
-func trackPlanBody(f catalog.File, src playback.Source, caps playback.Caps) apitypes.PlaybackPlan {
-	plan := playback.DecideAudio(src, caps)
+func trackPlanBody(f catalog.File, plan playback.Plan) apitypes.PlaybackPlan {
 	b := planBody(f, plan, "")
 	if plan.Mode == playback.Transcode && plan.Target != "" {
 		url, mime := audioURL(f.ID, plan.Target), playback.AudioMIME(plan.Target)

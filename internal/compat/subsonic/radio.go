@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/nowplaying"
 )
 
 // authParams are the credentials a client sent. They go back into the relay
@@ -47,6 +48,8 @@ func (c *call) relayStation(id uuid.UUID) bool {
 	if err != nil || c.Radio == nil {
 		return false
 	}
+	done := c.NowPlaying.WhileOpen(c.p, c.r, nowplaying.State{Media: id, Kind: nowplaying.Station})
+	defer done()
 	c.Radio.Serve(c.r.Context(), c.w, c.r, st.StreamUrl)
 	return true
 }

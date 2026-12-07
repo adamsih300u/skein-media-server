@@ -6,6 +6,7 @@
   import { explain } from "../playback/explain";
   import { attachHls, type HlsSession } from "../playback/hls";
   import { Idle } from "../playback/idle.svelte";
+  import { announce } from "../nowPlaying";
   import { bindVideo } from "../party/bind";
   import { PartySession } from "../party/session.svelte";
   import { handleKey } from "../playback/keys";
@@ -112,6 +113,18 @@
   $effect(() => {
     // Extras keep no watch state, but their viewing time still counts toward a budget.
     if (video) return reportWhilePlaying(video, id);
+  });
+
+  $effect(() => {
+    const el = video;
+    if (!el) return;
+    return announce(() => ({
+      kind: "item",
+      id,
+      positionMs: el.currentTime * 1000,
+      ...(Number.isFinite(el.duration) ? { durationMs: Math.round(el.duration * 1000) } : {}),
+      paused: el.paused,
+    }));
   });
 
   // Chapter marks are optional: a failure just leaves the chapter buttons out.

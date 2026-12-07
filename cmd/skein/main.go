@@ -23,6 +23,7 @@ import (
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/identity"
 	"github.com/adamsih300u/skein/internal/netpolicy"
+	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/providers/httpx"
@@ -103,6 +104,7 @@ func run() error {
 	if cfg.Roles.Has(roles.API) {
 		go art.Warm(ctx) // resize covers ahead of the first visit
 	}
+	network := netpolicy.New(pool, cfg.TrustedProxies)
 	svc := services.Services{
 		Info:       httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
 		Auth:       auth.NewService(pool, cfg.DataDir),
@@ -112,7 +114,8 @@ func run() error {
 		Transcode:  tc,
 		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
-		Network:    netpolicy.New(pool, cfg.TrustedProxies),
+		Network:    network,
+		NowPlaying: nowplaying.New(pool, network),
 
 		TranscodeSettings: tcs,
 		Radio:             radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),

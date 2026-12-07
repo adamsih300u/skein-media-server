@@ -32,7 +32,9 @@ final class PlayerModel {
 
     var isAudioOnly: Bool { tile.kind == .track || tile.kind == .part }
 
-    @ObservationIgnored private let session: SessionManager
+    @ObservationIgnored let session: SessionManager
+    /// The Now Playing heartbeat.
+    @ObservationIgnored var presence: Task<Void, Never>?
     @ObservationIgnored private let power: PowerMonitor
     @ObservationIgnored private var reporter = ProgressReporter()
     @ObservationIgnored private var tuning: PlaybackTuning
@@ -64,6 +66,7 @@ final class PlayerModel {
 
     func close() {
         report(force: true)
+        endPresence()
         player.pause()
         player.replaceCurrentItem(with: nil)
         if let timeObserver { player.removeTimeObserver(timeObserver) }
@@ -175,6 +178,7 @@ final class PlayerModel {
         phase = .ready
         installTimeObserver()
         publishNowPlaying()
+        startPresence()
     }
 
     private func observe(_ item: AVPlayerItem) {
@@ -190,6 +194,7 @@ final class PlayerModel {
         player.publisher(for: \.timeControlStatus).receive(on: DispatchQueue.main).sink { [weak self] status in
             self?.isPlaying = status != .paused
             self?.publishNowPlaying()
+            Task { await self?.sendPresence() }
         }.store(in: &cancellables)
         NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime, object: item)
             .receive(on: DispatchQueue.main).sink { [weak self] _ in

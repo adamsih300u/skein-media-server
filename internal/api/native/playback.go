@@ -34,7 +34,9 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 		return nil, err
 	}
 	if f.Kind.IsAudio() {
-		return apitypes.PlanPlayback200JSONResponse(trackPlanBody(f, f.Source(limit), capsFrom(req.Body.Capabilities))), nil
+		plan := playback.DecideAudio(f.Source(limit), capsFrom(req.Body.Capabilities))
+		s.delivering(ctx, f.ID, plan)
+		return apitypes.PlanPlayback200JSONResponse(trackPlanBody(f, plan)), nil
 	}
 	if st, err := s.refuseIfSpent(ctx); err != nil {
 		return nil, err
@@ -50,6 +52,7 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 			return nil, err
 		}
 	}
+	s.delivering(ctx, f.ID, plan)
 	return apitypes.PlanPlayback200JSONResponse(planBody(f, plan, hls)), nil
 }
 

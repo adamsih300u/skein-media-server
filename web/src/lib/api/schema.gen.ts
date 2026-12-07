@@ -506,6 +506,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/now-playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * What this device is playing, sent about every ten seconds
+         * @description Send while something is loaded, playing or paused, and at once when that changes. A report lapses after 45 seconds (ADR 0014). How the file is delivered is not part of it: the server knows.
+         */
+        put: operations["reportNowPlaying"];
+        post?: never;
+        /** This device stopped playing something */
+        delete: operations["stopNowPlaying"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/now-playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything being played now, by every user and app (admin) */
+        get: operations["listNowPlaying"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/playback": {
         parameters: {
             query?: never;
@@ -1786,6 +1824,60 @@ export interface components {
         ProgressReport: {
             /** Format: int64 */
             positionMs: number;
+        };
+        NowPlayingReport: {
+            /**
+             * @description item covers movies, episodes, tracks, book parts and extras; episode is a podcast episode
+             * @enum {string}
+             */
+            kind: "item" | "episode" | "station";
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description What the viewer sees; for a book
+             */
+            positionMs: number;
+            /** Format: int64 */
+            durationMs?: number;
+            paused: boolean;
+            /** @description The app's name */
+            client?: string;
+        };
+        ActiveStream: {
+            userName: string;
+            deviceName: string;
+            client: string;
+            /** @description Outside the local networks */
+            away: boolean;
+            paused: boolean;
+            title: string;
+            subtitle: string;
+            /**
+             * Format: uuid
+             * @description An item whose primary image illustrates it
+             */
+            artItemId?: string;
+            /** Format: int64 */
+            positionMs: number;
+            /**
+             * Format: int64
+             * @description 0 for a live stream
+             */
+            durationMs: number;
+            /** Format: date-time */
+            startedAt: string;
+            delivery?: components["schemas"]["StreamDelivery"];
+        };
+        StreamDelivery: {
+            mode: components["schemas"]["PlaybackMode"];
+            /** @description Worded by the server */
+            label: string;
+            video: components["schemas"]["StreamAction"];
+            audio: components["schemas"]["StreamAction"];
+            reasons: string[];
+            /** @description The video encoder in use */
+            encoder?: string;
         };
         /** @enum {string} */
         SortField: "name" | "dateAdded" | "year" | "index" | "sequence" | "random" | "artist";
@@ -3251,6 +3343,74 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    reportNowPlaying: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NowPlayingReport"];
+            };
+        };
+        responses: {
+            /** @description Noted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    stopNowPlaying: {
+        parameters: {
+            query: {
+                id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Noted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    listNowPlaying: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveStream"][];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     planPlayback: {

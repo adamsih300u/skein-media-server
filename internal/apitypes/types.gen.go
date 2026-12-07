@@ -303,6 +303,27 @@ func (e MetadataSource) Valid() bool {
 	}
 }
 
+// Defines values for NowPlayingReportKind.
+const (
+	NowPlayingReportKindEpisode NowPlayingReportKind = "episode"
+	NowPlayingReportKindItem    NowPlayingReportKind = "item"
+	NowPlayingReportKindStation NowPlayingReportKind = "station"
+)
+
+// Valid indicates whether the value is a known member of the NowPlayingReportKind enum.
+func (e NowPlayingReportKind) Valid() bool {
+	switch e {
+	case NowPlayingReportKindEpisode:
+		return true
+	case NowPlayingReportKindItem:
+		return true
+	case NowPlayingReportKindStation:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PartyCommandAction.
 const (
 	Pause PartyCommandAction = "pause"
@@ -641,6 +662,27 @@ type AccountPatch struct {
 	Libraries    *[]openapi_types.UUID `json:"libraries,omitempty"`
 	Name         *string               `json:"name,omitempty"`
 	Podcasts     *bool                 `json:"podcasts,omitempty"`
+}
+
+// ActiveStream defines model for ActiveStream.
+type ActiveStream struct {
+	// ArtItemId An item whose primary image illustrates it
+	ArtItemId *openapi_types.UUID `json:"artItemId,omitempty"`
+
+	// Away Outside the local networks
+	Away       bool            `json:"away"`
+	Client     string          `json:"client"`
+	Delivery   *StreamDelivery `json:"delivery,omitempty"`
+	DeviceName string          `json:"deviceName"`
+
+	// DurationMs 0 for a live stream
+	DurationMs int64     `json:"durationMs"`
+	Paused     bool      `json:"paused"`
+	PositionMs int64     `json:"positionMs"`
+	StartedAt  time.Time `json:"startedAt"`
+	Subtitle   string    `json:"subtitle"`
+	Title      string    `json:"title"`
+	UserName   string    `json:"userName"`
 }
 
 // AdminTags defines model for AdminTags.
@@ -1124,6 +1166,24 @@ type NewPodcast struct {
 	Url        string `json:"url"`
 }
 
+// NowPlayingReport defines model for NowPlayingReport.
+type NowPlayingReport struct {
+	// Client The app's name
+	Client     *string            `json:"client,omitempty"`
+	DurationMs *int64             `json:"durationMs,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// Kind item covers movies, episodes, tracks, book parts and extras; episode is a podcast episode
+	Kind   NowPlayingReportKind `json:"kind"`
+	Paused bool                 `json:"paused"`
+
+	// PositionMs What the viewer sees; for a book
+	PositionMs int64 `json:"positionMs"`
+}
+
+// NowPlayingReportKind item covers movies, episodes, tracks, book parts and extras; episode is a podcast episode
+type NowPlayingReportKind string
+
 // Palette CSS colors. tiles are the backgrounds a color tile picks from.
 type Palette struct {
 	Accent string `json:"accent"`
@@ -1536,6 +1596,23 @@ type StationInput struct {
 // StreamAction What happens to one stream on its way to the client
 type StreamAction string
 
+// StreamDelivery defines model for StreamDelivery.
+type StreamDelivery struct {
+	// Audio What happens to one stream on its way to the client
+	Audio StreamAction `json:"audio"`
+
+	// Encoder The video encoder in use
+	Encoder *string `json:"encoder,omitempty"`
+
+	// Label Worded by the server
+	Label   string       `json:"label"`
+	Mode    PlaybackMode `json:"mode"`
+	Reasons []string     `json:"reasons"`
+
+	// Video What happens to one stream on its way to the client
+	Video StreamAction `json:"video"`
+}
+
 // SubsonicAccess defines model for SubsonicAccess.
 type SubsonicAccess struct {
 	// AppPassword Used with the username in a Subsonic client; not the login password
@@ -1784,6 +1861,11 @@ type RefreshLibraryArtParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
 
+// StopNowPlayingParams defines parameters for StopNowPlaying.
+type StopNowPlayingParams struct {
+	Id openapi_types.UUID `form:"id" json:"id"`
+}
+
 // GetWrappedParams defines parameters for GetWrapped.
 type GetWrappedParams struct {
 	// Year Defaults to this year
@@ -1850,6 +1932,9 @@ type CreateLibraryJSONRequestBody = NewLibrary
 
 // UpdateLibraryOptionsJSONRequestBody defines body for UpdateLibraryOptions for application/json ContentType.
 type UpdateLibraryOptionsJSONRequestBody = LibraryOptionsPatch
+
+// ReportNowPlayingJSONRequestBody defines body for ReportNowPlaying for application/json ContentType.
+type ReportNowPlayingJSONRequestBody = NowPlayingReport
 
 // SetNetworkSettingsJSONRequestBody defines body for SetNetworkSettings for application/json ContentType.
 type SetNetworkSettingsJSONRequestBody = NetworkSettings
@@ -2054,6 +2139,12 @@ type ServerInterface interface {
 	// ListBookSeries Series of an audiobook library, with the books you can see in each
 	// (GET /libraries/{id}/series)
 	ListBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// StopNowPlaying This device stopped playing something
+	// (DELETE /me/now-playing)
+	StopNowPlaying(w http.ResponseWriter, r *http.Request, params StopNowPlayingParams)
+	// ReportNowPlaying What this device is playing, sent about every ten seconds
+	// (PUT /me/now-playing)
+	ReportNowPlaying(w http.ResponseWriter, r *http.Request)
 	// GetWrapped Your year of plays
 	// (GET /me/wrapped)
 	GetWrapped(w http.ResponseWriter, r *http.Request, params GetWrappedParams)
@@ -2069,6 +2160,9 @@ type ServerInterface interface {
 	// SetNetworkSettings Change the local networks and the remote limit (admin)
 	// (PUT /network/settings)
 	SetNetworkSettings(w http.ResponseWriter, r *http.Request)
+	// ListNowPlaying Everything being played now, by every user and app (admin)
+	// (GET /now-playing)
+	ListNowPlaying(w http.ResponseWriter, r *http.Request)
 	// CreateParty Open a watch-together room for something you can play
 	// (POST /parties)
 	CreateParty(w http.ResponseWriter, r *http.Request)
@@ -3685,6 +3779,53 @@ func (siw *ServerInterfaceWrapper) ListBookSeries(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// StopNowPlaying operation middleware
+func (siw *ServerInterfaceWrapper) StopNowPlaying(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StopNowPlayingParams
+
+	// ------------- Required query parameter "id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "id", r.URL.Query(), &params.Id, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StopNowPlaying(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportNowPlaying operation middleware
+func (siw *ServerInterfaceWrapper) ReportNowPlaying(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportNowPlaying(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetWrapped operation middleware
 func (siw *ServerInterfaceWrapper) GetWrapped(w http.ResponseWriter, r *http.Request) {
 
@@ -3790,6 +3931,20 @@ func (siw *ServerInterfaceWrapper) SetNetworkSettings(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetNetworkSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListNowPlaying operation middleware
+func (siw *ServerInterfaceWrapper) ListNowPlaying(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNowPlaying(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4953,6 +5108,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/resume", wrapper.ResumeItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/extras", wrapper.ListItemExtras)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/me/now-playing", wrapper.StopNowPlaying)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/me/now-playing", wrapper.ReportNowPlaying)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/now-playing", wrapper.ListNowPlaying)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/playback", wrapper.PlanPlayback)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/stream", wrapper.GetItemStream)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/audio", wrapper.GetTrackAudio)
@@ -7519,6 +7677,94 @@ func (response ListBookSeries401JSONResponse) VisitListBookSeriesResponse(w http
 	return err
 }
 
+type StopNowPlayingRequestObject struct {
+	Params StopNowPlayingParams
+}
+
+type StopNowPlayingResponseObject interface {
+	VisitStopNowPlayingResponse(w http.ResponseWriter) error
+}
+
+type StopNowPlaying204Response struct {
+}
+
+func (response StopNowPlaying204Response) VisitStopNowPlayingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type StopNowPlaying401JSONResponse struct{ ErrorJSONResponse }
+
+func (response StopNowPlaying401JSONResponse) VisitStopNowPlayingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportNowPlayingRequestObject struct {
+	Body *ReportNowPlayingJSONRequestBody
+}
+
+type ReportNowPlayingResponseObject interface {
+	VisitReportNowPlayingResponse(w http.ResponseWriter) error
+}
+
+type ReportNowPlaying204Response struct {
+}
+
+func (response ReportNowPlaying204Response) VisitReportNowPlayingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ReportNowPlaying400JSONResponse struct{ ErrorJSONResponse }
+
+func (response ReportNowPlaying400JSONResponse) VisitReportNowPlayingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportNowPlaying401JSONResponse Error
+
+func (response ReportNowPlaying401JSONResponse) VisitReportNowPlayingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportNowPlaying404JSONResponse Error
+
+func (response ReportNowPlaying404JSONResponse) VisitReportNowPlayingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWrappedRequestObject struct {
 	Params GetWrappedParams
 }
@@ -7770,6 +8016,55 @@ func (response SetNetworkSettings401JSONResponse) VisitSetNetworkSettingsRespons
 type SetNetworkSettings403JSONResponse Error
 
 func (response SetNetworkSettings403JSONResponse) VisitSetNetworkSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNowPlayingRequestObject struct {
+}
+
+type ListNowPlayingResponseObject interface {
+	VisitListNowPlayingResponse(w http.ResponseWriter) error
+}
+
+type ListNowPlaying200JSONResponse []ActiveStream
+
+func (response ListNowPlaying200JSONResponse) VisitListNowPlayingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNowPlaying401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListNowPlaying401JSONResponse) VisitListNowPlayingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNowPlaying403JSONResponse Error
+
+func (response ListNowPlaying403JSONResponse) VisitListNowPlayingResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -10598,6 +10893,12 @@ type StrictServerInterface interface {
 	// ListBookSeries Series of an audiobook library, with the books you can see in each
 	// (GET /libraries/{id}/series)
 	ListBookSeries(ctx context.Context, request ListBookSeriesRequestObject) (ListBookSeriesResponseObject, error)
+	// StopNowPlaying This device stopped playing something
+	// (DELETE /me/now-playing)
+	StopNowPlaying(ctx context.Context, request StopNowPlayingRequestObject) (StopNowPlayingResponseObject, error)
+	// ReportNowPlaying What this device is playing, sent about every ten seconds
+	// (PUT /me/now-playing)
+	ReportNowPlaying(ctx context.Context, request ReportNowPlayingRequestObject) (ReportNowPlayingResponseObject, error)
 	// GetWrapped Your year of plays
 	// (GET /me/wrapped)
 	GetWrapped(ctx context.Context, request GetWrappedRequestObject) (GetWrappedResponseObject, error)
@@ -10613,6 +10914,9 @@ type StrictServerInterface interface {
 	// SetNetworkSettings Change the local networks and the remote limit (admin)
 	// (PUT /network/settings)
 	SetNetworkSettings(ctx context.Context, request SetNetworkSettingsRequestObject) (SetNetworkSettingsResponseObject, error)
+	// ListNowPlaying Everything being played now, by every user and app (admin)
+	// (GET /now-playing)
+	ListNowPlaying(ctx context.Context, request ListNowPlayingRequestObject) (ListNowPlayingResponseObject, error)
 	// CreateParty Open a watch-together room for something you can play
 	// (POST /parties)
 	CreateParty(ctx context.Context, request CreatePartyRequestObject) (CreatePartyResponseObject, error)
@@ -12110,6 +12414,63 @@ func (sh *strictHandler) ListBookSeries(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// StopNowPlaying operation middleware
+func (sh *strictHandler) StopNowPlaying(w http.ResponseWriter, r *http.Request, params StopNowPlayingParams) {
+	var request StopNowPlayingRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StopNowPlaying(ctx, request.(StopNowPlayingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StopNowPlaying")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StopNowPlayingResponseObject); ok {
+		if err := validResponse.VisitStopNowPlayingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReportNowPlaying operation middleware
+func (sh *strictHandler) ReportNowPlaying(w http.ResponseWriter, r *http.Request) {
+	var request ReportNowPlayingRequestObject
+
+	var body ReportNowPlayingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReportNowPlaying(ctx, request.(ReportNowPlayingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReportNowPlaying")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReportNowPlayingResponseObject); ok {
+		if err := validResponse.VisitReportNowPlayingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetWrapped operation middleware
 func (sh *strictHandler) GetWrapped(w http.ResponseWriter, r *http.Request, params GetWrappedParams) {
 	var request GetWrappedRequestObject
@@ -12234,6 +12595,30 @@ func (sh *strictHandler) SetNetworkSettings(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetNetworkSettingsResponseObject); ok {
 		if err := validResponse.VisitSetNetworkSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListNowPlaying operation middleware
+func (sh *strictHandler) ListNowPlaying(w http.ResponseWriter, r *http.Request) {
+	var request ListNowPlayingRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListNowPlaying(ctx, request.(ListNowPlayingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListNowPlaying")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListNowPlayingResponseObject); ok {
+		if err := validResponse.VisitListNowPlayingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
