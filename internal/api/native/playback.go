@@ -51,7 +51,7 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 func planBody(f catalog.File, plan playback.Plan, hls string) apitypes.PlaybackPlan {
 	video, audio := apitypes.StreamAction(plan.Video), apitypes.StreamAction(plan.Audio)
 	b := apitypes.PlaybackPlan{
-		Mode: apitypes.PlaybackMode(plan.Mode), Container: plan.Container,
+		Mode: apitypes.PlaybackMode(plan.Mode), Summary: plan.Summary(), Container: plan.Container,
 		Video: &video, Audio: &audio,
 		Reasons: make([]apitypes.PlaybackReason, len(plan.Reasons)),
 	}
@@ -59,7 +59,7 @@ func planBody(f catalog.File, plan playback.Plan, hls string) apitypes.PlaybackP
 		b.HlsUrl = &hls
 	}
 	for i, r := range plan.Reasons {
-		b.Reasons[i] = apitypes.PlaybackReason{Part: apitypes.PlaybackReasonPart(r.Part), Value: r.Value}
+		b.Reasons[i] = apitypes.PlaybackReason{Part: apitypes.PlaybackReasonPart(r.Part), Value: r.Value, Text: r.Text()}
 	}
 	if f.DurationMs > 0 {
 		b.DurationMs = &f.DurationMs

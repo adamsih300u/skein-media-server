@@ -1,5 +1,5 @@
 import type { PlaybackPlan } from "../api/client";
-import { because, summarize } from "./explain";
+import { because } from "./explain";
 
 export type StatRow = readonly [label: string, value: string];
 
@@ -31,8 +31,7 @@ function sourceRows(plan: PlaybackPlan): StatRow[] {
 /** The numbers behind the stats overlay: what the server did and what the player is doing. */
 export function readStats(video: HTMLVideoElement | undefined, plan: PlaybackPlan, bandwidthBps: number): StatRow[] {
   const rows: StatRow[] = [
-    ["Delivery", plan.mode === "direct" ? "direct play (file as is)" : `${plan.mode} over HLS`],
-    ...(plan.mode === "direct" ? [] : ([["Streams", summarize(plan)]] satisfies StatRow[])),
+    ["Delivery", plan.summary],
     ...sourceRows(plan),
   ];
   if (plan.reasons.length > 0) rows.push(["Because", because(plan)]);

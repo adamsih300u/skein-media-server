@@ -21,6 +21,7 @@ struct AudioLayout: View {
                 artwork
                 controls
             }
+            StatsPanel(model: model)
             Spacer(minLength: 0)
         }
         .padding()

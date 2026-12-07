@@ -24,8 +24,9 @@ final class PlayerModel {
     private(set) var audioIndex: Int?
     private(set) var subtitleIndex: Int?
     private(set) var cueText: String?
-    /// "Direct play", "Remux" or "Converting audio", for the stats line.
-    private(set) var summary = ""
+    /// How the server is delivering this item, for the statistics panel.
+    private(set) var plan: PlaybackPlan?
+    var showsStats = false
 
     var isAudioOnly: Bool { tile.kind == .track || tile.kind == .part }
 
@@ -145,7 +146,7 @@ final class PlayerModel {
         subtitleTracks = TrackOption.subtitles(from: source.plan)
         audioIndex = source.plan.audioIndex
         duration = Double(source.plan.durationMs ?? 0) / 1000
-        summary = Self.describe(source.plan)
+        plan = source.plan
         let start = resumeAt ?? source.resumeSeconds
         if start > 1 {
             await player.seek(to: CMTime(seconds: start, preferredTimescale: 600))
@@ -229,15 +230,5 @@ final class PlayerModel {
     private static var shortSide: Int {
         let bounds = UIScreen.main.nativeBounds
         return Int(min(bounds.width, bounds.height))
-    }
-
-    private static func describe(_ plan: PlaybackPlan) -> String {
-        switch plan.mode {
-        case .direct: return "Direct play"
-        case .remux: return "Remux, no re-encoding"
-        case .transcode:
-            let converted = [plan.video == .encode ? "video" : nil, plan.audio == .encode ? "audio" : nil].compactMap { $0 }
-            return converted.isEmpty ? "Transcode" : "Converting " + converted.joined(separator: " and ")
-        }
     }
 }

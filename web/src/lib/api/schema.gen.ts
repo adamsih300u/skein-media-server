@@ -1675,6 +1675,8 @@ export interface components {
             part: "container" | "video" | "audio";
             /** @example hevc */
             value: string;
+            /** @description The reason in plain words, shown as is */
+            text: string;
         };
         /**
          * @description What happens to one stream on its way to the client
@@ -1683,6 +1685,8 @@ export interface components {
         StreamAction: "copy" | "encode" | "none";
         PlaybackPlan: {
             mode: components["schemas"]["PlaybackMode"];
+            /** @description How the file is delivered, in plain words */
+            summary: string;
             /** @description The file's container family */
             container: string;
             mimeType?: string;

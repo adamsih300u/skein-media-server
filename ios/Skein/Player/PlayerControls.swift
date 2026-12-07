@@ -118,13 +118,12 @@ struct PlayerTopBar: View {
         HStack(spacing: 14) {
             Button(action: close) { Image(systemName: "chevron.down") }
                 .accessibilityLabel("Close player")
-            VStack(alignment: .leading, spacing: 0) {
-                Text(model.tile.title).font(.headline).lineLimit(1)
-                if !model.summary.isEmpty {
-                    Text(model.summary).font(.caption).foregroundStyle(.white.opacity(0.7))
-                }
-            }
+            Text(model.tile.title).font(.headline).lineLimit(1)
             Spacer()
+            Button { model.showsStats.toggle() } label: {
+                Image(systemName: model.showsStats ? "chart.bar.fill" : "chart.bar")
+            }
+            .accessibilityLabel(model.showsStats ? "Hide stats" : "Show stats")
             TrackMenus(model: model)
         }
         .font(.title3)

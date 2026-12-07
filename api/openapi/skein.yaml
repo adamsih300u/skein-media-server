@@ -1946,19 +1946,21 @@ components:
     PlaybackReason:
       type: object
       description: Which part of the file the client can't take as is
-      required: [part, value]
+      required: [part, value, text]
       properties:
         part: { type: string, enum: [container, video, audio] }
         value: { type: string, example: hevc }
+        text: { type: string, description: "The reason in plain words, shown as is" }
     StreamAction:
       type: string
       enum: [copy, encode, none]
       description: What happens to one stream on its way to the client
     PlaybackPlan:
       type: object
-      required: [mode, container, reasons]
+      required: [mode, summary, container, reasons]
       properties:
         mode: { $ref: "#/components/schemas/PlaybackMode" }
+        summary: { type: string, description: "How the file is delivered, in plain words" }
         container: { type: string, description: The file's container family }
         mimeType: { type: string }
         streamUrl: { type: string, description: Direct play only; relative to the server root }

@@ -1191,6 +1191,9 @@ type PlaybackPlan struct {
 	// SubtitleTracks Text subtitles only; each can be fetched from /items/{id}/subtitles/{index}
 	SubtitleTracks *[]MediaStream `json:"subtitleTracks,omitempty"`
 
+	// Summary How the file is delivered, in plain words
+	Summary string `json:"summary"`
+
 	// Video What happens to one stream on its way to the client
 	Video       *StreamAction `json:"video,omitempty"`
 	VideoStream *MediaStream  `json:"videoStream,omitempty"`
@@ -1199,6 +1202,9 @@ type PlaybackPlan struct {
 // PlaybackReason Which part of the file the client can't take as is
 type PlaybackReason struct {
 	Part PlaybackReasonPart `json:"part"`
+
+	// Text The reason in plain words, shown as is
+	Text string `json:"text"`
 
 	// Value Example: hevc
 	Value string `json:"value"`

@@ -62,6 +62,7 @@ struct PlayerContent: View {
             VStack(spacing: 20) {
                 ScrubberBar(model: model)
                 TransportRow(model: model)
+                StatsPanel(model: model)
             }
             .padding(.horizontal)
             Spacer()
@@ -72,6 +73,10 @@ struct PlayerContent: View {
         ZStack {
             video.ignoresSafeArea()
             Color.clear.contentShape(Rectangle()).onTapGesture { toggleControls() }
+            StatsPanel(model: model)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.top, 52)
+                .padding(.leading)
             if controlsVisible {
                 VStack {
                     PlayerTopBar(model: model, close: dismiss.callAsFunction)

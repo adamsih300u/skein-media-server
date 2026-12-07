@@ -4,11 +4,11 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 
 | Feature | Web | iOS | Android | TV |
 |---------|-----|-----|---------|----|
-| Sign in, switch user | yes | built, awaiting TestFlight check | no | no |
-| Browse libraries | yes | built, awaiting TestFlight check | no | no |
+| Sign in, switch user | yes | yes (switching users not yet checked) | no | no |
+| Browse libraries | yes | yes | no | no |
 | Search | yes | no | no | no |
-| Video playback, direct play and transcode | yes | built, awaiting TestFlight check | no | no |
-| Subtitles, audio track choice | yes | built, awaiting TestFlight check | no | no |
+| Video playback, direct play and transcode | yes | yes | no | no |
+| Subtitles, audio track choice | yes | subtitles yes; audio choice awaiting check | no | no |
 | Music, Mixes, radio | yes | no | no | no |
 | Audiobooks, podcasts | yes | no | no | no |
 | Watch-together | yes | no | no | no |
@@ -16,3 +16,11 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Continue watching, progress sync | yes | built, awaiting TestFlight check | no | no |
 | Power-aware playback (Low Power Mode, heat, metered network) | no | built, awaiting TestFlight check | no | no |
 | Lock screen and headphone controls | no | built, awaiting TestFlight check | no | no |
+| Playback statistics | yes | built, awaiting TestFlight check | no | no |
+| Title pages (synopsis, cast, extras) | yes | no | no | no |
+| Favorites and watched marks | yes | no | no | no |
+| Playlists and play queue | yes | no | no | no |
+| Recommendations between users | yes | no | no | no |
+| Chapters and bookmarks | yes | no | no | no |
+| Account settings (password, preferences, viewing budget) | yes | no | no | no |
+| Server administration | yes | no | no | no |
