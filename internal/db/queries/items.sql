@@ -41,3 +41,7 @@ WHERE i.library_id = $1 AND i.kind = $2
 SELECT parent_id, count(*)::bigint AS n
 FROM items WHERE parent_id = ANY(@ids::uuid[])
 GROUP BY parent_id;
+
+-- name: MoveItem :exec
+-- A title whose file was swapped for another keeps its row.
+UPDATE items SET key = @key, path = @key WHERE id = @id;

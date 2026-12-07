@@ -143,16 +143,22 @@ func providerIDs(it catalog.Item) map[string]string {
 	return out
 }
 
-// withPaths adds file paths when asked for, to admins and app keys only:
-// they show how the server's disks are laid out.
-func withPaths(r *http.Request, p auth.Principal, items []catalog.Item, out []BaseItemDto) {
-	asked := slices.ContainsFunc(readParams(r).list("Fields"), func(f string) bool { return strings.EqualFold(f, "Path") })
-	if !asked || (!p.IsAdmin && p.KeyScope != auth.AppKey) {
-		return
-	}
+// forSync adjusts items for sync tools. Paths are given when asked for, to
+// admins and app keys only: they show how the server's disks are laid out.
+//
+// An app key is also told the file's date as DateCreated, as Jellyfin does by
+// default. Sync tools take it as the age of "not watched": told when Skein
+// happened to scan the file, they would rank that above every older viewing.
+func forSync(r *http.Request, p auth.Principal, items []catalog.Item, out []BaseItemDto) {
+	app := p.KeyScope == auth.AppKey
+	paths := (app || p.IsAdmin) && (len(items) == 1 && r.PathValue("itemId") != "" ||
+		slices.ContainsFunc(readParams(r).list("Fields"), func(f string) bool { return strings.EqualFold(f, "Path") }))
 	for i, it := range items {
-		if it.Path != nil {
+		if paths && it.Path != nil {
 			out[i].Path = *it.Path
+		}
+		if app && it.Mtime != nil {
+			out[i].DateCreated = it.Mtime.UTC().Format(time.RFC3339Nano)
 		}
 	}
 }

@@ -29,6 +29,10 @@ history and an unmounted share looks like an emptied folder.
 - Skein must keep these Jellyfin behaviours: external ids and paths on items,
   libraries on a bare item list, pages of 1000, `DatePlayed` and `UserData`
   writes, `/Sessions`.
+- An app key is told a file's own date as `DateCreated`. Sync tools read it as
+  the age of "not watched", and the scan date would outrank older viewings.
+- A movie or episode whose file is swapped for an upgrade keeps its id, so its
+  watched mark stays and sync tools see the same title.
 - Skein never writes one user's data with another's key, so each user who wants
   sync makes their own app key.
 - App keys survive a password change; they are listed and revocable, and stop

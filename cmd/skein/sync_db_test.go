@@ -33,8 +33,8 @@ func TestKeysHooksAndSync(t *testing.T) {
 		}
 	}
 	exec(`INSERT INTO libraries (id, name, kind, paths) VALUES ($1, 'Movies', 'movies', '{/mnt/movies}'), ($2, 'TV', 'shows', '{/mnt/tv}')`, movies, tv)
-	exec(`INSERT INTO items (id, library_id, kind, key, name, sort_name, path, provider_ids)
-		VALUES ($1, $2, 'movie', '/mnt/movies/Heat.mkv', 'Heat', 'heat', '/mnt/movies/Heat.mkv', '{"imdb":"tt0113277","tmdb":"949"}')`, film, movies)
+	exec(`INSERT INTO items (id, library_id, kind, key, name, sort_name, path, provider_ids, mtime)
+		VALUES ($1, $2, 'movie', '/mnt/movies/Heat.mkv', 'Heat', 'heat', '/mnt/movies/Heat.mkv', '{"imdb":"tt0113277","tmdb":"949"}', '2019-05-06T00:00:00Z')`, film, movies)
 
 	svc := auth.NewService(pool, t.TempDir())
 	admin, err := svc.CreateUser(ctx, auth.NewUser{Name: "root", Password: "password-root", IsAdmin: true, AllLibraries: true})
@@ -102,7 +102,7 @@ func TestKeysHooksAndSync(t *testing.T) {
 		t.Errorf("bare item list is not the libraries: %s", body)
 	}
 	_, body := call("GET", "/Users/"+uid+"/items/?parentId="+movies.String()+"&recursive=true&includeItemTypes=Movie,Episode&fields=ProviderIds,Path&limit=1000", "", app...)
-	for _, want := range []string{`"Imdb":"tt0113277"`, `"Tmdb":"949"`, `"Path":"/mnt/movies/Heat.mkv"`} {
+	for _, want := range []string{`"Imdb":"tt0113277"`, `"Tmdb":"949"`, `"Path":"/mnt/movies/Heat.mkv"`, `"DateCreated":"2019-05-06T00:00:00Z"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("listing lacks %s: %s", want, body)
 		}

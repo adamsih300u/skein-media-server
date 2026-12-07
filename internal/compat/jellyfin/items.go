@@ -114,7 +114,7 @@ func (a *api) writePage(w http.ResponseWriter, r *http.Request, p auth.Principal
 	if slices.ContainsFunc(readParams(r).list("Fields"), func(f string) bool { return strings.EqualFold(f, "MediaSources") }) {
 		withSources(page.Items, dtos)
 	}
-	withPaths(r, p, page.Items, dtos)
+	forSync(r, p, page.Items, dtos)
 	if countOnly {
 		dtos = []BaseItemDto{}
 	}
@@ -157,11 +157,7 @@ func (a *api) item(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 		return
 	}
 	withSources(items, dtos)
-	if p.IsAdmin || p.KeyScope == auth.AppKey {
-		if it.Path != nil {
-			dtos[0].Path = *it.Path
-		}
-	}
+	forSync(r, p, items, dtos)
 	httpserver.WriteJSON(w, http.StatusOK, dtos[0])
 }
 

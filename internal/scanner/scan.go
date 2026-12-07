@@ -110,11 +110,14 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 		changed = append(changed, e)
 	}
 
+	g := newGuard(lib.Paths, files, unreadable, known)
+	if err := s.follow(ctx, replacements(plan, lib.Paths, known, changed, seen, g), known); err != nil {
+		return err
+	}
 	w := writer{q: s.q, pool: s.pool, lib: lib.ID, known: known, ids: map[*folder]uuid.UUID{}}
 	if err := s.probeAndWrite(ctx, changed, prog, &w); err != nil {
 		return err
 	}
-	g := newGuard(lib.Paths, files, unreadable, known)
 	removed, err := w.removeMissing(ctx, seen, g)
 	if err != nil {
 		return err

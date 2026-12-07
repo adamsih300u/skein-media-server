@@ -150,6 +150,21 @@ func (q *Queries) ListItemStates(ctx context.Context, libraryID uuid.UUID) ([]Li
 	return items, nil
 }
 
+const moveItem = `-- name: MoveItem :exec
+UPDATE items SET key = $1, path = $1 WHERE id = $2
+`
+
+type MoveItemParams struct {
+	Key string
+	ID  uuid.UUID
+}
+
+// A title whose file was swapped for another keeps its row.
+func (q *Queries) MoveItem(ctx context.Context, arg MoveItemParams) error {
+	_, err := q.db.Exec(ctx, moveItem, arg.Key, arg.ID)
+	return err
+}
+
 const upsertFolder = `-- name: UpsertFolder :one
 INSERT INTO items (id, library_id, parent_id, series_id, kind, key, path, name, sort_name, year, index_number)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
