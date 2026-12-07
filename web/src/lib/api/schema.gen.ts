@@ -1983,6 +1983,27 @@ export interface components {
             /** Format: int64 */
             plays: number;
         };
+        /** @description A fun inference about the year, worded by the server. Clients draw it as is. */
+        WrappedInsight: {
+            /** @description Which rule spoke, such as listening_age */
+            id: string;
+            /** @description Short line above the headline */
+            title: string;
+            /** @description The big text */
+            headline: string;
+            /** @description Why we say so */
+            detail: string;
+            /**
+             * Format: double
+             * @description How pronounced, 0 to 1
+             */
+            strength: number;
+            /**
+             * Format: uuid
+             * @description The item whose picture to show, if any
+             */
+            artId?: string;
+        };
         Wrapped: {
             year: number;
             /** @description Years with any plays, newest first */
@@ -2007,6 +2028,8 @@ export interface components {
             screen: components["schemas"]["WrappedEntry"][];
             /** @description Books finished */
             books: components["schemas"]["WrappedEntry"][];
+            /** @description Strongest first, at most six */
+            insights: components["schemas"]["WrappedInsight"][];
         };
         PodcastUpdate: {
             keepLatest: number;

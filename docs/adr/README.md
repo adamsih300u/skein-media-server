@@ -8,5 +8,6 @@
 | 0004 | iOS client: native SwiftUI, built and shipped with Codemagic | Accepted |
 | 0005 | People and credits as tables | Accepted |
 | 0006 | iOS player: AVPlayer, server-planned playback, power-aware by rule | Accepted |
+| 0007 | Wrapped inferences are worded and ranked by the server | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

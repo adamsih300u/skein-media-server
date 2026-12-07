@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Wrapped } from "../lib/api/client";
   import { getWrapped } from "../lib/api/wrappedEndpoints";
+  import InsightCards from "../lib/components/InsightCards.svelte";
   import RankList from "../lib/components/RankList.svelte";
   import { kindLabel, listened } from "../lib/wrapped";
 
@@ -52,6 +53,7 @@
           <li><strong>{k.plays}</strong><span>{kindLabel(k.kind).toLowerCase()}, {k.items} different, {listened(k.minutes)}</span></li>
         {/each}
       </ul>
+      <InsightCards insights={data.insights} />
       <RankList title="Top songs" entries={data.tracks} />
       <RankList title="Top artists" entries={data.artists} />
       <RankList title="Top albums" entries={data.albums} />

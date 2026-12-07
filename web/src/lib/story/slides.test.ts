@@ -6,7 +6,7 @@ const entry = (name: string): WrappedEntry => ({ id: name, name, artId: name, de
 
 const base: Wrapped = {
   year: 2026, years: [2026], plays: 10, minutes: 300, activeDays: 4, longestStreak: 1,
-  kinds: [], tracks: [], albums: [], artists: [], genres: [], screen: [], books: [],
+  kinds: [], tracks: [], albums: [], artists: [], genres: [], screen: [], books: [], insights: [],
 };
 
 const kinds = (w: Wrapped): string[] => buildSlides(w).map((s) => s.kind);
@@ -38,6 +38,12 @@ describe("buildSlides", () => {
     const w: Wrapped = { ...base, artists: [entry("A")], tracks: [entry("T")], genres: [{ name: "Jazz", plays: 2 }] };
     const last = buildSlides(w).at(-1);
     expect(last).toMatchObject({ kind: "summary", artist: "A", track: "T", genre: "Jazz" });
+  });
+
+  it("shows each insight before the summary, in the server's order", () => {
+    const insight = (id: string) => ({ id, title: id, headline: id, detail: id, strength: 1 });
+    const w: Wrapped = { ...base, insights: [insight("a"), insight("b")] };
+    expect(kinds(w)).toEqual(["intro", "total", "insight", "insight", "summary"]);
   });
 
   it("gives every slide a time", () => {

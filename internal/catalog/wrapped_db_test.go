@@ -82,6 +82,17 @@ func TestWrapped(t *testing.T) {
 		t.Errorf("years = %v", w.Years)
 	}
 
+	// Dated tracks give a listening age; the hidden track stays out of it.
+	exec(`UPDATE items SET year = 1994 WHERE id = $1`, tracks[0])
+	exec(`UPDATE items SET year = 1994 WHERE id = $1`, tracks[1])
+	if _, err := s.Scrobble(aliceCtx, tracks[1]); err != nil {
+		t.Fatal(err)
+	}
+	aged, err := s.Wrapped(aliceCtx, year, "UTC")
+	if err != nil || len(aged.Insights) == 0 || aged.Insights[0].ID != "listening_age" {
+		t.Errorf("alice's insights: %+v, %v", aged.Insights, err)
+	}
+
 	if b, err := s.Wrapped(bobCtx, year, "UTC"); err != nil || b.Plays != 0 || len(b.Tracks) != 0 {
 		t.Errorf("bob sees alice's plays: %+v, %v", b, err)
 	}

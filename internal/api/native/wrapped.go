@@ -5,11 +5,13 @@ import (
 	"errors"
 	"time"
 
+	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/insights"
 )
 
 func wrappedEntries(list []catalog.WrappedEntry) []apitypes.WrappedEntry {
@@ -20,17 +22,29 @@ func wrappedEntries(list []catalog.WrappedEntry) []apitypes.WrappedEntry {
 	return out
 }
 
+func wrappedInsightList(list []insights.Insight) []apitypes.WrappedInsight {
+	out := make([]apitypes.WrappedInsight, len(list))
+	for i, in := range list {
+		out[i] = apitypes.WrappedInsight{Id: in.ID, Title: in.Title, Headline: in.Headline, Detail: in.Detail, Strength: in.Strength}
+		if in.ArtID != uuid.Nil {
+			out[i].ArtId = &in.ArtID
+		}
+	}
+	return out
+}
+
 func wrappedBody(w catalog.Wrapped) apitypes.Wrapped {
 	out := apitypes.Wrapped{
 		Year: w.Year, Years: append([]int{}, w.Years...), Plays: w.Plays, Minutes: w.Minutes,
 		ActiveDays: w.ActiveDays, LongestStreak: w.LongestStreak,
-		Kinds:   make([]apitypes.WrappedKind, len(w.Kinds)),
-		Tracks:  wrappedEntries(w.Tracks),
-		Albums:  wrappedEntries(w.Albums),
-		Artists: wrappedEntries(w.Artists),
-		Screen:  wrappedEntries(w.Screen),
-		Books:   wrappedEntries(w.Books),
-		Genres:  make([]apitypes.WrappedGenre, len(w.Genres)),
+		Kinds:    make([]apitypes.WrappedKind, len(w.Kinds)),
+		Tracks:   wrappedEntries(w.Tracks),
+		Albums:   wrappedEntries(w.Albums),
+		Artists:  wrappedEntries(w.Artists),
+		Screen:   wrappedEntries(w.Screen),
+		Books:    wrappedEntries(w.Books),
+		Genres:   make([]apitypes.WrappedGenre, len(w.Genres)),
+		Insights: wrappedInsightList(w.Insights),
 	}
 	for i, k := range w.Kinds {
 		out.Kinds[i] = apitypes.WrappedKind{Kind: k.Kind, Plays: k.Plays, Items: k.Items, Minutes: k.TotalMs / 60000}

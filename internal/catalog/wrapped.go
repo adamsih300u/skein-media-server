@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/insights"
 )
 
 // Wrapped is the caller's year of plays. It is built only from the caller's
@@ -27,6 +28,7 @@ type Wrapped struct {
 	Genres        []dbq.WrappedTopGenresRow
 	Screen        []WrappedEntry
 	Books         []WrappedEntry
+	Insights      []insights.Insight // strongest first
 }
 
 // WrappedEntry is one ranked item. ArtID is the item whose picture to show.
@@ -56,7 +58,11 @@ func (s *Store) Wrapped(ctx context.Context, year int, tz string) (Wrapped, erro
 		if w.Plays == 0 {
 			return nil
 		}
-		return fillWrapped(ctx, q, &w, dbq.WrappedDaysParams{Tz: tz, Since: since, Until: until})
+		if err := fillWrapped(ctx, q, &w, dbq.WrappedDaysParams{Tz: tz, Since: since, Until: until}); err != nil {
+			return err
+		}
+		w.Insights, err = wrappedInsights(ctx, q, year, loc, since, until)
+		return err
 	})
 	return w, err
 }

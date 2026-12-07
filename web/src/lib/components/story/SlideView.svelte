@@ -12,7 +12,7 @@
   const { spec }: Props = $props();
 
   const HUE: Record<SlideSpec["kind"], number> = {
-    intro: 265, total: 330, streak: 20, artist: 150, tracks: 200, genres: 290, screen: 8, books: 40, summary: 265,
+    intro: 265, total: 330, streak: 20, artist: 150, tracks: 200, genres: 290, screen: 8, books: 40, insight: 175, summary: 265,
   };
   const day = (iso: string): string => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" });
   let saveError = $state<string | null>(null);
@@ -70,6 +70,12 @@
   {:else if spec.kind === "books"}
     <p class="kicker">{kindLabel("book")}</p>
     {@render picks(spec.entries, true)}
+  {:else if spec.kind === "insight"}
+    {@const i = spec.insight}
+    <p class="kicker">{i.title}</p>
+    {#if i.artId}<img class="hero" src={artUrl(i.artId, 480)} alt="" onerror={hide} />{/if}
+    <h1 class={i.headline.length > 4 ? "big" : "huge"}>{i.headline}</h1>
+    <p class="sub">{i.detail}</p>
   {:else}
     <p class="kicker">Your {spec.year} in short</p>
     <h1 class="big">{listened(spec.minutes)}</h1>

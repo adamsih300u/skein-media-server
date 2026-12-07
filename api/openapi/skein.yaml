@@ -2238,9 +2238,20 @@ components:
       properties:
         date: { type: string, format: date }
         plays: { type: integer, format: int64 }
+    WrappedInsight:
+      type: object
+      description: "A fun inference about the year, worded by the server. Clients draw it as is."
+      required: [id, title, headline, detail, strength]
+      properties:
+        id: { type: string, description: "Which rule spoke, such as listening_age" }
+        title: { type: string, description: Short line above the headline }
+        headline: { type: string, description: The big text }
+        detail: { type: string, description: Why we say so }
+        strength: { type: number, format: double, description: "How pronounced, 0 to 1" }
+        artId: { type: string, format: uuid, description: "The item whose picture to show, if any" }
     Wrapped:
       type: object
-      required: [year, years, plays, minutes, activeDays, longestStreak, kinds, tracks, albums, artists, genres, screen, books]
+      required: [year, years, plays, minutes, activeDays, longestStreak, kinds, tracks, albums, artists, genres, screen, books, insights]
       properties:
         year: { type: integer }
         years: { type: array, items: { type: integer }, description: "Years with any plays, newest first" }
@@ -2256,6 +2267,7 @@ components:
         genres: { type: array, items: { $ref: "#/components/schemas/WrappedGenre" } }
         screen: { type: array, items: { $ref: "#/components/schemas/WrappedEntry" }, description: Movies and shows }
         books: { type: array, items: { $ref: "#/components/schemas/WrappedEntry" }, description: Books finished }
+        insights: { type: array, items: { $ref: "#/components/schemas/WrappedInsight" }, description: "Strongest first, at most six" }
     PodcastUpdate:
       type: object
       required: [keepLatest]

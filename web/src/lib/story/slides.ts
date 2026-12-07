@@ -1,6 +1,6 @@
 // Turns a Wrapped response into the slides of the story. Slides with nothing
 // to show are left out, so a quiet year gets a short story.
-import type { Wrapped, WrappedEntry, WrappedGenre } from "../api/client";
+import type { Wrapped, WrappedEntry, WrappedGenre, WrappedInsight } from "../api/client";
 
 export type SlideSpec =
   | { kind: "intro"; year: number }
@@ -11,6 +11,7 @@ export type SlideSpec =
   | { kind: "genres"; genres: WrappedGenre[] }
   | { kind: "screen"; entries: WrappedEntry[] }
   | { kind: "books"; entries: WrappedEntry[] }
+  | { kind: "insight"; insight: WrappedInsight }
   | { kind: "summary"; year: number; minutes: number; artist: string | undefined; track: string | undefined; genre: string | undefined };
 
 export type SlideKind = SlideSpec["kind"];
@@ -25,6 +26,7 @@ export const durationMs: Record<SlideKind, number> = {
   genres: 6500,
   screen: 7000,
   books: 7000,
+  insight: 6500,
   summary: 9000,
 };
 
@@ -43,6 +45,7 @@ export function buildSlides(w: Wrapped): SlideSpec[] {
   if (w.genres.length > 0) slides.push({ kind: "genres", genres: w.genres.slice(0, TOP) });
   if (w.screen.length > 0) slides.push({ kind: "screen", entries: w.screen.slice(0, 3) });
   if (w.books.length > 0) slides.push({ kind: "books", entries: w.books.slice(0, TOP) });
+  slides.push(...w.insights.map((insight): SlideSpec => ({ kind: "insight", insight })));
   slides.push({ kind: "summary", year: w.year, minutes: w.minutes, artist: artist?.name, track: w.tracks[0]?.name, genre: w.genres[0]?.name });
   return slides;
 }

@@ -1574,7 +1574,10 @@ type Wrapped struct {
 	Books      []WrappedEntry     `json:"books"`
 	BusiestDay *WrappedBusiestDay `json:"busiestDay,omitempty"`
 	Genres     []WrappedGenre     `json:"genres"`
-	Kinds      []WrappedKind      `json:"kinds"`
+
+	// Insights Strongest first, at most six
+	Insights []WrappedInsight `json:"insights"`
+	Kinds    []WrappedKind    `json:"kinds"`
 
 	// LongestStreak Most days in a row with a play
 	LongestStreak int `json:"longestStreak"`
@@ -1614,6 +1617,27 @@ type WrappedEntry struct {
 type WrappedGenre struct {
 	Name  string `json:"name"`
 	Plays int64  `json:"plays"`
+}
+
+// WrappedInsight A fun inference about the year, worded by the server. Clients draw it as is.
+type WrappedInsight struct {
+	// ArtId The item whose picture to show, if any
+	ArtId *openapi_types.UUID `json:"artId,omitempty"`
+
+	// Detail Why we say so
+	Detail string `json:"detail"`
+
+	// Headline The big text
+	Headline string `json:"headline"`
+
+	// Id Which rule spoke, such as listening_age
+	Id string `json:"id"`
+
+	// Strength How pronounced, 0 to 1
+	Strength float64 `json:"strength"`
+
+	// Title Short line above the headline
+	Title string `json:"title"`
 }
 
 // WrappedKind defines model for WrappedKind.

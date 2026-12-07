@@ -44,7 +44,7 @@
     {/snippet}
     {#snippet slide(i)}
       {@const spec = slides[i]}
-      {#if spec}<SlideView {spec} />{/if}
+      {#if spec}{#key i}<SlideView {spec} />{/key}{/if}
     {/snippet}
   </StoryPlayer>
 {/if}
