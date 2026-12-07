@@ -23,8 +23,8 @@ const (
 )
 
 // SubsonicCreds is what a Subsonic request offers as proof of who it is. Give
-// one of: Token with Salt (the app password, hashed), Password (the login
-// password, plain or "enc:" hex), or APIKey (a Skein session token).
+// one of: Token with Salt (the app password, hashed), Password (the app or
+// login password, plain or "enc:" hex), or APIKey (a Skein session token).
 type SubsonicCreds struct {
 	Name     string
 	Password string
@@ -76,17 +76,22 @@ func (s *Service) SubsonicLogin(ctx context.Context, c SubsonicCreds) (Principal
 }
 
 func (s *Service) subsonicProof(ctx context.Context, user dbq.User, c SubsonicCreds) (bool, error) {
+	secret, err := s.q.GetSubsonicSecret(ctx, user.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, err
+	}
+	hasSecret := err == nil
 	if c.Token != "" && c.Salt != "" {
-		secret, err := s.q.GetSubsonicSecret(ctx, user.ID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return false, nil
-		}
-		return err == nil && TokenMatches(secret, c.Salt, c.Token), err
+		return hasSecret && TokenMatches(secret, c.Salt, c.Token), nil
 	}
 	if c.Password == "" {
 		return false, nil
 	}
-	ok, err := VerifyPassword(DecodeLegacyPassword(c.Password), user.PasswordHash)
+	password := DecodeLegacyPassword(c.Password)
+	if hasSecret && subtle.ConstantTimeCompare([]byte(password), []byte(secret)) == 1 {
+		return true, nil
+	}
+	ok, err := VerifyPassword(password, user.PasswordHash)
 	return err == nil && ok, nil
 }
 

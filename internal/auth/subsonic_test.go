@@ -75,6 +75,11 @@ func TestSubsonicLogin(t *testing.T) {
 	if err := login(SubsonicCreds{Name: "sonic", Password: "login-pass-1"}); err != nil {
 		t.Errorf("p= with the login password: %v", err)
 	}
+	for _, p := range []string{secret, "enc:" + hex.EncodeToString([]byte(secret))} {
+		if err := login(SubsonicCreds{Name: "sonic", Password: p}); err != nil {
+			t.Errorf("p= with the app password: %v", err)
+		}
+	}
 	for name, c := range map[string]SubsonicCreds{
 		"token from the login password": {Name: "sonic", Token: token("login-pass-1", "xy"), Salt: "xy"},
 		"wrong secret":                  {Name: "sonic", Token: token("nope", "xy"), Salt: "xy"},
