@@ -11,9 +11,8 @@ import (
 	"time"
 )
 
-// playlistWait bounds how long the first playlist request waits for ffmpeg
-// to write it.
-const playlistWait = 30 * time.Second
+// mediaWait bounds how long a request waits for ffmpeg to make its file.
+const mediaWait = 30 * time.Second
 
 // Serve writes one file of session id to w for owner o. A session that is
 // unknown, someone else's, or for another item, and a name a session never
@@ -25,25 +24,24 @@ func (m *Manager) Serve(w http.ResponseWriter, r *http.Request, o Owner, id, nam
 		http.NotFound(w, r)
 		return
 	}
-	path, err := sess.Path(name)
-	if err != nil {
+	wait, cancel := context.WithTimeout(r.Context(), mediaWait)
+	defer cancel()
+	path, err := sess.Wait(wait, name)
+	switch {
+	case errors.Is(err, ErrBadName), errors.Is(err, fs.ErrNotExist), errors.Is(err, errClosed):
 		http.NotFound(w, r)
-		return
+	case errors.Is(err, errSuperseded), errors.Is(err, context.Canceled):
+		http.Error(w, "not wanted any more", http.StatusServiceUnavailable)
+	case err != nil:
+		slog.Error("hls file not ready", "session", id, "name", name, "err", err)
+		http.Error(w, "transcode failed", http.StatusBadGateway)
+	default:
+		serveFile(w, r, path, name)
 	}
-	if name == Playlist {
-		wait, cancel := context.WithTimeout(r.Context(), playlistWait)
-		defer cancel()
-		if err := sess.Ready(wait); err != nil {
-			slog.Error("hls playlist not ready", "session", id, "err", err)
-			http.Error(w, "transcode did not start", http.StatusBadGateway)
-			return
-		}
-	}
-	serveFile(w, r, path, name)
 }
 
-// serveFile streams one session file. The playlist grows while ffmpeg runs,
-// so it is never cached; segments never change once written.
+// serveFile streams one session file. A segment remade after a seek holds
+// the same stretch of film, so it may be cached.
 func serveFile(w http.ResponseWriter, r *http.Request, path, name string) {
 	file, err := os.Open(path)
 	if err != nil {

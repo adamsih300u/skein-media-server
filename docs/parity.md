@@ -8,6 +8,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Browse libraries | yes | yes | no | no |
 | Search | yes | built, awaiting TestFlight check | no | no |
 | Video playback, direct play and transcode | yes | yes | no | no |
+| Scrub and resume anywhere in converted video (server side, ADR 0008) | built, awaiting check | built, awaiting check | no | no |
 | Subtitles, audio track choice | yes | subtitles yes; audio choice awaiting check | no | no |
 | Music, Mixes, radio | yes | no | no | no |
 | Audiobooks, podcasts | yes | no | no | no |

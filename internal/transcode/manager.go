@@ -3,7 +3,6 @@ package transcode
 import (
 	"context"
 	"os/exec"
-	"path/filepath"
 	"sync"
 	"time"
 )
@@ -19,12 +18,18 @@ func FFmpeg(bin string) Command {
 	}
 }
 
+// expireAfter is how long a parked session can still be resumed.
+const expireAfter = 6 * time.Hour
+
 // Manager owns the sessions of one pod. Segments live under Root, which in
 // the container is a size-capped tmpfs.
 type Manager struct {
 	Root    string
 	Command Command
-	IdleMax time.Duration // a session unused this long is stopped and removed
+	Origin  Origin        // reads where a run's first piece starts
+	Probe   string        // ffprobe binary, for files without a keyframe index
+	IdleMax time.Duration // a session unused this long stops ffmpeg and frees disk
+	Limits  Limits
 	// Audio converts music tracks on the fly; it shares Command.
 	Audio *AudioServer
 
@@ -50,47 +55,27 @@ func (m *Manager) Encoder() string { return m.enc.get() }
 
 // NewManager starts the idle reaper; it and every session end with ctx.
 func NewManager(ctx context.Context, root string, command Command, idleMax time.Duration) *Manager {
-	m := &Manager{Root: root, Command: command, Audio: NewAudioServer(command), IdleMax: idleMax, ctx: ctx, sessions: map[string]*Session{}, subSlots: make(chan struct{}, subtitleSlots)}
+	m := &Manager{Root: root, Command: command, Origin: FFprobe("ffprobe"), Probe: "ffprobe", Limits: DefaultLimits,
+		Audio: NewAudioServer(command), IdleMax: idleMax, ctx: ctx, sessions: map[string]*Session{}, subSlots: make(chan struct{}, subtitleSlots)}
 	go m.reap()
 	return m
 }
 
-// Open returns the live session for id, or starts one with job. Job.Dir is
-// set here, so callers pass only what to run.
-func (m *Manager) Open(id string, j Job) (*Session, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if s, ok := m.sessions[id]; ok && !s.finished() {
-		s.Touch()
-		return s, nil
-	}
-	j.Dir = filepath.Join(m.Root, id)
-	s, err := start(m.ctx, id, j, m.Command)
-	if err != nil {
-		return nil, err
-	}
-	m.sessions[id] = s
-	return s, nil
-}
-
-// Get returns a live session without starting one.
+// Get returns a live session.
 func (m *Manager) Get(id string) (*Session, bool) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
 	s, ok := m.sessions[id]
-	if ok {
+	m.mu.Unlock()
+	if ok { // outside m.mu: a session may be busy starting ffmpeg
 		s.Touch()
 	}
 	return s, ok
 }
 
-func (s *Session) finished() bool {
-	select {
-	case <-s.done:
-		return s.err != nil
-	default:
-		return false
-	}
+func (m *Manager) add(s *Session) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.sessions[s.ID] = s
 }
 
 func (m *Manager) reap() {
@@ -109,14 +94,20 @@ func (m *Manager) reap() {
 
 func (m *Manager) reapIdle() {
 	m.mu.Lock()
-	var dead []*Session
+	var idle, dead []*Session
 	for id, s := range m.sessions {
-		if s.Idle() > m.IdleMax || s.finished() {
+		switch quiet := s.Idle(); {
+		case quiet > max(expireAfter, m.IdleMax):
 			dead = append(dead, s)
 			delete(m.sessions, id)
+		case quiet > m.IdleMax:
+			idle = append(idle, s)
 		}
 	}
 	m.mu.Unlock()
+	for _, s := range idle {
+		s.Park()
+	}
 	for _, s := range dead {
 		s.Close()
 	}

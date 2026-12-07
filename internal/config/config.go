@@ -28,6 +28,8 @@ type Config struct {
 	// size-capped tmpfs. TranscodeIdle is how long an unused session lives.
 	TranscodeDir  string
 	TranscodeIdle time.Duration
+	// TranscodeAhead is how far past the player ffmpeg may run.
+	TranscodeAhead time.Duration
 	// VideoEncoder is "auto" (use a hardware encoder that passed its test),
 	// "software", or an ffmpeg encoder name such as h264_rkmpp.
 	VideoEncoder string
@@ -55,6 +57,7 @@ func Load(args []string) (Config, error) {
 	ffmpeg := fs.String("ffmpeg", env("SKEIN_FFMPEG", "ffmpeg"), "ffmpeg binary")
 	tcDir := fs.String("transcode-dir", env("SKEIN_TRANSCODE_DIR", "/transcode"), "scratch directory for HLS segments (use a size-capped tmpfs)")
 	tcIdle := fs.Duration("transcode-idle", 60*time.Second, "stop a transcode session unused for this long")
+	tcAhead := fs.Duration("transcode-ahead", envDuration("SKEIN_TRANSCODE_AHEAD", 2*time.Minute), "pause ffmpeg once this far ahead of the player")
 	venc := fs.String("video-encoder", env("SKEIN_VIDEO_ENCODER", "auto"), "H.264 encoder: auto, software, or an encoder name like h264_rkmpp")
 	proxies := fs.String("trusted-proxies", env("SKEIN_TRUSTED_PROXIES", ""), "reverse proxies whose X-Forwarded-For is trusted (IPs/CIDRs, comma-separated)")
 	radioPrivate := fs.Bool("radio-allow-private", env("SKEIN_RADIO_ALLOW_PRIVATE", "") == "true", "let radio stations reach private network addresses")
@@ -78,7 +81,7 @@ func Load(args []string) (Config, error) {
 	return Config{
 		Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set,
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
-		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, VideoEncoder: *venc,
+		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, TranscodeAhead: *tcAhead, VideoEncoder: *venc,
 		RadioAllowPrivate: *radioPrivate,
 	}, nil
 }
@@ -86,6 +89,13 @@ func Load(args []string) (Config, error) {
 func env(key, fallback string) string {
 	if v, ok := os.LookupEnv(key); ok && v != "" {
 		return v
+	}
+	return fallback
+}
+
+func envDuration(key string, fallback time.Duration) time.Duration {
+	if d, err := time.ParseDuration(os.Getenv(key)); err == nil && d > 0 {
+		return d
 	}
 	return fallback
 }

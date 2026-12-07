@@ -19,7 +19,8 @@ func (s *Server) startHLS(ctx context.Context, f catalog.File, plan playback.Pla
 	if !ok {
 		return "", errors.New("hls: no caller")
 	}
-	id, err := s.Transcode.Begin(transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, f.Path, f.Streams, plan, 0)
+	src := transcode.Source{Path: f.Path, Streams: f.Streams, DurationMs: f.DurationMs}
+	id, err := s.Transcode.Begin(ctx, transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, src, plan, float64(f.ResumeMs)/1000)
 	if err != nil {
 		return "", err
 	}

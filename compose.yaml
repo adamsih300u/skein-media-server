@@ -14,6 +14,8 @@ services:
     environment:
       SKEIN_SERVER_NAME: skein
       SKEIN_TRANSCODE_DIR: /transcode
+      # How far past the player ffmpeg may run before it is paused.
+      SKEIN_TRANSCODE_AHEAD: ${SKEIN_TRANSCODE_AHEAD:-2m}
       # Optional overrides of the built-in provider keys, and a fanart.tv personal key.
       SKEIN_TMDB_API_KEY: ${SKEIN_TMDB_API_KEY:-}
       SKEIN_FANART_API_KEY: ${SKEIN_FANART_API_KEY:-}

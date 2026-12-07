@@ -16,11 +16,15 @@ import (
 // cut on source keyframes, so it is a minimum there.
 const SegmentSeconds = 6
 
-// Playlist and InitFile are the names ffmpeg writes inside a job's Dir.
+// Playlist and InitFile are the names a session serves besides segments.
 const (
 	Playlist = "index.m3u8"
 	InitFile = "init.mp4"
 )
+
+// copySeekPad is added when seeking copied video: ffmpeg seeks slightly
+// short of the target, which would land on the keyframe before.
+const copySeekPad = 0.2
 
 // ErrDirect means the plan needs no ffmpeg: the file is served as it is.
 var ErrDirect = errors.New("transcode: plan is direct play")
@@ -29,7 +33,7 @@ var ErrDirect = errors.New("transcode: plan is direct play")
 // the plan refers to, and where the output goes.
 type Job struct {
 	Input    string  // absolute path of the source file
-	Dir      string  // scratch directory for playlist and segments
+	Dir      string  // scratch directory for this run's pieces
 	StartSec float64 // where in the file to begin
 	Encoder  string  // H.264 encoder when the plan encodes video; empty = Software
 	Plan     playback.Plan
@@ -37,16 +41,23 @@ type Job struct {
 	Audio    media.Stream // zero value when the plan has no audio
 }
 
-// Args builds the ffmpeg argument list (without the binary name).
+// Args builds the ffmpeg argument list (without the binary name). Output
+// timestamps stay on the source's clock, so runs started at different places
+// produce pieces that fit one timeline.
 func Args(j Job) ([]string, error) {
 	if j.Plan.Mode == playback.Direct {
 		return nil, ErrDirect
 	}
 	args := []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-y"}
 	if j.StartSec > 0 {
-		args = append(args, "-ss", strconv.FormatFloat(j.StartSec, 'f', 3, 64))
+		at := j.StartSec
+		if j.Plan.Video == playback.Copy {
+			at += copySeekPad
+			args = append(args, "-noaccurate_seek")
+		}
+		args = append(args, "-ss", strconv.FormatFloat(at, 'f', 3, 64))
 	}
-	args = append(args, "-i", j.Input)
+	args = append(args, "-copyts", "-start_at_zero", "-i", j.Input)
 
 	v, err := videoArgs(j)
 	if err != nil {
@@ -58,22 +69,28 @@ func Args(j Job) ([]string, error) {
 	}
 	args = append(args, v...)
 	args = append(args, a...)
-	return append(args, hlsArgs(j.Dir)...), nil
+	args = append(args, "-avoid_negative_ts", "disabled")
+	return append(args, hlsArgs(j)...), nil
 }
 
-// hlsArgs is the muxer half: fMP4 segments (needed for HEVC copy) in a
-// growing event playlist.
-func hlsArgs(dir string) []string {
+// hlsArgs is the muxer half: one fMP4 piece (needed for HEVC copy) per
+// keyframe. The session joins pieces into the planned segments.
+func hlsArgs(j Job) []string {
+	each := "0.001"
+	if j.Plan.Video == playback.None { // every audio packet is a keyframe
+		each = "1"
+	}
 	return []string{
 		"-f", "hls",
-		"-hls_time", strconv.Itoa(SegmentSeconds),
+		"-hls_time", each,
 		"-hls_playlist_type", "event",
 		"-hls_list_size", "0",
 		"-hls_segment_type", "fmp4",
 		"-hls_fmp4_init_filename", InitFile,
+		"-hls_segment_options", "movflags=+frag_discont",
 		"-hls_flags", "independent_segments+temp_file",
-		"-hls_segment_filename", filepath.Join(dir, "seg%05d.m4s"),
-		filepath.Join(dir, Playlist),
+		"-hls_segment_filename", filepath.Join(j.Dir, "p%06d.m4s"),
+		filepath.Join(j.Dir, Playlist),
 	}
 }
 

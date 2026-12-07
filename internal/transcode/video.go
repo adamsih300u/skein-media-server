@@ -33,7 +33,8 @@ func videoArgs(j Job) ([]string, error) {
 			"-pix_fmt", "yuv420p",
 			"-vf", videoFilter(j),
 			"-sc_threshold", "0",
-			"-force_key_frames", fmt.Sprintf("expr:gte(t,n_forced*%d)", SegmentSeconds),
+			// A keyframe on every grid line crossed, wherever the run starts.
+			"-force_key_frames", fmt.Sprintf("expr:if(isnan(prev_forced_t),1,gt(floor((t+0.001)/%[1]d),floor((prev_forced_t+0.001)/%[1]d)))", SegmentSeconds),
 		), nil
 	}
 	return nil, unknown("video", j.Plan.Video)

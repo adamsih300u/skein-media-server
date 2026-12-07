@@ -72,7 +72,8 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 
 	session, hls := uuid.NewString(), ""
 	if plan.Mode != playback.Direct && a.Transcode != nil && plan.Video != playback.None {
-		sid, err := a.Transcode.Begin(transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, f.Path, f.Streams, plan, req.startSec())
+		file := transcode.Source{Path: f.Path, Streams: f.Streams, DurationMs: f.DurationMs}
+		sid, err := a.Transcode.Begin(r.Context(), transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, file, plan, req.startSec())
 		if a.fail(w, r, err) {
 			return
 		}

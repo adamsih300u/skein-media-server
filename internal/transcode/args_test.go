@@ -110,7 +110,11 @@ func TestArgsDirectAndStart(t *testing.T) {
 	j := job(playback.Copy, playback.Copy, h264, eac3)
 	j.StartSec = 90.5
 	args, _ := Args(j)
-	if !has(args, "-ss", "90.500") {
+	if !has(args, "-ss", "90.700") { // copied video seeks just past the cut
+		t.Errorf("start offset missing: %v", args)
+	}
+	j.Plan.Video = playback.Encode
+	if args, _ = Args(j); !has(args, "-ss", "90.500") {
 		t.Errorf("start offset missing: %v", args)
 	}
 }

@@ -3,12 +3,11 @@ package transcode
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
-	"sync/atomic"
+	"strconv"
+	"sync"
 	"time"
 )
 
@@ -17,50 +16,57 @@ var ErrBadName = errors.New("transcode: not a session file")
 
 var fileName = regexp.MustCompile(`^(index\.m3u8|init\.mp4|seg\d{5}\.m4s)$`)
 
-// Session is one running ffmpeg and the directory it writes into.
+// Session is one playback: its planned segments, those on disk, and the
+// ffmpeg run (if any) that is making more.
 type Session struct {
 	ID    string
 	Owner string // who planned it, and for which item: only they may fetch from it
 	Item  string
 	Dir   string
-	cmd   *exec.Cmd
-	stop  context.CancelFunc
-	done  chan struct{}
-	err   error
-	last  atomic.Int64 // unix nanos of the last request
+
+	job     Job // template for runs
+	plan    layout
+	limits  Limits
+	command Command
+	origin  Origin
+	ctx     context.Context
+
+	mu       sync.Mutex
+	run      *run
+	runs     int
+	have     map[int]int64 // assembled segments and their sizes
+	waiting  map[int]int   // segments with requests waiting on them
+	playhead int           // last segment asked for
+	hasInit  bool
+	closed   bool
+	last     time.Time
 }
 
-// start launches ffmpeg for job, supervised: the process dies with its
-// context, and done closes when it has exited.
-func start(parent context.Context, id string, j Job, command Command) (*Session, error) {
-	args, err := Args(j)
-	if err != nil {
+func newSession(ctx context.Context, id, dir string, j Job, plan layout, m *Manager) (*Session, error) {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(j.Dir, 0o750); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, Playlist), []byte(plan.playlist()), 0o640); err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithCancel(parent)
-	cmd := command(ctx, args)
-	s := &Session{ID: id, Dir: j.Dir, cmd: cmd, stop: cancel, done: make(chan struct{})}
-	s.Touch()
-	if err := cmd.Start(); err != nil {
-		cancel()
-		return nil, fmt.Errorf("transcode: start ffmpeg: %w", err)
-	}
-	go func() {
-		s.err = cmd.Wait()
-		close(s.done)
-	}()
-	return s, nil
+	return &Session{
+		ID: id, Dir: dir, job: j, plan: plan, limits: m.Limits, command: m.Command, origin: m.Origin, ctx: ctx,
+		have: map[int]int64{}, waiting: map[int]int{}, playhead: plan.at(j.StartSec), last: time.Now(),
+	}, nil
 }
 
 // Touch records activity, which keeps the session alive.
-func (s *Session) Touch() { s.last.Store(time.Now().UnixNano()) }
+func (s *Session) Touch() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.last = time.Now()
+}
 
 // Idle is how long since the last request.
 func (s *Session) Idle() time.Duration {
-	return time.Since(time.Unix(0, s.last.Load()))
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return time.Since(s.last)
 }
 
 // Path is the on-disk path of a file in the session, for a validated name.
@@ -71,30 +77,43 @@ func (s *Session) Path(name string) (string, error) {
 	return filepath.Join(s.Dir, name), nil
 }
 
-// Ready waits until the playlist exists, ffmpeg exits, or ctx ends.
-func (s *Session) Ready(ctx context.Context) error {
-	tick := time.NewTicker(100 * time.Millisecond)
-	defer tick.Stop()
-	for {
-		if _, err := os.Stat(filepath.Join(s.Dir, Playlist)); err == nil {
-			return nil
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-s.done:
-			if s.err != nil {
-				return fmt.Errorf("transcode: ffmpeg exited: %w", s.err)
-			}
-			return nil
-		case <-tick.C:
-		}
+// segmentIndex is the segment a name refers to.
+func segmentIndex(name string) (int, bool) {
+	if !fileName.MatchString(name) || name == Playlist || name == InitFile {
+		return 0, false
+	}
+	n, err := strconv.Atoi(name[3:8])
+	return n, err == nil
+}
+
+// Park stops ffmpeg and frees the segments. The plan stays, so a later
+// request (a long pause) starts again where it asks.
+func (s *Session) Park() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.park()
+}
+
+func (s *Session) park() {
+	if s.run != nil {
+		s.run.stop()
+		s.run = nil
+	}
+	for i := range s.have {
+		s.drop(i)
 	}
 }
 
-// Close stops ffmpeg, waits for it, and removes the scratch directory.
+func (s *Session) drop(i int) {
+	_ = os.Remove(filepath.Join(s.Dir, segmentName(i)))
+	delete(s.have, i)
+}
+
+// Close stops ffmpeg and removes the scratch directory.
 func (s *Session) Close() {
-	s.stop()
-	<-s.done
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.closed = true
+	s.park()
 	_ = os.RemoveAll(s.Dir)
 }
