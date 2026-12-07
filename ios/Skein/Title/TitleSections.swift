@@ -1,26 +1,6 @@
 import SkeinCore
 import SwiftUI
 
-/// Tagline, plot, genres and studio.
-struct SynopsisView: View {
-    let metadata: ItemMetadata
-    @Environment(ThemeStore.self) private var theme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let tagline = metadata.tagline, !tagline.isEmpty {
-                Text(tagline).italic().foregroundStyle(theme.colors.muted)
-            }
-            if let overview = metadata.overview, !overview.isEmpty { Text(overview) }
-            let labels = metadata.genres + [metadata.studio].compactMap { $0 }
-            if !labels.isEmpty {
-                Text(labels.joined(separator: "  ·  ")).font(.caption).foregroundStyle(theme.colors.muted)
-            }
-        }
-        .padding(.horizontal)
-    }
-}
-
 /// A movie's trailers and other bonus videos, by kind.
 struct ExtrasSection: View {
     let groups: [ExtraGroup]

@@ -13,24 +13,33 @@ struct TitleView: View {
     @State private var message: String?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if let message { Text(message).foregroundStyle(.red).padding(.horizontal) }
-                if let page {
-                    TitleHeader(page: page, server: account.server)
-                    if let metadata = page.metadata { SynopsisView(metadata: metadata) }
-                    if tile.hasChildren { ChildList(parentID: tile.id, account: account) }
-                    ExtrasSection(groups: extras)
-                    if let cast = page.metadata?.cast { CastSection(cast: cast) }
-                } else if message == nil {
-                    ProgressView().frame(maxWidth: .infinity)
+        GeometryReader { space in
+            let layout = TitleLayout(width: space.size.width, height: space.size.height)
+            ScrollView { content(layout) }
+                .background {
+                    if layout.isWide, let page {
+                        TitleBackdrop(page: page, server: account.server).opacity(0.22).ignoresSafeArea()
+                    }
                 }
-            }
-            .padding(.bottom)
         }
         .navigationTitle(tile.title)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: playbackCount) { await load() }
+    }
+
+    private func content(_ layout: TitleLayout) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if let message { Text(message).foregroundStyle(.red).padding(.horizontal) }
+            if let page {
+                TitleHeader(page: page, server: account.server, layout: layout)
+                if tile.hasChildren { ChildList(parentID: tile.id, account: account) }
+                ExtrasSection(groups: extras)
+                if let cast = page.metadata?.cast { CastSection(cast: cast) }
+            } else if message == nil {
+                ProgressView().frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.bottom)
     }
 
     private func load() async {
