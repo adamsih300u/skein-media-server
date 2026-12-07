@@ -126,6 +126,8 @@ final class PlayerModel {
             let source = try await session.playbackSource(
                 itemID: tile.id, audioIndex: audioIndex, maxHeight: tuning.maxVideoHeight)
             await open(source, resumeAt: resumeAt)
+        } catch is CancellationError {
+            // The player closed while loading.
         } catch let error as SkeinError {
             phase = .failed(error.message)
         } catch {

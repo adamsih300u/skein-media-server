@@ -63,6 +63,8 @@ struct ChildrenView: View {
         do {
             children = try await service.children(parentID: tile.id).items.map(Tile.init(item:))
             loaded = true
+        } catch is CancellationError {
+            // The view moved on; the next appearance loads again.
         } catch let error as SkeinError {
             message = error.message
         } catch {

@@ -39,6 +39,8 @@ struct LibraryView: View {
                 libraryID: library.id, kinds: LibraryTop.kinds(for: library), offset: tiles.count)
             total = page.total
             tiles += page.items.map(Tile.init(item:))
+        } catch is CancellationError {
+            // The view moved on; the next appearance loads again.
         } catch let error as SkeinError {
             message = error.message
         } catch {

@@ -149,14 +149,15 @@ public struct SkeinService: Sendable {
     // MARK: plumbing
 
     /// Generated clients wrap anything a middleware throws in `ClientError`;
-    /// unwrap it so callers see one error type.
+    /// unwrap it so callers see one error type. Cancellation stays a
+    /// `CancellationError`, which views ignore.
     private func call<T>(_ work: () async throws -> T) async throws -> T {
         do {
             return try await work()
-        } catch let error as ClientError {
-            throw SkeinError.from(error.underlyingError)
         } catch {
-            throw SkeinError.from(error)
+            let cause = (error as? ClientError)?.underlyingError ?? error
+            if SkeinError.isCancellation(cause) { throw CancellationError() }
+            throw SkeinError.from(cause)
         }
     }
 }

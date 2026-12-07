@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking  // URLError lives here on Linux
+#endif
 
 /// Every failure the UI needs to tell apart. Endpoint helpers map the
 /// generated client's response cases onto these, so views never switch over
@@ -33,9 +36,16 @@ public enum SkeinError: Error, Equatable, Sendable {
         }
     }
 
+    /// A call the app itself gave up on (the view went away or reloaded).
+    /// Nothing went wrong, so nothing should be shown.
+    public static func isCancellation(_ error: Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
     /// Wraps a transport failure (offline, TLS, timeout) in a readable error.
     public static func from(_ error: Error) -> SkeinError {
         if let known = error as? SkeinError { return known }
+        if error is DecodingError { return .server("The server sent something this app couldn't read.") }
         let ns = error as NSError
         if ns.domain == NSURLErrorDomain {
             switch ns.code {

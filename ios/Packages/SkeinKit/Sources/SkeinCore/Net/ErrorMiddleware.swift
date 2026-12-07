@@ -37,7 +37,7 @@ struct ErrorMiddleware: ClientMiddleware {
                 ? .invalidCredentials(message) : .unauthorized
         case 403:
             if operationID == "planPlayback" {
-                let next = (object?["nextAt"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) }
+                let next = (object?["nextAt"] as? String).flatMap { ServerDateTranscoder.date(from: $0) }
                 return .budgetExhausted(nextAt: next)
             }
             return .forbidden(message)

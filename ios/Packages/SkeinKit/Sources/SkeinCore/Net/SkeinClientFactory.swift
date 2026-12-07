@@ -13,11 +13,13 @@ public enum SkeinClientFactory {
     public static func makeClient(
         server: ServerAddress,
         token: @escaping @Sendable () -> String?,
-        onUnauthorized: @escaping @Sendable () -> Void = {}
+        onUnauthorized: @escaping @Sendable () -> Void = {},
+        transport: (any ClientTransport)? = nil
     ) -> Client {
         Client(
             serverURL: server.apiBase,
-            transport: URLSessionTransport(configuration: .init(session: makeSession())),
+            configuration: .init(dateTranscoder: ServerDateTranscoder()),
+            transport: transport ?? URLSessionTransport(configuration: .init(session: makeSession())),
             // First is outermost: errors are thrown only after auth has seen the status.
             middlewares: [ErrorMiddleware(), AuthMiddleware(token: token, onUnauthorized: onUnauthorized)]
         )

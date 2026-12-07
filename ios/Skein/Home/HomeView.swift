@@ -23,7 +23,8 @@ struct HomeView: View {
         }
         .navigationTitle("Skein")
         .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountMenu(account: account) } }
-        .refreshable { await load() }
+        // SwiftUI cancels the refresh task when state changes under it.
+        .refreshable { await Task { await load() }.value }
         .task { await load() }
     }
 
@@ -38,6 +39,8 @@ struct HomeView: View {
             libraries = l
             resume = r.items.map(Tile.init(item:))
             latest = a.items.map(Tile.init(item:))
+        } catch is CancellationError {
+            // The view moved on; the next appearance loads again.
         } catch let error as SkeinError {
             message = error.message
         } catch {
