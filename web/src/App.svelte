@@ -1,5 +1,4 @@
 <script lang="ts">
-  import BackButton from "./lib/components/BackButton.svelte";
   import Header from "./lib/components/Header.svelte";
   import BookBar from "./lib/components/BookBar.svelte";
   import MiniPlayer from "./lib/components/MiniPlayer.svelte";
@@ -30,7 +29,6 @@
   <Welcome />
 {:else}
   <Header />
-  {#if route.name !== "home"}<BackButton />{/if}
   {#if route.name === "home"}
     <Home />
   {:else if route.name === "library"}

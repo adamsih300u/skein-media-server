@@ -1,5 +1,6 @@
 <script lang="ts">
   import AccountMenu from "./AccountMenu.svelte";
+  import BackButton from "./BackButton.svelte";
   import IconLink from "./IconLink.svelte";
   import SkeinMark from "./SkeinMark.svelte";
   import { podcastAccess } from "../podcasts/access.svelte";
@@ -34,6 +35,7 @@
 <svelte:window onkeydown={onKey} />
 
 <header>
+  {#if router.route.name !== "home"}<BackButton />{/if}
   <a class="brand" href={href("/")} aria-label="Skein home"><SkeinMark size={36} compact /></a>
   <form role="search" onsubmit={search}>
     <input bind:this={input} bind:value={q} type="search" placeholder="Search  ( / )" aria-label="Search" />
