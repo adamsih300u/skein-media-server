@@ -48,6 +48,21 @@ func lengthOf(t *testing.T, path string) int64 {
 	return int64(seconds * 1000)
 }
 
+// order is the segments to ask for: SKEIN_SEGMENTS (comma separated), to
+// replay a real player's jumps, or a start, jumps both ways and the end.
+func order(count int) []int {
+	var asked []int
+	for _, v := range strings.Split(os.Getenv("SKEIN_SEGMENTS"), ",") {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 && n < count {
+			asked = append(asked, n)
+		}
+	}
+	if len(asked) > 0 {
+		return asked
+	}
+	return []int{0, 1, 25, 26, 3, count / 2, count - 1}
+}
+
 // startOf is the video time at which a served segment begins.
 func startOf(t *testing.T, s *Session, name string) float64 {
 	t.Helper()
@@ -94,8 +109,7 @@ func TestSeekingStaysOnThePlannedTimeline(t *testing.T) {
 				t.Fatal(err)
 			}
 			s, _ := m.Get(id)
-			// Start, jump far ahead, jump back, run to the end.
-			for _, n := range []int{0, 1, 25, 26, 3, s.plan.count() / 2, s.plan.count() - 1} {
+			for _, n := range order(s.plan.count()) {
 				asked := time.Now()
 				got, want := startOf(t, s, segmentName(n)), s.plan.start(n)
 				t.Logf("segment %d ready in %v", n, time.Since(asked).Round(time.Millisecond))

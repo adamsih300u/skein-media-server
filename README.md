@@ -31,6 +31,12 @@ SKEIN_NFS_MOVIES=/export/Movies   # default /storage/Movies
 SKEIN_NFS_TV=/export/TV           # default /storage/TV
 ```
 
+If playback is slow to start or to seek, check the read speed first. Linux
+reads only 128 KB ahead on NFS mounts, which can hold a large film close to
+its playing rate. Raising `/sys/class/bdi/<device>/read_ahead_kb` on the
+Docker host (the device is in `/proc/self/mountinfo`) lets more reads run at
+once. The value resets when the share is remounted.
+
 ## Layout
 
 | Path | What |

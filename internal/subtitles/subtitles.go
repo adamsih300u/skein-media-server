@@ -36,8 +36,13 @@ func Fetch(ctx context.Context, tm *transcode.Manager, streams media.Streams, pa
 	if st, ok := streams.ByIndex(index, media.Subtitle); !ok || !st.IsText() {
 		return nil, ErrNoTrack
 	}
-	if vtt, err := indexed(path, index); err == nil {
-		return vtt, nil
-	}
-	return tm.Subtitle(ctx, path, index)
+	// The read outlives a caller who gives up, so asking again finds it done.
+	// ffmpeg keeps its own time limit.
+	work := context.WithoutCancel(ctx)
+	return extracted.get(path, index, func() ([]byte, error) {
+		if vtt, err := indexed(path, index); err == nil {
+			return vtt, nil
+		}
+		return tm.Subtitle(work, path, index)
+	})
 }
