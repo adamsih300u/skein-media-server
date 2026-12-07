@@ -179,6 +179,12 @@ func TestKeysHooksAndSync(t *testing.T) {
 		t.Errorf("queued %q", got)
 	}
 
+	checkArrConnection(t, call, queued, func() { exec(`DELETE FROM scan_jobs`) }, scanKey, appKey)
+	exec(`DELETE FROM scan_jobs`)
+	if code, _ := call("POST", "/api/v1/hooks/scan", "", "X-Api-Key", scanKey); code != 202 {
+		t.Fatalf("hook: %d", code)
+	}
+
 	// The timed scan leaves waiting jobs alone and queues only what is due.
 	sched := scanschedule.New(pool)
 	exec(`UPDATE scan_jobs SET state = 'done', finished_at = now() - interval '7 hours' WHERE library_id = $1`, movies)

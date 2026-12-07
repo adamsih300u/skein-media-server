@@ -15,6 +15,7 @@
   let minutes = $state<number | null>(null);
   let saved = $state(false);
   let error = $state<string | null>(null);
+  const secure = location.protocol === "https:";
 
   const fail = (e: unknown): void => void (error = e instanceof Error ? e.message : String(e));
   $effect(() => void getScanSettings().then((s) => void (minutes = s.intervalMinutes), fail));
@@ -46,20 +47,24 @@
 
 <h2>Sonarr, Radarr and Lidarr</h2>
 <p class="muted">
-  Have them tell Skein as soon as files change. In each app, add <b>Settings, Connect, Webhook</b>, tick the import,
-  upgrade, rename and delete triggers, and fill in:
+  Have them tell Skein as soon as files change. In each app, add <b>Settings, Connect, Emby / Jellyfin</b> and fill in:
 </p>
 <dl>
-  <dt>URL</dt>
-  <dd><code>{location.origin}/api/v1/hooks/scan</code></dd>
-  <dt>Method</dt>
-  <dd>POST</dd>
-  <dt>Username</dt>
-  <dd>anything, for example <code>skein</code></dd>
-  <dt>Password</dt>
+  <dt>Host</dt>
+  <dd><code>{location.hostname}</code></dd>
+  <dt>Port</dt>
+  <dd><code>{location.port || (secure ? "443" : "80")}</code></dd>
+  <dt>Use SSL</dt>
+  <dd>{secure ? "on" : "off"}</dd>
+  <dt>API key</dt>
   <dd>a scan key from below</dd>
+  <dt>Send notifications</dt>
+  <dd>off</dd>
 </dl>
-<p class="muted">A scan key can only ask for scans. Scripts may send it as an <code>X-Api-Key</code> header.</p>
+<p class="muted">
+  A scan key can only ask for scans. Scripts may instead POST to
+  <code>{location.origin}/api/v1/hooks/scan</code> with the key in an <code>X-Api-Key</code> header.
+</p>
 <ApiKeysPanel scope="scan" suggest="Sonarr" />
 
 <style>

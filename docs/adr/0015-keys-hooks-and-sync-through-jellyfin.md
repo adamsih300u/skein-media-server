@@ -1,6 +1,6 @@
 # 0015. Narrow API keys; watched-state sync through the Jellyfin API
 
-- Status: Accepted
+- Status: Superseded by 0016
 - Date: 2026-12-07
 
 ## Context

@@ -17,6 +17,14 @@ type authed func(w http.ResponseWriter, r *http.Request, p auth.Principal)
 // (/Users/{userId}/..., or ?userId=) answer 403 when a non-admin names
 // someone else. Data is always read as the caller, whatever the path says.
 func (a *api) requireUser(h authed) http.HandlerFunc {
+	return a.userOr(h, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	})
+}
+
+// userOr is requireUser with a say in what happens to a token that is neither
+// a session nor an app key.
+func (a *api) userOr(h authed, otherwise http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ca := readClientAuth(r)
 		if a.Auth == nil || ca.Token == "" {
@@ -26,6 +34,10 @@ func (a *api) requireUser(h authed) http.HandlerFunc {
 		p, err := a.Auth.Validate(r.Context(), ca.Token)
 		if errors.Is(err, auth.ErrUnauthorized) {
 			p, err = a.Auth.ValidateKey(r.Context(), ca.Token, auth.AppKey)
+		}
+		if errors.Is(err, auth.ErrUnauthorized) {
+			otherwise(w, r)
+			return
 		}
 		if err != nil {
 			w.WriteHeader(http.StatusUnauthorized)

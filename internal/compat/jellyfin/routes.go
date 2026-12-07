@@ -41,7 +41,6 @@ func Register(mux *http.ServeMux, s services.Services) {
 
 	mux.HandleFunc("GET /userviews", a.requireUser(a.userViews))
 	mux.HandleFunc("GET /users/{userId}/views", a.requireUser(a.userViews))
-	mux.HandleFunc("GET /items", a.requireUser(a.items))
 	mux.HandleFunc("GET /users/{userId}/items", a.requireUser(a.items))
 	mux.HandleFunc("GET /items/{itemId}", a.requireUser(a.item))
 	mux.HandleFunc("GET /users/{userId}/items/{itemId}", a.requireUser(a.item))
@@ -54,6 +53,7 @@ func Register(mux *http.ServeMux, s services.Services) {
 	a.registerExtras(mux)
 	a.registerPlayback(mux)
 	a.registerMusic(mux)
+	a.registerArr(mux)
 }
 
 func (a *api) publicInfo(w http.ResponseWriter, r *http.Request) {

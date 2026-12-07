@@ -16,6 +16,7 @@
 | 0012 | Watch-together members share conversions, with no forced downgrade | Accepted |
 | 0013 | Local networks and a per-stream limit for everyone else | Accepted |
 | 0014 | Now Playing: players report, the server records delivery | Accepted |
-| 0015 | Narrow API keys; watched-state sync through the Jellyfin API | Accepted |
+| 0015 | Narrow API keys; watched-state sync through the Jellyfin API | Superseded by 0016 |
+| 0016 | Scan keys also work as Sonarr's Emby / Jellyfin connection | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

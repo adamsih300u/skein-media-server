@@ -17,7 +17,7 @@ type KeyScope string
 const (
 	// AppKey acts as its owner on the Jellyfin API, never as an admin.
 	AppKey KeyScope = "app"
-	// ScanKey only asks for library scans.
+	// ScanKey only asks for library scans, by webhook or as a "Jellyfin" server.
 	ScanKey KeyScope = "scan"
 )
 

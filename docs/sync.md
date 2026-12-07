@@ -2,9 +2,14 @@
 
 ## New files
 Skein re-reads every library on a timer (Admin, Scanning; every 6 hours unless
-changed). Sonarr, Radarr and Lidarr can report changes at once: add a Webhook
-connection with the URL, method and scan key shown on that screen. Scans start
-about half a minute after the last report.
+changed). Sonarr, Radarr and Lidarr can report changes at once. Make a scan
+key on that screen, then in each app add an **Emby / Jellyfin** connection
+(Settings, Connect) with Skein's host and port, the scan key as API key, **Use
+SSL** if Skein is behind https (port 443), and **Send Notifications** off. Scans
+start about half a minute after the last report.
+
+Their **Webhook** connection works too: URL `/api/v1/hooks/scan`, method POST,
+the scan key as an `X-Api-Key` header or as the password.
 
 From a script:
 
