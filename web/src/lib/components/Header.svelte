@@ -35,8 +35,11 @@
 <svelte:window onkeydown={onKey} />
 
 <header>
-  {#if router.route.name !== "home"}<BackButton />{/if}
   <a class="brand" href={href("/")} aria-label="Skein home"><SkeinMark size={36} compact /></a>
+  <!-- Always takes its space, so the logo and search never move. -->
+  <div class="back-slot">
+    {#if router.route.name !== "home"}<BackButton />{/if}
+  </div>
   <form role="search" onsubmit={search}>
     <input bind:this={input} bind:value={q} type="search" placeholder="Search  ( / )" aria-label="Search" />
   </form>
@@ -54,7 +57,7 @@
     z-index: 10;
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    gap: 0.75rem;
     padding: 0.75rem 2rem;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: blur(8px);
@@ -63,6 +66,11 @@
   .brand {
     display: flex;
     line-height: 0;
+  }
+  .back-slot {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
   }
   form {
     flex: 1;
@@ -90,5 +98,12 @@
     display: flex;
     gap: 0.5rem;
     align-items: center;
+  }
+  /* Phones: give the space back to search. */
+  @media (max-width: 600px) {
+    header {
+      gap: 0.5rem;
+      padding-inline: 0.75rem;
+    }
   }
 </style>
