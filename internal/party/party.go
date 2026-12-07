@@ -1,13 +1,15 @@
 // Package party keeps watch-together rooms. A room holds one item and one
-// shared play state. The server is the clock: every change is stamped when it
-// arrives, and members are sent the position as of the moment of sending, so
-// no member's clock matters.
+// shared play state. The database is the clock: every change is stamped when
+// it arrives, and members are sent the position as of the moment of reading,
+// so no member's clock matters and members may be connected to different
+// processes (ADR 0011).
 //
-// Rooms live in this process. Who may join is decided by the caller (the
-// item must be visible to them) and by the room's unguessable id.
+// Who may join is decided by the caller (the item must be visible to them)
+// and by the room's unguessable id.
 package party
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
@@ -16,14 +18,17 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/adamsih300u/skein/internal/db/dbq"
 )
 
 // Limits on rooms.
 const (
-	maxParties   = 500
-	maxMembers   = 20
-	maxPosition  = int64(7 * 24 * time.Hour / time.Millisecond)
-	emptyTimeout = 30 * time.Minute
+	maxParties  = 500
+	maxMembers  = 20
+	maxPosition = int64(7 * 24 * time.Hour / time.Millisecond)
 )
 
 var (
@@ -58,31 +63,19 @@ type Snapshot struct {
 	Rev        int64 // goes up with every change
 }
 
-type member struct {
-	name  string
-	conns int
-}
-
-type party struct {
-	item       uuid.UUID
-	playing    bool
-	base       int64 // position when `at` happened
-	at         time.Time
-	rev        int64
-	members    map[uuid.UUID]*member
-	subs       map[*Sub]struct{}
-	emptySince time.Time
-}
-
-// Hub holds the rooms of one process.
+// Hub is one process's view of the rooms: the database, and the connections
+// it is holding open.
 type Hub struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	parties map[string]*party
+	pool *pgxpool.Pool
+
+	mu   sync.Mutex
+	subs map[string]map[*Sub]struct{} // by room id
 }
 
-// NewHub returns an empty hub.
-func NewHub() *Hub { return &Hub{now: time.Now, parties: map[string]*party{}} }
+// NewHub returns a hub over pool. Run delivers changes to its connections.
+func NewHub(pool *pgxpool.Pool) *Hub {
+	return &Hub{pool: pool, subs: map[string]map[*Sub]struct{}{}}
+}
 
 func newID() string {
 	b := make([]byte, 16)
@@ -90,103 +83,86 @@ func newID() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
-// sweep drops rooms that have been empty for a while. Callers hold h.mu.
-func (h *Hub) sweep() {
-	for id, p := range h.parties {
-		if len(p.members) == 0 && h.now().Sub(p.emptySince) > emptyTimeout {
-			delete(h.parties, id)
-		}
-	}
-}
-
 // Create opens a room for an item and returns its id.
-func (h *Hub) Create(item uuid.UUID) (string, error) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.sweep()
-	if len(h.parties) >= maxParties {
+func (h *Hub) Create(ctx context.Context, item uuid.UUID) (string, error) {
+	q := dbq.New(h.pool)
+	if err := q.FreezeParties(ctx, nil); err != nil { // before the sweep drops who was last seen
+		return "", err
+	}
+	if err := q.SweepParties(ctx); err != nil {
+		return "", err
+	}
+	n, err := q.CountParties(ctx)
+	if err != nil {
+		return "", err
+	}
+	if n >= maxParties {
 		return "", ErrBusy
 	}
 	id := newID()
-	h.parties[id] = &party{item: item, at: h.now(), emptySince: h.now(), members: map[uuid.UUID]*member{}, subs: map[*Sub]struct{}{}}
-	return id, nil
-}
-
-// Item is the item a room plays.
-func (h *Hub) Item(id string) (uuid.UUID, bool) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	p, ok := h.parties[id]
-	if !ok {
-		return uuid.Nil, false
-	}
-	return p.item, true
-}
-
-// snapshot reads the room at this moment. Callers hold h.mu.
-func (h *Hub) snapshot(id string, p *party) Snapshot {
-	pos := p.base
-	if p.playing {
-		pos += h.now().Sub(p.at).Milliseconds()
-	}
-	names := make([]string, 0, len(p.members))
-	for _, m := range p.members {
-		names = append(names, m.name)
-	}
-	slices.Sort(names)
-	return Snapshot{ID: id, ItemID: p.item, Playing: p.playing, PositionMs: pos, Members: names, Rev: p.rev}
+	return id, q.InsertParty(ctx, dbq.InsertPartyParams{ID: id, ItemID: item})
 }
 
 // Current is the room as it is now.
-func (h *Hub) Current(id string) (Snapshot, bool) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	p, ok := h.parties[id]
-	if !ok {
-		return Snapshot{}, false
+func (h *Hub) Current(ctx context.Context, id string) (Snapshot, error) {
+	q := dbq.New(h.pool)
+	p, err := q.GetParty(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Snapshot{}, ErrNotFound
 	}
-	return h.snapshot(id, p), true
+	if err != nil {
+		return Snapshot{}, err
+	}
+	rows, err := q.PartyMembers(ctx, id)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	names := make([]string, len(rows))
+	for i, r := range rows {
+		names[i] = r.Name
+	}
+	slices.Sort(names)
+	return Snapshot{ID: id, ItemID: p.ItemID, Playing: p.Playing, PositionMs: p.NowMs, Members: names, Rev: p.Rev}, nil
 }
 
-// broadcast sends the room's state to every member. A member who is behind
-// loses the older state: each snapshot is complete. Callers hold h.mu.
-func (h *Hub) broadcast(id string, p *party) {
-	p.rev++
-	snap := h.snapshot(id, p)
-	for s := range p.subs {
-		select {
-		case s.C <- snap:
-		default:
-			select {
-			case <-s.C:
-			default:
-			}
-			s.C <- snap
+// change runs fn with the room locked, then tells every process.
+func (h *Hub) change(ctx context.Context, id string, fn func(q *dbq.Queries) error) error {
+	return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		q := dbq.New(tx)
+		if _, err := q.LockParty(ctx, id); errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
 		}
-	}
+		if err := fn(q); err != nil {
+			return err
+		}
+		return q.NotifyParty(ctx, id)
+	})
 }
 
 // Do applies a member's command and tells everyone.
-func (h *Hub) Do(id string, user uuid.UUID, c Command) error {
+func (h *Hub) Do(ctx context.Context, id string, user uuid.UUID, c Command) error {
 	if c.PositionMs < 0 || c.PositionMs > maxPosition {
 		return ErrInvalid
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	p, ok := h.parties[id]
-	if !ok || p.members[user] == nil {
-		return ErrNotFound
-	}
+	var playing *bool
 	switch c.Action {
-	case Play:
-		p.playing = true
-	case Pause:
-		p.playing = false
+	case Play, Pause:
+		v := c.Action == Play
+		playing = &v
 	case Seek:
 	default:
 		return ErrInvalid
 	}
-	p.base, p.at = c.PositionMs, h.now()
-	h.broadcast(id, p)
-	return nil
+	return h.change(ctx, id, func(q *dbq.Queries) error {
+		rows, err := q.PartyMembers(ctx, id)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(rows, func(r dbq.PartyMembersRow) bool { return r.UserID == user }) {
+			return ErrNotFound
+		}
+		return q.SteerParty(ctx, dbq.SteerPartyParams{ID: id, Playing: playing, PositionMs: c.PositionMs})
+	})
 }

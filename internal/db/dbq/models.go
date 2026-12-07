@@ -196,6 +196,24 @@ type MusicInfo struct {
 	RgAlbumPeak *float32
 }
 
+type Party struct {
+	ID         string
+	ItemID     uuid.UUID
+	Playing    bool
+	PositionMs int64
+	ChangedAt  time.Time
+	Rev        int64
+	EmptySince *time.Time
+}
+
+type PartyMember struct {
+	ConnID  uuid.UUID
+	PartyID string
+	UserID  uuid.UUID
+	Name    string
+	SeenAt  time.Time
+}
+
 type Person struct {
 	ID        uuid.UUID
 	Name      string

@@ -31,11 +31,14 @@ func partyState(s party.Snapshot) apitypes.PartyState {
 // partyItem is the name of a room's item, or ErrNotFound when the room is
 // unknown or its item is hidden from the caller. Both look the same.
 func (s *Server) partyItem(ctx context.Context, id string) (apitypes.PartyInfo, error) {
-	item, ok := s.Parties.Item(id)
-	if !ok {
+	room, err := s.Parties.Current(ctx, id)
+	if errors.Is(err, party.ErrNotFound) {
 		return apitypes.PartyInfo{}, catalog.ErrNotFound
 	}
-	it, err := s.Catalog.Item(ctx, item)
+	if err != nil {
+		return apitypes.PartyInfo{}, err
+	}
+	it, err := s.Catalog.Item(ctx, room.ItemID)
 	if err != nil {
 		return apitypes.PartyInfo{}, err
 	}
@@ -58,7 +61,7 @@ func (s *Server) CreateParty(ctx context.Context, req apitypes.CreatePartyReques
 	if err != nil {
 		return nil, err
 	}
-	id, err := s.Parties.Create(f.ID)
+	id, err := s.Parties.Create(ctx, f.ID)
 	if errors.Is(err, party.ErrBusy) {
 		return apitypes.CreateParty503JSONResponse(errBody(err.Error())), nil
 	}
@@ -89,7 +92,7 @@ func (s *Server) SendPartyCommand(ctx context.Context, req apitypes.SendPartyCom
 	if s.Parties == nil {
 		return apitypes.SendPartyCommand404JSONResponse(errBody(msgNoParty)), nil
 	}
-	err := s.Parties.Do(req.Id, p.UserID, party.Command{Action: party.Action(req.Body.Action), PositionMs: req.Body.PositionMs})
+	err := s.Parties.Do(ctx, req.Id, p.UserID, party.Command{Action: party.Action(req.Body.Action), PositionMs: req.Body.PositionMs})
 	switch {
 	case errors.Is(err, party.ErrNotFound):
 		return apitypes.SendPartyCommand404JSONResponse(errBody(msgNoParty)), nil
@@ -112,7 +115,7 @@ func (s *Server) StreamParty(ctx context.Context, req apitypes.StreamPartyReques
 		return nil, err
 	}
 	p, _ := auth.FromContext(ctx)
-	sub, err := s.Parties.Join(req.Id, p.UserID, p.UserName)
+	sub, err := s.Parties.Join(ctx, req.Id, p.UserID, p.UserName)
 	switch {
 	case errors.Is(err, party.ErrNotFound):
 		return apitypes.StreamParty404JSONResponse(errBody(msgNoParty)), nil
@@ -121,15 +124,13 @@ func (s *Server) StreamParty(ctx context.Context, req apitypes.StreamPartyReques
 	case err != nil:
 		return nil, err
 	}
-	return partyStream{r: requestFrom(ctx), hub: s.Parties, sub: sub, id: req.Id}, nil
+	return partyStream{r: requestFrom(ctx), sub: sub}, nil
 }
 
 // partyStream writes the room's states as server-sent events.
 type partyStream struct {
 	r   *http.Request
-	hub *party.Hub
 	sub *party.Sub
-	id  string
 }
 
 func (v partyStream) VisitStreamPartyResponse(w http.ResponseWriter) error {
@@ -159,8 +160,8 @@ func (v partyStream) VisitStreamPartyResponse(w http.ResponseWriter) error {
 				return nil
 			}
 		case <-beat.C:
-			s, ok := v.hub.Current(v.id)
-			if !ok || !send(s) {
+			s, err := v.sub.Beat(v.r.Context())
+			if err != nil || !send(s) {
 				return nil
 			}
 		}

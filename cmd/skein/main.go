@@ -117,9 +117,10 @@ func run() error {
 		TranscodeSettings: tcs,
 		Radio:             radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),
 		Podcasts:          pods,
-		Parties:           party.NewHub(),
+		Parties:           party.NewHub(pool),
 	}
 	if cfg.Roles.Has(roles.API) {
+		go svc.Parties.Run(ctx)
 		if err := svc.Auth.PrepareSetup(ctx); err != nil {
 			return err
 		}
