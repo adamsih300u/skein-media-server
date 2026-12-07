@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/adamsih300u/skein/internal/readahead"
 )
 
 // run is one ffmpeg process, writing pieces from segment next onwards.
@@ -33,7 +35,9 @@ type piece struct {
 	seconds float64
 }
 
-func startRun(parent context.Context, j Job, next int, command Command) (*run, error) {
+// startRun starts ffmpeg, and reads its source ahead of it on this machine
+// for as long as it runs.
+func startRun(parent context.Context, j Job, next int, command Command, ahead readahead.Options) (*run, error) {
 	args, err := Args(j)
 	if err != nil {
 		return nil, err
@@ -47,8 +51,11 @@ func startRun(parent context.Context, j Job, next int, command Command) (*run, e
 		cancel()
 		return nil, fmt.Errorf("transcode: start ffmpeg: %w", err)
 	}
+	reading, stopReading := context.WithCancel(ctx)
+	go readahead.Follow(reading, j.Input, readahead.Process(r.cmd.Process.Pid, j.Input), ahead)
 	go func() {
 		r.err = r.cmd.Wait()
+		stopReading()
 		close(r.done)
 	}()
 	return r, nil

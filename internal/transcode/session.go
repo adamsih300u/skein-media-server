@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/adamsih300u/skein/internal/readahead"
 )
 
 // ErrBadName is returned for a file name a session doesn't serve.
@@ -30,6 +32,7 @@ type Session struct {
 	budget  *budget
 	command Command
 	origin  Origin
+	ahead   readahead.Options
 	ctx     context.Context
 
 	mu       sync.Mutex
@@ -51,7 +54,7 @@ func newSession(ctx context.Context, id, dir string, j Job, plan layout, m *Mana
 		return nil, err
 	}
 	return &Session{
-		ID: id, Dir: dir, job: j, plan: plan, limits: m.budget.get(), budget: m.budget, command: m.Command, origin: m.Origin, ctx: ctx,
+		ID: id, Dir: dir, job: j, plan: plan, limits: m.budget.get(), budget: m.budget, command: m.Command, origin: m.Origin, ahead: m.ReadAhead, ctx: ctx,
 		have: map[int]int64{}, waiting: map[int]int{}, playhead: plan.at(j.StartSec), last: time.Now(),
 	}, nil
 }

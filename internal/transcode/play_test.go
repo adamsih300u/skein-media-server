@@ -12,6 +12,7 @@ import (
 
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/playback"
+	"github.com/adamsih300u/skein/internal/readahead"
 )
 
 // sample writes a short file with uneven keyframes in the named container,
@@ -93,6 +94,9 @@ func TestSeekingStaysOnThePlannedTimeline(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			m := NewManager(ctx, t.TempDir(), FFmpeg("ffmpeg"), time.Minute)
+			if os.Getenv("SKEIN_NO_READAHEAD") != "" { // to compare timings
+				m.ReadAhead = readahead.Options{}
+			}
 			l := m.Limits()
 			l.Ahead = 30 * time.Second
 			m.SetLimits(l)

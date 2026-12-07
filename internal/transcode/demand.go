@@ -124,7 +124,7 @@ func (s *Session) restart(from int) error {
 	j := s.job
 	j.Dir = filepath.Join(s.Dir, "run"+strconv.Itoa(s.runs))
 	j.StartSec = s.plan.start(from)
-	r, err := startRun(s.ctx, j, from, s.command)
+	r, err := startRun(s.ctx, j, from, s.command, s.ahead)
 	if err != nil {
 		return err
 	}

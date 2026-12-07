@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"sync"
 	"time"
+
+	"github.com/adamsih300u/skein/internal/readahead"
 )
 
 // Command builds the process for an argument list. Production uses ffmpeg;
@@ -31,6 +33,8 @@ type Manager struct {
 	IdleMax time.Duration // a session unused this long stops ffmpeg and frees disk
 	// Refresh, if set, reloads settings before a session is planned.
 	Refresh func(context.Context)
+	// ReadAhead sizes how far sources are read ahead of ffmpeg.
+	ReadAhead readahead.Options
 	// Audio converts music tracks on the fly; it shares Command.
 	Audio *AudioServer
 
@@ -57,7 +61,7 @@ func (m *Manager) Encoder() string { return m.enc.get() }
 
 // NewManager starts the idle reaper; it and every session end with ctx.
 func NewManager(ctx context.Context, root string, command Command, idleMax time.Duration) *Manager {
-	m := &Manager{Root: root, Command: command, Origin: FFprobe("ffprobe"), Probe: "ffprobe", budget: newBudget(root),
+	m := &Manager{Root: root, Command: command, Origin: FFprobe("ffprobe"), Probe: "ffprobe", budget: newBudget(root), ReadAhead: readahead.Default,
 		Audio: NewAudioServer(command), IdleMax: idleMax, ctx: ctx, sessions: map[string]*Session{}, subSlots: make(chan struct{}, subtitleSlots)}
 	go m.reap()
 	return m
