@@ -43,7 +43,7 @@ Titles tab:
 - Actions: Move to top, Cancel, Retry, Analyze again, Remove
 - Queue: Pause, Resume
 
-Words tab. One list applies to every filtered user:
+Words tab. One list applies to every filtered user (decided 2026-12-08):
 - Categories: Strong, Mild, Blasphemy, Sexual
 - Always mute: your words
 - Never mute: your exceptions

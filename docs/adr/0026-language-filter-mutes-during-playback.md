@@ -14,6 +14,7 @@ Skein listens to a title once and stores every word it hears and every subtitle
 line, with their times. It works out the mutes from these and the word list, and
 silences them in the audio it sends. It never changes the file. An admin chooses
 which titles are analysed, which words count and which users get the filter.
+The server has one word list. It applies to every filtered user.
 
 A title that is not analysed yet plays unfiltered for a filtered user. Skein
 marks it **Not filtered**. The server decides the mark, so every client agrees.
