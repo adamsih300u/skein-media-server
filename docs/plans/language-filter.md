@@ -29,6 +29,32 @@ Use faster-whisper, if its clip passes the accuracy test. It matches more words,
 2. Listen to each clip.
 3. Pass: you hear no listed swear word, and the silence is acceptable.
 
+| Clip | Result |
+|---|---|
+| *Patriots Day* | Pass |
+| *Plane* | Not heard yet |
+| *Twisters* | Not heard yet |
+
+## Admin screens
+Choose **Filter language** on a movie, episode, season or series. Manage the rest in **Admin > Language filter**.
+
+Titles tab:
+- Status: Waiting, Analyzing (percent done), Ready, No text subtitles, Failed (reason)
+- Actions: Move to top, Cancel, Retry, Analyze again, Remove
+- Queue: Pause, Resume
+
+Words tab. One list applies to every filtered user:
+- Categories: Strong, Mild, Blasphemy, Sexual
+- Always mute: your words
+- Never mute: your exceptions
+
+Review, per title:
+- Each mute with its time, word and subtitle line
+- Actions: Play, Unmute, Restore
+- Marks on whole-line mutes and judgement calls
+
+Turn the filter on for a user in **Admin > Users**.
+
 ## Improve
 - Speed up analysis. At the trial rate, a two-hour film takes about 21 hours.
 - Try forced alignment: time the subtitle words against the audio. This can replace most whole-line mutes.
@@ -36,9 +62,17 @@ Use faster-whisper, if its clip passes the accuracy test. It matches more words,
 ## Build order
 1. Analysis job and stored mute times.
 2. Mute in converted audio. Refuse direct play and downloads to filtered users.
-3. Admin screens: titles, words, users.
+3. Admin screens: titles, words, users. Add `skein.yaml` endpoints first.
 4. Review list for words the engine misses.
 5. **Not filtered** mark. Fill in `docs/parity.md`.
+
+## Subtitle coverage
+Counted on 2026-12-08 from the tracks inside each file. Subtitle files beside a video add few movies.
+
+| Library | Titles | Text subtitles inside |
+|---|---|---|
+| Movies | 2290 | 555 |
+| TV | 36283 | 15026 |
 
 ## Open
 - Titles with no text subtitles: mark them **Not filtered** (recommended), or mute from the engine alone.

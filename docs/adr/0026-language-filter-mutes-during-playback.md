@@ -10,7 +10,8 @@ each video file. Skein mounts video libraries read-only, and a track in the file
 is one that any viewer can switch away from.
 
 ## Decision
-Skein listens to a title once, stores the times of the words to mute, and
+Skein listens to a title once and stores every word it hears and every subtitle
+line, with their times. It works out the mutes from these and the word list, and
 silences them in the audio it sends. It never changes the file. An admin chooses
 which titles are analysed, which words count and which users get the filter.
 
@@ -18,6 +19,7 @@ A title that is not analysed yet plays unfiltered for a filtered user. Skein
 marks it **Not filtered**. The server decides the mark, so every client agrees.
 
 ## Consequences
+- A change to the word list applies to analysed titles without a new analysis.
 - Every app gets the same mutes, and a filtered user cannot turn them off.
 - For an analysed title, a filtered user's audio is always converted. Video can
   still pass through.
