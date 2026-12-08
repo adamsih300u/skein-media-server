@@ -1,8 +1,8 @@
 # Keeping libraries current and watched marks in step
 
 ## New files
-Skein re-reads every library on a timer (Admin, Scanning; every 6 hours unless
-changed). Sonarr, Radarr and Lidarr can report changes at once. Make a scan
+Skein re-reads each library on its own timer, every 6 hours unless changed. Set
+it under Admin, Libraries, **Settings**. Sonarr, Radarr and Lidarr can report changes at once. Make a scan
 key under Admin, API keys, then in each app add an **Emby / Jellyfin** connection
 (Settings, Connect) with Skein's host and port, the scan key as API key, **Use
 SSL** if Skein is behind https (port 443), and **Send Notifications** off. Scans

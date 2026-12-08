@@ -10,15 +10,17 @@ ON CONFLICT (library_id) WHERE state = 'queued' DO UPDATE SET run_after = CASE
 END;
 
 -- name: EnqueueDueScans :execrows
--- The timed scan: every library not scanned within the interval and with no
--- scan waiting or running. Safe to run from several processes.
+-- The timed scan: every library with the timer on, not scanned within its
+-- interval and with no scan waiting or running. Safe to run from several
+-- processes.
 INSERT INTO scan_jobs (library_id)
 SELECT l.id FROM libraries l
-WHERE NOT EXISTS (
+WHERE coalesce((l.options->>'scan_interval_minutes')::int, @default_minutes::int) > 0
+  AND NOT EXISTS (
     SELECT 1 FROM scan_jobs j
     WHERE j.library_id = l.id
       AND (j.state IN ('queued', 'running')
-           OR coalesce(j.finished_at, j.created_at) > now() - make_interval(mins => @interval_minutes::int)))
+           OR coalesce(j.finished_at, j.created_at) > now() - make_interval(mins => coalesce((l.options->>'scan_interval_minutes')::int, @default_minutes::int))))
 ON CONFLICT (library_id) WHERE state = 'queued' DO NOTHING;
 
 -- name: ClaimScan :one

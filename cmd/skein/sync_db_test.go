@@ -60,7 +60,7 @@ func TestKeysHooksAndSync(t *testing.T) {
 	}
 	h := newHandler(services.Services{
 		Info: httpserver.ServerInfo{ID: "id", Name: "t", Roles: all}, Auth: svc,
-		Catalog: catalog.NewStore(pool), ScanSchedule: scanschedule.New(pool),
+		Catalog: catalog.NewStore(pool), 
 	})
 	call := func(method, path, body string, header ...string) (int, string) {
 		t.Helper()
@@ -196,8 +196,16 @@ func TestKeysHooksAndSync(t *testing.T) {
 	if got := queued(); got != "Movies now" {
 		t.Errorf("timed scan queued %q", got)
 	}
-	if err := sched.SetMinutes(ctx, 5); err == nil {
-		t.Error("accepted a 5 minute interval")
+	// Each library has its own timer, and 0 turns it off.
+	exec(`DELETE FROM scan_jobs WHERE state = 'queued'`)
+	exec(`UPDATE libraries SET options = options || '{"scan_interval_minutes": 0}' WHERE id = $1`, movies)
+	exec(`UPDATE libraries SET options = options || '{"scan_interval_minutes": 15}' WHERE id = $1`, tv)
+	exec(`UPDATE scan_jobs SET finished_at = now() - interval '20 minutes' WHERE library_id = $1`, tv)
+	if err := sched.QueueDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := queued(); got != "TV now" {
+		t.Errorf("per-library timer queued %q", got)
 	}
 
 	// Revoking works at once on this server, and so does disabling the owner.

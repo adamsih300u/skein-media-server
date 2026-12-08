@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ArtProvider, ArtStatus, LibraryOptions, MetadataSource } from "../api/client";
+  import { href } from "../router.svelte";
   import { getLibraryOptions, refreshLibraryArt, rescanLibraryMetadata, updateLibraryOptions } from "../api/endpoints";
 
   interface Props {
@@ -23,6 +24,15 @@
     { label: "TMDB first, fill gaps from NFO", value: "fetch_first" },
     { label: "NFO only (never ask TMDB)", value: "nfo_only" },
     { label: "TMDB only (ignore NFO text)", value: "fetch_only" },
+  ];
+
+  const timers: [number, string][] = [
+    [0, "Off"],
+    [15, "Every 15 minutes"],
+    [60, "Every hour"],
+    [360, "Every 6 hours"],
+    [720, "Every 12 hours"],
+    [1440, "Once a day"],
   ];
 
   let opts = $state<LibraryOptions | null>(null);
@@ -66,13 +76,26 @@
         language: o.language,
         readNfo: o.readNfo,
         metadataSource: o.metadataSource,
+        scanIntervalMinutes: o.scanIntervalMinutes,
       });
     });
   }
 </script>
 
 {#if opts}
-  <form class="art" onsubmit={save}>
+  <form class="options" onsubmit={save}>
+    <label>
+      Timed scan
+      <select bind:value={opts.scanIntervalMinutes}>
+        {#each timers as [value, label] (value)}<option {value}>{label}</option>{/each}
+        {#if !timers.some(([value]) => value === opts?.scanIntervalMinutes)}
+          <option value={opts.scanIntervalMinutes}>Every {opts.scanIntervalMinutes} minutes</option>
+        {/if}
+      </select>
+    </label>
+    <p class="muted">
+      Finds new and removed files. For changes at once, connect Sonarr, Radarr or Lidarr under <a href={href("/admin/keys")}>API keys</a>.
+    </p>
     <label class="check"><input type="checkbox" bind:checked={opts.preferLocalArt} /> Prefer local art (poster.jpg, fanart.jpg)</label>
     <label class="check"><input type="checkbox" bind:checked={opts.fetchMissingArt} /> Fetch missing art online</label>
     <label class="check"><input type="checkbox" bind:checked={opts.readNfo} /> Read .nfo files (ids and descriptions)</label>
@@ -113,7 +136,7 @@
 {/if}
 
 <style>
-  .art {
+  .options {
     display: grid;
     gap: 0.6rem;
     padding: 0.75rem 0 0.5rem;

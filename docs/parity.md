@@ -38,7 +38,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | "Stops at" on the sleep timer, end time on the music queue | built, awaiting check | no (iPhone has no sleep timer or queue yet) | no | no |
 | Timed scans, Sonarr and Radarr connection and hook (server side) | built, awaiting check | n/a (server does it) | n/a (same) | n/a (same) |
 | Server keys: one admin key to sync every user (ADR 0017) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
-| Scan settings and scan keys (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
+| Timed scan per library and scan keys (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Copy API keys and the app password again (ADR 0025) | built, awaiting check | no (keys are managed on web) | no (same) | no (same) |
 | App keys for sync tools (account page, ADR 0015) | built, awaiting check | no (made once, on web) | no (same) | no (same) |
 | Language filter: mutes and the Not filtered mark (server side, ADR 0026) | built, awaiting check | built, awaiting TestFlight check | no (no app yet; Jellyfin apps get mutes, no mark) | no (no app yet; same) |

@@ -24,8 +24,7 @@
     gap: 0.25rem;
     box-shadow: inset 0 -1px 0 var(--line);
     margin-bottom: 1.5rem;
-    overflow-x: auto;
-    overflow-y: hidden;
+    flex-wrap: wrap;
   }
   a {
     padding: 0.6rem 1rem;

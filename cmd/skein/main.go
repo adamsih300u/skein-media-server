@@ -135,7 +135,6 @@ func run() error {
 		Network:    network,
 		NowPlaying: nowplaying.New(pool, network),
 
-		ScanSchedule: scanschedule.New(pool),
 
 		TranscodeSettings: tcs,
 		Radio:             radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),

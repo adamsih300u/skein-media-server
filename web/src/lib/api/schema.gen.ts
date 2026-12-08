@@ -101,24 +101,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/scan/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** How often libraries are re-read (admin) */
-        get: operations["getScanSettings"];
-        /** Change how often libraries are re-read (admin) */
-        put: operations["setScanSettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/hooks/scan": {
         parameters: {
             query?: never;
@@ -511,7 +493,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Metadata and artwork settings (admin) */
+        /** Scan, metadata and artwork settings (admin) */
         get: operations["getLibraryOptions"];
         put?: never;
         post?: never;
@@ -2069,6 +2051,8 @@ export interface components {
             /** @description Read .nfo files for provider ids and metadata */
             readNfo: boolean;
             metadataSource: components["schemas"]["MetadataSource"];
+            /** @description Minutes between timed scans, 15 to 10080; 0 turns them off */
+            scanIntervalMinutes: number;
         };
         /**
          * @description Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
@@ -2083,6 +2067,7 @@ export interface components {
             language?: string;
             readNfo?: boolean;
             metadataSource?: components["schemas"]["MetadataSource"];
+            scanIntervalMinutes?: number;
         };
         Person: {
             name: string;
@@ -2188,10 +2173,6 @@ export interface components {
         EncoderDevice: {
             path: string;
             present: boolean;
-        };
-        ScanSettings: {
-            /** @description Minutes between timed scans, 15 to 10080; 0 turns them off */
-            intervalMinutes: number;
         };
         ScanHook: {
             eventType?: string;
@@ -3354,55 +3335,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NetworkSettingsView"];
-                };
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-        };
-    };
-    getScanSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScanSettings"];
-                };
-            };
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-        };
-    };
-    setScanSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScanSettings"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScanSettings"];
                 };
             };
             400: components["responses"]["Error"];

@@ -16,7 +16,15 @@ const (
 	StoreMedia   ImageStore = "media"   // next to the media files
 )
 
-// LibraryOptions are a library's metadata and artwork settings, stored as
+// Timed scan limits, in minutes. The default is a backstop; Sonarr and Radarr
+// hooks bring new files in sooner.
+const (
+	DefaultScanMinutes = 360
+	minScanMinutes     = 15
+	maxScanMinutes     = 7 * 24 * 60
+)
+
+// LibraryOptions are a library's scan, metadata and artwork settings, stored as
 // libraries.options jsonb. Missing keys take the defaults, so rows written
 // before an option existed read back with its default.
 type LibraryOptions struct {
@@ -27,6 +35,8 @@ type LibraryOptions struct {
 	Language        string         `json:"language"`
 	ReadNFO         bool           `json:"read_nfo"`
 	MetadataSource  MetadataSource `json:"metadata_source"`
+	// ScanIntervalMinutes is the time between timed scans; 0 turns them off.
+	ScanIntervalMinutes int `json:"scan_interval_minutes"`
 }
 
 // ResolveMetadata picks what to show from an item's .nfo and fetched layers.
@@ -43,7 +53,7 @@ func DefaultLibraryOptions() LibraryOptions {
 	return LibraryOptions{
 		PreferLocalArt: true, FetchMissingArt: true, ImageStore: StoreCentral,
 		Providers: []ImageSource{SourceTMDB, SourceFanart}, Language: "en", ReadNFO: true,
-		MetadataSource: MetaNFOFirst,
+		MetadataSource: MetaNFOFirst, ScanIntervalMinutes: DefaultScanMinutes,
 	}
 }
 
@@ -77,6 +87,9 @@ func (o LibraryOptions) Validate() error {
 	if !o.MetadataSource.Valid() {
 		return fmt.Errorf("%w: metadata_source must be nfo_first, fetch_first, nfo_only or fetch_only", ErrBadOptions)
 	}
+	if n := o.ScanIntervalMinutes; n != 0 && (n < minScanMinutes || n > maxScanMinutes) {
+		return fmt.Errorf("%w: set the timed scan to 0 (off), or %d to %d minutes", ErrBadOptions, minScanMinutes, maxScanMinutes)
+	}
 	if n := len(o.Language); n != 2 && n != 5 {
 		return fmt.Errorf("%w: language must be an ISO 639-1 code like en or en-US", ErrBadOptions)
 	}
@@ -92,6 +105,7 @@ type OptionsPatch struct {
 	Language        *string         `json:"language"`
 	ReadNFO         *bool           `json:"readNfo"`
 	MetadataSource  *MetadataSource `json:"metadataSource"`
+	ScanIntervalMinutes *int `json:"scanIntervalMinutes"`
 }
 
 // DecodeOptionsPatch parses a patch body, rejecting unknown keys.
@@ -113,6 +127,7 @@ func (p OptionsPatch) Apply(o LibraryOptions) LibraryOptions {
 	set(&o.Language, p.Language)
 	set(&o.ReadNFO, p.ReadNFO)
 	set(&o.MetadataSource, p.MetadataSource)
+	set(&o.ScanIntervalMinutes, p.ScanIntervalMinutes)
 	if p.Providers != nil {
 		o.Providers = slices.Clone(*p.Providers)
 	}

@@ -8,7 +8,6 @@
   import LibrariesAdmin from "../lib/components/LibrariesAdmin.svelte";
   import NetworkSettings from "../lib/components/NetworkSettings.svelte";
   import NowPlaying from "../lib/components/NowPlaying.svelte";
-  import ScanAdmin from "../lib/components/ScanAdmin.svelte";
   import KeysAdmin from "../lib/components/KeysAdmin.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
   import TranscodeAdmin from "../lib/components/TranscodeAdmin.svelte";
@@ -25,7 +24,6 @@
   const labels: Record<AdminTab, string> = {
     playing: "Now Playing",
     libraries: "Libraries",
-    scanning: "Scanning",
     users: "Users",
     language: "Language filter",
     livetv: "Live TV",
@@ -66,38 +64,41 @@
   <h1>Admin</h1>
   <TabBar {tabs} active={tab} label="Admin sections" />
 
-  {#if tab === "playing"}
-    <NowPlaying />
-  {:else if tab === "libraries"}
-    <LibrariesAdmin {libraries} {refresh} />
-  {:else if tab === "scanning"}
-    <ScanAdmin />
-  {:else if tab === "users"}
-    <UsersAdmin {libraries} />
-  {:else if tab === "language"}
-    <LanguageAdmin />
-  {:else if tab === "livetv"}
-    <LiveTvAdmin />
-  {:else if tab === "keys"}
-    <KeysAdmin />
-  {:else if tab === "appearance"}
-    <AppearanceAdmin />
-  {:else if tab === "transcode"}
-    <TranscodeSettings />
-    <TranscodeAdmin />
-  {:else if tab === "network"}
-    <NetworkSettings />
-  {:else}
-    {#await info then server}
-      <ServerCard {server} />
-      <Attribution providers={server.providers} />
-    {/await}
-  {/if}
+  <div class="section">
+    {#if tab === "playing"}
+      <NowPlaying />
+    {:else if tab === "libraries"}
+      <LibrariesAdmin {libraries} {refresh} />
+    {:else if tab === "users"}
+      <UsersAdmin {libraries} />
+    {:else if tab === "language"}
+      <LanguageAdmin />
+    {:else if tab === "livetv"}
+      <LiveTvAdmin />
+    {:else if tab === "keys"}
+      <KeysAdmin />
+    {:else if tab === "appearance"}
+      <AppearanceAdmin />
+    {:else if tab === "transcode"}
+      <TranscodeSettings />
+      <TranscodeAdmin />
+    {:else if tab === "network"}
+      <NetworkSettings />
+    {:else}
+      {#await info then server}
+        <ServerCard {server} />
+        <Attribution providers={server.providers} />
+      {/await}
+    {/if}
+  </div>
 </main>
 
 <style>
   main {
     padding: 1.5rem 2rem;
+  }
+  /* The tabs span the page; forms stay a readable width. */
+  .section {
     max-width: 56rem;
   }
   h1 {

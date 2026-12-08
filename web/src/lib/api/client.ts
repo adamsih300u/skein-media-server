@@ -51,7 +51,6 @@ export type TranscodeSettings = Schemas["TranscodeSettings"];
 export type ApiKey = Schemas["ApiKey"];
 export type ApiKeyScope = Schemas["ApiKeyScope"];
 export type CreatedApiKey = Schemas["CreatedApiKey"];
-export type ScanSettings = Schemas["ScanSettings"];
 export type NetworkSettings = Schemas["NetworkSettings"];
 export type NetworkSettingsView = Schemas["NetworkSettingsView"];
 export type TranscodeSettingsView = Schemas["TranscodeSettingsView"];

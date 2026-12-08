@@ -1412,6 +1412,9 @@ type LibraryOptions struct {
 
 	// ReadNfo Read .nfo files for provider ids and metadata
 	ReadNfo bool `json:"readNfo"`
+
+	// ScanIntervalMinutes Minutes between timed scans, 15 to 10080; 0 turns them off
+	ScanIntervalMinutes int `json:"scanIntervalMinutes"`
 }
 
 // LibraryOptionsPatch defines model for LibraryOptionsPatch.
@@ -1421,10 +1424,11 @@ type LibraryOptionsPatch struct {
 	Language        *string     `json:"language,omitempty"`
 
 	// MetadataSource Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
-	MetadataSource *MetadataSource `json:"metadataSource,omitempty"`
-	PreferLocalArt *bool           `json:"preferLocalArt,omitempty"`
-	Providers      *[]ArtProvider  `json:"providers,omitempty"`
-	ReadNfo        *bool           `json:"readNfo,omitempty"`
+	MetadataSource      *MetadataSource `json:"metadataSource,omitempty"`
+	PreferLocalArt      *bool           `json:"preferLocalArt,omitempty"`
+	Providers           *[]ArtProvider  `json:"providers,omitempty"`
+	ReadNfo             *bool           `json:"readNfo,omitempty"`
+	ScanIntervalMinutes *int            `json:"scanIntervalMinutes,omitempty"`
 }
 
 // LiveChannel defines model for LiveChannel.
@@ -2052,12 +2056,6 @@ type ScanHookResult struct {
 	Libraries []string `json:"libraries"`
 }
 
-// ScanSettings defines model for ScanSettings.
-type ScanSettings struct {
-	// IntervalMinutes Minutes between timed scans, 15 to 10080; 0 turns them off
-	IntervalMinutes int `json:"intervalMinutes"`
-}
-
 // ScanState defines model for ScanState.
 type ScanState string
 
@@ -2566,9 +2564,6 @@ type CreateStationJSONRequestBody = StationInput
 // UpdateStationJSONRequestBody defines body for UpdateStation for application/json ContentType.
 type UpdateStationJSONRequestBody = StationInput
 
-// SetScanSettingsJSONRequestBody defines body for SetScanSettings for application/json ContentType.
-type SetScanSettingsJSONRequestBody = ScanSettings
-
 // CompleteSetupJSONRequestBody defines body for CompleteSetup for application/json ContentType.
 type CompleteSetupJSONRequestBody = SetupRequest
 
@@ -2772,7 +2767,7 @@ type ServerInterface interface {
 	// CreateLibrary Add a library (admin) and queue its first scan
 	// (POST /libraries)
 	CreateLibrary(w http.ResponseWriter, r *http.Request)
-	// GetLibraryOptions Metadata and artwork settings (admin)
+	// GetLibraryOptions Scan, metadata and artwork settings (admin)
 	// (GET /libraries/{id}/options)
 	GetLibraryOptions(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// UpdateLibraryOptions Change some settings (admin). Unknown keys are rejected.
@@ -2937,12 +2932,6 @@ type ServerInterface interface {
 	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
 	// (DELETE /recommendations/{id})
 	EndRecommendation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-	// GetScanSettings How often libraries are re-read (admin)
-	// (GET /scan/settings)
-	GetScanSettings(w http.ResponseWriter, r *http.Request)
-	// SetScanSettings Change how often libraries are re-read (admin)
-	// (PUT /scan/settings)
-	SetScanSettings(w http.ResponseWriter, r *http.Request)
 	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
 	// (GET /series/{id})
 	GetBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -6065,34 +6054,6 @@ func (siw *ServerInterfaceWrapper) EndRecommendation(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
-// GetScanSettings operation middleware
-func (siw *ServerInterfaceWrapper) GetScanSettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetScanSettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SetScanSettings operation middleware
-func (siw *ServerInterfaceWrapper) SetScanSettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetScanSettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // GetBookSeries operation middleware
 func (siw *ServerInterfaceWrapper) GetBookSeries(w http.ResponseWriter, r *http.Request) {
 
@@ -6503,8 +6464,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/transcode/settings", wrapper.SetTranscodeSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/network/settings", wrapper.GetNetworkSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/network/settings", wrapper.SetNetworkSettings)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/scan/settings", wrapper.GetScanSettings)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/scan/settings", wrapper.SetScanSettings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/hooks/scan", wrapper.ScanHook)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/keys", wrapper.ListApiKeys)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/keys", wrapper.CreateApiKey)
@@ -12990,119 +12949,6 @@ func (response EndRecommendation404JSONResponse) VisitEndRecommendationResponse(
 	return err
 }
 
-type GetScanSettingsRequestObject struct {
-}
-
-type GetScanSettingsResponseObject interface {
-	VisitGetScanSettingsResponse(w http.ResponseWriter) error
-}
-
-type GetScanSettings200JSONResponse ScanSettings
-
-func (response GetScanSettings200JSONResponse) VisitGetScanSettingsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetScanSettings401JSONResponse struct{ ErrorJSONResponse }
-
-func (response GetScanSettings401JSONResponse) VisitGetScanSettingsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetScanSettings403JSONResponse Error
-
-func (response GetScanSettings403JSONResponse) VisitGetScanSettingsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetScanSettingsRequestObject struct {
-	Body *SetScanSettingsJSONRequestBody
-}
-
-type SetScanSettingsResponseObject interface {
-	VisitSetScanSettingsResponse(w http.ResponseWriter) error
-}
-
-type SetScanSettings200JSONResponse ScanSettings
-
-func (response SetScanSettings200JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetScanSettings400JSONResponse struct{ ErrorJSONResponse }
-
-func (response SetScanSettings400JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetScanSettings401JSONResponse Error
-
-func (response SetScanSettings401JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type SetScanSettings403JSONResponse Error
-
-func (response SetScanSettings403JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type GetBookSeriesRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -14157,7 +14003,7 @@ type StrictServerInterface interface {
 	// CreateLibrary Add a library (admin) and queue its first scan
 	// (POST /libraries)
 	CreateLibrary(ctx context.Context, request CreateLibraryRequestObject) (CreateLibraryResponseObject, error)
-	// GetLibraryOptions Metadata and artwork settings (admin)
+	// GetLibraryOptions Scan, metadata and artwork settings (admin)
 	// (GET /libraries/{id}/options)
 	GetLibraryOptions(ctx context.Context, request GetLibraryOptionsRequestObject) (GetLibraryOptionsResponseObject, error)
 	// UpdateLibraryOptions Change some settings (admin). Unknown keys are rejected.
@@ -14322,12 +14168,6 @@ type StrictServerInterface interface {
 	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
 	// (DELETE /recommendations/{id})
 	EndRecommendation(ctx context.Context, request EndRecommendationRequestObject) (EndRecommendationResponseObject, error)
-	// GetScanSettings How often libraries are re-read (admin)
-	// (GET /scan/settings)
-	GetScanSettings(ctx context.Context, request GetScanSettingsRequestObject) (GetScanSettingsResponseObject, error)
-	// SetScanSettings Change how often libraries are re-read (admin)
-	// (PUT /scan/settings)
-	SetScanSettings(ctx context.Context, request SetScanSettingsRequestObject) (SetScanSettingsResponseObject, error)
 	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
 	// (GET /series/{id})
 	GetBookSeries(ctx context.Context, request GetBookSeriesRequestObject) (GetBookSeriesResponseObject, error)
@@ -17641,61 +17481,6 @@ func (sh *strictHandler) EndRecommendation(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(EndRecommendationResponseObject); ok {
 		if err := validResponse.VisitEndRecommendationResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// GetScanSettings operation middleware
-func (sh *strictHandler) GetScanSettings(w http.ResponseWriter, r *http.Request) {
-	var request GetScanSettingsRequestObject
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.GetScanSettings(ctx, request.(GetScanSettingsRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "GetScanSettings")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(GetScanSettingsResponseObject); ok {
-		if err := validResponse.VisitGetScanSettingsResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// SetScanSettings operation middleware
-func (sh *strictHandler) SetScanSettings(w http.ResponseWriter, r *http.Request) {
-	var request SetScanSettingsRequestObject
-
-	var body SetScanSettingsJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.SetScanSettings(ctx, request.(SetScanSettingsRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "SetScanSettings")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(SetScanSettingsResponseObject); ok {
-		if err := validResponse.VisitSetScanSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

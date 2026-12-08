@@ -136,35 +136,6 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
-  /scan/settings:
-    get:
-      operationId: getScanSettings
-      summary: How often libraries are re-read (admin)
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ScanSettings" }
-        "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
-    put:
-      operationId: setScanSettings
-      summary: Change how often libraries are re-read (admin)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/ScanSettings" }
-      responses:
-        "200":
-          description: Saved
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ScanSettings" }
-        "400": { $ref: "#/components/responses/Error" }
-        "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
   /hooks/scan:
     post:
       operationId: scanHook
@@ -575,7 +546,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
     get:
       operationId: getLibraryOptions
-      summary: Metadata and artwork settings (admin)
+      summary: Scan, metadata and artwork settings (admin)
       responses:
         "200":
           description: OK
@@ -2323,7 +2294,7 @@ components:
       enum: [central, media]
     LibraryOptions:
       type: object
-      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo, metadataSource]
+      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo, metadataSource, scanIntervalMinutes]
       properties:
         preferLocalArt: { type: boolean, description: Sidecar art (poster.jpg...) wins over provider art }
         fetchMissingArt: { type: boolean, description: Fill gaps from online providers }
@@ -2335,6 +2306,9 @@ components:
         language: { type: string, description: "ISO 639-1, e.g. en or en-US" }
         readNfo: { type: boolean, description: Read .nfo files for provider ids and metadata }
         metadataSource: { $ref: "#/components/schemas/MetadataSource" }
+        scanIntervalMinutes:
+          type: integer
+          description: Minutes between timed scans, 15 to 10080; 0 turns them off
     MetadataSource:
       type: string
       description: >
@@ -2355,6 +2329,7 @@ components:
         language: { type: string }
         readNfo: { type: boolean }
         metadataSource: { $ref: "#/components/schemas/MetadataSource" }
+        scanIntervalMinutes: { type: integer }
     Person:
       type: object
       required: [name]
@@ -2482,13 +2457,6 @@ components:
       properties:
         path: { type: string }
         present: { type: boolean }
-    ScanSettings:
-      type: object
-      required: [intervalMinutes]
-      properties:
-        intervalMinutes:
-          type: integer
-          description: Minutes between timed scans, 15 to 10080; 0 turns them off
     ScanHook:
       type: object
       properties:

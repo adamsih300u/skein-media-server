@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Library, LibraryKind } from "../api/client";
   import { createLibrary, scanLibrary } from "../api/endpoints";
-  import LibraryArt from "./LibraryArt.svelte";
+  import LibrarySettings from "./LibrarySettings.svelte";
   import ScanBadge from "./ScanBadge.svelte";
 
   interface Props {
@@ -50,12 +50,12 @@
         <td><ScanBadge scan={lib.scan} /></td>
         <td class="actions">
           <button onclick={() => scan(lib.id)}>Scan</button>
-          <button onclick={() => (open = open === lib.id ? null : lib.id)}>Art</button>
+          <button onclick={() => (open = open === lib.id ? null : lib.id)}>Settings</button>
         </td>
       </tr>
       {#if open === lib.id}
         <tr>
-          <td colspan="5"><LibraryArt libraryId={lib.id} art={lib.art} onchange={refresh} /></td>
+          <td colspan="5"><LibrarySettings libraryId={lib.id} art={lib.art} onchange={refresh} /></td>
         </tr>
       {/if}
     {/each}

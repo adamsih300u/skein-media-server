@@ -17,7 +17,6 @@ import (
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/radio"
-	"github.com/adamsih300u/skein/internal/scanschedule"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
@@ -41,8 +40,6 @@ type Services struct {
 	TranscodeSettings *tcconfig.Applier
 	// Proxies decides whose X-Forwarded-For is believed, for the login throttle.
 	Proxies httpserver.TrustedProxies
-	// ScanSchedule is how often libraries are re-read.
-	ScanSchedule *scanschedule.Store
 	// Network says who is local and limits streams to everyone else.
 	Network *netpolicy.Policy
 	// Radio relays internet radio streams.

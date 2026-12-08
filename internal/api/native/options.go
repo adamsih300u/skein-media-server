@@ -10,7 +10,7 @@ import (
 	"github.com/adamsih300u/skein/internal/media"
 )
 
-// GetLibraryOptions returns a library's metadata and artwork settings.
+// GetLibraryOptions returns a library's scan, metadata and artwork settings.
 func (s *Server) GetLibraryOptions(ctx context.Context, req apitypes.GetLibraryOptionsRequestObject) (apitypes.GetLibraryOptionsResponseObject, error) {
 	if !isAdmin(ctx) {
 		return apitypes.GetLibraryOptions403JSONResponse(errBody(adminOnly)), nil
@@ -68,13 +68,14 @@ func optionsBody(o media.LibraryOptions) apitypes.LibraryOptions {
 	return apitypes.LibraryOptions{
 		PreferLocalArt: o.PreferLocalArt, FetchMissingArt: o.FetchMissingArt,
 		ImageStore: apitypes.ImageStore(o.ImageStore), Providers: ps, Language: o.Language, ReadNfo: o.ReadNFO,
-		MetadataSource: apitypes.MetadataSource(o.MetadataSource),
+		MetadataSource: apitypes.MetadataSource(o.MetadataSource), ScanIntervalMinutes: o.ScanIntervalMinutes,
 	}
 }
 
 func optionsPatch(b apitypes.LibraryOptionsPatch) media.OptionsPatch {
 	p := media.OptionsPatch{
 		PreferLocalArt: b.PreferLocalArt, FetchMissingArt: b.FetchMissingArt, Language: b.Language, ReadNFO: b.ReadNfo,
+		ScanIntervalMinutes: b.ScanIntervalMinutes,
 	}
 	if b.MetadataSource != nil {
 		ms := media.MetadataSource(*b.MetadataSource)
