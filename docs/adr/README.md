@@ -25,5 +25,6 @@
 | 0021 | Admins can write tags into music files | Accepted |
 | 0022 | Live TV is relayed and converted by the server | Superseded by 0023 |
 | 0023 | Live TV is granted like a library | Accepted |
+| 0024 | Music files own their names, years and genres | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

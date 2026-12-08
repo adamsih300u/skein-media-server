@@ -18,6 +18,8 @@ import (
 type ItemEditor struct {
 	Current media.ItemEdit
 	Edited  media.ItemEdit
+	// FromFiles are the fields changed in the music files instead.
+	FromFiles []string
 }
 
 // Editor returns what an admin sees when editing an item.
@@ -54,14 +56,21 @@ func (s *Store) Editor(ctx context.Context, id uuid.UUID) (ItemEditor, error) {
 		Overview: &shown.Overview, Tagline: &shown.Tagline, Genres: &genres, Studio: &shown.Studio,
 		Rating: &shown.Rating, ContentRating: &shown.ContentRating, Premiered: &shown.Premiered,
 	}}
-	return out, nil
+	out.FromFiles, err = s.fromFiles(ctx, it, out.Edited)
+	return out, err
 }
 
 // SetEdit replaces an item's edits. Unset fields return to the scanned and
 // fetched values.
 func (s *Store) SetEdit(ctx context.Context, id uuid.UUID, e media.ItemEdit) (ItemEditor, error) {
-	if _, err := s.adminItem(ctx, id); err != nil {
+	before, err := s.Editor(ctx, id)
+	if err != nil {
 		return ItemEditor{}, err
+	}
+	for _, field := range before.FromFiles {
+		if e.Sets(field) {
+			return ItemEditor{}, fmt.Errorf("%w: %s is changed in the music files", ErrInvalid, field)
+		}
 	}
 	if err := cleanEdit(&e); err != nil {
 		return ItemEditor{}, err
@@ -71,7 +80,7 @@ func (s *Store) SetEdit(ctx context.Context, id uuid.UUID, e media.ItemEdit) (It
 		v := media.SortName(*e.Name)
 		sort = &v
 	}
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if err := q.UpsertItemEdit(ctx, dbq.UpsertItemEditParams{ItemID: id, Name: e.Name, SortName: sort, Year: e.Year}); err != nil {
 			return err

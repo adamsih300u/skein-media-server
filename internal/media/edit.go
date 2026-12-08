@@ -35,3 +35,19 @@ type ItemEdit struct {
 	Year     *int32
 	MetadataEdit
 }
+
+// Sets reports whether e gives a value to the field the API calls name,
+// among those music files can own.
+func (e ItemEdit) Sets(name string) bool {
+	switch name {
+	case "name":
+		return e.Name != nil
+	case "sortName":
+		return e.SortName != nil
+	case "year":
+		return e.Year != nil
+	case "genres":
+		return e.Genres != nil
+	}
+	return false
+}

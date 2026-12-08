@@ -41,16 +41,42 @@ func (s *Store) MusicTags(ctx context.Context, id uuid.UUID) (MusicTagState, err
 	if err != nil {
 		return MusicTagState{}, err
 	}
+	file, err := tagwrite.FileValues(ctx, s.q, it)
+	if err != nil {
+		return MusicTagState{}, err
+	}
 	genres := nonNilStrings(info.Genres)
 	out := MusicTagState{Tracks: len(files), Current: media.MusicEdit{
-		AlbumArtist: &info.AlbumArtist, Album: &info.Album, Year: it.Year, Genres: &genres, Compilation: &info.Compilation,
+		AlbumArtist: &info.AlbumArtist, Album: &info.Album, Year: file.Year, Genres: &genres, Compilation: &info.Compilation,
 	}}
 	if it.Kind == media.Track {
-		out.Current.Title, out.Current.Artist = &it.Name, &info.Artist
+		out.Current.Title, out.Current.Artist = &file.Name, &info.Artist
+		out.Current.TitleSort = &file.SortName
 		out.Current.Track, out.Current.Disc = it.IndexNumber, it.ParentIndexNumber
+		album, err := s.q.GetItem(ctx, *it.ParentID)
+		if err != nil {
+			return MusicTagState{}, err
+		}
+		of, err := tagwrite.FileValues(ctx, s.q, album)
+		if err != nil {
+			return MusicTagState{}, err
+		}
+		out.Current.AlbumSort = &of.SortName
 	} else {
-		out.Current.Album = &it.Name
+		out.Current.Album, out.Current.AlbumSort = &info.Album, &file.SortName
 	}
+	out.Blocked = blocked(files)
+	job, err := s.q.LatestTagJob(ctx, id)
+	if err == nil {
+		out.Job = &job
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return MusicTagState{}, err
+	}
+	return out, nil
+}
+
+// blocked is why the files cannot all be changed, or empty.
+func blocked(files []dbq.TagTargetsRow) string {
 	// One probe per folder: a multi-disc album can span several.
 	seen := map[string]bool{}
 	for _, f := range files {
@@ -60,17 +86,10 @@ func (s *Store) MusicTags(ctx context.Context, id uuid.UUID) (MusicTagState, err
 		}
 		seen[dir] = true
 		if err := tagwrite.Writable(dir); err != nil {
-			out.Blocked = err.Error()
-			break
+			return err.Error()
 		}
 	}
-	job, err := s.q.LatestTagJob(ctx, id)
-	if err == nil {
-		out.Job = &job
-	} else if !errors.Is(err, pgx.ErrNoRows) {
-		return MusicTagState{}, err
-	}
-	return out, nil
+	return ""
 }
 
 // WriteMusicTags queues a change to the files of an album or track.

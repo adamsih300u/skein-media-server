@@ -34,8 +34,32 @@ ORDER BY i.parent_index_number, i.index_number, i.path;
 SELECT * FROM music_info WHERE item_id = $1;
 
 -- name: DropItemEdits :exec
--- The files now say it, so an older database edit must not mask them.
-UPDATE item_edits SET name = NULL, sort_name = NULL, year = NULL WHERE item_id = ANY (@ids::uuid[]);
+-- The files now say it, so an older database edit must not mask it. Only the
+-- fields that were written are dropped.
+UPDATE item_edits SET
+    name = CASE WHEN @drop_name::boolean THEN NULL ELSE name END,
+    sort_name = CASE WHEN @drop_sort::boolean THEN NULL ELSE sort_name END,
+    year = CASE WHEN @drop_year::boolean THEN NULL ELSE year END
+WHERE item_id = ANY (@ids::uuid[]);
+
+-- name: DropGenreEdits :exec
+UPDATE item_metadata SET edited = edited - 'genres'
+WHERE item_id = ANY (@ids::uuid[]) AND edited ? 'genres';
+
+-- name: TrackGroups :many
+-- The albums and artists these tracks sit under.
+SELECT g.id FROM items g
+WHERE EXISTS (SELECT 1 FROM items t WHERE t.id = ANY (@ids::uuid[]) AND g.id IN (t.parent_id, t.series_id));
+
+-- name: RefreshGroupGenres :exec
+-- A rescan only adds to an album's or artist's genres; after a tag write they
+-- are what the tracks now say.
+UPDATE music_info m SET genres = ARRAY(
+    SELECT DISTINCT g.genre FROM items t
+    JOIN music_info tm ON tm.item_id = t.id
+    CROSS JOIN LATERAL unnest(tm.genres) AS g(genre)
+    WHERE t.kind = 'track' AND (t.parent_id = m.item_id OR t.series_id = m.item_id))
+WHERE m.item_id = ANY (@ids::uuid[]);
 
 -- name: RenameAlbum :exec
 -- Keeps the album's id (favorites, tags, history) under its new tag identity,

@@ -20,6 +20,10 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
 
+  const inFiles = (key: EditField): boolean => (editor?.fromFiles as readonly string[] | undefined)?.includes(key) ?? false;
+  const shown = $derived(EDIT_FIELDS.filter((f) => !inFiles(f.key)));
+  const elsewhere = $derived(EDIT_FIELDS.filter((f) => inFiles(f.key)).map((f) => f.label.replace(/ \(.*\)/, "")));
+
   async function run(fn: () => Promise<void>): Promise<void> {
     busy = true;
     error = null;
@@ -62,7 +66,10 @@
   <form onsubmit={save}>
     <h3>Edit details</h3>
     {#if editor && draft}
-      {#each EDIT_FIELDS as field (field.key)}
+      {#if elsewhere.length}
+        <p class="muted">{elsewhere.join(", ")}: saved in the music files. Use Edit file tags on an album or track.</p>
+      {/if}
+      {#each shown as field (field.key)}
         {@const undone = reset.includes(field.key)}
         <label>
           <span>

@@ -20,6 +20,8 @@ type MusicTags struct {
 	Artist      string
 	AlbumArtist string
 	Album       string
+	TitleSort   string // how the title sorts, when the file says
+	AlbumSort   string
 	Genres      []string
 	Year        *int32
 	Track       *int32
@@ -55,6 +57,8 @@ func ParseMusicTags(raw map[string]string) MusicTags {
 		Artist:      get("artist"),
 		AlbumArtist: get("album_artist", "albumartist", "album artist"),
 		Album:       get("album"),
+		TitleSort:   get("titlesort", "title-sort", "sort_name"),
+		AlbumSort:   get("albumsort", "album-sort", "sort_album"),
 		Genres:      splitList(get("genre")),
 		Year:        parseYear(get("date", "year", "originaldate", "originalyear")),
 		Compilation: truthy(get("compilation", "itunescompilation", "cpil")),

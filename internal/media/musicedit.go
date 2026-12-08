@@ -6,12 +6,14 @@ import (
 )
 
 // MusicEdit is a change to the tags in music files. Unset fields are left as
-// they are. Title, Artist, Track and Disc apply to a single track.
+// they are. Title, TitleSort, Artist, Track and Disc apply to a single track.
 type MusicEdit struct {
 	Title       *string   `json:"title,omitempty"`
 	Artist      *string   `json:"artist,omitempty"`
 	AlbumArtist *string   `json:"album_artist,omitempty"`
 	Album       *string   `json:"album,omitempty"`
+	TitleSort   *string   `json:"title_sort,omitempty"`
+	AlbumSort   *string   `json:"album_sort,omitempty"`
 	Track       *int32    `json:"track,omitempty"`
 	Disc        *int32    `json:"disc,omitempty"`
 	Year        *int32    `json:"year,omitempty"`
@@ -21,7 +23,7 @@ type MusicEdit struct {
 
 // TrackOnly reports whether e touches fields an album cannot share.
 func (e MusicEdit) TrackOnly() bool {
-	return e.Title != nil || e.Artist != nil || e.Track != nil || e.Disc != nil
+	return e.Title != nil || e.TitleSort != nil || e.Artist != nil || e.Track != nil || e.Disc != nil
 }
 
 // Tags is e as TagLib property names. An empty list removes the tag.
@@ -41,6 +43,8 @@ func (e MusicEdit) Tags() map[string][]string {
 	text("ARTIST", e.Artist)
 	text("ALBUMARTIST", e.AlbumArtist)
 	text("ALBUM", e.Album)
+	text("TITLESORT", e.TitleSort)
+	text("ALBUMSORT", e.AlbumSort)
 	number("TRACKNUMBER", e.Track)
 	number("DISCNUMBER", e.Disc)
 	number("DATE", e.Year)

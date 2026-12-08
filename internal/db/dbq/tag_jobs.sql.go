@@ -87,13 +87,40 @@ func (q *Queries) CreateTagJob(ctx context.Context, arg CreateTagJobParams) (Tag
 	return i, err
 }
 
-const dropItemEdits = `-- name: DropItemEdits :exec
-UPDATE item_edits SET name = NULL, sort_name = NULL, year = NULL WHERE item_id = ANY ($1::uuid[])
+const dropGenreEdits = `-- name: DropGenreEdits :exec
+UPDATE item_metadata SET edited = edited - 'genres'
+WHERE item_id = ANY ($1::uuid[]) AND edited ? 'genres'
 `
 
-// The files now say it, so an older database edit must not mask them.
-func (q *Queries) DropItemEdits(ctx context.Context, ids []uuid.UUID) error {
-	_, err := q.db.Exec(ctx, dropItemEdits, ids)
+func (q *Queries) DropGenreEdits(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, dropGenreEdits, ids)
+	return err
+}
+
+const dropItemEdits = `-- name: DropItemEdits :exec
+UPDATE item_edits SET
+    name = CASE WHEN $1::boolean THEN NULL ELSE name END,
+    sort_name = CASE WHEN $2::boolean THEN NULL ELSE sort_name END,
+    year = CASE WHEN $3::boolean THEN NULL ELSE year END
+WHERE item_id = ANY ($4::uuid[])
+`
+
+type DropItemEditsParams struct {
+	DropName bool
+	DropSort bool
+	DropYear bool
+	Ids      []uuid.UUID
+}
+
+// The files now say it, so an older database edit must not mask it. Only the
+// fields that were written are dropped.
+func (q *Queries) DropItemEdits(ctx context.Context, arg DropItemEditsParams) error {
+	_, err := q.db.Exec(ctx, dropItemEdits,
+		arg.DropName,
+		arg.DropSort,
+		arg.DropYear,
+		arg.Ids,
+	)
 	return err
 }
 
@@ -162,6 +189,22 @@ func (q *Queries) LatestTagJob(ctx context.Context, itemID uuid.UUID) (TagJob, e
 		&i.FinishedAt,
 	)
 	return i, err
+}
+
+const refreshGroupGenres = `-- name: RefreshGroupGenres :exec
+UPDATE music_info m SET genres = ARRAY(
+    SELECT DISTINCT g.genre FROM items t
+    JOIN music_info tm ON tm.item_id = t.id
+    CROSS JOIN LATERAL unnest(tm.genres) AS g(genre)
+    WHERE t.kind = 'track' AND (t.parent_id = m.item_id OR t.series_id = m.item_id))
+WHERE m.item_id = ANY ($1::uuid[])
+`
+
+// A rescan only adds to an album's or artist's genres; after a tag write they
+// are what the tracks now say.
+func (q *Queries) RefreshGroupGenres(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, refreshGroupGenres, ids)
+	return err
 }
 
 const renameAlbum = `-- name: RenameAlbum :exec
@@ -262,6 +305,32 @@ func (q *Queries) TagTargets(ctx context.Context, itemID uuid.UUID) ([]TagTarget
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const trackGroups = `-- name: TrackGroups :many
+SELECT g.id FROM items g
+WHERE EXISTS (SELECT 1 FROM items t WHERE t.id = ANY ($1::uuid[]) AND g.id IN (t.parent_id, t.series_id))
+`
+
+// The albums and artists these tracks sit under.
+func (q *Queries) TrackGroups(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, trackGroups, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

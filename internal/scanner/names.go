@@ -51,6 +51,14 @@ func cleanTitle(s string) string {
 // sortName is the shared rule for sort names.
 func sortName(name string) string { return media.SortName(name) }
 
+// sortAs prefers a file's own sort tag over the rule.
+func sortAs(tag, name string) string {
+	if tag != "" {
+		return strings.ToLower(tag)
+	}
+	return sortName(name)
+}
+
 // episodeNumbers finds S01E02 or 1x02 in a file name. ok is false if neither.
 func episodeNumbers(name string) (season, episode int32, rest string, ok bool) {
 	if m := sxeRe.FindStringSubmatchIndex(name); m != nil {

@@ -2449,6 +2449,8 @@ export interface components {
             premiered?: string;
         };
         ItemEditor: {
+            /** @description Fields that live in the item's music files. They are changed with file tags, and setting one here is refused. */
+            fromFiles: ("name" | "sortName" | "year" | "genres")[];
             current: components["schemas"]["ItemEdit"];
             edited: components["schemas"]["ItemEdit"];
         };
@@ -2457,6 +2459,10 @@ export interface components {
             artist?: string;
             albumArtist?: string;
             album?: string;
+            /** @description Track only; empty removes the tag */
+            titleSort?: string;
+            /** @description Empty removes the tag */
+            albumSort?: string;
             trackNumber?: number;
             discNumber?: number;
             year?: number;

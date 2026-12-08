@@ -3,6 +3,7 @@ import type { ItemEditor } from "./api/client";
 import { toDraft, toEdit } from "./itemEdit";
 
 const editor: ItemEditor = {
+  fromFiles: [],
   current: { name: "Heat", sortName: "heat", year: 1995, overview: "plot", genres: ["Crime"], tagline: "mine" },
   edited: { tagline: "mine" },
 };

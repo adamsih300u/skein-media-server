@@ -32,6 +32,7 @@ func (s *Server) WriteMusicTags(ctx context.Context, req apitypes.WriteMusicTags
 	b := req.Body
 	st, err := s.Catalog.WriteMusicTags(manage(ctx), req.Id, media.MusicEdit{
 		Title: b.Title, Artist: b.Artist, AlbumArtist: b.AlbumArtist, Album: b.Album,
+		TitleSort: b.TitleSort, AlbumSort: b.AlbumSort,
 		Track: int32p(b.TrackNumber), Disc: int32p(b.DiscNumber), Year: int32p(b.Year),
 		Genres: b.Genres, Compilation: b.Compilation,
 	})
@@ -62,6 +63,7 @@ func musicTagBody(st catalog.MusicTagState) apitypes.MusicTagState {
 		Tracks: st.Tracks, Writable: st.Blocked == "", Reason: st.Blocked,
 		Current: apitypes.MusicTagEdit{
 			Title: c.Title, Artist: c.Artist, AlbumArtist: c.AlbumArtist, Album: c.Album,
+			TitleSort: c.TitleSort, AlbumSort: c.AlbumSort,
 			TrackNumber: intp(c.Track), DiscNumber: intp(c.Disc), Year: intp(c.Year),
 			Genres: c.Genres, Compilation: c.Compilation,
 		},

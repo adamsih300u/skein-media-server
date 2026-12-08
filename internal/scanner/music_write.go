@@ -82,7 +82,7 @@ func (w *musicWriter) groupID(ctx context.Context, q *dbq.Queries, g *group, see
 	}
 	id, err := q.UpsertMusicFolder(ctx, dbq.UpsertMusicFolderParams{
 		ID: id, LibraryID: w.lib, ParentID: parent, SeriesID: parent, Kind: g.kind, Key: g.key,
-		Name: g.name, SortName: sortName(g.name), Year: g.year,
+		Name: g.name, SortName: sortAs(g.sort, g.name), Year: g.year,
 	})
 	if err != nil {
 		return uuid.Nil, err
@@ -94,7 +94,7 @@ func (w *musicWriter) groupID(ctx context.Context, q *dbq.Queries, g *group, see
 func trackParams(lib, id, album, artist uuid.UUID, t musicTrack) dbq.UpsertMediaParams {
 	p := dbq.UpsertMediaParams{
 		ID: id, LibraryID: lib, ParentID: &album, SeriesID: &artist, Kind: media.Track,
-		Key: t.path, Path: &t.path, Name: t.name, SortName: sortName(t.name), Year: t.tags.Year,
+		Key: t.path, Path: &t.path, Name: t.name, SortName: sortAs(t.tags.TitleSort, t.name), Year: t.tags.Year,
 		IndexNumber: t.number, ParentIndexNumber: &t.disc,
 		SizeBytes: &t.size, Mtime: &t.mtime, DurationMs: t.r.durationMs,
 		Container: container(t.path), Streams: t.r.streams,

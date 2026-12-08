@@ -87,7 +87,7 @@ func run() error {
 	if cfg.Roles.Has(roles.Scanner) {
 		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
-		go tagwrite.NewWorker(pool, cfg.FFmpeg).Run(ctx)
+		go tagwrite.NewWorker(pool, cfg.FFmpeg, sc).Run(ctx)
 		go scanschedule.New(pool).Run(ctx)
 	}
 	var tc *transcode.Manager

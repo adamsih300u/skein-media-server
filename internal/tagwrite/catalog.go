@@ -3,42 +3,40 @@ package tagwrite
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
-// catalog follows the written files: drops masking edits, keeps a renamed
-// album's identity, and queues the scan that rereads the files.
+// catalog follows the written files: drops the edits that would mask them and
+// keeps a renamed album's identity.
 func (w *Worker) catalog(ctx context.Context, item dbq.Item, e media.MusicEdit, written []dbq.TagTargetsRow, wholeAlbum bool, artist string) error {
 	return pgx.BeginFunc(ctx, w.pool, func(tx pgx.Tx) error {
 		q := w.q.WithTx(tx)
-		ids := []uuid.UUID{item.ID}
-		for _, t := range written {
-			ids = append(ids, t.ID)
-		}
-		if err := q.DropItemEdits(ctx, ids); err != nil {
+		// Read before the edits are dropped: items shows edited values.
+		current, err := FileValues(ctx, q, item)
+		if err != nil {
 			return err
 		}
-		if wholeAlbum {
-			if err := renameAlbum(ctx, q, item, e, artist); err != nil {
-				return err
-			}
+		if err := dropMasked(ctx, q, item, e, written); err != nil {
+			return err
 		}
-		return q.EnqueueScan(ctx, dbq.EnqueueScanParams{LibraryID: item.LibraryID})
+		if !wholeAlbum {
+			return nil
+		}
+		return renameAlbum(ctx, q, item, e, current, artist)
 	})
 }
 
 // renameAlbum sets what a rescan only ever adds to: an album's year only
 // moves earlier there, and its genres are a union.
-func renameAlbum(ctx context.Context, q *dbq.Queries, item dbq.Item, e media.MusicEdit, artist string) error {
+func renameAlbum(ctx context.Context, q *dbq.Queries, item dbq.Item, e media.MusicEdit, current Values, artist string) error {
 	info, err := q.GetMusicInfoRow(ctx, item.ID)
 	if err != nil {
 		return err
 	}
-	name, year, genres, comp := item.Name, item.Year, info.Genres, info.Compilation
+	name, year, genres, comp := info.Album, current.Year, info.Genres, info.Compilation
 	if e.Album != nil {
 		name = *e.Album
 	}
@@ -55,7 +53,7 @@ func renameAlbum(ctx context.Context, q *dbq.Queries, item dbq.Item, e media.Mus
 		comp = *e.Compilation
 	}
 	if err := q.RenameAlbum(ctx, dbq.RenameAlbumParams{
-		ID: item.ID, NewKey: media.AlbumKey(artist, name, info.MbidAlbum), Name: name, SortName: media.SortName(name), Year: year,
+		ID: item.ID, NewKey: media.AlbumKey(artist, name, info.MbidAlbum), Name: name, SortName: media.SortName(name), Year: year, // the rescan applies a sort tag
 	}); err != nil {
 		return err
 	}

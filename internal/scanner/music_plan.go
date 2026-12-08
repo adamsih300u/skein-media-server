@@ -15,6 +15,7 @@ type group struct {
 	kind   media.ItemKind
 	key    string
 	name   string
+	sort   string // from the sort tag; empty derives it from name
 	path   *string
 	year   *int32
 	parent *group
@@ -136,6 +137,9 @@ func (g *group) addTrack(t media.MusicTags, artist string) {
 		if !slices.Contains(g.genres, genre) {
 			g.genres = append(g.genres, genre)
 		}
+	}
+	if g.sort == "" {
+		g.sort = t.AlbumSort
 	}
 	if g.tags.AlbumGain.DB == nil {
 		g.tags.AlbumGain = t.AlbumGain

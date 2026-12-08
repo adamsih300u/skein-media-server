@@ -2765,8 +2765,14 @@ components:
         premiered: { type: string, description: "YYYY-MM-DD, or empty" }
     ItemEditor:
       type: object
-      required: [current, edited]
+      required: [current, edited, fromFiles]
       properties:
+        fromFiles:
+          type: array
+          description: >
+            Fields that live in the item's music files. They are changed with
+            file tags, and setting one here is refused.
+          items: { type: string, enum: [name, sortName, year, genres] }
         current: { $ref: "#/components/schemas/ItemEdit" }
         edited: { $ref: "#/components/schemas/ItemEdit" }
     MusicTagEdit:
@@ -2776,6 +2782,8 @@ components:
         artist: { type: string, maxLength: 500 }
         albumArtist: { type: string, maxLength: 500 }
         album: { type: string, maxLength: 500 }
+        titleSort: { type: string, maxLength: 500, description: "Track only; empty removes the tag" }
+        albumSort: { type: string, maxLength: 500, description: "Empty removes the tag" }
         trackNumber: { type: integer, minimum: 1, maximum: 999 }
         discNumber: { type: integer, minimum: 1, maximum: 99 }
         year: { type: integer, minimum: 1, maximum: 3000 }

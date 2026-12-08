@@ -6,8 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"path/filepath"
+	"slices"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -20,11 +23,17 @@ type Worker struct {
 	pool   *pgxpool.Pool
 	q      *dbq.Queries
 	ffmpeg string
+	rescan Rescanner
+}
+
+// Rescanner rereads folders whose files were just written.
+type Rescanner interface {
+	RescanFolders(ctx context.Context, libraryID uuid.UUID, dirs []string) error
 }
 
 // NewWorker returns a Worker that checks audio with ffmpeg.
-func NewWorker(pool *pgxpool.Pool, ffmpeg string) *Worker {
-	return &Worker{pool: pool, q: dbq.New(pool), ffmpeg: ffmpeg}
+func NewWorker(pool *pgxpool.Pool, ffmpeg string, rescan Rescanner) *Worker {
+	return &Worker{pool: pool, q: dbq.New(pool), ffmpeg: ffmpeg, rescan: rescan}
 }
 
 // Run claims jobs until ctx ends.
@@ -74,11 +83,12 @@ func (w *Worker) apply(ctx context.Context, job dbq.TagJob) error {
 	album := item.Kind == media.Album
 	oldArtist := ""
 	if album {
-		parent, err := w.q.GetItem(ctx, *item.ParentID)
+		// What the files say, not a name an admin gave the artist in Skein.
+		info, err := w.q.GetMusicInfoRow(ctx, item.ID)
 		if err != nil {
 			return err
 		}
-		oldArtist = parent.Name
+		oldArtist = info.AlbumArtist
 	}
 	var failed []error
 	ids := []dbq.TagTargetsRow{}
@@ -107,8 +117,27 @@ func (w *Worker) apply(ctx context.Context, job dbq.TagJob) error {
 		if err := w.catalog(ctx, item, job.Changes, ids, album && len(failed) == 0, oldArtist); err != nil {
 			return err
 		}
+		if err := w.reread(ctx, item.LibraryID, ids); err != nil {
+			return err
+		}
 	}
 	return errors.Join(failed...)
+}
+
+// reread rescans the written files' folders before the job counts as done, so
+// the page shows the new tags. The library scan queued after it picks up what
+// one folder cannot, such as folder art for an album that moved.
+func (w *Worker) reread(ctx context.Context, libraryID uuid.UUID, written []dbq.TagTargetsRow) error {
+	var dirs []string
+	for _, t := range written {
+		if dir := filepath.Dir(*t.Path); !slices.Contains(dirs, dir) {
+			dirs = append(dirs, dir)
+		}
+	}
+	if err := w.rescan.RescanFolders(ctx, libraryID, dirs); err != nil {
+		slog.Warn("tags: folder rescan failed; the library scan will reread", "err", err)
+	}
+	return w.q.EnqueueScan(ctx, dbq.EnqueueScanParams{LibraryID: libraryID})
 }
 
 // fileTags is the change for one file. The album artist is always written, so

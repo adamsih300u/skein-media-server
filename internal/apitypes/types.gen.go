@@ -171,6 +171,30 @@ func (e ImageStore) Valid() bool {
 	}
 }
 
+// Defines values for ItemEditorFromFiles.
+const (
+	ItemEditorFromFilesGenres   ItemEditorFromFiles = "genres"
+	ItemEditorFromFilesName     ItemEditorFromFiles = "name"
+	ItemEditorFromFilesSortName ItemEditorFromFiles = "sortName"
+	ItemEditorFromFilesYear     ItemEditorFromFiles = "year"
+)
+
+// Valid indicates whether the value is a known member of the ItemEditorFromFiles enum.
+func (e ItemEditorFromFiles) Valid() bool {
+	switch e {
+	case ItemEditorFromFilesGenres:
+		return true
+	case ItemEditorFromFilesName:
+		return true
+	case ItemEditorFromFilesSortName:
+		return true
+	case ItemEditorFromFilesYear:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ItemImageLocation.
 const (
 	ItemImageLocationCentral ItemImageLocation = "central"
@@ -1107,7 +1131,13 @@ type ItemEdit struct {
 type ItemEditor struct {
 	Current ItemEdit `json:"current"`
 	Edited  ItemEdit `json:"edited"`
+
+	// FromFiles Fields that live in the item's music files. They are changed with file tags, and setting one here is refused.
+	FromFiles []ItemEditorFromFiles `json:"fromFiles"`
 }
+
+// ItemEditorFromFiles defines model for ItemEditor.FromFiles.
+type ItemEditorFromFiles string
 
 // ItemImage defines model for ItemImage.
 type ItemImage struct {
@@ -1358,15 +1388,21 @@ type MusicInfo struct {
 
 // MusicTagEdit defines model for MusicTagEdit.
 type MusicTagEdit struct {
-	Album       *string   `json:"album,omitempty"`
-	AlbumArtist *string   `json:"albumArtist,omitempty"`
+	Album       *string `json:"album,omitempty"`
+	AlbumArtist *string `json:"albumArtist,omitempty"`
+
+	// AlbumSort Empty removes the tag
+	AlbumSort   *string   `json:"albumSort,omitempty"`
 	Artist      *string   `json:"artist,omitempty"`
 	Compilation *bool     `json:"compilation,omitempty"`
 	DiscNumber  *int      `json:"discNumber,omitempty"`
 	Genres      *[]string `json:"genres,omitempty"`
 	Title       *string   `json:"title,omitempty"`
-	TrackNumber *int      `json:"trackNumber,omitempty"`
-	Year        *int      `json:"year,omitempty"`
+
+	// TitleSort Track only; empty removes the tag
+	TitleSort   *string `json:"titleSort,omitempty"`
+	TrackNumber *int    `json:"trackNumber,omitempty"`
+	Year        *int    `json:"year,omitempty"`
 }
 
 // MusicTagJob defines model for MusicTagJob.
