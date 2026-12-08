@@ -19,17 +19,19 @@ From a script:
 Use [WatchState](https://github.com/arabcoders/watchstate). Skein has no sync
 engine of its own (ADR 0017).
 
-1. In Skein, make a key. An admin syncing several people makes a **server key**
-   under Admin, API keys. Someone syncing only themselves makes one on their
-   account page, under "Sync tools and apps".
-2. In WatchState, add a backend of type **Jellyfin** with Skein's address and
-   that key. Add your existing server (Emby or Jellyfin) as another backend.
-3. First run, so a fresh Skein can't mark anything unwatched elsewhere: enable
-   **import** on the existing server only and **export** to Skein. Check the
-   result in Skein.
-4. Then enable import on Skein too, so what you watch here flows back.
+WatchState keeps one watch history for each **identity**. Backends for two people
+in one identity merge their histories. Use one identity for each person.
 
-With a server key, add Skein once per user in WatchState (or use its sub-users
-feature) with the same key, and pick the user each time. Titles are matched by
-the IMDb, TMDB and TVDB ids Skein has for movies and series; episodes follow
-their series.
+1. In Skein, make a key. To sync several people, make a **server key** under
+   Admin, API keys. To sync only yourself, make one on your account page, under
+   "Sync tools and apps".
+2. In WatchState, under the `main` identity, add your existing server and then
+   Skein (type **Jellyfin**). Pick the same person on both.
+3. On your existing server, enable import only. On Skein, enable export only.
+4. To add more people, open **Settings > Identities > Match & Provision**. Match
+   each person's names, then click **Create identities**.
+5. Run the import and export. Check each person's watched marks in Skein.
+6. Enable import on Skein, so what you watch here flows back.
+
+Titles are matched by the IMDb, TMDB and TVDB ids Skein has for movies and
+series. Episodes follow their series.
