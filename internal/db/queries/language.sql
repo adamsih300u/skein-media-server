@@ -11,10 +11,10 @@ WHERE i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
 ORDER BY i.parent_index_number, i.index_number, i.sort_name
 ON CONFLICT (item_id) DO UPDATE SET
     state = 'queued', error = '', progress = 0, position = nextval('language_queue_order')
-WHERE language_jobs.state IN ('failed', 'no_subtitles');
+WHERE language_jobs.state = 'failed';
 
 -- name: ListLanguageJobs :many
-SELECT j.item_id, j.state, j.progress, j.error,
+SELECT j.item_id, j.state, j.progress, j.error, j.no_subtitles,
        (j.state = 'done' AND j.source_size IS DISTINCT FROM coalesce(i.size_bytes, 0))::boolean AS stale,
        i.name, i.kind, i.index_number, i.parent_index_number,
        coalesce(s.name, '')::text AS series_name
@@ -43,8 +43,20 @@ WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
 
 -- name: FinishLanguageJob :exec
 UPDATE language_jobs SET state = @state, error = @error, progress = 100, source_size = @source_size,
-    heard = @heard, lines = @lines, unmuted = '{}', muted_lines = '{}', finished_at = now()
+    heard = @heard, lines = @lines, no_subtitles = (@lines::jsonb = '[]'::jsonb), unmuted = '{}', muted_lines = '{}', finished_at = now()
 WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
+
+-- name: ListLanguageJobsWithoutLines :many
+SELECT j.item_id, j.state, j.no_subtitles, i.path, i.streams
+FROM language_jobs j JOIN items i ON i.id = j.item_id
+WHERE j.lines = '[]'::jsonb AND j.state <> 'failed';
+
+-- name: FlagLanguageSubtitles :exec
+UPDATE language_jobs SET no_subtitles = @no_subtitles WHERE item_id = @item_id AND state <> 'done';
+
+-- name: AddLanguageLines :exec
+UPDATE language_jobs SET lines = @lines, no_subtitles = false
+WHERE item_id = @item_id AND state = 'done' AND lines = '[]'::jsonb;
 
 -- name: GetLanguageJob :one
 SELECT j.*, coalesce(i.size_bytes, 0)::bigint AS size_now

@@ -27,6 +27,8 @@ marks it **Not filtered**. The server decides the mark, so every client agrees.
 - For an analysed title, Skein refuses direct play and downloads of the original
   file to filtered users.
 - A filtered user can hear swearing in a title that is not analysed yet.
+- A title with no text subtitles relies on the speech engine alone. More words
+  slip through, and Skein warns the admin.
 - Skein's apps show the mark. Other apps that use the Jellyfin API may not.
 - Other media servers that read the same files do not get the filter.
 - Live TV is not filtered.

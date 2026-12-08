@@ -55,19 +55,23 @@
       </li>
     {/each}
   </ul>
-  <label>
-    Mute another line
-    <input bind:value={find} placeholder="Words or a time, such as 1:19" />
-  </label>
-  <ul>
-    {#each found as l (l.startMs)}
-      <li>
-        <span class="time">{clock(l.startMs)}</span>
-        <span class="text">{l.text}</span>
-        <button onclick={() => change({ startMs: l.startMs, muted: true, line: true })}>Mute line</button>
-      </li>
-    {/each}
-  </ul>
+  {#if data.lines.length > 0}
+    <label>
+      Mute another line
+      <input bind:value={find} placeholder="Words or a time, such as 1:19" />
+    </label>
+    <ul>
+      {#each found as l (l.startMs)}
+        <li>
+          <span class="time">{clock(l.startMs)}</span>
+          <span class="text">{l.text}</span>
+          <button onclick={() => change({ startMs: l.startMs, muted: true, line: true })}>Mute line</button>
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="muted">To mute a line yourself, add an English subtitle file beside the video.</p>
+  {/if}
 {/if}
 
 <style>

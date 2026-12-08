@@ -36,6 +36,7 @@ func NewWorker(s *Service, ffmpeg, dataDir string) *Worker {
 // Run claims jobs until ctx ends. It waits while the queue is paused or the
 // speech service does not answer, so jobs are not failed for that.
 func (w *Worker) Run(ctx context.Context) {
+	go w.watch(ctx)
 	for ctx.Err() == nil {
 		if w.next(ctx) {
 			continue
@@ -125,12 +126,9 @@ func (w *Worker) analyse(ctx context.Context, job dbq.ClaimLanguageJobRow, progr
 	if item.SizeBytes != nil {
 		res.size = *item.SizeBytes
 	}
+	// Without subtitles the audio is still heard.
 	if res.lines, err = subtitleLines(ctx, w.ffmpeg, *item.Path, item.Streams); err != nil {
-		return res, err
-	}
-	if len(res.lines) == 0 {
-		res.state = "no_subtitles"
-		return res, nil
+		slog.Warn("language: analysing without subtitles", "item", job.ItemID, "err", err)
 	}
 	if err := os.MkdirAll(w.scratch, 0o700); err != nil {
 		return res, err

@@ -1874,7 +1874,7 @@ export interface components {
             paused: boolean;
         };
         /** @enum {string} */
-        LanguageState: "queued" | "running" | "done" | "failed" | "noSubtitles";
+        LanguageState: "queued" | "running" | "done" | "failed";
         LanguageTitle: {
             /** Format: uuid */
             itemId: string;
@@ -1884,6 +1884,8 @@ export interface components {
             /** @description Percent done while running */
             progress: number;
             error: string;
+            /** @description No English text subtitles. Only the speech engine finds words. */
+            noSubtitles: boolean;
         };
         LanguageFilter: {
             settings: components["schemas"]["LanguageSettings"];

@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,7 +22,8 @@ import (
 )
 
 // TestAnalyseAndMute runs a title through the queue with a stand-in speech
-// engine, then checks that the filter ffmpeg is given silences the word.
+// engine, then checks that the filter ffmpeg is given silences the word. The
+// title starts without subtitles and gets them afterwards.
 func TestAnalyseAndMute(t *testing.T) {
 	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
@@ -33,9 +35,6 @@ func TestAnalyseAndMute(t *testing.T) {
 	root := t.TempDir()
 	video := filepath.Join(root, "Film (2020).mkv")
 	srt := filepath.Join(root, "Film (2020).en.srt")
-	if err := os.WriteFile(srt, []byte("1\n00:00:02,000 --> 00:00:03,000\nOh, shit.\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
 	if out, err := exec.Command(ffmpeg, "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:d=6", "-f", "lavfi",
 		"-i", "sine=d=6", "-c:v", "mpeg4", "-c:a", "aac", video).CombinedOutput(); err != nil {
 		t.Fatalf("%s", out)
@@ -60,9 +59,11 @@ func TestAnalyseAndMute(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	var heard atomic.Int32
 	speech := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		n, _ := io.Copy(io.Discard, r.Body)
 		if r.URL.Path == "/transcribe" {
+			heard.Add(1)
 			if n < 5*32000 {
 				t.Errorf("got %d bytes of audio", n)
 			}
@@ -81,7 +82,8 @@ func TestAnalyseAndMute(t *testing.T) {
 	}
 	work, stop := context.WithCancel(ctx)
 	defer stop()
-	go langjobs.NewWorker(s, ffmpeg, t.TempDir()).Run(work)
+	worker := langjobs.NewWorker(s, ffmpeg, t.TempDir())
+	go worker.Run(work)
 	for got.Mark != langjobs.Filtered {
 		select {
 		case <-ctx.Done():
@@ -109,6 +111,24 @@ func TestAnalyseAndMute(t *testing.T) {
 	}
 	if muted, loud := level("2.4"), level("4"); !strings.HasPrefix(muted, "-9") || strings.HasPrefix(loud, "-9") {
 		t.Fatalf("muted %s dB, elsewhere %s dB", muted, loud)
+	}
+	if jobs, err := s.Jobs(ctx); err != nil || !jobs[0].NoSubtitles {
+		t.Fatalf("not flagged: %+v %v", jobs, err)
+	}
+	// A subtitle file added later applies without hearing the title again. It
+	// has a word the engine missed, so that line is muted.
+	if err := os.WriteFile(srt, []byte("1\n00:00:02,000 --> 00:00:03,000\nOh, shit.\n\n2\n00:00:04,500 --> 00:00:05,500\nShit.\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := worker.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	later, err := s.ForPlayback(ctx, user, item)
+	if err != nil || strings.Count(later.AudioFilter, "between") != 2 || heard.Load() != 1 {
+		t.Fatalf("with subtitles: %+v, heard %d times, %v", later, heard.Load(), err)
+	}
+	if jobs, err := s.Jobs(ctx); err != nil || jobs[0].NoSubtitles {
+		t.Fatalf("still flagged: %+v %v", jobs, err)
 	}
 	// Taking the category away applies at once, without a new analysis.
 	if _, err := s.SaveSettings(ctx, langjobs.Settings{}); err != nil {

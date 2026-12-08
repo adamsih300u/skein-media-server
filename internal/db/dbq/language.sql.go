@@ -13,6 +13,21 @@ import (
 	"github.com/google/uuid"
 )
 
+const addLanguageLines = `-- name: AddLanguageLines :exec
+UPDATE language_jobs SET lines = $1, no_subtitles = false
+WHERE item_id = $2 AND state = 'done' AND lines = '[]'::jsonb
+`
+
+type AddLanguageLinesParams struct {
+	Lines  []byte
+	ItemID uuid.UUID
+}
+
+func (q *Queries) AddLanguageLines(ctx context.Context, arg AddLanguageLinesParams) error {
+	_, err := q.db.Exec(ctx, addLanguageLines, arg.Lines, arg.ItemID)
+	return err
+}
+
 const beatLanguageJob = `-- name: BeatLanguageJob :execrows
 UPDATE language_jobs SET progress = $1, heartbeat_at = now()
 WHERE item_id = $2 AND attempt = $3 AND state = 'running'
@@ -72,7 +87,7 @@ func (q *Queries) DeleteLanguageJob(ctx context.Context, itemID uuid.UUID) (int6
 
 const finishLanguageJob = `-- name: FinishLanguageJob :exec
 UPDATE language_jobs SET state = $1, error = $2, progress = 100, source_size = $3,
-    heard = $4, lines = $5, unmuted = '{}', muted_lines = '{}', finished_at = now()
+    heard = $4, lines = $5, no_subtitles = ($5::jsonb = '[]'::jsonb), unmuted = '{}', muted_lines = '{}', finished_at = now()
 WHERE item_id = $6 AND attempt = $7 AND state = 'running'
 `
 
@@ -99,8 +114,22 @@ func (q *Queries) FinishLanguageJob(ctx context.Context, arg FinishLanguageJobPa
 	return err
 }
 
+const flagLanguageSubtitles = `-- name: FlagLanguageSubtitles :exec
+UPDATE language_jobs SET no_subtitles = $1 WHERE item_id = $2 AND state <> 'done'
+`
+
+type FlagLanguageSubtitlesParams struct {
+	NoSubtitles bool
+	ItemID      uuid.UUID
+}
+
+func (q *Queries) FlagLanguageSubtitles(ctx context.Context, arg FlagLanguageSubtitlesParams) error {
+	_, err := q.db.Exec(ctx, flagLanguageSubtitles, arg.NoSubtitles, arg.ItemID)
+	return err
+}
+
 const getLanguageJob = `-- name: GetLanguageJob :one
-SELECT j.item_id, j.state, j.position, j.attempt, j.progress, j.error, j.source_size, j.heard, j.lines, j.unmuted, j.muted_lines, j.created_at, j.heartbeat_at, j.finished_at, coalesce(i.size_bytes, 0)::bigint AS size_now
+SELECT j.item_id, j.state, j.position, j.attempt, j.progress, j.error, j.source_size, j.heard, j.lines, j.unmuted, j.muted_lines, j.created_at, j.heartbeat_at, j.finished_at, j.no_subtitles, coalesce(i.size_bytes, 0)::bigint AS size_now
 FROM language_jobs j JOIN items i ON i.id = j.item_id WHERE j.item_id = $1
 `
 
@@ -119,6 +148,7 @@ type GetLanguageJobRow struct {
 	CreatedAt   time.Time
 	HeartbeatAt *time.Time
 	FinishedAt  *time.Time
+	NoSubtitles bool
 	SizeNow     int64
 }
 
@@ -140,13 +170,14 @@ func (q *Queries) GetLanguageJob(ctx context.Context, itemID uuid.UUID) (GetLang
 		&i.CreatedAt,
 		&i.HeartbeatAt,
 		&i.FinishedAt,
+		&i.NoSubtitles,
 		&i.SizeNow,
 	)
 	return i, err
 }
 
 const listLanguageJobs = `-- name: ListLanguageJobs :many
-SELECT j.item_id, j.state, j.progress, j.error,
+SELECT j.item_id, j.state, j.progress, j.error, j.no_subtitles,
        (j.state = 'done' AND j.source_size IS DISTINCT FROM coalesce(i.size_bytes, 0))::boolean AS stale,
        i.name, i.kind, i.index_number, i.parent_index_number,
        coalesce(s.name, '')::text AS series_name
@@ -162,6 +193,7 @@ type ListLanguageJobsRow struct {
 	State             string
 	Progress          int32
 	Error             string
+	NoSubtitles       bool
 	Stale             bool
 	Name              string
 	Kind              media.ItemKind
@@ -184,12 +216,53 @@ func (q *Queries) ListLanguageJobs(ctx context.Context) ([]ListLanguageJobsRow, 
 			&i.State,
 			&i.Progress,
 			&i.Error,
+			&i.NoSubtitles,
 			&i.Stale,
 			&i.Name,
 			&i.Kind,
 			&i.IndexNumber,
 			&i.ParentIndexNumber,
 			&i.SeriesName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLanguageJobsWithoutLines = `-- name: ListLanguageJobsWithoutLines :many
+SELECT j.item_id, j.state, j.no_subtitles, i.path, i.streams
+FROM language_jobs j JOIN items i ON i.id = j.item_id
+WHERE j.lines = '[]'::jsonb AND j.state <> 'failed'
+`
+
+type ListLanguageJobsWithoutLinesRow struct {
+	ItemID      uuid.UUID
+	State       string
+	NoSubtitles bool
+	Path        *string
+	Streams     media.Streams
+}
+
+func (q *Queries) ListLanguageJobsWithoutLines(ctx context.Context) ([]ListLanguageJobsWithoutLinesRow, error) {
+	rows, err := q.db.Query(ctx, listLanguageJobsWithoutLines)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLanguageJobsWithoutLinesRow{}
+	for rows.Next() {
+		var i ListLanguageJobsWithoutLinesRow
+		if err := rows.Scan(
+			&i.ItemID,
+			&i.State,
+			&i.NoSubtitles,
+			&i.Path,
+			&i.Streams,
 		); err != nil {
 			return nil, err
 		}
@@ -223,7 +296,7 @@ WHERE i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
 ORDER BY i.parent_index_number, i.index_number, i.sort_name
 ON CONFLICT (item_id) DO UPDATE SET
     state = 'queued', error = '', progress = 0, position = nextval('language_queue_order')
-WHERE language_jobs.state IN ('failed', 'no_subtitles')
+WHERE language_jobs.state = 'failed'
 `
 
 // The language filter. Run as the owning role: admin callers are checked

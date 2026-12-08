@@ -17,15 +17,16 @@ import (
 // untagged one is taken to be English.
 var english = []string{"eng", "en", "english", ""}
 
-// subtitleLines reads the English text subtitles of a video: a full track
+type track struct {
+	input string
+	index int
+	lang  string
+}
+
+// subtitleTrack picks the English text subtitles of a video: a full track
 // inside the file, else a subtitle file beside it. Forced tracks hold only
-// foreign lines, so they do not count. No lines means none were found.
-func subtitleLines(ctx context.Context, ffmpeg, path string, streams media.Streams) ([]langfilter.Line, error) {
-	type track struct {
-		input string
-		index int
-		lang  string
-	}
+// foreign lines, so they do not count.
+func subtitleTrack(path string, streams media.Streams) (track, bool) {
 	var found []track
 	for _, st := range streams.Text() {
 		if !st.Forced {
@@ -39,12 +40,20 @@ func subtitleLines(ctx context.Context, ffmpeg, path string, streams media.Strea
 	}
 	found = slices.DeleteFunc(found, func(t track) bool { return !slices.Contains(english, t.lang) })
 	if len(found) == 0 {
-		return nil, nil
+		return track{}, false
 	}
 	// A track tagged English beats an untagged one.
-	best := found[0]
 	if i := slices.IndexFunc(found, func(t track) bool { return t.lang != "" }); i >= 0 {
-		best = found[i]
+		return found[i], true
+	}
+	return found[0], true
+}
+
+// subtitleLines reads the cues of that track. No lines means there is none.
+func subtitleLines(ctx context.Context, ffmpeg, path string, streams media.Streams) ([]langfilter.Line, error) {
+	best, ok := subtitleTrack(path, streams)
+	if !ok {
+		return nil, nil
 	}
 	out, err := run(ctx, ffmpeg, "-i", best.input, "-map", "0:"+strconv.Itoa(best.index), "-f", "webvtt", "-")
 	if err != nil {

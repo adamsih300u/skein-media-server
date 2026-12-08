@@ -31,7 +31,7 @@ func (s *Server) GetLanguageFilter(ctx context.Context, _ apitypes.GetLanguageFi
 	}
 	for i, j := range jobs {
 		out.Titles[i] = apitypes.LanguageTitle{ItemId: j.ItemID, Name: languageName(j), State: languageState(j),
-			Progress: int(j.Progress), Error: j.Error}
+			Progress: int(j.Progress), Error: j.Error, NoSubtitles: j.NoSubtitles}
 	}
 	return out, nil
 }
@@ -48,11 +48,8 @@ func languageName(j dbq.ListLanguageJobsRow) string {
 }
 
 func languageState(j dbq.ListLanguageJobsRow) apitypes.LanguageState {
-	switch {
-	case j.Stale: // the file was replaced; it is analysed again
+	if j.Stale { // the file was replaced; it is analysed again
 		return apitypes.LanguageState("queued")
-	case j.State == "no_subtitles":
-		return apitypes.LanguageState("noSubtitles")
 	}
 	return apitypes.LanguageState(j.State)
 }

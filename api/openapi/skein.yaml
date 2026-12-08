@@ -2119,16 +2119,17 @@ components:
         paused: { type: boolean }
     LanguageState:
       type: string
-      enum: [queued, running, done, failed, noSubtitles]
+      enum: [queued, running, done, failed]
     LanguageTitle:
       type: object
-      required: [itemId, name, state, progress, error]
+      required: [itemId, name, state, progress, error, noSubtitles]
       properties:
         itemId: { type: string, format: uuid }
         name: { type: string, description: "Title; an episode includes its series and number" }
         state: { $ref: "#/components/schemas/LanguageState" }
         progress: { type: integer, description: Percent done while running }
         error: { type: string }
+        noSubtitles: { type: boolean, description: "No English text subtitles. Only the speech engine finds words." }
     LanguageFilter:
       type: object
       required: [settings, speechReady, titles]

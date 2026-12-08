@@ -323,11 +323,10 @@ func (e LanguageMark) Valid() bool {
 
 // Defines values for LanguageState.
 const (
-	LanguageStateDone        LanguageState = "done"
-	LanguageStateFailed      LanguageState = "failed"
-	LanguageStateNoSubtitles LanguageState = "noSubtitles"
-	LanguageStateQueued      LanguageState = "queued"
-	LanguageStateRunning     LanguageState = "running"
+	LanguageStateDone    LanguageState = "done"
+	LanguageStateFailed  LanguageState = "failed"
+	LanguageStateQueued  LanguageState = "queued"
+	LanguageStateRunning LanguageState = "running"
 )
 
 // Valid indicates whether the value is a known member of the LanguageState enum.
@@ -336,8 +335,6 @@ func (e LanguageState) Valid() bool {
 	case LanguageStateDone:
 		return true
 	case LanguageStateFailed:
-		return true
-	case LanguageStateNoSubtitles:
 		return true
 	case LanguageStateQueued:
 		return true
@@ -1361,6 +1358,9 @@ type LanguageTitle struct {
 
 	// Name Title; an episode includes its series and number
 	Name string `json:"name"`
+
+	// NoSubtitles No English text subtitles. Only the speech engine finds words.
+	NoSubtitles bool `json:"noSubtitles"`
 
 	// Progress Percent done while running
 	Progress int           `json:"progress"`

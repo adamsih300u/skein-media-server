@@ -19,7 +19,6 @@
     running: "Analyzing",
     done: "Ready",
     failed: "Failed",
-    noSubtitles: "No text subtitles",
   };
   // The first rows only, so a library of episodes stays quick to draw.
   const shown = 200;
@@ -54,11 +53,13 @@
             <button onclick={() => (reviewing = reviewing === t.itemId ? null : t.itemId)}>{reviewing === t.itemId ? "Close" : "Review"}</button>
             <button onclick={() => run(() => changeLanguageTitle(t.itemId, "again"))}>Analyze again</button>
           {/if}
-          {#if t.state === "failed" || t.state === "noSubtitles"}<button onclick={() => run(() => changeLanguageTitle(t.itemId, "again"))}>Retry</button>{/if}
+          {#if t.state === "failed"}<button onclick={() => run(() => changeLanguageTitle(t.itemId, "again"))}>Retry</button>{/if}
           <button onclick={() => run(() => removeLanguageTitle(t.itemId))}>{t.state === "queued" || t.state === "running" ? "Cancel" : "Remove"}</button>
         </div>
         {#if t.state === "failed"}<p class="error">{t.error}</p>{/if}
-        {#if t.state === "noSubtitles"}<p class="muted">Add an English subtitle file beside the video, then retry.</p>{/if}
+        {#if t.noSubtitles && t.state !== "failed"}
+          <p class="warn">No text subtitles. More words can slip through. To catch more, add an English subtitle file beside the video.</p>
+        {/if}
         {#if reviewing === t.itemId && t.state === "done"}<LanguageReview id={t.itemId} />{/if}
       </li>
     {/each}
@@ -90,7 +91,8 @@
     color: var(--muted);
     font-size: 0.9rem;
   }
-  .error {
+  .error,
+  .warn {
     color: var(--error);
   }
 </style>

@@ -45,7 +45,8 @@ On *Patriots Day* a little swearing slipped through in noisy scenes.
 Choose **Filter language** on a movie, episode, season or series. Manage the rest in **Admin > Language filter**.
 
 Titles tab:
-- Status: Waiting, Analyzing (percent done), Ready, No text subtitles, Failed (reason)
+- Status: Waiting, Analyzing (percent done), Ready, Failed (reason)
+- Warning: No text subtitles. The title is analyzed from its audio. A subtitle file added later applies without a new analysis.
 - Actions: Move to top, Cancel, Retry, Analyze again, Remove
 - Queue: Pause, Resume
 

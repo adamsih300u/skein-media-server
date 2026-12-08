@@ -201,6 +201,7 @@ type LanguageJob struct {
 	CreatedAt   time.Time
 	HeartbeatAt *time.Time
 	FinishedAt  *time.Time
+	NoSubtitles bool
 }
 
 type Library struct {
