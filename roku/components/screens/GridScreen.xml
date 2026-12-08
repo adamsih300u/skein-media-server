@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="GridScreen" extends="BaseScreen">
+    <children>
+        <Label id="title" translation="[100, 50]" width="1720" font="font:LargeBoldSystemFont" />
+        <MarkupGrid
+            id="grid"
+            translation="[100, 150]"
+            itemComponentName="PosterTile"
+            itemSize="[220, 400]"
+            itemSpacing="[30, 40]"
+            numColumns="7"
+            numRows="2" />
+        <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />
+    </children>
+</component>

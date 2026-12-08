@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PosterTile" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+    </interface>
+    <children>
+        <Rectangle id="back" width="220" height="330" />
+        <Poster id="poster" width="220" height="330" loadDisplayMode="scaleToFit" />
+        <Rectangle id="progress" translation="[0, 322]" height="8" visible="false" />
+        <Label id="title" translation="[0, 336]" width="220" font="font:SmallestBoldSystemFont" />
+        <Label id="line" translation="[0, 366]" width="220" font="font:SmallestSystemFont" />
+    </children>
+</component>

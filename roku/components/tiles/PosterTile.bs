@@ -1,0 +1,29 @@
+import "pkg:/source/lib/theme.gen.bs"
+
+sub init()
+    colors = Theme.colors()
+    m.top.findNode("back").color = colors.panel
+    m.progress = m.top.findNode("progress")
+    m.progress.color = colors.accent
+    m.poster = m.top.findNode("poster")
+    m.title = m.top.findNode("title")
+    m.line = m.top.findNode("line")
+    m.title.color = colors.text
+    m.line.color = colors.muted
+end sub
+
+sub onContent()
+    content = m.top.itemContent
+    if content = invalid then return
+    m.poster.uri = content.HDPosterUrl
+    m.title.text = content.title
+    m.line.text = content.shortDescriptionLine1
+
+    data = content.data
+    watched = 0.0
+    if data.userData <> invalid and data.durationMs <> invalid
+        if data.durationMs > 0 then watched = data.userData.positionMs / data.durationMs
+    end if
+    m.progress.visible = watched > 0
+    m.progress.width = 220 * watched
+end sub

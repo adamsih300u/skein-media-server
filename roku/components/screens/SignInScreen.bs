@@ -1,0 +1,132 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/store.bs"
+import "pkg:/source/lib/device.bs"
+import "pkg:/source/lib/theme.gen.bs"
+
+' Shows a code, then waits for someone signed in to approve it (ADR 0019).
+sub init()
+    colors = Theme.colors()
+    m.link = m.top.findNode("link")
+    m.code = m.top.findNode("code")
+    m.status = m.top.findNode("status")
+    m.link.color = colors.accent
+    m.code.color = colors.accent
+    m.status.color = colors.error
+    m.top.findNode("hint").color = colors.muted
+    m.poll = m.top.findNode("poll")
+    m.poll.observeField("fire", "claim")
+    m.secret = ""
+    m.top.observeField("shown", "onShown")
+    m.top.observeField("closing", "onClosing")
+end sub
+
+sub onShown()
+    m.top.setFocus(true)
+    if m.global.server = ""
+        askServer()
+    else
+        requestCode()
+    end if
+end sub
+
+sub onClosing()
+    m.poll.control = "stop"
+end sub
+
+sub askServer()
+    m.poll.control = "stop"
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = "Server address"
+    dialog.text = m.global.server
+    dialog.buttons = ["OK", "Cancel"]
+    dialog.observeField("buttonSelected", "onServerButton")
+    dialog.observeField("wasClosed", "onDialogClosed")
+    m.dialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onServerButton()
+    if m.dialog.buttonSelected = 0
+        server = Store.serverAddress(m.dialog.text)
+        if server <> ""
+            m.global.server = server
+            Store.write("server", server)
+        end if
+    end if
+    m.dialog.close = true
+end sub
+
+sub onDialogClosed()
+    m.top.setFocus(true)
+    if m.global.server <> "" then requestCode()
+end sub
+
+sub requestCode()
+    m.poll.control = "stop"
+    m.secret = ""
+    m.code.text = ""
+    m.link.text = ""
+    m.status.text = ""
+    send(Api.startCodeSignIn(), "onCode", signInRequest())
+end sub
+
+function signInRequest() as Api.CodeSignInRequest
+    return {
+        deviceId: Device.id()
+        deviceName: Device.name()
+        client: "Skein for Roku"
+        clientVersion: CreateObject("roAppInfo").GetVersion()
+    }
+end function
+
+sub onCode(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    signIn = result.body as Api.CodeSignIn
+    m.secret = signIn.secret
+    m.link.text = signIn.linkUrl
+    m.code.text = Left(signIn.code, 3) + " " + Mid(signIn.code, 4)
+    m.poll.duration = signIn.pollSeconds
+    m.poll.control = "start"
+end sub
+
+sub claim()
+    if m.secret = "" then return
+    send(Api.claimCodeSignIn(), "onClaim", { "secret": m.secret })
+end sub
+
+sub onClaim(event as object)
+    result = event.getData()
+    if m.secret = "" or result.status = 202 then return
+    if result.status = 200
+        m.secret = ""
+        m.poll.control = "stop"
+        session = result.body as Api.Session
+        m.global.token = session.token
+        Store.write("token", session.token)
+        Store.write("server", m.global.server)
+        m.top.go = { reset: "HomeScreen" }
+    else if result.status = 404
+        requestCode()
+    else if result.status = 403
+        m.poll.control = "stop"
+        m.status.text = failure(result)
+    end if
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "options"
+        askServer()
+        return true
+    end if
+    if key = "OK"
+        requestCode()
+        return true
+    end if
+    return false
+end function

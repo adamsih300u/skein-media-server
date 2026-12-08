@@ -1,0 +1,86 @@
+import "pkg:/source/lib/store.bs"
+import "pkg:/source/lib/theme.gen.bs"
+
+' Owns the screen stack and the signed-in state every screen reads.
+sub init()
+    m.top.backgroundUri = ""
+    m.top.backgroundColor = Theme.colors().bg
+
+    agent = CreateObject("roHttpAgent")
+    agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    agent.InitClientCertificates()
+    m.top.setHttpAgent(agent)
+
+    api = CreateObject("roSGNode", "ApiTask")
+    api.observeField("unauthorized", "onUnauthorized")
+    server = Store.read("server")
+    if server = "" then server = Store.serverAddress(CreateObject("roAppInfo").GetValue("skein_default_server"))
+    m.global.addFields({ api: api, server: server, token: Store.read("token") })
+
+    m.screens = m.top.findNode("screens")
+    if m.global.token = ""
+        reset("SignInScreen")
+    else
+        reset("HomeScreen")
+    end if
+end sub
+
+sub push(name as string, params as object)
+    below = top()
+    if below <> invalid then below.visible = false
+    screen = CreateObject("roSGNode", name)
+    screen.observeField("go", "onGo")
+    screen.params = params
+    m.screens.appendChild(screen)
+    screen.shown = true
+end sub
+
+sub pop()
+    screen = top()
+    screen.closing = true
+    m.screens.removeChild(screen)
+    below = top()
+    below.visible = true
+    below.shown = true
+end sub
+
+sub reset(name as string)
+    while m.screens.getChildCount() > 0
+        screen = top()
+        screen.closing = true
+        m.screens.removeChild(screen)
+    end while
+    push(name, {})
+end sub
+
+function top() as object
+    count = m.screens.getChildCount()
+    if count = 0 then return invalid
+    return m.screens.getChild(count - 1)
+end function
+
+sub onGo(event as object)
+    go = event.getData()
+    if go.back <> invalid
+        if m.screens.getChildCount() > 1 then pop()
+    else if go.reset <> invalid
+        reset(go.reset)
+    else
+        push(go.screen, go.params)
+    end if
+end sub
+
+sub onUnauthorized()
+    if m.global.token = "" then return
+    m.global.token = ""
+    Store.write("token", "")
+    reset("SignInScreen")
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back" and m.screens.getChildCount() > 1
+        pop()
+        return true
+    end if
+    return false
+end function

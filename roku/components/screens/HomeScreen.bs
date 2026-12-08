@@ -1,0 +1,134 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/store.bs"
+import "pkg:/source/lib/tiles.bs"
+import "pkg:/source/lib/theme.gen.bs"
+
+' Continue watching, the libraries, then what is new in each.
+sub init()
+    colors = Theme.colors()
+    m.top.findNode("brand").color = colors.accent
+    m.top.findNode("hint").color = colors.muted
+    m.rows = m.top.findNode("rows")
+    m.rows.observeField("rowItemSelected", "onSelected")
+    m.status = m.top.findNode("status")
+    m.top.observeField("shown", "onShown")
+end sub
+
+sub onShown()
+    if m.rows.content = invalid
+        m.status.text = "Loading..."
+        m.top.setFocus(true)
+    else
+        m.rows.setFocus(true)
+    end if
+    send(Api.listLibraries(), "onLibraries")
+end sub
+
+sub onLibraries(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    ' Music and audiobooks aren't on the TV yet.
+    m.libraries = []
+    libraries = result.body as Api.Library[]
+    for each entry in libraries
+        if entry.kind = "movies" or entry.kind = "shows" then m.libraries.push(entry)
+    end for
+
+    m.found = []
+    m.waiting = m.libraries.count() + 1
+    send(Api.resumeItems(), "onRow", invalid, { "limit": 20 }, "0")
+    for i = 0 to m.libraries.count() - 1
+        query = { "libraryId": m.libraries[i].id, "limit": 20 }
+        send(Api.latestItems(), "onRow", invalid, query, (i + 1).ToStr())
+    end for
+end sub
+
+sub onRow(event as object)
+    result = event.getData()
+    index = event.getRoSGNode().id.ToInt()
+    items = []
+    if result.status = 200
+        page = result.body as Api.ItemPage
+        items = page.items
+    end if
+    while m.found.count() <= index
+        m.found.push([])
+    end while
+    m.found[index] = items
+    m.waiting = m.waiting - 1
+    if m.waiting = 0 then render()
+end sub
+
+sub render()
+    root = CreateObject("roSGNode", "ContentNode")
+    addRow(root, "Continue watching", itemTiles(m.found[0]))
+    libraries = []
+    for each entry in m.libraries
+        libraries.push(Tiles.library(m.global.server, entry))
+    end for
+    addRow(root, "Libraries", libraries)
+    for i = 0 to m.libraries.count() - 1
+        addRow(root, "New in " + m.libraries[i].name, itemTiles(m.found[i + 1]))
+    end for
+
+    if root.getChildCount() = 0
+        m.status.text = "No movies or shows. Add a library in Skein, or ask an admin for access."
+        return
+    end if
+    m.status.text = ""
+    focused = m.rows.rowItemFocused
+    m.rows.content = root
+    if focused <> invalid
+        if focused.count() = 2 then m.rows.jumpToRowItem = focused
+    end if
+    if m.top.visible then m.rows.setFocus(true)
+end sub
+
+function itemTiles(items as object) as object
+    nodes = []
+    for each entry in items
+        nodes.push(Tiles.item(m.global.server, entry))
+    end for
+    return nodes
+end function
+
+sub addRow(root as object, title as string, nodes as object)
+    if nodes.count() = 0 then return
+    row = root.createChild("ContentNode")
+    row.title = title
+    row.appendChildren(nodes)
+end sub
+
+sub onSelected()
+    at = m.rows.rowItemSelected
+    content = m.rows.content.getChild(at[0]).getChild(at[1])
+    m.top.go = Tiles.target(content.data)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "options"
+        dialog = CreateObject("roSGNode", "StandardMessageDialog")
+        dialog.title = "Sign out"
+        dialog.message = ["Sign this Roku out of Skein?"]
+        dialog.buttons = ["Sign out", "Cancel"]
+        dialog.observeField("buttonSelected", "onSignOutButton")
+        m.dialog = dialog
+        m.top.getScene().dialog = dialog
+        return true
+    end if
+    return false
+end function
+
+sub onSignOutButton()
+    choice = m.dialog.buttonSelected
+    m.dialog.close = true
+    if choice <> 0 then return
+    send(Api.logout())
+    m.global.token = ""
+    Store.write("token", "")
+    m.top.go = { reset: "SignInScreen" }
+end sub

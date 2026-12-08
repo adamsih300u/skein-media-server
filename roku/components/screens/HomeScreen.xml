@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="HomeScreen" extends="BaseScreen">
+    <children>
+        <Label translation="[100, 50]" font="font:LargeBoldSystemFont" text="Skein" id="brand" />
+        <Label id="hint" translation="[1220, 66]" width="600" horizAlign="right" font="font:SmallestSystemFont" text="Press * to sign out." />
+        <RowList
+            id="rows"
+            translation="[100, 150]"
+            itemComponentName="PosterTile"
+            itemSize="[1820, 470]"
+            rowItemSize="[[220, 400]]"
+            rowItemSpacing="[[30, 0]]"
+            showRowLabel="[true]"
+            numRows="2"
+            rowFocusAnimationStyle="floatingFocus" />
+        <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />
+    </children>
+</component>

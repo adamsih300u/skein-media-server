@@ -1,0 +1,306 @@
+' Generated from api/openapi/skein.yaml by scripts/gen-api.mjs. Do not edit.
+namespace Api
+    interface Route
+        method as string
+        path as string
+    end interface
+    interface ArtStatus
+        state as string
+        optional error as string
+        itemsDone as integer
+        imagesSaved as integer
+        optional finishedAt as string
+    end interface
+    interface BookInfo
+        narrator as string
+        optional subtitle as string
+        optional publisher as string
+        description as string
+        optional language as string
+        genres as string[]
+        series as BookSeriesRef[]
+    end interface
+    interface BookSeriesRef
+        id as string
+        name as string
+        sequence as string
+    end interface
+    interface BudgetStatus
+        limited as boolean
+        optional maxMinutes as integer
+        optional windowHours as integer
+        optional usedMinutes as integer
+        optional leftMinutes as integer
+        optional nextAt as string
+    end interface
+    interface CodeClaim
+        secret as string
+    end interface
+    interface CodeSignIn
+        code as string
+        secret as string
+        linkUrl as string
+        expiresInSeconds as integer
+        pollSeconds as integer
+    end interface
+    interface CodeSignInRequest
+        deviceId as string
+        optional deviceName as string
+        optional client as string
+        optional clientVersion as string
+    end interface
+    interface CodecLimit
+        codec as string
+        optional maxBitDepth as integer
+        optional maxHeight as integer
+    end interface
+    interface CodecProfile
+        container as string
+        video as string[]
+        audio as string[]
+    end interface
+    interface Error
+        message as string
+    end interface
+    interface Item
+        id as string
+        libraryId as string
+        optional parentId as string
+        optional seriesId as string
+        kind as string
+        name as string
+        optional year as integer
+        optional indexNumber as integer
+        optional parentIndexNumber as integer
+        optional durationMs as longinteger
+        optional width as integer
+        optional height as integer
+        optional childCount as longinteger
+        optional seriesName as string
+        optional artistName as string
+        optional newCount as integer
+        dateAdded as string
+        optional imageTags as object
+        optional userData as UserData
+    end interface
+    interface ItemDetail extends Item
+        optional container as string
+        optional sizeBytes as longinteger
+        optional path as string
+        optional metadata as ItemMetadata
+        optional music as MusicInfo
+        optional book as BookInfo
+        streams as MediaStream[]
+    end interface
+    enum ItemKind
+        movie = "movie"
+        series = "series"
+        season = "season"
+        episode = "episode"
+        artist = "artist"
+        album = "album"
+        track = "track"
+        author = "author"
+        book = "book"
+        part = "part"
+    end enum
+    interface ItemMetadata
+        optional overview as string
+        optional tagline as string
+        genres as string[]
+        optional studio as string
+        optional rating as float
+        optional contentRating as string
+        optional premiered as string
+        cast as Person[]
+    end interface
+    interface ItemPage
+        items as Item[]
+        total as integer
+    end interface
+    enum LanguageMark
+        filtered = "filtered"
+        notFiltered = "notFiltered"
+    end enum
+    interface Library
+        posters as PosterRef[]
+        id as string
+        name as string
+        kind as string
+        paths as string[]
+        itemCount as longinteger
+        optional scan as ScanStatus
+        optional art as ArtStatus
+    end interface
+    enum LibraryKind
+        movies = "movies"
+        shows = "shows"
+        music = "music"
+        audiobooks = "audiobooks"
+    end enum
+    interface MediaStream
+        index as integer
+        type as string
+        codec as string
+        optional profile as string
+        optional language as string
+        optional title as string
+        optional default as boolean
+        optional forced as boolean
+        optional width as integer
+        optional height as integer
+        optional frameRate as float
+        optional bitRate as longinteger
+        optional channels as integer
+        optional bitDepth as integer
+    end interface
+    interface MusicInfo
+        artist as string
+        albumArtist as string
+        album as string
+        genres as string[]
+        compilation as boolean
+        optional discTotal as integer
+        optional trackTotal as integer
+        optional mbid as string
+        optional replayGain as ReplayGain
+    end interface
+    interface NowPlayingReport
+        kind as string
+        id as string
+        positionMs as longinteger
+        optional durationMs as longinteger
+        paused as boolean
+        optional client as string
+    end interface
+    interface Person
+        name as string
+        optional role as string
+    end interface
+    interface PlaybackCaps
+        profiles as CodecProfile[]
+        optional limits as CodecLimit[]
+    end interface
+    enum PlaybackMode
+        direct = "direct"
+        remux = "remux"
+        transcode = "transcode"
+    end enum
+    interface PlaybackPlan
+        mode as string
+        summary as string
+        container as string
+        optional mimeType as string
+        optional streamUrl as string
+        optional hlsUrl as string
+        optional video as string
+        optional audio as string
+        optional durationMs as longinteger
+        optional resumeMs as longinteger
+        optional audioIndex as integer
+        optional videoStream as MediaStream
+        optional audioTracks as MediaStream[]
+        optional subtitleTracks as MediaStream[]
+        optional languageFilter as string
+        reasons as PlaybackReason[]
+    end interface
+    interface PlaybackReason
+        part as string
+        value as string
+        text as string
+    end interface
+    interface PlaybackRequest
+        capabilities as PlaybackCaps
+        optional audioIndex as integer
+    end interface
+    interface PosterRef
+        itemId as string
+        tag as string
+    end interface
+    interface ProgressReport
+        positionMs as longinteger
+    end interface
+    interface ReplayGain
+        optional trackGain as float
+        optional trackPeak as float
+        optional albumGain as float
+        optional albumPeak as float
+    end interface
+    enum ScanState
+        queued = "queued"
+        running = "running"
+        done = "done"
+        failed = "failed"
+    end enum
+    interface ScanStatus
+        state as string
+        optional error as string
+        filesSeen as integer
+        filesProbed as integer
+        optional finishedAt as string
+    end interface
+    interface Session
+        token as string
+        user as User
+    end interface
+    enum StreamAction
+        copy = "copy"
+        encode = "encode"
+        none = "none"
+    end enum
+    interface User
+        id as string
+        name as string
+        isAdmin as boolean
+    end interface
+    interface UserData
+        played as boolean
+        playCount as integer
+        isFavorite as boolean
+        positionMs as longinteger
+        optional lastPlayedAt as string
+        optional unplayedCount as longinteger
+    end interface
+    function startCodeSignIn() as Route
+        return { method: "POST", path: "/api/v1/auth/code" }
+    end function
+    function claimCodeSignIn() as Route
+        return { method: "POST", path: "/api/v1/auth/code/session" }
+    end function
+    function logout() as Route
+        return { method: "POST", path: "/api/v1/auth/logout" }
+    end function
+    function listLibraries() as Route
+        return { method: "GET", path: "/api/v1/libraries" }
+    end function
+    function listItems() as Route
+        return { method: "GET", path: "/api/v1/items" }
+    end function
+    function latestItems() as Route
+        return { method: "GET", path: "/api/v1/items/latest" }
+    end function
+    function resumeItems() as Route
+        return { method: "GET", path: "/api/v1/items/resume" }
+    end function
+    function getItem(id as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id }
+    end function
+    function planPlayback(id as string) as Route
+        return { method: "POST", path: "/api/v1/items/" + id + "/playback" }
+    end function
+    function reportProgress(id as string) as Route
+        return { method: "POST", path: "/api/v1/items/" + id + "/progress" }
+    end function
+    function reportNowPlaying() as Route
+        return { method: "PUT", path: "/api/v1/me/now-playing" }
+    end function
+    function stopNowPlaying() as Route
+        return { method: "DELETE", path: "/api/v1/me/now-playing" }
+    end function
+    function getSubtitle(id as string, index as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/subtitles/" + index }
+    end function
+    function getItemImage(id as string, kind as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/images/" + kind }
+    end function
+end namespace

@@ -26,9 +26,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            roku/package-lock.json
       - name: Web client
         run: cd web && npm ci && npm run check && npm test
+      # The generated types and colors must match their sources.
+      - name: Roku client
+        run: |
+          make gen-roku
+          git diff --exit-code -- roku/source
+          cd roku && npm run build
       - name: Server
         run: make test
       - name: Database

@@ -18,12 +18,12 @@ LDFLAGS := -s -w -X github.com/adamsih300u/skein/internal/version.Version=$(VERS
 IMAGE   ?= skein:dev
 DOCKER_BUILD ?= docker build
 
-.PHONY: all gen gen-sql gen-go gen-web web test test-db vet build image run tidy clean sample-media smoke
+.PHONY: all gen gen-sql gen-go gen-web gen-roku roku web test test-db vet build image run tidy clean sample-media smoke
 
 all: gen web test build
 
 ## Codegen: OpenAPI -> Go + TS types and server; SQL -> typed Go queries
-gen: gen-sql gen-go gen-web
+gen: gen-sql gen-go gen-web gen-roku
 
 gen-sql:
 	docker run --rm -u $(UID_GID) -v $(CURDIR):/src -w /src $(SQLC_IMAGE) generate
@@ -33,6 +33,13 @@ gen-go:
 
 gen-web:
 	cd web && npm run gen
+
+gen-roku:
+	cd roku && npm ci --silent && npm run gen
+
+## Roku app: build and sideload onto ROKU_HOST (docs/roku.md)
+roku: gen-roku
+	cd roku && npm run build && npm run install-app
 
 ## Web client (builds into internal/webui/dist for go:embed)
 web:

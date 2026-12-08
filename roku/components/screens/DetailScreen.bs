@@ -1,0 +1,77 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/tiles.bs"
+import "pkg:/source/lib/format.bs"
+import "pkg:/source/lib/theme.gen.bs"
+
+' A movie or episode, with Play and Resume.
+sub init()
+    colors = Theme.colors()
+    m.top.findNode("line").color = colors.muted
+    m.status = m.top.findNode("status")
+    m.status.color = colors.error
+    m.actions = m.top.findNode("actions")
+    m.actions.observeField("itemSelected", "onAction")
+    m.top.observeField("shown", "onShown")
+end sub
+
+' Reloads each time, so the resume point is current after playing.
+sub onShown()
+    if m.item = invalid
+        m.top.setFocus(true)
+    else
+        m.actions.setFocus(true)
+    end if
+    send(Api.getItem(m.top.params.id), "onItem")
+end sub
+
+sub onItem(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    m.item = result.body
+    show(m.item)
+end sub
+
+sub show(item as Api.ItemDetail)
+    tile = Tiles.item(m.global.server, item)
+    m.top.findNode("poster").uri = tile.HDPosterUrl
+    m.top.findNode("title").text = item.name
+
+    facts = []
+    if item.seriesName <> invalid then facts.push(item.seriesName)
+    if Format.itemLine(item) <> "" then facts.push(Format.itemLine(item))
+    if item.durationMs <> invalid then facts.push(Format.runtime(item.durationMs))
+    overview = ""
+    if item.metadata <> invalid
+        if item.metadata.contentRating <> invalid then facts.push(item.metadata.contentRating)
+        if item.metadata.overview <> invalid then overview = item.metadata.overview
+    end if
+    m.top.findNode("line").text = facts.join("   ")
+    m.top.findNode("overview").text = overview
+    showActions(item)
+end sub
+
+sub showActions(item as Api.ItemDetail)
+    resume = 0
+    if item.userData <> invalid then resume = item.userData.positionMs
+    list = CreateObject("roSGNode", "ContentNode")
+    m.choices = []
+    if resume > 0
+        list.createChild("ContentNode").title = "Resume from " + Format.clock(resume)
+        list.createChild("ContentNode").title = "Play from start"
+        m.choices = [false, true]
+    else
+        list.createChild("ContentNode").title = "Play"
+        m.choices = [true]
+    end if
+    m.actions.content = list
+    if m.top.visible then m.actions.setFocus(true)
+end sub
+
+sub onAction()
+    fromStart = m.choices[m.actions.itemSelected]
+    m.top.go = { screen: "PlayerScreen", params: { id: m.item.id, title: m.item.name, fromStart: fromStart } }
+end sub

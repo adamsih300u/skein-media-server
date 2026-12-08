@@ -1,0 +1,74 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/tiles.bs"
+
+' A library, a series or a season, loaded a page at a time.
+sub init()
+    m.pageSize = 140
+    m.total = 0
+    m.loading = false
+    m.grid = m.top.findNode("grid")
+    m.grid.observeField("itemSelected", "onSelected")
+    m.grid.observeField("itemFocused", "onFocused")
+    m.status = m.top.findNode("status")
+    m.top.observeField("shown", "onShown")
+end sub
+
+sub onShown()
+    if m.grid.content <> invalid
+        m.grid.setFocus(true)
+        return
+    end if
+    m.top.findNode("title").text = m.top.params.title
+    m.status.text = "Loading..."
+    m.top.setFocus(true)
+    load(0)
+end sub
+
+sub load(offset as integer)
+    m.loading = true
+    params = m.top.params
+    query = { "offset": offset, "limit": m.pageSize }
+    if params.kinds <> invalid
+        query["libraryId"] = params.id
+        query["kinds"] = params.kinds
+        query["sort"] = "name"
+    else
+        query["parentId"] = params.id
+        query["sort"] = "index"
+    end if
+    send(Api.listItems(), "onPage", invalid, query)
+end sub
+
+sub onPage(event as object)
+    m.loading = false
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    page = result.body as Api.ItemPage
+    m.total = page.total
+    nodes = []
+    for each entry in page.items
+        nodes.push(Tiles.item(m.global.server, entry))
+    end for
+
+    first = m.grid.content = invalid
+    if first then m.grid.content = CreateObject("roSGNode", "ContentNode")
+    m.grid.content.appendChildren(nodes)
+    m.status.text = ""
+    if m.total = 0 then m.status.text = "Nothing here yet."
+    if first and m.top.visible then m.grid.setFocus(true)
+end sub
+
+sub onFocused()
+    if m.loading or m.grid.content = invalid then return
+    count = m.grid.content.getChildCount()
+    if count < m.total and m.grid.itemFocused >= count - 21 then load(count)
+end sub
+
+sub onSelected()
+    content = m.grid.content.getChild(m.grid.itemSelected)
+    m.top.go = Tiles.target(content.data)
+end sub

@@ -1,0 +1,155 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/device.bs"
+
+' Asks the server how to play the title, plays it, and reports the position.
+' The language filter's mutes are applied by the server.
+sub init()
+    m.video = m.top.findNode("video")
+    m.status = m.top.findNode("status")
+    m.mark = m.top.findNode("mark")
+    m.beat = m.top.findNode("beat")
+    m.beat.observeField("fire", "report")
+    m.markTimer = m.top.findNode("markTimer")
+    m.markTimer.observeField("fire", "hideMark")
+    m.started = false
+    m.lastMs = -1
+    m.top.observeField("shown", "onShown")
+    m.top.observeField("closing", "onClosing")
+end sub
+
+sub onShown()
+    m.top.setFocus(true)
+    m.status.text = "Loading " + m.top.params.title + "..."
+    send(Api.planPlayback(m.top.params.id), "onPlan", planRequest())
+end sub
+
+function planRequest() as Api.PlaybackRequest
+    return { capabilities: Device.capabilities() }
+end function
+
+sub onPlan(event as object)
+    result = event.getData()
+    if m.top.closing then return
+    if result.status = 403
+        m.status.text = "Your viewing time is used up. Try again later. Press Back."
+        return
+    end if
+    if result.status <> 200
+        m.status.text = failure(result) + " Press Back."
+        return
+    end if
+    play(result.body)
+end sub
+
+sub play(plan as Api.PlaybackPlan)
+    content = CreateObject("roSGNode", "ContentNode")
+    content.title = m.top.params.title
+    if plan.mode = "direct"
+        content.url = m.global.server + plan.streamUrl
+        content.streamFormat = "mp4"
+        if plan.container = "matroska" then content.streamFormat = "mkv"
+    else
+        content.url = m.global.server + plan.hlsUrl
+        content.streamFormat = "hls"
+    end if
+    if not m.top.params.fromStart and plan.resumeMs <> invalid then content.PlayStart = plan.resumeMs / 1000
+    content.SubtitleTracks = subtitles(plan)
+
+    header = "Authorization: Bearer " + m.global.token
+    content.HttpHeaders = [header]
+    content.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
+    content.HttpSendClientCertificates = true
+    agent = CreateObject("roHttpAgent")
+    agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    agent.InitClientCertificates()
+    agent.AddHeader("Authorization", "Bearer " + m.global.token)
+    m.video.setHttpAgent(agent)
+
+    if plan.languageFilter <> invalid
+        if plan.languageFilter = "notFiltered"
+            m.mark.visible = true
+            m.markTimer.control = "start"
+        end if
+    end if
+    m.video.content = content
+    m.video.observeField("state", "onState")
+    m.video.setFocus(true)
+    m.video.control = "play"
+end sub
+
+function subtitles(plan as Api.PlaybackPlan) as object
+    tracks = []
+    if plan.subtitleTracks = invalid then return tracks
+    for each stream in plan.subtitleTracks
+        language = "und"
+        if stream.language <> invalid then language = stream.language
+        label = language
+        if stream.title <> invalid then label = stream.title
+        url = m.global.server + Api.getSubtitle(m.top.params.id, stream.index.ToStr()).path
+        tracks.push({ TrackName: url, Language: language, Description: label })
+    end for
+    return tracks
+end function
+
+sub onState()
+    state = m.video.state
+    if state = "playing"
+        m.started = true
+        m.status.text = ""
+        m.beat.control = "start"
+        report()
+    else if state = "paused"
+        report()
+    else if state = "finished"
+        m.top.go = { back: true }
+    else if state = "error"
+        m.beat.control = "stop"
+        m.status.text = "Can't play this video: " + m.video.errorMsg + ". Press Back."
+        m.video.visible = false
+        m.top.setFocus(true)
+    end if
+end sub
+
+' Nothing is sent before playback starts, so opening and closing the player
+' can't wipe a saved resume point.
+sub report()
+    if not m.started then return
+    positionMs = Int(m.video.position * 1000)
+    if positionMs <> m.lastMs
+        m.lastMs = positionMs
+        send(Api.reportProgress(m.top.params.id), "", progress(positionMs))
+    end if
+    send(Api.reportNowPlaying(), "", nowPlaying(positionMs))
+end sub
+
+function progress(positionMs as integer) as Api.ProgressReport
+    return { positionMs: positionMs }
+end function
+
+function nowPlaying(positionMs as integer) as Api.NowPlayingReport
+    return {
+        kind: "item"
+        id: m.top.params.id
+        positionMs: positionMs
+        durationMs: Int(m.video.duration * 1000)
+        paused: m.video.state = "paused"
+        client: "Skein for Roku"
+    }
+end function
+
+sub hideMark()
+    m.mark.visible = false
+end sub
+
+sub onClosing()
+    m.beat.control = "stop"
+    ' A finished video has no position left to read; report its length.
+    if m.started
+        positionMs = Int(m.video.position * 1000)
+        if m.video.state = "finished" then positionMs = Int(m.video.duration * 1000)
+        send(Api.reportProgress(m.top.params.id), "", progress(positionMs))
+        send(Api.stopNowPlaying(), "", invalid, { "id": m.top.params.id })
+    end if
+    m.video.control = "stop"
+end sub

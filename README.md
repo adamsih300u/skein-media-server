@@ -70,6 +70,9 @@ no host settings. Direct play does not do it yet: if that is slow, raising
 | `internal/webui` | Embeds the built web client and serves it at `/web/`. |
 | `web/` | Svelte 5 + TypeScript client. `src/lib/api/schema.gen.ts` is generated. |
 
+## Roku
+See [Skein for Roku](docs/roku.md).
+
 ## Scanning and sync
 Timed scans, the Sonarr and Radarr webhook, and watched-mark sync with Jellyfin
 and Emby are covered in [docs/sync.md](docs/sync.md).

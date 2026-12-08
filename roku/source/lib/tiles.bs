@@ -1,0 +1,50 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/format.bs"
+
+' ContentNodes for the poster tiles, and where selecting one leads.
+namespace Tiles
+    function imageUrl(server as string, itemId as string, tag as string, width as integer) as string
+        return server + Api.getItemImage(itemId, "primary").path + "?maxWidth=" + width.ToStr() + "&tag=" + tag.EncodeUriComponent()
+    end function
+
+    function node(title as string, line as string, poster as string, data as object) as object
+        content = CreateObject("roSGNode", "ContentNode")
+        content.title = title
+        content.shortDescriptionLine1 = line
+        content.HDPosterUrl = poster
+        content.addFields({ data: data })
+        return content
+    end function
+
+    function item(server as string, entry as Api.Item) as object
+        poster = ""
+        if entry.imageTags <> invalid
+            if entry.imageTags.primary <> invalid then poster = imageUrl(server, entry.id, entry.imageTags.primary, 440)
+        end if
+        title = entry.name
+        line = Format.itemLine(entry)
+        if entry.kind = "episode" and entry.seriesName <> invalid
+            title = entry.seriesName
+            line = line + "  " + entry.name
+        end if
+        return node(title, line, poster, entry)
+    end function
+
+    function library(server as string, entry as Api.Library) as object
+        poster = ""
+        if entry.posters.count() > 0 then poster = imageUrl(server, entry.posters[0].itemId, entry.posters[0].tag, 440)
+        return node(entry.name, "", poster, { kind: "library", id: entry.id, name: entry.name, libraryKind: entry.kind })
+    end function
+
+    function target(data as object) as object
+        if data.kind = "library"
+            itemKind = "movie"
+            if data.libraryKind = "shows" then itemKind = "series"
+            return { screen: "GridScreen", params: { title: data.name, id: data.id, kinds: itemKind } }
+        end if
+        if data.kind = "series" or data.kind = "season"
+            return { screen: "GridScreen", params: { title: data.name, id: data.id } }
+        end if
+        return { screen: "DetailScreen", params: { id: data.id } }
+    end function
+end namespace

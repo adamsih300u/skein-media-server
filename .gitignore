@@ -48,3 +48,6 @@ ios/Packages/SkeinKit/.swiftpm/
 
 # crash dumps from the Swift toolchain
 /ios/Packages/SkeinKit/core
+
+# Roku build output
+/roku/out/

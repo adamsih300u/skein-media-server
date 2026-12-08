@@ -1,0 +1,25 @@
+' What survives a restart: the server address and this device's session.
+namespace Store
+    function read(key as string) as string
+        section = CreateObject("roRegistrySection", "skein")
+        if section.Exists(key) then return section.Read(key)
+        return ""
+    end function
+
+    sub write(key as string, value as string)
+        section = CreateObject("roRegistrySection", "skein")
+        section.Write(key, value)
+        section.Flush()
+    end sub
+
+    ' Fills in the scheme and drops trailing slashes from a typed address.
+    function serverAddress(typed as string) as string
+        address = typed.Trim()
+        if address = "" then return ""
+        if Instr(1, address, "://") = 0 then address = "https://" + address
+        while Right(address, 1) = "/"
+            address = Left(address, Len(address) - 1)
+        end while
+        return address
+    end function
+end namespace

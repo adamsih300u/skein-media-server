@@ -4,25 +4,25 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 
 | Feature | Web | iOS | Android | TV |
 |---------|-----|-----|---------|----|
-| Sign in, switch user | yes | yes (switching users not yet checked) | no | no |
-| Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built (User settings), awaiting check | built (User settings), awaiting TestFlight check | no (no app yet) | no (server ready; Roku app next) |
-| Browse libraries | yes | yes | no | no |
+| Sign in, switch user | yes | yes (switching users not yet checked) | no | Roku: built, awaiting check (one account at a time) |
+| Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built (User settings), awaiting check | built (User settings), awaiting TestFlight check | no (no app yet) | Roku: built, awaiting check |
+| Browse libraries | yes | yes | no | Roku: movies and shows built, awaiting check; no music or books yet |
 | Admin edits item details and tags (ADR 0020, 0024, server enforced) | built, awaiting check | shows edits; editing is web only for now | no (shows edits via Jellyfin apps) | n/a (no admin on TV) |
 | Admin writes album and track tags into files (ADR 0021, 0024) | built, awaiting check | web only for now | no (admin task, web) | n/a (no admin on TV) |
 | Albums and books labelled by artist or author, sortable | built, awaiting check | built, awaiting TestFlight check | no | no |
 | Search | yes | built, awaiting TestFlight check | no | no |
-| Video playback, direct play and transcode | yes | yes | no | no |
-| Scrub and resume anywhere in converted video (server side, ADR 0008) | built, awaiting check | built, awaiting check | no | no |
-| Subtitles, audio track choice | yes | subtitles yes; audio choice awaiting check | no | no |
+| Video playback, direct play and transcode | yes | yes | no | Roku: built, awaiting check |
+| Scrub and resume anywhere in converted video (server side, ADR 0008) | built, awaiting check | built, awaiting check | no | Roku: built, awaiting check |
+| Subtitles, audio track choice | yes | subtitles yes; audio choice awaiting check | no | Roku: subtitles built, awaiting check; no audio choice yet |
 | Music, Mixes, radio | yes | no | no | no |
 | Audiobooks, podcasts | yes | no | no | no |
 | Watch-together | yes | no | no | no |
 | Wrapped story, inferences and opt-out | yes | no | no | no |
-| Continue watching, progress sync | yes | built, awaiting TestFlight check | no | no |
+| Continue watching, progress sync | yes | built, awaiting TestFlight check | no | Roku: built, awaiting check |
 | Power-aware playback (Low Power Mode, heat, metered network) | no | built, awaiting TestFlight check | no | no |
 | Lock screen and headphone controls | no | built, awaiting TestFlight check | no | no |
 | Playback statistics | yes | built, awaiting TestFlight check | no | no |
-| Title pages (synopsis, cast, extras) | yes | built, awaiting TestFlight check | no | no |
+| Title pages (synopsis, cast, extras) | yes | built, awaiting TestFlight check | no | Roku: synopsis built, awaiting check; no cast or extras yet |
 | Favorites and watched marks | yes | no | no | no |
 | Playlists and play queue | yes | no | no | no |
 | Recommendations between users | yes | no | no | no |
@@ -30,7 +30,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Account settings (password, preferences, viewing budget) | yes | no | no | no |
 | Server administration | yes | no | no | no |
 | Transcode settings (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
-| Reports what it is playing to Now Playing (Jellyfin and Subsonic apps too, ADR 0014) | built, awaiting check | built, awaiting TestFlight check | no | no |
+| Reports what it is playing to Now Playing (Jellyfin and Subsonic apps too, ADR 0014) | built, awaiting check | built, awaiting TestFlight check | no | Roku: built, awaiting check |
 | Now Playing list (admin) | built, awaiting check | built, awaiting TestFlight check | no | no |
 | Limit for streams away from home (server side, ADR 0013) | built, awaiting check | built, awaiting check (server enforced) | no | no |
 | Network settings (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
@@ -41,7 +41,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Timed scan per library and scan keys (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Copy API keys and the app password again (ADR 0025) | built, awaiting check | no (keys are managed on web) | no (same) | no (same) |
 | App keys for sync tools (account page, ADR 0015) | built, awaiting check | no (made once, on web) | no (same) | no (same) |
-| Language filter: mutes and the Not filtered mark (server side, ADR 0026) | built, awaiting check | built, awaiting TestFlight check | no (no app yet; Jellyfin apps get mutes, no mark) | no (no app yet; same) |
+| Language filter: mutes and the Not filtered mark (server side, ADR 0026) | built, awaiting check | built, awaiting TestFlight check | no (no app yet; Jellyfin apps get mutes, no mark) | Roku: built, awaiting check |
 | Language filter admin: queue, words, review, per user | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Live TV: guide and watching, granted like a library (ADR 0023) | built, awaiting check | no (web first; server ready) | no (no app yet) | no (no app yet; Jellyfin apps not served) |
 | Live TV sources and channels (admin, ADR 0022) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |

@@ -1,0 +1,18 @@
+{
+  "name": "skein-roku",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node scripts/gen-api.mjs && node scripts/gen-theme.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "bsc --create-package false",
+    "install-app": "node scripts/install.mjs",
+    "logs": "node scripts/logs.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "brighterscript": "1.0.0-alpha.58",
+    "jszip": "3.10.2",
+    "yaml": "2.9.1"
+  }
+}

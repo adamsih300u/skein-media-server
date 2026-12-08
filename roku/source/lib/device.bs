@@ -1,0 +1,42 @@
+import "pkg:/source/api/schema.gen.bs"
+
+' What this Roku can play, in ffprobe's names. The server compares it with
+' each file (internal/playback), so nothing here knows about files.
+namespace Device
+    function capabilities() as Api.PlaybackCaps
+        info = CreateObject("roDeviceInfo")
+        video = []
+        for each pair in [["h264", "mpeg4 avc"], ["hevc", "hevc"], ["vp9", "vp9"], ["av1", "av1"]]
+            if info.CanDecodeVideo({ "Codec": pair[1] }).Result then video.push(pair[0])
+        end for
+        audio = []
+        for each codec in ["aac", "ac3", "eac3", "dts", "mp3", "flac", "alac", "opus", "vorbis"]
+            if info.CanDecodeAudio({ "Codec": codec }).Result then audio.push(codec)
+        end for
+
+        ' Roku decodes H.264 to 1080p, 8-bit.
+        limits = [{ "codec": "h264", "maxBitDepth": 8, "maxHeight": 1080 }]
+        for each check in [["hevc", "hevc", "main 10"], ["vp9", "vp9", "profile 2"], ["av1", "av1", "main 10"]]
+            limit = { "codec": check[0] }
+            if not info.CanDecodeVideo({ "Codec": check[1], "Profile": check[2] }).Result then limit["maxBitDepth"] = 8
+            if not info.CanDecodeVideo({ "Codec": check[1], "Level": "5.0" }).Result then limit["maxHeight"] = 1080
+            if limit.count() > 1 then limits.push(limit)
+        end for
+
+        return {
+            profiles: [
+                { container: "mp4", video: video, audio: audio }
+                { container: "matroska", video: video, audio: audio }
+            ]
+            limits: limits
+        }
+    end function
+
+    function id() as string
+        return CreateObject("roDeviceInfo").GetChannelClientId()
+    end function
+
+    function name() as string
+        return CreateObject("roDeviceInfo").GetFriendlyName()
+    end function
+end namespace

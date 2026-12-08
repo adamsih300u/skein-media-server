@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Reply" extends="Node">
+    <interface>
+        <field id="result" type="assocarray" alwaysNotify="true" />
+    </interface>
+</component>

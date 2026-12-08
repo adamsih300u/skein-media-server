@@ -1,0 +1,15 @@
+' Generated from web/src/app.css by scripts/gen-theme.mjs. Do not edit.
+namespace Theme
+    function colors() as object
+        return {
+            bg: "0x101114FF"
+            panel: "0x181A1FFF"
+            line: "0x2A2D34FF"
+            text: "0xE6E6E6FF"
+            muted: "0x8B909AFF"
+            accent: "0x6AA8FFFF"
+            accentText: "0x0B1220FF"
+            error: "0xFF6B6BFF"
+        }
+    end function
+end namespace

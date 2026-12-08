@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SignInScreen" extends="BaseScreen">
+    <children>
+        <Label translation="[0, 140]" width="1920" horizAlign="center" font="font:LargeBoldSystemFont" text="Sign in to Skein" />
+        <Label translation="[0, 280]" width="1920" horizAlign="center" font="font:MediumSystemFont" text="1. On your phone or computer, open:" />
+        <Label id="link" translation="[0, 350]" width="1920" horizAlign="center" font="font:LargeSystemFont" />
+        <Label translation="[0, 460]" width="1920" horizAlign="center" font="font:MediumSystemFont" text="2. Sign in and type this code:" />
+        <Label id="code" translation="[0, 540]" width="1920" horizAlign="center" font="font:LargeBoldSystemFont" />
+        <Label id="status" translation="[260, 700]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:SmallSystemFont" />
+        <Label id="hint" translation="[0, 940]" width="1920" horizAlign="center" font="font:SmallestSystemFont" text="Press * to change the server. Press OK for a new code." />
+        <Timer id="poll" repeat="true" />
+    </children>
+</component>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="BaseScreen" extends="Group">
+    <interface>
+        <field id="params" type="assocarray" />
+        <field id="go" type="assocarray" alwaysNotify="true" />
+        <!-- Set when the screen comes to the front. -->
+        <field id="shown" type="boolean" alwaysNotify="true" />
+        <!-- Set just before the screen is removed. -->
+        <field id="closing" type="boolean" />
+    </interface>
+</component>

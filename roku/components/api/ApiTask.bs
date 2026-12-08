@@ -1,0 +1,62 @@
+' One long-running task for every server call. Requests run concurrently.
+sub init()
+    m.port = CreateObject("roMessagePort")
+    m.top.observeField("request", m.port)
+    m.top.functionName = "serve"
+    m.top.control = "RUN"
+end sub
+
+sub serve()
+    pending = {}
+    while true
+        msg = wait(0, m.port)
+        if type(msg) = "roSGNodeEvent"
+            start(msg.getData(), pending)
+        else if type(msg) = "roUrlEvent"
+            if msg.GetInt() = 1 then finish(msg, pending)
+        end if
+    end while
+end sub
+
+sub start(job as object, pending as object)
+    transfer = CreateObject("roUrlTransfer")
+    transfer.SetMessagePort(m.port)
+    transfer.SetUrl(job.url)
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    transfer.RetainBodyOnError(true)
+    transfer.SetRequest(job.method)
+    transfer.AddHeader("Accept", "application/json")
+    if job.token <> "" then transfer.AddHeader("Authorization", "Bearer " + job.token)
+
+    started = false
+    if job.method = "GET" or job.method = "DELETE"
+        started = transfer.AsyncGetToString()
+    else
+        payload = ""
+        if job.body <> invalid
+            transfer.AddHeader("Content-Type", "application/json")
+            payload = FormatJson(job.body)
+        end if
+        started = transfer.AsyncPostFromString(payload)
+    end if
+
+    if started
+        pending[transfer.GetIdentity().ToStr()] = { transfer: transfer, job: job }
+    else
+        job.reply.result = { status: 0, body: invalid }
+    end if
+end sub
+
+sub finish(msg as object, pending as object)
+    key = msg.GetSourceIdentity().ToStr()
+    entry = pending[key]
+    if entry = invalid then return
+    pending.Delete(key)
+    status = msg.GetResponseCode()
+    body = invalid
+    text = msg.GetString()
+    if text <> "" then body = ParseJson(text)
+    if status = 401 and entry.job.token <> "" then m.top.unauthorized = true
+    entry.job.reply.result = { status: status, body: body }
+end sub

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="DetailScreen" extends="BaseScreen">
+    <children>
+        <Poster id="poster" translation="[100, 120]" width="480" height="720" loadDisplayMode="scaleToFit" />
+        <Label id="title" translation="[660, 120]" width="1160" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
+        <Label id="line" translation="[660, 260]" width="1160" font="font:SmallSystemFont" />
+        <Label id="overview" translation="[660, 330]" width="1160" wrap="true" maxLines="8" font="font:SmallSystemFont" />
+        <LabelList id="actions" translation="[660, 720]" itemSize="[600, 70]" numRows="2" />
+        <Label id="status" translation="[660, 900]" width="1160" wrap="true" maxLines="3" font="font:SmallSystemFont" />
+    </children>
+</component>

@@ -1,0 +1,31 @@
+import "pkg:/source/api/schema.gen.bs"
+
+namespace Format
+    ' 1:02:03, or 4:05 under an hour.
+    function clock(ms as integer) as string
+        total = ms \ 1000
+        h = total \ 3600
+        mins = (total mod 3600) \ 60
+        secs = Right("0" + (total mod 60).ToStr(), 2)
+        if h = 0 then return mins.ToStr() + ":" + secs
+        return h.ToStr() + ":" + Right("0" + mins.ToStr(), 2) + ":" + secs
+    end function
+
+    ' 1h 52m
+    function runtime(ms as integer) as string
+        mins = ms \ 60000
+        if mins < 60 then return mins.ToStr() + "m"
+        return (mins \ 60).ToStr() + "h " + (mins mod 60).ToStr() + "m"
+    end function
+
+    ' S2 E5 for an episode, else the year.
+    function itemLine(item as Api.Item) as string
+        if item.kind = "episode" and item.indexNumber <> invalid
+            season = ""
+            if item.parentIndexNumber <> invalid then season = "S" + item.parentIndexNumber.ToStr() + " "
+            return season + "E" + item.indexNumber.ToStr()
+        end if
+        if item.year <> invalid then return item.year.ToStr()
+        return ""
+    end function
+end namespace
