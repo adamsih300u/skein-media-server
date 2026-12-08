@@ -726,6 +726,24 @@ func (e StreamAction) Valid() bool {
 	}
 }
 
+// Defines values for SubtitleFormat.
+const (
+	Srt SubtitleFormat = "srt"
+	Vtt SubtitleFormat = "vtt"
+)
+
+// Valid indicates whether the value is a known member of the SubtitleFormat enum.
+func (e SubtitleFormat) Valid() bool {
+	switch e {
+	case Srt:
+		return true
+	case Vtt:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TileStyle.
 const (
 	Colors  TileStyle = "colors"
@@ -2193,6 +2211,9 @@ type SubsonicAccess struct {
 	Username    string `json:"username"`
 }
 
+// SubtitleFormat WebVTT (vtt) or SubRip (srt)
+type SubtitleFormat string
+
 // SystemInfo defines model for SystemInfo.
 type SystemInfo struct {
 	// Id Stable 32-char hex server id
@@ -2424,6 +2445,11 @@ type GetItemImageParams struct {
 	MaxHeight *int    `form:"maxHeight,omitempty" json:"maxHeight,omitempty"`
 	Quality   *int    `form:"quality,omitempty" json:"quality,omitempty"`
 	Tag       *string `form:"tag,omitempty" json:"tag,omitempty"`
+}
+
+// GetSubtitleParams defines parameters for GetSubtitle.
+type GetSubtitleParams struct {
+	Format *SubtitleFormat `form:"format,omitempty" json:"format,omitempty"`
 }
 
 // ListLibrariesParams defines parameters for ListLibraries.
@@ -2784,9 +2810,9 @@ type ServerInterface interface {
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-	// GetSubtitle One text subtitle track as WebVTT
+	// GetSubtitle One text subtitle track
 	// (GET /items/{id}/subtitles/{index})
-	GetSubtitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, index int)
+	GetSubtitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, index int, params GetSubtitleParams)
 	// GetLanguageFilter The language filter's word list, queue and speech service (admin)
 	// (GET /language-filter)
 	GetLanguageFilter(w http.ResponseWriter, r *http.Request)
@@ -4572,8 +4598,24 @@ func (siw *ServerInterfaceWrapper) GetSubtitle(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSubtitleParams
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetSubtitle(w, r, id, index)
+		siw.Handler.GetSubtitle(w, r, id, index, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9491,12 +9533,33 @@ func (response GetItemStream416Response) VisitGetItemStreamResponse(w http.Respo
 }
 
 type GetSubtitleRequestObject struct {
-	Id    openapi_types.UUID `json:"id"`
-	Index int                `json:"index"`
+	Id     openapi_types.UUID `json:"id"`
+	Index  int                `json:"index"`
+	Params GetSubtitleParams
 }
 
 type GetSubtitleResponseObject interface {
 	VisitGetSubtitleResponse(w http.ResponseWriter) error
+}
+
+type GetSubtitle200ApplicationxSubripResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetSubtitle200ApplicationxSubripResponse) VisitGetSubtitleResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/x-subrip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
 }
 
 type GetSubtitle200TextvttResponse struct {
@@ -14270,7 +14333,7 @@ type StrictServerInterface interface {
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(ctx context.Context, request GetItemStreamRequestObject) (GetItemStreamResponseObject, error)
-	// GetSubtitle One text subtitle track as WebVTT
+	// GetSubtitle One text subtitle track
 	// (GET /items/{id}/subtitles/{index})
 	GetSubtitle(ctx context.Context, request GetSubtitleRequestObject) (GetSubtitleResponseObject, error)
 	// GetLanguageFilter The language filter's word list, queue and speech service (admin)
@@ -16004,11 +16067,12 @@ func (sh *strictHandler) GetItemStream(w http.ResponseWriter, r *http.Request, i
 }
 
 // GetSubtitle operation middleware
-func (sh *strictHandler) GetSubtitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, index int) {
+func (sh *strictHandler) GetSubtitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, index int, params GetSubtitleParams) {
 	var request GetSubtitleRequestObject
 
 	request.Id = id
 	request.Index = index
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.GetSubtitle(ctx, request.(GetSubtitleRequestObject))

@@ -1386,7 +1386,7 @@ paths:
   /items/{id}/subtitles/{index}:
     get:
       operationId: getSubtitle
-      summary: One text subtitle track as WebVTT
+      summary: One text subtitle track
       description: >
         `index` is the stream index from the plan's subtitleTracks. Bitmap
         subtitles (PGS, VobSub) are not offered. Reading a track means reading
@@ -1394,11 +1394,14 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: index, in: path, required: true, schema: { type: integer, minimum: 0 } }
+        - { name: format, in: query, schema: { $ref: "#/components/schemas/SubtitleFormat" } }
       responses:
         "200":
-          description: WebVTT
+          description: The track in the format you asked for
           content:
             text/vtt:
+              schema: { type: string, format: binary }
+            application/x-subrip:
               schema: { type: string, format: binary }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -2831,6 +2834,11 @@ components:
           type: integer
           minimum: 0
           description: Stream index of the audio track to play; the file's default when omitted
+    SubtitleFormat:
+      type: string
+      enum: [vtt, srt]
+      default: vtt
+      description: WebVTT (vtt) or SubRip (srt)
     PlaybackMode:
       type: string
       enum: [direct, remux, transcode]

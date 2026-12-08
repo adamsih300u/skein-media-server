@@ -24,7 +24,7 @@ func addTracks(b *apitypes.PlaybackPlan, streams media.Streams, path string) {
 	b.AudioTracks, b.SubtitleTracks = &audio, &subs
 }
 
-// GetSubtitle returns one text subtitle track as WebVTT. The catalog read
+// GetSubtitle returns one text subtitle track. The catalog read
 // applies row-level security, so a hidden item is a 404 here too.
 func (s *Server) GetSubtitle(ctx context.Context, req apitypes.GetSubtitleRequestObject) (apitypes.GetSubtitleResponseObject, error) {
 	missing := apitypes.GetSubtitle404JSONResponse(errBody("no such subtitle"))
@@ -42,17 +42,27 @@ func (s *Server) GetSubtitle(ctx context.Context, req apitypes.GetSubtitleReques
 	if err != nil {
 		return nil, err
 	}
+	if p := req.Params.Format; p != nil && *p == apitypes.Srt {
+		return subtitleFile{body: subtitles.SRT(vtt), srt: true}, nil
+	}
 	return subtitleFile{body: vtt}, nil
 }
 
-// subtitleFile is a WebVTT response that the browser may cache: a track
-// doesn't change while its file doesn't.
-type subtitleFile struct{ body []byte }
+// subtitleFile is a track the browser may cache: it doesn't change while its
+// file doesn't.
+type subtitleFile struct {
+	body []byte
+	srt  bool
+}
 
 func (v subtitleFile) VisitGetSubtitleResponse(w http.ResponseWriter) error {
-	return apitypes.GetSubtitle200TextvttResponse{
-		Body: bytes.NewReader(v.body), ContentLength: int64(len(v.body)),
-	}.VisitGetSubtitleResponse(cachedWriter{w})
+	body, size := bytes.NewReader(v.body), int64(len(v.body))
+	if v.srt {
+		return apitypes.GetSubtitle200ApplicationxSubripResponse{Body: body, ContentLength: size}.
+			VisitGetSubtitleResponse(cachedWriter{w})
+	}
+	return apitypes.GetSubtitle200TextvttResponse{Body: body, ContentLength: size}.
+		VisitGetSubtitleResponse(cachedWriter{w})
 }
 
 // cachedWriter adds the cache header just before the status line is sent.

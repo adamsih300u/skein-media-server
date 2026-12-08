@@ -8,6 +8,7 @@ sub init()
     m.video = m.top.findNode("video")
     m.status = m.top.findNode("status")
     m.mark = m.top.findNode("mark")
+    m.hint = m.top.findNode("hint")
     m.beat = m.top.findNode("beat")
     m.beat.observeField("fire", "report")
     m.markTimer = m.top.findNode("markTimer")
@@ -69,9 +70,10 @@ sub play(plan as Api.PlaybackPlan)
     if plan.languageFilter <> invalid
         if plan.languageFilter = "notFiltered"
             m.mark.visible = true
-            m.markTimer.control = "start"
         end if
     end if
+    m.hint.text = "No captions for this video"
+    if content.SubtitleTracks.count() > 0 then m.hint.text = "Press * for captions"
     m.video.content = content
     m.video.observeField("state", "onState")
     m.video.setFocus(true)
@@ -86,7 +88,9 @@ function subtitles(plan as Api.PlaybackPlan) as object
         if stream.language <> invalid then language = stream.language
         label = language
         if stream.title <> invalid then label = stream.title
-        url = m.global.server + Api.getSubtitle(m.top.params.id, stream.index.ToStr()).path
+        ' Roku loads separate subtitle files as SubRip only.
+        path = Api.getSubtitle(m.top.params.id, stream.index.ToStr()).path
+        url = m.global.server + path + "?format=" + Api.SubtitleFormat.srt
         tracks.push({ TrackName: url, Language: language, Description: label })
     end for
     return tracks
@@ -95,6 +99,10 @@ end function
 sub onState()
     state = m.video.state
     if state = "playing"
+        if not m.started
+            m.hint.visible = true
+            m.markTimer.control = "start"
+        end if
         m.started = true
         m.status.text = ""
         m.beat.control = "start"
@@ -140,6 +148,7 @@ end function
 
 sub hideMark()
     m.mark.visible = false
+    m.hint.visible = false
 end sub
 
 sub onClosing()

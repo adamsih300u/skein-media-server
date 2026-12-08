@@ -249,6 +249,10 @@ namespace Api
         encode = "encode"
         none = "none"
     end enum
+    enum SubtitleFormat
+        vtt = "vtt"
+        srt = "srt"
+    end enum
     interface User
         id as string
         name as string

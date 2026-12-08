@@ -8,7 +8,7 @@ const schemas = spec.components.schemas;
 
 const TYPES = [
   "Session", "CodeSignInRequest", "CodeSignIn", "CodeClaim", "Library", "ItemDetail", "ItemPage",
-  "PlaybackRequest", "PlaybackPlan", "ProgressReport", "NowPlayingReport", "BudgetStatus", "Error",
+  "PlaybackRequest", "PlaybackPlan", "SubtitleFormat", "ProgressReport", "NowPlayingReport", "BudgetStatus", "Error",
 ];
 const OPERATIONS = [
   "startCodeSignIn", "claimCodeSignIn", "logout", "listLibraries", "listItems", "latestItems",

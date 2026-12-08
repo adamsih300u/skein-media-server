@@ -3,6 +3,7 @@
     <children>
         <Video id="video" width="1920" height="1080" />
         <Label id="mark" translation="[1220, 60]" width="640" horizAlign="right" font="font:SmallSystemFont" text="Not filtered" visible="false" />
+        <Label id="hint" translation="[60, 60]" width="800" font="font:SmallSystemFont" visible="false" />
         <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="4" font="font:MediumSystemFont" />
         <Timer id="beat" duration="10" repeat="true" />
         <Timer id="markTimer" duration="8" />

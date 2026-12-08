@@ -1196,7 +1196,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One text subtitle track as WebVTT
+         * One text subtitle track
          * @description `index` is the stream index from the plan's subtitleTracks. Bitmap subtitles (PGS, VobSub) are not offered. Reading a track means reading the file, so the first request can take a while; the result is cacheable.
          */
         get: operations["getSubtitle"];
@@ -2483,6 +2483,12 @@ export interface components {
             /** @description Stream index of the audio track to play; the file's default when omitted */
             audioIndex?: number;
         };
+        /**
+         * @description WebVTT (vtt) or SubRip (srt)
+         * @default vtt
+         * @enum {string}
+         */
+        SubtitleFormat: "vtt" | "srt";
         /** @enum {string} */
         PlaybackMode: "direct" | "remux" | "transcode";
         /** @description Which part of the file the client can't take as is */
@@ -5452,7 +5458,9 @@ export interface operations {
     };
     getSubtitle: {
         parameters: {
-            query?: never;
+            query?: {
+                format?: components["schemas"]["SubtitleFormat"];
+            };
             header?: never;
             path: {
                 id: string;
@@ -5462,13 +5470,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description WebVTT */
+            /** @description The track in the format you asked for */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "text/vtt": string;
+                    "application/x-subrip": string;
                 };
             };
             401: components["responses"]["Error"];

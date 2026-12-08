@@ -4,15 +4,15 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 
 | Feature | Web | iOS | Android | TV |
 |---------|-----|-----|---------|----|
-| Sign in, switch user | yes | yes (switching users not yet checked) | no | Roku: built, awaiting check (one account at a time) |
-| Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built (User settings), awaiting check | built (User settings), awaiting TestFlight check | no (no app yet) | Roku: built, awaiting check |
-| Browse libraries | yes | yes | no | Roku: movies and shows built, awaiting check; no music or books yet |
+| Sign in, switch user | yes | yes (switching users not yet checked) | no | Roku: yes (one account at a time) |
+| Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built (User settings), awaiting check | built (User settings), awaiting TestFlight check | no (no app yet) | Roku: yes |
+| Browse libraries | yes | yes | no | Roku: movies and shows yes; no music or books yet |
 | Videos libraries (ADR 0029): folders, folder tags, edits saved to .nfo | built, awaiting check | flat list, awaiting TestFlight check; no folders or editing yet | no | Roku: flat list built, awaiting check; no folders |
 | Admin edits item details and tags (ADR 0020, 0024, server enforced) | built, awaiting check | shows edits; editing is web only for now | no (shows edits via Jellyfin apps) | n/a (no admin on TV) |
 | Admin writes album and track tags into files (ADR 0021, 0024) | built, awaiting check | web only for now | no (admin task, web) | n/a (no admin on TV) |
 | Albums and books labelled by artist or author, sortable | built, awaiting check | built, awaiting TestFlight check | no | no |
 | Search | yes | built, awaiting TestFlight check | no | no |
-| Video playback, direct play and transcode | yes | yes | no | Roku: built, awaiting check |
+| Video playback, direct play and transcode | yes | yes | no | Roku: converted playback yes; direct play awaiting check |
 | Scrub and resume anywhere in converted video (server side, ADR 0008) | built, awaiting check | built, awaiting check | no | Roku: built, awaiting check |
 | Subtitles, audio track choice | yes | subtitles yes; audio choice awaiting check | no | Roku: subtitles built, awaiting check; no audio choice yet |
 | Music, Mixes, radio | yes | no | no | no |
