@@ -61,5 +61,9 @@ func editBody(e media.ItemEdit) apitypes.ItemEdit {
 }
 
 func editorBody(ed catalog.ItemEditor) apitypes.ItemEditor {
-	return apitypes.ItemEditor{Current: editBody(ed.Current), Edited: editBody(ed.Edited)}
+	files := make([]apitypes.ItemEditorFromFiles, len(ed.FromFiles)) // never null
+	for i, f := range ed.FromFiles {
+		files[i] = apitypes.ItemEditorFromFiles(f)
+	}
+	return apitypes.ItemEditor{Current: editBody(ed.Current), Edited: editBody(ed.Edited), FromFiles: files}
 }
