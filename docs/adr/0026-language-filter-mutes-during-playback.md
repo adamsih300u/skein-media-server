@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-08
+- Accept when the accuracy test in `docs/plans/language-filter.md` passes.
 
 ## Context
 Admins want swearing muted. Cens-arr does this by adding a muted audio track to
