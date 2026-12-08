@@ -48,32 +48,44 @@ func (t Throttle) keys(c Credentials) (nameIP, ip string) {
 
 func (s *Service) checkThrottle(ctx context.Context, c Credentials) error {
 	nameIP, ip := s.throttle.keys(c)
-	for _, k := range []struct {
-		key   string
-		limit int
-	}{{nameIP, s.throttle.PerNameIP}, {ip, s.throttle.PerIP}} {
-		row, err := s.q.LoginFailures(ctx, k.key)
-		if errors.Is(err, pgx.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		if wait := time.Until(row.WindowStart.Add(s.throttle.Window)); int(row.Count) >= k.limit && wait > 0 {
-			return &ThrottledError{RetryAfter: wait}
-		}
+	if err := s.checkKey(ctx, nameIP, s.throttle.PerNameIP); err != nil {
+		return err
+	}
+	return s.checkKey(ctx, ip, s.throttle.PerIP)
+}
+
+// checkCodeGuesses limits wrong sign-in codes like wrong passwords.
+func (s *Service) checkCodeGuesses(ctx context.Context, key string) error {
+	return s.checkKey(ctx, key, s.throttle.PerNameIP)
+}
+
+// checkKey returns a *ThrottledError while key has reached limit.
+func (s *Service) checkKey(ctx context.Context, key string, limit int) error {
+	row, err := s.q.LoginFailures(ctx, key)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if wait := time.Until(row.WindowStart.Add(s.throttle.Window)); int(row.Count) >= limit && wait > 0 {
+		return &ThrottledError{RetryAfter: wait}
 	}
 	return nil
+}
+
+func (s *Service) recordFailure(ctx context.Context, key string) {
+	_, err := s.q.RecordLoginFailure(ctx, dbq.RecordLoginFailureParams{Key: key, WindowSecs: s.throttle.Window.Seconds()})
+	if err != nil {
+		slog.Warn("login throttle", "err", err)
+	}
 }
 
 // failed counts a failure on both keys and returns ErrInvalidCredentials.
 func (s *Service) failed(ctx context.Context, c Credentials) error {
 	nameIP, ip := s.throttle.keys(c)
 	for _, k := range []string{nameIP, ip} {
-		_, err := s.q.RecordLoginFailure(ctx, dbq.RecordLoginFailureParams{Key: k, WindowSecs: s.throttle.Window.Seconds()})
-		if err != nil {
-			slog.Warn("login throttle", "err", err)
-		}
+		s.recordFailure(ctx, k)
 	}
 	_ = s.q.PruneLoginFailures(ctx)
 	slog.Info("failed sign-in", "client_ip", c.ClientIP)

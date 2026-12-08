@@ -45,3 +45,6 @@ ios/Packages/SkeinKit/Sources/SkeinAPI/openapi.yaml
 ios/Packages/SkeinKit/.build/
 ios/Packages/SkeinKit/.swiftpm/
 *.xcodeproj
+
+# crash dumps from the Swift toolchain
+/ios/Packages/SkeinKit/core

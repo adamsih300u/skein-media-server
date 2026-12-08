@@ -9,6 +9,7 @@ export type SystemInfo = Schemas["SystemInfo"];
 export type Role = Schemas["Role"];
 export type User = Schemas["User"];
 export type Session = Schemas["Session"];
+export type CodeRequest = Schemas["CodeRequest"];
 export type Library = Schemas["Library"];
 export type LibraryKind = Schemas["LibraryKind"];
 export type PosterRef = Schemas["PosterRef"];

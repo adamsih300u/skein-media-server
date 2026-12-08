@@ -21,7 +21,7 @@ func Register(mux *http.ServeMux, s services.Services) {
 	mux.HandleFunc("GET /branding/configuration", branding)
 	mux.HandleFunc("GET /branding/css", emptyCSS)
 	mux.HandleFunc("GET /branding/css.css", emptyCSS)
-	mux.HandleFunc("GET /quickconnect/enabled", falseJSON)
+	a.registerQuickConnect(mux)
 	mux.HandleFunc("GET /users/public", publicUsers)
 	mux.HandleFunc("POST /users/authenticatebyname", a.authenticateByName)
 	// Images are public in Jellyfin too; GET patterns also answer HEAD.

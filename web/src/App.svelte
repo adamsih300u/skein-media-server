@@ -14,6 +14,7 @@
   import PodcastsView from "./routes/PodcastsView.svelte";
   import PodcastView from "./routes/PodcastView.svelte";
   import SeriesView from "./routes/SeriesView.svelte";
+  import LinkView from "./routes/LinkView.svelte";
   import LibraryView from "./routes/LibraryView.svelte";
   import SearchView from "./routes/SearchView.svelte";
   import Welcome from "./routes/Welcome.svelte";
@@ -53,6 +54,8 @@
     <AdminView tab={route.tab} />
   {:else if route.name === "account"}
     <AccountView />
+  {:else if route.name === "link"}
+    <LinkView code={route.code} />
   {:else}
     <main class="nf"><h1>Not found</h1></main>
   {/if}

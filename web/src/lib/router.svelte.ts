@@ -21,6 +21,7 @@ export type Route =
   | { name: "search"; q: string }
   | { name: "admin"; tab: AdminTab }
   | { name: "account" }
+  | { name: "link"; code: string }
   | { name: "notFound" };
 
 function parse(url: URL): Route {
@@ -49,6 +50,8 @@ function parse(url: URL): Route {
       return { name: "admin", tab: asTab(parts[1]) };
     case "account":
       return { name: "account" };
+    case "link":
+      return { name: "link", code: url.searchParams.get("code") ?? "" };
     default:
       return { name: "notFound" };
   }

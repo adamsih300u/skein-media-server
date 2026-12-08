@@ -6,6 +6,7 @@ struct AccountMenu: View {
     let account: Account
     @Environment(SessionManager.self) private var session
     @State private var showsNowPlaying = false
+    @State private var showsLinkDevice = false
 
     var body: some View {
         Menu {
@@ -13,6 +14,7 @@ struct AccountMenu: View {
             if account.isAdmin {
                 Button("Now Playing", systemImage: "waveform") { showsNowPlaying = true }
             }
+            Button("Sign in a TV", systemImage: "tv") { showsLinkDevice = true }
             ForEach(session.accounts.filter { $0.id != account.id }) { other in
                 Button("Switch to \(other.userName)") { session.switchTo(other) }
             }
@@ -26,5 +28,6 @@ struct AccountMenu: View {
         }
         .accessibilityLabel("Account")
         .sheet(isPresented: $showsNowPlaying) { NowPlayingView(account: account) }
+        .sheet(isPresented: $showsLinkDevice) { LinkDeviceView(account: account) }
     }
 }

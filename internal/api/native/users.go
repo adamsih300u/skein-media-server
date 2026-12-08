@@ -129,4 +129,11 @@ func accountBody(u auth.UserInfo) apitypes.Account {
 	}
 }
 
-func deref(b *bool) bool { return b != nil && *b }
+// deref is an optional body field, or its zero value when left out.
+func deref[T any](p *T) T {
+	var zero T
+	if p == nil {
+		return zero
+	}
+	return *p
+}

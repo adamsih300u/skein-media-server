@@ -18,6 +18,9 @@ var publicOps = map[string]bool{
 	"GetSetupState": true,
 	"CompleteSetup": true,
 	"Login":         true,
+	// A device with no session yet (ADR 0019); the secret guards the claim.
+	"StartCodeSignIn": true,
+	"ClaimCodeSignIn": true,
 	"GetItemImage":  true, // <img> tags can't send a token; Jellyfin's image endpoint is public too
 	"ScanHook":      true, // takes a scan key, checked by the handler
 }

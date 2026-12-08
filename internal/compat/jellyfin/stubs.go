@@ -19,8 +19,8 @@ func emptyCSS(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-func falseJSON(w http.ResponseWriter, _ *http.Request) {
-	httpserver.WriteJSON(w, http.StatusOK, false)
+func trueJSON(w http.ResponseWriter, _ *http.Request) {
+	httpserver.WriteJSON(w, http.StatusOK, true)
 }
 
 func noContent(w http.ResponseWriter, _ *http.Request, _ auth.Principal) {

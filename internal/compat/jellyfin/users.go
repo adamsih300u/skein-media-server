@@ -40,6 +40,12 @@ func (a *api) authenticateByName(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	a.writeSignedIn(w, p)
+}
+
+// writeSignedIn answers either way of signing in with the new session.
+func (a *api) writeSignedIn(w http.ResponseWriter, p auth.Principal) {
+	dev := p.Device
 	httpserver.WriteJSON(w, http.StatusOK, AuthenticationResult{
 		User: a.userDto(p), AccessToken: p.Token, ServerID: a.serverID(),
 		SessionInfo: SessionInfo{

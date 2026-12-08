@@ -5,6 +5,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Feature | Web | iOS | Android | TV |
 |---------|-----|-----|---------|----|
 | Sign in, switch user | yes | yes (switching users not yet checked) | no | no |
+| Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built, awaiting check | built, awaiting TestFlight check | no (no app yet) | no (server ready; Roku app next) |
 | Browse libraries | yes | yes | no | no |
 | Albums and books labelled by artist or author, sortable | built, awaiting check | built, awaiting TestFlight check | no | no |
 | Search | yes | built, awaiting TestFlight check | no | no |

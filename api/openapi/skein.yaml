@@ -278,6 +278,69 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /auth/code:
+    post:
+      operationId: startCodeSignIn
+      summary: A device with no keyboard asks for a sign-in code (ADR 0019)
+      description: >
+        Show `code` and `linkUrl` to the person, then poll
+        `/auth/code/session` with `secret` every `pollSeconds`. Keep the
+        secret on the device.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CodeSignInRequest" }
+      responses:
+        "200":
+          description: A code to show
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CodeSignIn" }
+        "400": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/code/session:
+    post:
+      operationId: claimCodeSignIn
+      summary: The device collects its session once someone has approved the code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CodeClaim" }
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        "202": { description: Not approved yet; ask again }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /auth/code/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getCodeRequest
+      summary: Which device is asking for this code
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CodeRequest" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/code/{code}/approve:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: approveCodeSignIn
+      summary: Sign that device in as you
+      responses:
+        "204": { description: Approved }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /auth/logout:
     post:
       operationId: logout
@@ -1843,6 +1906,36 @@ components:
       required: [needsSetup]
       properties:
         needsSetup: { type: boolean }
+    CodeSignInRequest:
+      type: object
+      required: [deviceId]
+      properties:
+        deviceId: { type: string, minLength: 1 }
+        deviceName: { type: string }
+        client: { type: string, description: App name, such as Skein for Roku }
+        clientVersion: { type: string }
+    CodeSignIn:
+      type: object
+      required: [code, secret, linkUrl, expiresInSeconds, pollSeconds]
+      properties:
+        code: { type: string, description: Six digits for the person to type }
+        secret: { type: string }
+        linkUrl: { type: string, description: Where to type the code }
+        expiresInSeconds: { type: integer }
+        pollSeconds: { type: integer }
+    CodeClaim:
+      type: object
+      required: [secret]
+      properties:
+        secret: { type: string }
+    CodeRequest:
+      type: object
+      required: [deviceName, client, address, requestedAt]
+      properties:
+        deviceName: { type: string }
+        client: { type: string }
+        address: { type: string, description: Network address the device asked from }
+        requestedAt: { type: string, format: date-time }
     Credentials:
       type: object
       required: [username, password]

@@ -407,6 +407,19 @@ type Session struct {
 	LastSeen      time.Time
 }
 
+type SignInCode struct {
+	Code          string
+	SecretHash    []byte
+	DeviceID      string
+	DeviceName    string
+	Client        string
+	ClientVersion string
+	ClientIp      string
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+	UserID        *uuid.UUID
+}
+
 type SubsonicSecret struct {
 	UserID    uuid.UUID
 	Secret    string

@@ -161,6 +161,9 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 // pods notice within the session cache TTL.
 func (s *Service) endSessions(ctx context.Context, q *dbq.Queries, user, keep uuid.UUID) error {
 	_, err := q.DeleteUserSessions(ctx, dbq.DeleteUserSessionsParams{UserID: user, Keep: keep})
+	if err == nil {
+		err = q.DropUserSignInCodes(ctx, user) // approvals not yet collected
+	}
 	s.forget(user, keep)
 	return err
 }

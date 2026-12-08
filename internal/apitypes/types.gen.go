@@ -818,6 +818,41 @@ type Chapter struct {
 	Title string `json:"title"`
 }
 
+// CodeClaim defines model for CodeClaim.
+type CodeClaim struct {
+	Secret string `json:"secret"`
+}
+
+// CodeRequest defines model for CodeRequest.
+type CodeRequest struct {
+	// Address Network address the device asked from
+	Address     string    `json:"address"`
+	Client      string    `json:"client"`
+	DeviceName  string    `json:"deviceName"`
+	RequestedAt time.Time `json:"requestedAt"`
+}
+
+// CodeSignIn defines model for CodeSignIn.
+type CodeSignIn struct {
+	// Code Six digits for the person to type
+	Code             string `json:"code"`
+	ExpiresInSeconds int    `json:"expiresInSeconds"`
+
+	// LinkUrl Where to type the code
+	LinkUrl     string `json:"linkUrl"`
+	PollSeconds int    `json:"pollSeconds"`
+	Secret      string `json:"secret"`
+}
+
+// CodeSignInRequest defines model for CodeSignInRequest.
+type CodeSignInRequest struct {
+	// Client App name
+	Client        *string `json:"client,omitempty"`
+	ClientVersion *string `json:"clientVersion,omitempty"`
+	DeviceId      string  `json:"deviceId"`
+	DeviceName    *string `json:"deviceName,omitempty"`
+}
+
 // CodecEncoders defines model for CodecEncoders.
 type CodecEncoders struct {
 	// Codec ffprobe codec name: h264, hevc, av1, vp9
@@ -1989,6 +2024,12 @@ type SetPreferencesJSONRequestBody = Preferences
 // SetAppearanceJSONRequestBody defines body for SetAppearance for application/json ContentType.
 type SetAppearanceJSONRequestBody = AppearanceSettings
 
+// StartCodeSignInJSONRequestBody defines body for StartCodeSignIn for application/json ContentType.
+type StartCodeSignInJSONRequestBody = CodeSignInRequest
+
+// ClaimCodeSignInJSONRequestBody defines body for ClaimCodeSignIn for application/json ContentType.
+type ClaimCodeSignInJSONRequestBody = CodeClaim
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = Credentials
 
@@ -2120,6 +2161,18 @@ type ServerInterface interface {
 	// SetAppearance Choose the theme and tile style (admin)
 	// (PUT /appearance)
 	SetAppearance(w http.ResponseWriter, r *http.Request)
+	// StartCodeSignIn A device with no keyboard asks for a sign-in code (ADR 0019)
+	// (POST /auth/code)
+	StartCodeSignIn(w http.ResponseWriter, r *http.Request)
+	// ClaimCodeSignIn The device collects its session once someone has approved the code
+	// (POST /auth/code/session)
+	ClaimCodeSignIn(w http.ResponseWriter, r *http.Request)
+	// GetCodeRequest Which device is asking for this code
+	// (GET /auth/code/{code})
+	GetCodeRequest(w http.ResponseWriter, r *http.Request, code string)
+	// ApproveCodeSignIn Sign that device in as you
+	// (POST /auth/code/{code}/approve)
+	ApproveCodeSignIn(w http.ResponseWriter, r *http.Request, code string)
 
 	// (POST /auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
@@ -2584,6 +2637,86 @@ func (siw *ServerInterfaceWrapper) SetAppearance(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetAppearance(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartCodeSignIn operation middleware
+func (siw *ServerInterfaceWrapper) StartCodeSignIn(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartCodeSignIn(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClaimCodeSignIn operation middleware
+func (siw *ServerInterfaceWrapper) ClaimCodeSignIn(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClaimCodeSignIn(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCodeRequest operation middleware
+func (siw *ServerInterfaceWrapper) GetCodeRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCodeRequest(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApproveCodeSignIn operation middleware
+func (siw *ServerInterfaceWrapper) ApproveCodeSignIn(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveCodeSignIn(w, r, code)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5291,6 +5424,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/setup", wrapper.GetSetupState)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/setup", wrapper.CompleteSetup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.Login)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/code", wrapper.StartCodeSignIn)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/code/session", wrapper.ClaimCodeSignIn)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/code/{code}", wrapper.GetCodeRequest)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/code/{code}/approve", wrapper.ApproveCodeSignIn)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/logout", wrapper.Logout)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/users/me", wrapper.GetMe)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/password", wrapper.ChangePassword)
@@ -5898,6 +6035,236 @@ func (response SetAppearance403JSONResponse) VisitSetAppearanceResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartCodeSignInRequestObject struct {
+	Body *StartCodeSignInJSONRequestBody
+}
+
+type StartCodeSignInResponseObject interface {
+	VisitStartCodeSignInResponse(w http.ResponseWriter) error
+}
+
+type StartCodeSignIn200JSONResponse CodeSignIn
+
+func (response StartCodeSignIn200JSONResponse) VisitStartCodeSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartCodeSignIn400JSONResponse struct{ ErrorJSONResponse }
+
+func (response StartCodeSignIn400JSONResponse) VisitStartCodeSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartCodeSignIn429JSONResponse Error
+
+func (response StartCodeSignIn429JSONResponse) VisitStartCodeSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimCodeSignInRequestObject struct {
+	Body *ClaimCodeSignInJSONRequestBody
+}
+
+type ClaimCodeSignInResponseObject interface {
+	VisitClaimCodeSignInResponse(w http.ResponseWriter) error
+}
+
+type ClaimCodeSignIn200JSONResponse struct{ SessionJSONResponse }
+
+func (response ClaimCodeSignIn200JSONResponse) VisitClaimCodeSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SessionJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimCodeSignIn202Response struct {
+}
+
+func (response ClaimCodeSignIn202Response) VisitClaimCodeSignInResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type ClaimCodeSignIn403JSONResponse struct{ ErrorJSONResponse }
+
+func (response ClaimCodeSignIn403JSONResponse) VisitClaimCodeSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimCodeSignIn404JSONResponse Error
+
+func (response ClaimCodeSignIn404JSONResponse) VisitClaimCodeSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCodeRequestRequestObject struct {
+	Code string `json:"code"`
+}
+
+type GetCodeRequestResponseObject interface {
+	VisitGetCodeRequestResponse(w http.ResponseWriter) error
+}
+
+type GetCodeRequest200JSONResponse CodeRequest
+
+func (response GetCodeRequest200JSONResponse) VisitGetCodeRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCodeRequest401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetCodeRequest401JSONResponse) VisitGetCodeRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCodeRequest404JSONResponse Error
+
+func (response GetCodeRequest404JSONResponse) VisitGetCodeRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCodeRequest429JSONResponse Error
+
+func (response GetCodeRequest429JSONResponse) VisitGetCodeRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveCodeSignInRequestObject struct {
+	Code string `json:"code"`
+}
+
+type ApproveCodeSignInResponseObject interface {
+	VisitApproveCodeSignInResponse(w http.ResponseWriter) error
+}
+
+type ApproveCodeSignIn204Response struct {
+}
+
+func (response ApproveCodeSignIn204Response) VisitApproveCodeSignInResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ApproveCodeSignIn401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ApproveCodeSignIn401JSONResponse) VisitApproveCodeSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveCodeSignIn404JSONResponse Error
+
+func (response ApproveCodeSignIn404JSONResponse) VisitApproveCodeSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApproveCodeSignIn429JSONResponse Error
+
+func (response ApproveCodeSignIn429JSONResponse) VisitApproveCodeSignInResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -11300,6 +11667,18 @@ type StrictServerInterface interface {
 	// SetAppearance Choose the theme and tile style (admin)
 	// (PUT /appearance)
 	SetAppearance(ctx context.Context, request SetAppearanceRequestObject) (SetAppearanceResponseObject, error)
+	// StartCodeSignIn A device with no keyboard asks for a sign-in code (ADR 0019)
+	// (POST /auth/code)
+	StartCodeSignIn(ctx context.Context, request StartCodeSignInRequestObject) (StartCodeSignInResponseObject, error)
+	// ClaimCodeSignIn The device collects its session once someone has approved the code
+	// (POST /auth/code/session)
+	ClaimCodeSignIn(ctx context.Context, request ClaimCodeSignInRequestObject) (ClaimCodeSignInResponseObject, error)
+	// GetCodeRequest Which device is asking for this code
+	// (GET /auth/code/{code})
+	GetCodeRequest(ctx context.Context, request GetCodeRequestRequestObject) (GetCodeRequestResponseObject, error)
+	// ApproveCodeSignIn Sign that device in as you
+	// (POST /auth/code/{code}/approve)
+	ApproveCodeSignIn(ctx context.Context, request ApproveCodeSignInRequestObject) (ApproveCodeSignInResponseObject, error)
 
 	// (POST /auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
@@ -11944,6 +12323,120 @@ func (sh *strictHandler) SetAppearance(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetAppearanceResponseObject); ok {
 		if err := validResponse.VisitSetAppearanceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartCodeSignIn operation middleware
+func (sh *strictHandler) StartCodeSignIn(w http.ResponseWriter, r *http.Request) {
+	var request StartCodeSignInRequestObject
+
+	var body StartCodeSignInJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartCodeSignIn(ctx, request.(StartCodeSignInRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartCodeSignIn")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartCodeSignInResponseObject); ok {
+		if err := validResponse.VisitStartCodeSignInResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClaimCodeSignIn operation middleware
+func (sh *strictHandler) ClaimCodeSignIn(w http.ResponseWriter, r *http.Request) {
+	var request ClaimCodeSignInRequestObject
+
+	var body ClaimCodeSignInJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ClaimCodeSignIn(ctx, request.(ClaimCodeSignInRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClaimCodeSignIn")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClaimCodeSignInResponseObject); ok {
+		if err := validResponse.VisitClaimCodeSignInResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCodeRequest operation middleware
+func (sh *strictHandler) GetCodeRequest(w http.ResponseWriter, r *http.Request, code string) {
+	var request GetCodeRequestRequestObject
+
+	request.Code = code
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCodeRequest(ctx, request.(GetCodeRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCodeRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCodeRequestResponseObject); ok {
+		if err := validResponse.VisitGetCodeRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApproveCodeSignIn operation middleware
+func (sh *strictHandler) ApproveCodeSignIn(w http.ResponseWriter, r *http.Request, code string) {
+	var request ApproveCodeSignInRequestObject
+
+	request.Code = code
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ApproveCodeSignIn(ctx, request.(ApproveCodeSignInRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApproveCodeSignIn")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApproveCodeSignInResponseObject); ok {
+		if err := validResponse.VisitApproveCodeSignInResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
