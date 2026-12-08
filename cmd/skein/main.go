@@ -23,6 +23,7 @@ import (
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/identity"
+	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/livetv"
 	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/nowplaying"
@@ -84,7 +85,9 @@ func run() error {
 		}
 		go artwork.NewWorker(pool, ref).Run(ctx)
 	}
+	language := langjobs.New(pool, langjobs.NewSpeech(cfg.SpeechURL))
 	if cfg.Roles.Has(roles.Scanner) {
+		go langjobs.NewWorker(language, cfg.FFmpeg, cfg.DataDir).Run(ctx)
 		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
 		go tagwrite.NewWorker(pool, cfg.FFmpeg, sc).Run(ctx)
@@ -141,6 +144,7 @@ func run() error {
 		Live:              live,
 		FFprobe:           cfg.FFprobe,
 		Parties:           party.NewHub(pool),
+		Language:          language,
 	}
 	if cfg.Roles.Has(roles.API) {
 		go svc.Parties.Run(ctx)

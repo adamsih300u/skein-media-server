@@ -1777,10 +1777,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/language-filter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The language filter's word list, queue and speech service (admin) */
+        get: operations["getLanguageFilter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/language-filter/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the word list, or pause the queue (admin)
+         * @description The word list applies to the next playback. A pause stops new titles starting.
+         */
+        put: operations["saveLanguageSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/language-filter/titles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue a title, move it to the top, or analyse it again (admin)
+         * @description Adding a season or series queues each of its episodes.
+         */
+        post: operations["changeLanguageTitle"];
+        /** Remove a title and its analysis (admin) */
+        delete: operations["removeLanguageTitle"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/language-filter/titles/{id}/mutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** What the filter mutes in one title, and its subtitle lines (admin) */
+        get: operations["getLanguageMutes"];
+        /** Undo or restore a mute, or mute a subtitle line (admin) */
+        put: operations["setLanguageMute"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        LanguageMark: "filtered" | "notFiltered";
+        /** @enum {string} */
+        LanguageCategory: "strong" | "mild" | "blasphemy" | "sexual";
+        LanguageSettings: {
+            categories: components["schemas"]["LanguageCategory"][];
+            /** @description Your words to mute */
+            always: string[];
+            /** @description Words to leave alone */
+            never: string[];
+            paused: boolean;
+        };
+        /** @enum {string} */
+        LanguageState: "queued" | "running" | "done" | "failed" | "noSubtitles";
+        LanguageTitle: {
+            /** Format: uuid */
+            itemId: string;
+            /** @description Title; an episode includes its series and number */
+            name: string;
+            state: components["schemas"]["LanguageState"];
+            /** @description Percent done while running */
+            progress: number;
+            error: string;
+        };
+        LanguageFilter: {
+            settings: components["schemas"]["LanguageSettings"];
+            /** @description The speech service answers */
+            speechReady: boolean;
+            titles: components["schemas"]["LanguageTitle"][];
+        };
+        LanguageTitleChange: {
+            /** @enum {string} */
+            action: "add" | "first" | "again";
+        };
+        LanguageQueued: {
+            /** @description Titles added by this request */
+            queued: number;
+        };
+        LanguageMute: {
+            /** Format: int64 */
+            startMs: number;
+            /** Format: int64 */
+            endMs: number;
+            word: string;
+            line: string;
+            wholeLine: boolean;
+            /** @description Worth a listen */
+            review: boolean;
+            manual: boolean;
+            unmuted: boolean;
+        };
+        LanguageLine: {
+            /** Format: int64 */
+            startMs: number;
+            text: string;
+        };
+        LanguageAnalysis: {
+            mutes: components["schemas"]["LanguageMute"][];
+            lines: components["schemas"]["LanguageLine"][];
+        };
+        LanguageMuteChange: {
+            /** Format: int64 */
+            startMs: number;
+            muted: boolean;
+            /** @description The start is a subtitle line's */
+            line?: boolean;
+        };
         LiveProgram: {
             /** Format: date-time */
             start: string;
@@ -2140,6 +2287,8 @@ export interface components {
             podcasts: boolean;
             /** @description Granted Live TV on its own */
             liveTv: boolean;
+            /** @description Hears swearing muted in analysed titles */
+            languageFilter: boolean;
             budget?: components["schemas"]["BudgetLimit"];
             /** Format: date-time */
             createdAt: string;
@@ -2158,6 +2307,7 @@ export interface components {
             disabled?: boolean;
             allLibraries?: boolean;
             libraries?: string[];
+            languageFilter?: boolean;
             allowTags?: string[];
             blockTags?: string[];
             podcasts?: boolean;
@@ -2363,6 +2513,8 @@ export interface components {
             audioTracks?: components["schemas"]["MediaStream"][];
             /** @description Text subtitles only; each can be fetched from /items/{id}/subtitles/{index} */
             subtitleTracks?: components["schemas"]["MediaStream"][];
+            /** @description Set when the language filter is on for you. notFiltered titles play unmuted. */
+            languageFilter?: components["schemas"]["LanguageMark"];
             reasons: components["schemas"]["PlaybackReason"][];
         };
         ProgressReport: {
@@ -6238,6 +6390,159 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ImageLock"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getLanguageFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageFilter"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    saveLanguageSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageSettings"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageSettings"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    changeLanguageTitle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageTitleChange"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageQueued"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    removeLanguageTitle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getLanguageMutes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mutes under the current word list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageAnalysis"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    setLanguageMute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageMuteChange"];
             };
         };
         responses: {

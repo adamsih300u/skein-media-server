@@ -1,0 +1,70 @@
+-- The language filter. Run as the owning role: admin callers are checked
+-- first, and playback asks only about a title the caller could already open.
+
+-- name: QueueLanguageJobs :execrows
+-- The title itself, or every episode of a season or series. Titles already
+-- waiting or ready are left alone.
+INSERT INTO language_jobs (item_id)
+SELECT i.id FROM items i
+WHERE i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
+  AND (i.id = @item_id OR i.parent_id = @item_id OR i.series_id = @item_id)
+ORDER BY i.parent_index_number, i.index_number, i.sort_name
+ON CONFLICT (item_id) DO UPDATE SET
+    state = 'queued', error = '', progress = 0, position = nextval('language_queue_order')
+WHERE language_jobs.state IN ('failed', 'no_subtitles');
+
+-- name: ListLanguageJobs :many
+SELECT j.item_id, j.state, j.progress, j.error,
+       (j.state = 'done' AND j.source_size IS DISTINCT FROM coalesce(i.size_bytes, 0))::boolean AS stale,
+       i.name, i.kind, i.index_number, i.parent_index_number,
+       coalesce(s.name, '')::text AS series_name
+FROM language_jobs j
+JOIN items i ON i.id = j.item_id
+LEFT JOIN items s ON s.id = i.series_id
+ORDER BY (j.state <> 'running'), (j.state <> 'queued'),
+         CASE WHEN j.state = 'queued' THEN j.position END, j.finished_at DESC;
+
+-- name: ClaimLanguageJob :one
+-- A job whose worker stopped is taken again. A replaced file is heard again.
+UPDATE language_jobs j SET state = 'running', attempt = j.attempt + 1, progress = 0, error = '', heartbeat_at = now()
+WHERE j.item_id = (
+    SELECT q.item_id FROM language_jobs q JOIN items i ON i.id = q.item_id
+    WHERE q.state = 'queued'
+       OR (q.state = 'running' AND q.heartbeat_at < now() - interval '5 minutes')
+       OR (q.state = 'done' AND q.source_size IS DISTINCT FROM coalesce(i.size_bytes, 0))
+    ORDER BY (q.state = 'done'), q.position FOR UPDATE OF q SKIP LOCKED LIMIT 1
+)
+RETURNING j.item_id, j.attempt;
+
+-- name: BeatLanguageJob :execrows
+-- No row means an admin removed or restarted the job: stop working on it.
+UPDATE language_jobs SET progress = @progress, heartbeat_at = now()
+WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
+
+-- name: FinishLanguageJob :exec
+UPDATE language_jobs SET state = @state, error = @error, progress = 100, source_size = @source_size,
+    heard = @heard, lines = @lines, unmuted = '{}', muted_lines = '{}', finished_at = now()
+WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
+
+-- name: GetLanguageJob :one
+SELECT j.*, coalesce(i.size_bytes, 0)::bigint AS size_now
+FROM language_jobs j JOIN items i ON i.id = j.item_id WHERE j.item_id = $1;
+
+-- name: MoveLanguageJobFirst :execrows
+UPDATE language_jobs j SET position = (SELECT coalesce(min(o.position), 0) - 1 FROM language_jobs o)
+WHERE j.item_id = $1 AND j.state = 'queued';
+
+-- name: RestartLanguageJob :execrows
+UPDATE language_jobs SET state = 'queued', error = '', progress = 0, attempt = attempt + 1,
+    position = nextval('language_queue_order')
+WHERE item_id = $1;
+
+-- name: DeleteLanguageJob :execrows
+DELETE FROM language_jobs WHERE item_id = $1;
+
+-- name: SetLanguageReview :execrows
+UPDATE language_jobs SET unmuted = @unmuted::bigint[], muted_lines = @muted_lines::bigint[]
+WHERE item_id = @item_id AND state = 'done';
+
+-- name: UserLanguageFilter :one
+SELECT language_filter FROM users WHERE id = $1;

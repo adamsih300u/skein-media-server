@@ -26,6 +26,8 @@ func (r Reason) Text() string {
 		return "the file has no video track"
 	case r.Part == "video":
 		return fmt.Sprintf("this device can't decode %s video", r.Value)
+	case r.Part == "audio" && r.Value == languageFilter:
+		return "the language filter is on for you"
 	case r.Part == "audio" && r.Value == "another track":
 		return "you picked a different audio track"
 	case r.Part == "audio":
@@ -33,6 +35,9 @@ func (r Reason) Text() string {
 	}
 	return fmt.Sprintf("%s: %s", r.Part, r.Value)
 }
+
+// languageFilter is the Reason value for audio that is muted in places.
+const languageFilter = "language filter"
 
 // Summary says how the file is delivered, and what is copied or converted.
 func (p Plan) Summary() string {

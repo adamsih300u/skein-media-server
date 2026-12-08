@@ -1989,6 +1989,94 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /language-filter:
+    get:
+      operationId: getLanguageFilter
+      summary: The language filter's word list, queue and speech service (admin)
+      responses:
+        "200":
+          description: Current state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LanguageFilter" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /language-filter/settings:
+    put:
+      operationId: saveLanguageSettings
+      summary: Save the word list, or pause the queue (admin)
+      description: The word list applies to the next playback. A pause stops new titles starting.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LanguageSettings" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LanguageSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /language-filter/titles/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: changeLanguageTitle
+      summary: Queue a title, move it to the top, or analyse it again (admin)
+      description: Adding a season or series queues each of its episodes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LanguageTitleChange" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LanguageQueued" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: removeLanguageTitle
+      summary: Remove a title and its analysis (admin)
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /language-filter/titles/{id}/mutes:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getLanguageMutes
+      summary: What the filter mutes in one title, and its subtitle lines (admin)
+      responses:
+        "200":
+          description: Mutes under the current word list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LanguageAnalysis" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setLanguageMute
+      summary: Undo or restore a mute, or mute a subtitle line (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LanguageMuteChange" }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearerAuth:
@@ -2015,6 +2103,80 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/UserData" }
   schemas:
+    LanguageMark:
+      type: string
+      enum: [filtered, notFiltered]
+    LanguageCategory:
+      type: string
+      enum: [strong, mild, blasphemy, sexual]
+    LanguageSettings:
+      type: object
+      required: [categories, always, never, paused]
+      properties:
+        categories: { type: array, items: { $ref: "#/components/schemas/LanguageCategory" } }
+        always: { type: array, items: { type: string }, description: Your words to mute }
+        never: { type: array, items: { type: string }, description: Words to leave alone }
+        paused: { type: boolean }
+    LanguageState:
+      type: string
+      enum: [queued, running, done, failed, noSubtitles]
+    LanguageTitle:
+      type: object
+      required: [itemId, name, state, progress, error]
+      properties:
+        itemId: { type: string, format: uuid }
+        name: { type: string, description: "Title; an episode includes its series and number" }
+        state: { $ref: "#/components/schemas/LanguageState" }
+        progress: { type: integer, description: Percent done while running }
+        error: { type: string }
+    LanguageFilter:
+      type: object
+      required: [settings, speechReady, titles]
+      properties:
+        settings: { $ref: "#/components/schemas/LanguageSettings" }
+        speechReady: { type: boolean, description: The speech service answers }
+        titles: { type: array, items: { $ref: "#/components/schemas/LanguageTitle" } }
+    LanguageTitleChange:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [add, first, again] }
+    LanguageQueued:
+      type: object
+      required: [queued]
+      properties:
+        queued: { type: integer, description: Titles added by this request }
+    LanguageMute:
+      type: object
+      required: [startMs, endMs, word, line, wholeLine, review, manual, unmuted]
+      properties:
+        startMs: { type: integer, format: int64 }
+        endMs: { type: integer, format: int64 }
+        word: { type: string }
+        line: { type: string }
+        wholeLine: { type: boolean }
+        review: { type: boolean, description: Worth a listen }
+        manual: { type: boolean }
+        unmuted: { type: boolean }
+    LanguageLine:
+      type: object
+      required: [startMs, text]
+      properties:
+        startMs: { type: integer, format: int64 }
+        text: { type: string }
+    LanguageAnalysis:
+      type: object
+      required: [mutes, lines]
+      properties:
+        mutes: { type: array, items: { $ref: "#/components/schemas/LanguageMute" } }
+        lines: { type: array, items: { $ref: "#/components/schemas/LanguageLine" } }
+    LanguageMuteChange:
+      type: object
+      required: [startMs, muted]
+      properties:
+        startMs: { type: integer, format: int64 }
+        muted: { type: boolean }
+        line: { type: boolean, description: The start is a subtitle line's, muted by hand }
     LiveProgram:
       type: object
       required: [start, stop, title]
@@ -2423,7 +2585,7 @@ components:
         sizeMb: { type: integer, description: Size of the scratch filesystem }
     Account:
       type: object
-      required: [id, name, isAdmin, disabled, allLibraries, libraries, allowTags, blockTags, podcasts, liveTv, createdAt]
+      required: [id, name, isAdmin, disabled, allLibraries, libraries, allowTags, blockTags, podcasts, liveTv, languageFilter, createdAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -2444,6 +2606,7 @@ components:
           items: { type: string }
         podcasts: { type: boolean, description: May follow podcasts; off until an admin turns it on }
         liveTv: { type: boolean, description: Granted Live TV on its own, like one library (allLibraries and admins include it) }
+        languageFilter: { type: boolean, description: Hears swearing muted in analysed titles }
         budget: { $ref: "#/components/schemas/BudgetLimit" }
         createdAt: { type: string, format: date-time }
     NewAccount:
@@ -2469,6 +2632,7 @@ components:
         libraries:
           type: array
           items: { type: string, format: uuid }
+        languageFilter: { type: boolean }
         allowTags:
           type: array
           items: { type: string }
@@ -2697,6 +2861,9 @@ components:
           type: array
           description: Text subtitles only; each can be fetched from /items/{id}/subtitles/{index}
           items: { $ref: "#/components/schemas/MediaStream" }
+        languageFilter:
+          $ref: "#/components/schemas/LanguageMark"
+          description: Set when the language filter is on for you. notFiltered titles play unmuted.
         reasons:
           type: array
           items: { $ref: "#/components/schemas/PlaybackReason" }

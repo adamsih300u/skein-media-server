@@ -10,6 +10,7 @@ import (
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
+	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/livetv"
 	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/nowplaying"
@@ -58,4 +59,6 @@ type Services struct {
 	Parties *party.Hub
 	// NowPlaying is who is playing what; a nil one records nothing.
 	NowPlaying *nowplaying.Store
+	// Language is the language filter; a nil one filters nobody.
+	Language *langjobs.Service
 }

@@ -56,6 +56,9 @@ type Source struct {
 	BitRate   int64 // the whole file's bits per second, 0 if unknown
 	// MaxBitRate is the viewer's limit in bits per second, 0 for none.
 	MaxBitRate int64
+	// AudioFilter is an ffmpeg filter every audio track must pass through, such
+	// as the language filter's mutes. It forces the audio to be converted.
+	AudioFilter string
 }
 
 // Action is what happens to one stream on its way to the client.
@@ -80,4 +83,6 @@ type Plan struct {
 	Target string
 	// MaxBitRate bounds encoded output, 0 for no bound.
 	MaxBitRate int64
+	// AudioFilter is applied to encoded audio (see Source.AudioFilter).
+	AudioFilter string
 }

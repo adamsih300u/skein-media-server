@@ -8,7 +8,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
+	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/playback"
 )
 
@@ -45,6 +47,11 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	}
 	src := f.Source(limit)
 	src.AudioPick = val(req.Body.AudioIndex)
+	heard, err := s.filtering(ctx, f)
+	if err != nil {
+		return nil, err
+	}
+	src.AudioFilter = heard.AudioFilter
 	plan := playback.Decide(src, capsFrom(req.Body.Capabilities))
 	var hls string
 	if plan.Mode != playback.Direct && s.Transcode != nil && plan.Video != playback.None {
@@ -53,7 +60,22 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 		}
 	}
 	s.delivering(ctx, f.ID, plan)
-	return apitypes.PlanPlayback200JSONResponse(planBody(f, plan, hls)), nil
+	body := planBody(f, plan, hls)
+	if heard.Mark != langjobs.Off {
+		mark := apitypes.LanguageMark(heard.Mark)
+		body.LanguageFilter = &mark
+	}
+	return apitypes.PlanPlayback200JSONResponse(body), nil
+}
+
+// filtering is what the language filter does with f for the caller. Extras are
+// never filtered and carry no mark.
+func (s *Server) filtering(ctx context.Context, f catalog.File) (langjobs.Playback, error) {
+	p, ok := auth.FromContext(ctx)
+	if !ok || f.Extra || f.Kind.IsAudio() {
+		return langjobs.Playback{}, nil
+	}
+	return s.Language.ForPlayback(ctx, p.UserID, f.ID)
 }
 
 func planBody(f catalog.File, plan playback.Plan, hls string) apitypes.PlaybackPlan {

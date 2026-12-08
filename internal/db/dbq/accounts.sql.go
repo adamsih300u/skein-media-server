@@ -233,9 +233,10 @@ UPDATE users SET name = $1, is_admin = $2, disabled = $3,
     all_libraries = $4, allow_tags = $5::text[], block_tags = $6::text[],
     podcasts_enabled = $7::boolean,
     live_tv_enabled = $8::boolean,
+    language_filter = $9::boolean,
     auth_version = auth_version + 1
-WHERE id = $9
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled
+WHERE id = $10
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter
 `
 
 type UpdateUserParams struct {
@@ -247,6 +248,7 @@ type UpdateUserParams struct {
 	BlockTags       []string
 	PodcastsEnabled bool
 	LiveTvEnabled   bool
+	LanguageFilter  bool
 	ID              uuid.UUID
 }
 
@@ -262,6 +264,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		arg.BlockTags,
 		arg.PodcastsEnabled,
 		arg.LiveTvEnabled,
+		arg.LanguageFilter,
 		arg.ID,
 	)
 	var i User
@@ -280,6 +283,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.PodcastsEnabled,
 		&i.WrappedEnabled,
 		&i.LiveTvEnabled,
+		&i.LanguageFilter,
 	)
 	return i, err
 }

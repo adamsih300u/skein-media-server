@@ -186,6 +186,23 @@ type ItemSearch struct {
 	Doc       interface{}
 }
 
+type LanguageJob struct {
+	ItemID      uuid.UUID
+	State       string
+	Position    int64
+	Attempt     int32
+	Progress    int32
+	Error       string
+	SourceSize  int64
+	Heard       []byte
+	Lines       []byte
+	Unmuted     []int64
+	MutedLines  []int64
+	CreatedAt   time.Time
+	HeartbeatAt *time.Time
+	FinishedAt  *time.Time
+}
+
 type Library struct {
 	ID        uuid.UUID
 	Name      string
@@ -520,6 +537,7 @@ type User struct {
 	PodcastsEnabled       bool
 	WrappedEnabled        bool
 	LiveTvEnabled         bool
+	LanguageFilter        bool
 }
 
 type UserItemDatum struct {

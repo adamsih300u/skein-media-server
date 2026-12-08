@@ -22,6 +22,8 @@ services:
       SKEIN_TMDB_API_KEY: ${SKEIN_TMDB_API_KEY:-}
       SKEIN_FANART_API_KEY: ${SKEIN_FANART_API_KEY:-}
       SKEIN_FANART_CLIENT_KEY: ${SKEIN_FANART_CLIENT_KEY:-}
+      # The language filter's speech engine; start it with the language-filter profile.
+      SKEIN_SPEECH_URL: ${SKEIN_SPEECH_URL:-http://speech:8000}
       # Reverse proxies whose X-Forwarded-For is believed (login throttle, logs).
       SKEIN_TRUSTED_PROXIES: ${SKEIN_TRUSTED_PROXIES:-}
       SKEIN_DATABASE_URL: postgres://skein:${SKEIN_DB_PASSWORD:-skein}@postgres:5432/skein?sslmode=disable
@@ -37,6 +39,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    restart: unless-stopped
+
+  # Optional: COMPOSE_PROFILES=language-filter in .env starts it (ADR 0027).
+  speech:
+    image: ${SKEIN_SPEECH_IMAGE:-skein-speech:dev}
+    build:
+      context: ./docker/speech
+    profiles: [language-filter]
+    user: "${SKEIN_UID:-1000}:${SKEIN_GID:-1000}"
+    environment:
+      SPEECH_THREADS: ${SPEECH_THREADS:-4}
+    volumes:
+      - ${SKEIN_DATA:-./data}/speech:/models
     restart: unless-stopped
 
   postgres:

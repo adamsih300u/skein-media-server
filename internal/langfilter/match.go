@@ -11,6 +11,8 @@ import (
 type Word struct {
 	Text       string
 	Start, End time.Duration
+	// Prob is how sure the speech engine is, from 0 to 1.
+	Prob float64
 }
 
 // Hit is one word to mute. Review marks a judgement call worth a listen.

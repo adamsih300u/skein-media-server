@@ -14,6 +14,7 @@ import (
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
+	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/trackstream"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -74,6 +75,11 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 	if req.AudioStreamIndex != nil {
 		src.AudioPick = *req.AudioStreamIndex
 	}
+	heard, err := a.filtering(r.Context(), p, f)
+	if a.fail(w, r, err) {
+		return
+	}
+	src.AudioFilter = heard.AudioFilter
 	plan := playback.Decide(src, req.DeviceProfile.capsFor(f.Streams, f.Container))
 
 	session, hls := uuid.NewString(), ""
@@ -141,8 +147,21 @@ func (a *api) videoStream(w http.ResponseWriter, r *http.Request, p auth.Princip
 	if a.fail(w, r, err) {
 		return
 	}
+	heard, err := a.filtering(r.Context(), p, f)
+	if a.fail(w, r, err) {
+		return
+	}
 	a.delivering(r.Context(), p, f.ID, playback.Plan{Mode: playback.Direct, Video: playback.Copy, Audio: playback.Copy})
-	trackstream.ServeAsIs(w, r, a.Transcode, f, limit)
+	trackstream.ServeAsIs(w, r, a.Transcode, f, limit, heard.Mark == langjobs.Filtered)
+}
+
+// filtering is what the language filter does with f for p. Extras and music
+// are never filtered.
+func (a *api) filtering(ctx context.Context, p auth.Principal, f catalog.File) (langjobs.Playback, error) {
+	if f.Extra || f.Kind.IsAudio() {
+		return langjobs.Playback{}, nil
+	}
+	return a.Language.ForPlayback(ctx, p.UserID, f.ID)
 }
 
 // delivering records how the caller is being sent id, for Now Playing.

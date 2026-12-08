@@ -8,6 +8,7 @@ import (
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/trackstream"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
@@ -28,7 +29,11 @@ func (s *Server) GetItemStream(ctx context.Context, req apitypes.GetItemStreamRe
 	if err != nil {
 		return nil, err
 	}
-	return streamResponse{r: r, m: s.Transcode, f: f, limit: limit}, nil
+	heard, err := s.filtering(ctx, f)
+	if err != nil {
+		return nil, err
+	}
+	return streamResponse{r: r, m: s.Transcode, f: f, limit: limit, muted: heard.Mark == langjobs.Filtered}, nil
 }
 
 // streamResponse hands the file to the shared direct-play server.
@@ -37,10 +42,11 @@ type streamResponse struct {
 	m     *transcode.Manager
 	f     catalog.File
 	limit int64
+	muted bool
 }
 
 func (v streamResponse) VisitGetItemStreamResponse(w http.ResponseWriter) error {
-	trackstream.ServeAsIs(w, v.r, v.m, v.f, v.limit)
+	trackstream.ServeAsIs(w, v.r, v.m, v.f, v.limit, v.muted)
 	return nil
 }
 

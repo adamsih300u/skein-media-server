@@ -45,6 +45,10 @@ func Decide(src Source, caps Caps) Plan {
 			plan.Reasons = append(plan.Reasons, Reason{"audio", audio.Codec})
 		}
 	}
+	if hasAudio && src.AudioFilter != "" {
+		plan.Audio, plan.AudioFilter = Encode, src.AudioFilter
+		plan.Reasons = append(plan.Reasons, Reason{"audio", languageFilter})
+	}
 	if hasAudio && audio.Index != primary {
 		plan.Reasons = append(plan.Reasons, Reason{"audio", "another track"})
 	}

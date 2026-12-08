@@ -12,18 +12,21 @@ import (
 type Span struct{ Start, End time.Duration }
 
 const (
-	pad = 120 * time.Millisecond // covers a clipped first or last sound
+	pad = 200 * time.Millisecond // covers a clipped first or last sound
 	gap = 120 * time.Millisecond // closer spans join, to avoid a blip between them
 	// perFilter bounds one ffmpeg expression; long films chain several.
 	perFilter = 40
 )
 
-// Spans pads and joins the hits.
-func Spans(hits []Hit) []Span {
-	sorted := slices.SortedFunc(slices.Values(hits), func(a, b Hit) int { return cmp.Compare(a.Start, b.Start) })
+// Spans pads and joins the mutes that are not undone.
+func Spans(mutes []Mute) []Span {
+	sorted := slices.SortedFunc(slices.Values(mutes), func(a, b Mute) int { return cmp.Compare(a.StartMs, b.StartMs) })
 	var out []Span
-	for _, h := range sorted {
-		s := Span{Start: max(0, h.Start-pad), End: h.End + pad}
+	for _, m := range sorted {
+		if m.Unmuted {
+			continue
+		}
+		s := Span{Start: max(0, ms(m.StartMs)-pad), End: ms(m.EndMs) + pad}
 		if n := len(out); n > 0 && s.Start-out[n-1].End <= gap {
 			out[n-1].End = max(out[n-1].End, s.End)
 			continue

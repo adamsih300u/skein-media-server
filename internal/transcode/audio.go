@@ -21,12 +21,16 @@ func audioArgs(j Job) ([]string, error) {
 		return []string{"-map", "0:" + strconv.Itoa(j.Plan.AudioIdx), "-c:a", "copy"}, nil
 	case playback.Encode:
 		ch := audioChannels(j.Audio.Channels, j.Plan.MaxBitRate)
-		return []string{
+		args := []string{
 			"-map", "0:" + strconv.Itoa(j.Plan.AudioIdx),
 			"-c:a", "aac",
 			"-ac", strconv.Itoa(ch),
 			"-b:a", strconv.Itoa(ch*bitratePerCh) + "k",
-		}, nil
+		}
+		if j.Plan.AudioFilter != "" { // its times are the source's, which -copyts keeps
+			args = append(args, "-af", j.Plan.AudioFilter)
+		}
+		return args, nil
 	}
 	return nil, unknown("audio", j.Plan.Audio)
 }

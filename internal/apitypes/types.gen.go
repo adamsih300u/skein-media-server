@@ -279,6 +279,96 @@ func (e ItemKind) Valid() bool {
 	}
 }
 
+// Defines values for LanguageCategory.
+const (
+	Blasphemy LanguageCategory = "blasphemy"
+	Mild      LanguageCategory = "mild"
+	Sexual    LanguageCategory = "sexual"
+	Strong    LanguageCategory = "strong"
+)
+
+// Valid indicates whether the value is a known member of the LanguageCategory enum.
+func (e LanguageCategory) Valid() bool {
+	switch e {
+	case Blasphemy:
+		return true
+	case Mild:
+		return true
+	case Sexual:
+		return true
+	case Strong:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LanguageMark.
+const (
+	Filtered    LanguageMark = "filtered"
+	NotFiltered LanguageMark = "notFiltered"
+)
+
+// Valid indicates whether the value is a known member of the LanguageMark enum.
+func (e LanguageMark) Valid() bool {
+	switch e {
+	case Filtered:
+		return true
+	case NotFiltered:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LanguageState.
+const (
+	LanguageStateDone        LanguageState = "done"
+	LanguageStateFailed      LanguageState = "failed"
+	LanguageStateNoSubtitles LanguageState = "noSubtitles"
+	LanguageStateQueued      LanguageState = "queued"
+	LanguageStateRunning     LanguageState = "running"
+)
+
+// Valid indicates whether the value is a known member of the LanguageState enum.
+func (e LanguageState) Valid() bool {
+	switch e {
+	case LanguageStateDone:
+		return true
+	case LanguageStateFailed:
+		return true
+	case LanguageStateNoSubtitles:
+		return true
+	case LanguageStateQueued:
+		return true
+	case LanguageStateRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LanguageTitleChangeAction.
+const (
+	Add   LanguageTitleChangeAction = "add"
+	Again LanguageTitleChangeAction = "again"
+	First LanguageTitleChangeAction = "first"
+)
+
+// Valid indicates whether the value is a known member of the LanguageTitleChangeAction enum.
+func (e LanguageTitleChangeAction) Valid() bool {
+	switch e {
+	case Add:
+		return true
+	case Again:
+		return true
+	case First:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LibraryKind.
 const (
 	Audiobooks LibraryKind = "audiobooks"
@@ -734,6 +824,9 @@ type Account struct {
 	Id        openapi_types.UUID `json:"id"`
 	IsAdmin   bool               `json:"isAdmin"`
 
+	// LanguageFilter Hears swearing muted in analysed titles
+	LanguageFilter bool `json:"languageFilter"`
+
 	// Libraries Libraries this account sees when allLibraries is false
 	Libraries []openapi_types.UUID `json:"libraries"`
 
@@ -747,15 +840,16 @@ type Account struct {
 
 // AccountPatch defines model for AccountPatch.
 type AccountPatch struct {
-	AllLibraries *bool                 `json:"allLibraries,omitempty"`
-	AllowTags    *[]string             `json:"allowTags,omitempty"`
-	BlockTags    *[]string             `json:"blockTags,omitempty"`
-	Disabled     *bool                 `json:"disabled,omitempty"`
-	IsAdmin      *bool                 `json:"isAdmin,omitempty"`
-	Libraries    *[]openapi_types.UUID `json:"libraries,omitempty"`
-	LiveTv       *bool                 `json:"liveTv,omitempty"`
-	Name         *string               `json:"name,omitempty"`
-	Podcasts     *bool                 `json:"podcasts,omitempty"`
+	AllLibraries   *bool                 `json:"allLibraries,omitempty"`
+	AllowTags      *[]string             `json:"allowTags,omitempty"`
+	BlockTags      *[]string             `json:"blockTags,omitempty"`
+	Disabled       *bool                 `json:"disabled,omitempty"`
+	IsAdmin        *bool                 `json:"isAdmin,omitempty"`
+	LanguageFilter *bool                 `json:"languageFilter,omitempty"`
+	Libraries      *[]openapi_types.UUID `json:"libraries,omitempty"`
+	LiveTv         *bool                 `json:"liveTv,omitempty"`
+	Name           *string               `json:"name,omitempty"`
+	Podcasts       *bool                 `json:"podcasts,omitempty"`
 }
 
 // ActiveStream defines model for ActiveStream.
@@ -1191,6 +1285,96 @@ type ItemPage struct {
 	Total int    `json:"total"`
 }
 
+// LanguageAnalysis defines model for LanguageAnalysis.
+type LanguageAnalysis struct {
+	Lines []LanguageLine `json:"lines"`
+	Mutes []LanguageMute `json:"mutes"`
+}
+
+// LanguageCategory defines model for LanguageCategory.
+type LanguageCategory string
+
+// LanguageFilter defines model for LanguageFilter.
+type LanguageFilter struct {
+	Settings LanguageSettings `json:"settings"`
+
+	// SpeechReady The speech service answers
+	SpeechReady bool            `json:"speechReady"`
+	Titles      []LanguageTitle `json:"titles"`
+}
+
+// LanguageLine defines model for LanguageLine.
+type LanguageLine struct {
+	StartMs int64  `json:"startMs"`
+	Text    string `json:"text"`
+}
+
+// LanguageMark defines model for LanguageMark.
+type LanguageMark string
+
+// LanguageMute defines model for LanguageMute.
+type LanguageMute struct {
+	EndMs  int64  `json:"endMs"`
+	Line   string `json:"line"`
+	Manual bool   `json:"manual"`
+
+	// Review Worth a listen
+	Review    bool   `json:"review"`
+	StartMs   int64  `json:"startMs"`
+	Unmuted   bool   `json:"unmuted"`
+	WholeLine bool   `json:"wholeLine"`
+	Word      string `json:"word"`
+}
+
+// LanguageMuteChange defines model for LanguageMuteChange.
+type LanguageMuteChange struct {
+	// Line The start is a subtitle line's
+	Line    *bool `json:"line,omitempty"`
+	Muted   bool  `json:"muted"`
+	StartMs int64 `json:"startMs"`
+}
+
+// LanguageQueued defines model for LanguageQueued.
+type LanguageQueued struct {
+	// Queued Titles added by this request
+	Queued int `json:"queued"`
+}
+
+// LanguageSettings defines model for LanguageSettings.
+type LanguageSettings struct {
+	// Always Your words to mute
+	Always     []string           `json:"always"`
+	Categories []LanguageCategory `json:"categories"`
+
+	// Never Words to leave alone
+	Never  []string `json:"never"`
+	Paused bool     `json:"paused"`
+}
+
+// LanguageState defines model for LanguageState.
+type LanguageState string
+
+// LanguageTitle defines model for LanguageTitle.
+type LanguageTitle struct {
+	Error  string             `json:"error"`
+	ItemId openapi_types.UUID `json:"itemId"`
+
+	// Name Title; an episode includes its series and number
+	Name string `json:"name"`
+
+	// Progress Percent done while running
+	Progress int           `json:"progress"`
+	State    LanguageState `json:"state"`
+}
+
+// LanguageTitleChange defines model for LanguageTitleChange.
+type LanguageTitleChange struct {
+	Action LanguageTitleChangeAction `json:"action"`
+}
+
+// LanguageTitleChangeAction defines model for LanguageTitleChange.Action.
+type LanguageTitleChangeAction string
+
 // Library defines model for Library.
 type Library struct {
 	Art       *ArtStatus         `json:"art,omitempty"`
@@ -1603,10 +1787,11 @@ type PlaybackPlan struct {
 	DurationMs *int64 `json:"durationMs,omitempty"`
 
 	// HlsUrl Remux and transcode; the HLS playlist, relative to the server root
-	HlsUrl   *string          `json:"hlsUrl,omitempty"`
-	MimeType *string          `json:"mimeType,omitempty"`
-	Mode     PlaybackMode     `json:"mode"`
-	Reasons  []PlaybackReason `json:"reasons"`
+	HlsUrl         *string          `json:"hlsUrl,omitempty"`
+	LanguageFilter *LanguageMark    `json:"languageFilter,omitempty"`
+	MimeType       *string          `json:"mimeType,omitempty"`
+	Mode           PlaybackMode     `json:"mode"`
+	Reasons        []PlaybackReason `json:"reasons"`
 
 	// ResumeMs Where you left off; 0 starts at the beginning
 	ResumeMs *int64 `json:"resumeMs,omitempty"`
@@ -2315,6 +2500,15 @@ type ReportProgressJSONRequestBody = ProgressReport
 // RecommendItemJSONRequestBody defines body for RecommendItem for application/json ContentType.
 type RecommendItemJSONRequestBody = RecommendRequest
 
+// SaveLanguageSettingsJSONRequestBody defines body for SaveLanguageSettings for application/json ContentType.
+type SaveLanguageSettingsJSONRequestBody = LanguageSettings
+
+// ChangeLanguageTitleJSONRequestBody defines body for ChangeLanguageTitle for application/json ContentType.
+type ChangeLanguageTitleJSONRequestBody = LanguageTitleChange
+
+// SetLanguageMuteJSONRequestBody defines body for SetLanguageMute for application/json ContentType.
+type SetLanguageMuteJSONRequestBody = LanguageMuteChange
+
 // CreateLibraryJSONRequestBody defines body for CreateLibrary for application/json ContentType.
 type CreateLibraryJSONRequestBody = NewLibrary
 
@@ -2554,6 +2748,24 @@ type ServerInterface interface {
 	// GetSubtitle One text subtitle track as WebVTT
 	// (GET /items/{id}/subtitles/{index})
 	GetSubtitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, index int)
+	// GetLanguageFilter The language filter's word list, queue and speech service (admin)
+	// (GET /language-filter)
+	GetLanguageFilter(w http.ResponseWriter, r *http.Request)
+	// SaveLanguageSettings Save the word list, or pause the queue (admin)
+	// (PUT /language-filter/settings)
+	SaveLanguageSettings(w http.ResponseWriter, r *http.Request)
+	// RemoveLanguageTitle Remove a title and its analysis (admin)
+	// (DELETE /language-filter/titles/{id})
+	RemoveLanguageTitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ChangeLanguageTitle Queue a title, move it to the top, or analyse it again (admin)
+	// (POST /language-filter/titles/{id})
+	ChangeLanguageTitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetLanguageMutes What the filter mutes in one title, and its subtitle lines (admin)
+	// (GET /language-filter/titles/{id}/mutes)
+	GetLanguageMutes(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// SetLanguageMute Undo or restore a mute, or mute a subtitle line (admin)
+	// (PUT /language-filter/titles/{id}/mutes)
+	SetLanguageMute(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListLibraries Libraries the caller can see; an admin may pass manage=true for all
 	// (GET /libraries)
 	ListLibraries(w http.ResponseWriter, r *http.Request, params ListLibrariesParams)
@@ -4310,6 +4522,138 @@ func (siw *ServerInterfaceWrapper) GetSubtitle(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetSubtitle(w, r, id, index)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLanguageFilter operation middleware
+func (siw *ServerInterfaceWrapper) GetLanguageFilter(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLanguageFilter(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveLanguageSettings operation middleware
+func (siw *ServerInterfaceWrapper) SaveLanguageSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveLanguageSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveLanguageTitle operation middleware
+func (siw *ServerInterfaceWrapper) RemoveLanguageTitle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveLanguageTitle(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeLanguageTitle operation middleware
+func (siw *ServerInterfaceWrapper) ChangeLanguageTitle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeLanguageTitle(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLanguageMutes operation middleware
+func (siw *ServerInterfaceWrapper) GetLanguageMutes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLanguageMutes(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetLanguageMute operation middleware
+func (siw *ServerInterfaceWrapper) SetLanguageMute(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetLanguageMute(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6278,6 +6622,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images", wrapper.ListItemImages)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images/{kind}", wrapper.GetItemImage)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/images/{kind}/lock", wrapper.SetItemImageLock)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/language-filter", wrapper.GetLanguageFilter)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/language-filter/settings", wrapper.SaveLanguageSettings)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/language-filter/titles/{id}", wrapper.RemoveLanguageTitle)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/language-filter/titles/{id}", wrapper.ChangeLanguageTitle)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/language-filter/titles/{id}/mutes", wrapper.GetLanguageMutes)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/language-filter/titles/{id}/mutes", wrapper.SetLanguageMute)
 
 	return m
 }
@@ -9078,6 +9428,365 @@ func (response GetSubtitle401JSONResponse) VisitGetSubtitleResponse(w http.Respo
 type GetSubtitle404JSONResponse Error
 
 func (response GetSubtitle404JSONResponse) VisitGetSubtitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLanguageFilterRequestObject struct {
+}
+
+type GetLanguageFilterResponseObject interface {
+	VisitGetLanguageFilterResponse(w http.ResponseWriter) error
+}
+
+type GetLanguageFilter200JSONResponse LanguageFilter
+
+func (response GetLanguageFilter200JSONResponse) VisitGetLanguageFilterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLanguageFilter401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetLanguageFilter401JSONResponse) VisitGetLanguageFilterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLanguageFilter403JSONResponse Error
+
+func (response GetLanguageFilter403JSONResponse) VisitGetLanguageFilterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveLanguageSettingsRequestObject struct {
+	Body *SaveLanguageSettingsJSONRequestBody
+}
+
+type SaveLanguageSettingsResponseObject interface {
+	VisitSaveLanguageSettingsResponse(w http.ResponseWriter) error
+}
+
+type SaveLanguageSettings200JSONResponse LanguageSettings
+
+func (response SaveLanguageSettings200JSONResponse) VisitSaveLanguageSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveLanguageSettings400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SaveLanguageSettings400JSONResponse) VisitSaveLanguageSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveLanguageSettings401JSONResponse Error
+
+func (response SaveLanguageSettings401JSONResponse) VisitSaveLanguageSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveLanguageSettings403JSONResponse Error
+
+func (response SaveLanguageSettings403JSONResponse) VisitSaveLanguageSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveLanguageTitleRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type RemoveLanguageTitleResponseObject interface {
+	VisitRemoveLanguageTitleResponse(w http.ResponseWriter) error
+}
+
+type RemoveLanguageTitle204Response struct {
+}
+
+func (response RemoveLanguageTitle204Response) VisitRemoveLanguageTitleResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveLanguageTitle401JSONResponse struct{ ErrorJSONResponse }
+
+func (response RemoveLanguageTitle401JSONResponse) VisitRemoveLanguageTitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveLanguageTitle403JSONResponse Error
+
+func (response RemoveLanguageTitle403JSONResponse) VisitRemoveLanguageTitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveLanguageTitle404JSONResponse Error
+
+func (response RemoveLanguageTitle404JSONResponse) VisitRemoveLanguageTitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeLanguageTitleRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *ChangeLanguageTitleJSONRequestBody
+}
+
+type ChangeLanguageTitleResponseObject interface {
+	VisitChangeLanguageTitleResponse(w http.ResponseWriter) error
+}
+
+type ChangeLanguageTitle200JSONResponse LanguageQueued
+
+func (response ChangeLanguageTitle200JSONResponse) VisitChangeLanguageTitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeLanguageTitle401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ChangeLanguageTitle401JSONResponse) VisitChangeLanguageTitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeLanguageTitle403JSONResponse Error
+
+func (response ChangeLanguageTitle403JSONResponse) VisitChangeLanguageTitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeLanguageTitle404JSONResponse Error
+
+func (response ChangeLanguageTitle404JSONResponse) VisitChangeLanguageTitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLanguageMutesRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetLanguageMutesResponseObject interface {
+	VisitGetLanguageMutesResponse(w http.ResponseWriter) error
+}
+
+type GetLanguageMutes200JSONResponse LanguageAnalysis
+
+func (response GetLanguageMutes200JSONResponse) VisitGetLanguageMutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLanguageMutes401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetLanguageMutes401JSONResponse) VisitGetLanguageMutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLanguageMutes403JSONResponse Error
+
+func (response GetLanguageMutes403JSONResponse) VisitGetLanguageMutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLanguageMutes404JSONResponse Error
+
+func (response GetLanguageMutes404JSONResponse) VisitGetLanguageMutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLanguageMuteRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *SetLanguageMuteJSONRequestBody
+}
+
+type SetLanguageMuteResponseObject interface {
+	VisitSetLanguageMuteResponse(w http.ResponseWriter) error
+}
+
+type SetLanguageMute204Response struct {
+}
+
+func (response SetLanguageMute204Response) VisitSetLanguageMuteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetLanguageMute401JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetLanguageMute401JSONResponse) VisitSetLanguageMuteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLanguageMute403JSONResponse Error
+
+func (response SetLanguageMute403JSONResponse) VisitSetLanguageMuteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLanguageMute404JSONResponse Error
+
+func (response SetLanguageMute404JSONResponse) VisitSetLanguageMuteResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -13424,6 +14133,24 @@ type StrictServerInterface interface {
 	// GetSubtitle One text subtitle track as WebVTT
 	// (GET /items/{id}/subtitles/{index})
 	GetSubtitle(ctx context.Context, request GetSubtitleRequestObject) (GetSubtitleResponseObject, error)
+	// GetLanguageFilter The language filter's word list, queue and speech service (admin)
+	// (GET /language-filter)
+	GetLanguageFilter(ctx context.Context, request GetLanguageFilterRequestObject) (GetLanguageFilterResponseObject, error)
+	// SaveLanguageSettings Save the word list, or pause the queue (admin)
+	// (PUT /language-filter/settings)
+	SaveLanguageSettings(ctx context.Context, request SaveLanguageSettingsRequestObject) (SaveLanguageSettingsResponseObject, error)
+	// RemoveLanguageTitle Remove a title and its analysis (admin)
+	// (DELETE /language-filter/titles/{id})
+	RemoveLanguageTitle(ctx context.Context, request RemoveLanguageTitleRequestObject) (RemoveLanguageTitleResponseObject, error)
+	// ChangeLanguageTitle Queue a title, move it to the top, or analyse it again (admin)
+	// (POST /language-filter/titles/{id})
+	ChangeLanguageTitle(ctx context.Context, request ChangeLanguageTitleRequestObject) (ChangeLanguageTitleResponseObject, error)
+	// GetLanguageMutes What the filter mutes in one title, and its subtitle lines (admin)
+	// (GET /language-filter/titles/{id}/mutes)
+	GetLanguageMutes(ctx context.Context, request GetLanguageMutesRequestObject) (GetLanguageMutesResponseObject, error)
+	// SetLanguageMute Undo or restore a mute, or mute a subtitle line (admin)
+	// (PUT /language-filter/titles/{id}/mutes)
+	SetLanguageMute(ctx context.Context, request SetLanguageMuteRequestObject) (SetLanguageMuteResponseObject, error)
 	// ListLibraries Libraries the caller can see; an admin may pass manage=true for all
 	// (GET /libraries)
 	ListLibraries(ctx context.Context, request ListLibrariesRequestObject) (ListLibrariesResponseObject, error)
@@ -15156,6 +15883,179 @@ func (sh *strictHandler) GetSubtitle(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSubtitleResponseObject); ok {
 		if err := validResponse.VisitGetSubtitleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLanguageFilter operation middleware
+func (sh *strictHandler) GetLanguageFilter(w http.ResponseWriter, r *http.Request) {
+	var request GetLanguageFilterRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLanguageFilter(ctx, request.(GetLanguageFilterRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLanguageFilter")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLanguageFilterResponseObject); ok {
+		if err := validResponse.VisitGetLanguageFilterResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveLanguageSettings operation middleware
+func (sh *strictHandler) SaveLanguageSettings(w http.ResponseWriter, r *http.Request) {
+	var request SaveLanguageSettingsRequestObject
+
+	var body SaveLanguageSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveLanguageSettings(ctx, request.(SaveLanguageSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveLanguageSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveLanguageSettingsResponseObject); ok {
+		if err := validResponse.VisitSaveLanguageSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveLanguageTitle operation middleware
+func (sh *strictHandler) RemoveLanguageTitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request RemoveLanguageTitleRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveLanguageTitle(ctx, request.(RemoveLanguageTitleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveLanguageTitle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveLanguageTitleResponseObject); ok {
+		if err := validResponse.VisitRemoveLanguageTitleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeLanguageTitle operation middleware
+func (sh *strictHandler) ChangeLanguageTitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ChangeLanguageTitleRequestObject
+
+	request.Id = id
+
+	var body ChangeLanguageTitleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeLanguageTitle(ctx, request.(ChangeLanguageTitleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeLanguageTitle")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeLanguageTitleResponseObject); ok {
+		if err := validResponse.VisitChangeLanguageTitleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLanguageMutes operation middleware
+func (sh *strictHandler) GetLanguageMutes(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetLanguageMutesRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLanguageMutes(ctx, request.(GetLanguageMutesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLanguageMutes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLanguageMutesResponseObject); ok {
+		if err := validResponse.VisitGetLanguageMutesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetLanguageMute operation middleware
+func (sh *strictHandler) SetLanguageMute(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request SetLanguageMuteRequestObject
+
+	request.Id = id
+
+	var body SetLanguageMuteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetLanguageMute(ctx, request.(SetLanguageMuteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetLanguageMute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetLanguageMuteResponseObject); ok {
+		if err := validResponse.VisitSetLanguageMuteResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -38,6 +38,7 @@ type UserInfo struct {
 	BlockTags    []string
 	Podcasts     bool          // may follow podcasts
 	LiveTV       bool          // may watch Live TV (admins always may)
+	Filtered     bool          // hears the language filter
 	Budget       *budget.Limit // nil: no viewing limit
 	CreatedAt    time.Time
 }
@@ -61,6 +62,7 @@ type UserPatch struct {
 	BlockTags    *[]string
 	Podcasts     *bool
 	LiveTV       *bool
+	Filtered     *bool
 }
 
 // ListUsers returns every account with its library access.
@@ -141,7 +143,7 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, p UserPatch) (Us
 			return err
 		}
 		arg := dbq.UpdateUserParams{ID: id, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled, AllLibraries: u.AllLibraries,
-			AllowTags: u.AllowTags, BlockTags: u.BlockTags, PodcastsEnabled: u.PodcastsEnabled, LiveTvEnabled: u.LiveTvEnabled}
+			AllowTags: u.AllowTags, BlockTags: u.BlockTags, PodcastsEnabled: u.PodcastsEnabled, LiveTvEnabled: u.LiveTvEnabled, LanguageFilter: u.LanguageFilter}
 		if p.Name != nil {
 			if arg.Name = strings.TrimSpace(*p.Name); arg.Name == "" {
 				return ErrWeakInput
@@ -152,6 +154,7 @@ func (s *Service) UpdateUser(ctx context.Context, id uuid.UUID, p UserPatch) (Us
 		setIf(&arg.AllLibraries, p.AllLibraries)
 		setIf(&arg.PodcastsEnabled, p.Podcasts)
 		setIf(&arg.LiveTvEnabled, p.LiveTV)
+		setIf(&arg.LanguageFilter, p.Filtered)
 		if p.AllowTags != nil {
 			arg.AllowTags = NormalizeTags(*p.AllowTags)
 		}
@@ -275,7 +278,7 @@ func info(u dbq.User, libs []uuid.UUID) UserInfo {
 	}
 	return UserInfo{ID: u.ID, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled,
 		AllLibraries: u.AllLibraries, Libraries: libs, AllowTags: nonNil(u.AllowTags), BlockTags: nonNil(u.BlockTags),
-		Podcasts: u.PodcastsEnabled, LiveTV: u.LiveTvEnabled, CreatedAt: u.CreatedAt}
+		Podcasts: u.PodcastsEnabled, LiveTV: u.LiveTvEnabled, Filtered: u.LanguageFilter, CreatedAt: u.CreatedAt}
 }
 
 func nonNil(s []string) []string {

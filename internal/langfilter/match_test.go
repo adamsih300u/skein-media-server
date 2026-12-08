@@ -52,15 +52,15 @@ func TestOptions(t *testing.T) {
 }
 
 func TestSpansAndFilter(t *testing.T) {
-	hit := func(a, b int) Hit {
-		return Hit{Word: Word{Start: time.Duration(a) * time.Millisecond, End: time.Duration(b) * time.Millisecond}}
+	hit := func(a, b int) Mute {
+		return Mute{StartMs: int64(a), EndMs: int64(b)}
 	}
-	spans := Spans([]Hit{hit(5000, 5300), hit(50, 400), hit(5500, 5900)})
-	want := []Span{{0, 520 * time.Millisecond}, {4880 * time.Millisecond, 6020 * time.Millisecond}}
+	spans := Spans([]Mute{hit(5000, 5300), hit(50, 400), hit(5500, 5900)})
+	want := []Span{{0, 600 * time.Millisecond}, {4800 * time.Millisecond, 6100 * time.Millisecond}}
 	if len(spans) != 2 || spans[0] != want[0] || spans[1] != want[1] {
 		t.Fatalf("spans %v", spans)
 	}
-	if got := AudioFilter(spans); got != "volume=0:enable='between(t,0.000,0.520)+between(t,4.880,6.020)'" {
+	if got := AudioFilter(spans); got != "volume=0:enable='between(t,0.000,0.600)+between(t,4.800,6.100)'" {
 		t.Errorf("filter %s", got)
 	}
 	if got := strings.Count(AudioFilter(make([]Span, perFilter*2+1)), "volume="); got != 3 {
