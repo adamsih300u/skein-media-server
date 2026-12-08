@@ -142,10 +142,6 @@ func (w *Worker) analyse(ctx context.Context, job dbq.ClaimLanguageJobRow, progr
 	if item.DurationMs != nil {
 		total = *item.DurationMs
 	}
-	res.heard, err = w.s.Speech.Transcribe(ctx, pcm, func(at int64) {
-		if total > 0 {
-			progress.Store(int32(min(99, at*100/total)))
-		}
-	})
+	res.heard, err = w.transcribe(ctx, job, pcm, res.size, total, progress)
 	return res, err
 }

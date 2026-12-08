@@ -34,11 +34,16 @@ WHERE j.item_id = (
        OR (q.state = 'done' AND q.source_size IS DISTINCT FROM coalesce(i.size_bytes, 0))
     ORDER BY (q.state = 'done'), q.position FOR UPDATE OF q SKIP LOCKED LIMIT 1
 )
-RETURNING j.item_id, j.attempt;
+RETURNING j.item_id, j.attempt, j.heard, j.source_size;
 
 -- name: BeatLanguageJob :execrows
 -- No row means an admin removed or restarted the job: stop working on it.
 UPDATE language_jobs SET progress = @progress, heartbeat_at = now()
+WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
+
+-- name: SaveLanguageHeard :exec
+-- What is heard so far, so a restart carries on from there.
+UPDATE language_jobs SET heard = @heard, source_size = @source_size
 WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
 
 -- name: FinishLanguageJob :exec
@@ -67,7 +72,7 @@ UPDATE language_jobs j SET position = (SELECT coalesce(min(o.position), 0) - 1 F
 WHERE j.item_id = $1 AND j.state = 'queued';
 
 -- name: RestartLanguageJob :execrows
-UPDATE language_jobs SET state = 'queued', error = '', progress = 0, attempt = attempt + 1,
+UPDATE language_jobs SET state = 'queued', error = '', progress = 0, attempt = attempt + 1, heard = '[]',
     position = nextval('language_queue_order')
 WHERE item_id = $1;
 

@@ -57,19 +57,26 @@ WHERE j.item_id = (
        OR (q.state = 'done' AND q.source_size IS DISTINCT FROM coalesce(i.size_bytes, 0))
     ORDER BY (q.state = 'done'), q.position FOR UPDATE OF q SKIP LOCKED LIMIT 1
 )
-RETURNING j.item_id, j.attempt
+RETURNING j.item_id, j.attempt, j.heard, j.source_size
 `
 
 type ClaimLanguageJobRow struct {
-	ItemID  uuid.UUID
-	Attempt int32
+	ItemID     uuid.UUID
+	Attempt    int32
+	Heard      []byte
+	SourceSize int64
 }
 
 // A job whose worker stopped is taken again. A replaced file is heard again.
 func (q *Queries) ClaimLanguageJob(ctx context.Context) (ClaimLanguageJobRow, error) {
 	row := q.db.QueryRow(ctx, claimLanguageJob)
 	var i ClaimLanguageJobRow
-	err := row.Scan(&i.ItemID, &i.Attempt)
+	err := row.Scan(
+		&i.ItemID,
+		&i.Attempt,
+		&i.Heard,
+		&i.SourceSize,
+	)
 	return i, err
 }
 
@@ -312,7 +319,7 @@ func (q *Queries) QueueLanguageJobs(ctx context.Context, itemID uuid.UUID) (int6
 }
 
 const restartLanguageJob = `-- name: RestartLanguageJob :execrows
-UPDATE language_jobs SET state = 'queued', error = '', progress = 0, attempt = attempt + 1,
+UPDATE language_jobs SET state = 'queued', error = '', progress = 0, attempt = attempt + 1, heard = '[]',
     position = nextval('language_queue_order')
 WHERE item_id = $1
 `
@@ -323,6 +330,29 @@ func (q *Queries) RestartLanguageJob(ctx context.Context, itemID uuid.UUID) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const saveLanguageHeard = `-- name: SaveLanguageHeard :exec
+UPDATE language_jobs SET heard = $1, source_size = $2
+WHERE item_id = $3 AND attempt = $4 AND state = 'running'
+`
+
+type SaveLanguageHeardParams struct {
+	Heard      []byte
+	SourceSize int64
+	ItemID     uuid.UUID
+	Attempt    int32
+}
+
+// What is heard so far, so a restart carries on from there.
+func (q *Queries) SaveLanguageHeard(ctx context.Context, arg SaveLanguageHeardParams) error {
+	_, err := q.db.Exec(ctx, saveLanguageHeard,
+		arg.Heard,
+		arg.SourceSize,
+		arg.ItemID,
+		arg.Attempt,
+	)
+	return err
 }
 
 const setLanguageReview = `-- name: SetLanguageReview :execrows

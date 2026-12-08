@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -55,51 +56,61 @@ type reply struct {
 	Error string `json:"error"`
 }
 
-// Transcribe sends 16 kHz mono signed 16-bit audio and returns every word.
-// at is called with the time reached, as words arrive.
-func (s *Speech) Transcribe(ctx context.Context, pcm string, at func(ms int64)) ([]langfilter.Heard, error) {
+// bytesPerMs is the size of a millisecond of 16 kHz mono 16-bit audio.
+const bytesPerMs = 32
+
+// Transcribe sends 16 kHz mono signed 16-bit audio from fromMs on. word is
+// called with each word as it arrives, timed from the start of the file.
+func (s *Speech) Transcribe(ctx context.Context, pcm string, fromMs int64, word func(langfilter.Heard)) error {
 	f, err := os.Open(pcm)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer f.Close()
 	st, err := f.Stat()
 	if err != nil {
-		return nil, err
+		return err
+	}
+	left := st.Size() - fromMs*bytesPerMs
+	if left <= 0 {
+		return nil
+	}
+	if _, err := f.Seek(fromMs*bytesPerMs, io.SeekStart); err != nil {
+		return err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.url+"/transcribe", f)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	req.ContentLength = st.Size()
+	req.ContentLength = left
 	req.Header.Set("Content-Type", "application/octet-stream")
 	res, err := s.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("speech service: %w", err)
+		return fmt.Errorf("speech service: %w", err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("speech service answered %s", res.Status)
+		return fmt.Errorf("speech service answered %s", res.Status)
 	}
-	words := []langfilter.Heard{}
 	lines := bufio.NewScanner(res.Body)
 	for lines.Scan() {
 		var r reply
 		if err := json.Unmarshal(lines.Bytes(), &r); err != nil {
-			return nil, fmt.Errorf("speech service: %w", err)
+			return fmt.Errorf("speech service: %w", err)
 		}
 		switch {
 		case r.Error != "":
-			return nil, errors.New("speech service: " + r.Error)
+			return errors.New("speech service: " + r.Error)
 		case r.Done:
-			return words, nil
+			return nil
 		default:
-			words = append(words, r.Heard)
-			at(r.EndMs)
+			r.StartMs += fromMs
+			r.EndMs += fromMs
+			word(r.Heard)
 		}
 	}
 	if err := lines.Err(); err != nil {
-		return nil, fmt.Errorf("speech service: %w", err)
+		return fmt.Errorf("speech service: %w", err)
 	}
-	return nil, errors.New("speech service stopped before the end; check its log and retry")
+	return errors.New("speech service stopped before the end; check its log and retry")
 }
