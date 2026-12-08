@@ -4,6 +4,7 @@
   import { allowanceText } from "../lib/budget";
   import AppKeys from "../lib/components/AppKeys.svelte";
   import AbsImportPanel from "../lib/components/AbsImportPanel.svelte";
+  import LinkDevice from "../lib/components/LinkDevice.svelte";
   import SubsonicPanel from "../lib/components/SubsonicPanel.svelte";
   import { preferences } from "../lib/preferences.svelte";
   import { session } from "../lib/session.svelte";
@@ -64,6 +65,8 @@
     <h2>Viewing time</h2>
     <p class="muted">{allowance}</p>
   {/if}
+  <h2>Sign in a TV</h2>
+  <LinkDevice />
   <h2>Recommendations</h2>
   <label class="check">
     <input

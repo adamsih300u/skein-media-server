@@ -34,7 +34,6 @@
     <div class="menu" role="menu">
       <p class="who">{name}</p>
       <a role="menuitem" href={href("/account")} onclick={close}>User settings</a>
-      <a role="menuitem" href={href("/link")} onclick={close}>Sign in a TV</a>
       {#if session.user?.isAdmin}<a role="menuitem" href={href("/admin")} onclick={close}>Server settings</a>{/if}
       <hr />
       <p class="group">Switch user</p>
