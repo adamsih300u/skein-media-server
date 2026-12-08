@@ -3,6 +3,7 @@
   import BackButton from "./BackButton.svelte";
   import IconLink from "./IconLink.svelte";
   import SkeinMark from "./SkeinMark.svelte";
+  import { liveTvAccess } from "../livetv/access.svelte";
   import { podcastAccess } from "../podcasts/access.svelte";
   import { preferences } from "../preferences.svelte";
   import { href, router } from "../router.svelte";
@@ -19,6 +20,7 @@
 
   $effect(() => {
     void podcastAccess.refresh();
+    void liveTvAccess.refresh();
     void preferences.refresh();
   });
 
@@ -45,6 +47,7 @@
   </form>
   <nav>
     {#if preferences.wrapped}<a class="pill" href={href("/wrapped")}>{wrappedLabel()}</a>{/if}
+    {#if liveTvAccess.enabled}<IconLink href={href("/live")} icon="tv" label="Live TV" />{/if}
     {#if podcastAccess.enabled}<IconLink href={href("/podcasts")} icon="podcasts" label="Podcasts" />{/if}
     <AccountMenu />
   </nav>

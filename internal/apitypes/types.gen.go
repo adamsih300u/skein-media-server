@@ -279,6 +279,27 @@ func (e LibraryKind) Valid() bool {
 	}
 }
 
+// Defines values for LiveFeedKind.
+const (
+	Hdhomerun LiveFeedKind = "hdhomerun"
+	M3u       LiveFeedKind = "m3u"
+	Xmltv     LiveFeedKind = "xmltv"
+)
+
+// Valid indicates whether the value is a known member of the LiveFeedKind enum.
+func (e LiveFeedKind) Valid() bool {
+	switch e {
+	case Hdhomerun:
+		return true
+	case M3u:
+		return true
+	case Xmltv:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MediaStreamType.
 const (
 	MediaStreamTypeAudio    MediaStreamType = "audio"
@@ -691,7 +712,10 @@ type Account struct {
 
 	// Libraries Libraries this account sees when allLibraries is false
 	Libraries []openapi_types.UUID `json:"libraries"`
-	Name      string               `json:"name"`
+
+	// LiveTv May watch Live TV; off until an admin turns it on (admins always may)
+	LiveTv bool   `json:"liveTv"`
+	Name   string `json:"name"`
 
 	// Podcasts May follow podcasts; off until an admin turns it on
 	Podcasts bool `json:"podcasts"`
@@ -705,6 +729,7 @@ type AccountPatch struct {
 	Disabled     *bool                 `json:"disabled,omitempty"`
 	IsAdmin      *bool                 `json:"isAdmin,omitempty"`
 	Libraries    *[]openapi_types.UUID `json:"libraries,omitempty"`
+	LiveTv       *bool                 `json:"liveTv,omitempty"`
 	Name         *string               `json:"name,omitempty"`
 	Podcasts     *bool                 `json:"podcasts,omitempty"`
 }
@@ -1179,6 +1204,104 @@ type LibraryOptionsPatch struct {
 	PreferLocalArt *bool           `json:"preferLocalArt,omitempty"`
 	Providers      *[]ArtProvider  `json:"providers,omitempty"`
 	ReadNfo        *bool           `json:"readNfo,omitempty"`
+}
+
+// LiveChannel defines model for LiveChannel.
+type LiveChannel struct {
+	Group    string             `json:"group"`
+	HasLogo  bool               `json:"hasLogo"`
+	Id       openapi_types.UUID `json:"id"`
+	Name     string             `json:"name"`
+	Number   string             `json:"number"`
+	Programs []LiveProgram      `json:"programs"`
+}
+
+// LiveChannelPatch defines model for LiveChannelPatch.
+type LiveChannelPatch struct {
+	// GuideAuto Go back to automatic matching
+	GuideAuto *bool `json:"guideAuto,omitempty"`
+
+	// GuideId A guideChannels id, empty for no guide
+	GuideId *string `json:"guideId,omitempty"`
+	Hidden  *bool   `json:"hidden,omitempty"`
+}
+
+// LiveFeed defines model for LiveFeed.
+type LiveFeed struct {
+	Channels    int                `json:"channels"`
+	Error       string             `json:"error"`
+	Id          openapi_types.UUID `json:"id"`
+	Kind        LiveFeedKind       `json:"kind"`
+	Name        string             `json:"name"`
+	Programs    int                `json:"programs"`
+	RefreshedAt *time.Time         `json:"refreshedAt,omitempty"`
+	Tuners      int                `json:"tuners"`
+	Url         string             `json:"url"`
+}
+
+// LiveFeedInput defines model for LiveFeedInput.
+type LiveFeedInput struct {
+	Kind LiveFeedKind `json:"kind"`
+	Name string       `json:"name"`
+
+	// Tuners Streams at once for a playlist; 0 is no limit. HDHomeRun reports its own
+	Tuners *int `json:"tuners,omitempty"`
+
+	// Url HDHomeRun: its IP address. Others: a web address or a file path on the server
+	Url string `json:"url"`
+}
+
+// LiveFeedKind defines model for LiveFeedKind.
+type LiveFeedKind string
+
+// LiveGuide defines model for LiveGuide.
+type LiveGuide struct {
+	Channels []LiveChannel `json:"channels"`
+	From     time.Time     `json:"from"`
+	To       time.Time     `json:"to"`
+}
+
+// LiveGuideChannel defines model for LiveGuideChannel.
+type LiveGuideChannel struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// LiveLineup defines model for LiveLineup.
+type LiveLineup struct {
+	Channels      []LiveLineupChannel `json:"channels"`
+	GuideChannels []LiveGuideChannel  `json:"guideChannels"`
+}
+
+// LiveLineupChannel defines model for LiveLineupChannel.
+type LiveLineupChannel struct {
+	FeedName   string `json:"feedName"`
+	GuideFixed bool   `json:"guideFixed"`
+
+	// GuideId The matched guide channel, as listed in guideChannels
+	GuideId *string            `json:"guideId,omitempty"`
+	Hidden  bool               `json:"hidden"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+	Number  string             `json:"number"`
+}
+
+// LiveProgram defines model for LiveProgram.
+type LiveProgram struct {
+	Categories  *[]string `json:"categories,omitempty"`
+	Description *string   `json:"description,omitempty"`
+	Episode     *string   `json:"episode,omitempty"`
+	Rating      *string   `json:"rating,omitempty"`
+	Start       time.Time `json:"start"`
+	Stop        time.Time `json:"stop"`
+	Subtitle    *string   `json:"subtitle,omitempty"`
+	Title       string    `json:"title"`
+}
+
+// LiveSession defines model for LiveSession.
+type LiveSession struct {
+	HlsUrl    string `json:"hlsUrl"`
+	SessionId string `json:"sessionId"`
 }
 
 // MediaStream defines model for MediaStream.
@@ -2059,6 +2182,12 @@ type RefreshLibraryArtParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
 
+// GetLiveGuideParams defines parameters for GetLiveGuide.
+type GetLiveGuideParams struct {
+	From  *time.Time `form:"from,omitempty" json:"from,omitempty"`
+	Hours *int       `form:"hours,omitempty" json:"hours,omitempty"`
+}
+
 // StopNowPlayingParams defines parameters for StopNowPlaying.
 type StopNowPlayingParams struct {
 	Id openapi_types.UUID `form:"id" json:"id"`
@@ -2148,6 +2277,15 @@ type CreateLibraryJSONRequestBody = NewLibrary
 
 // UpdateLibraryOptionsJSONRequestBody defines body for UpdateLibraryOptions for application/json ContentType.
 type UpdateLibraryOptionsJSONRequestBody = LibraryOptionsPatch
+
+// UpdateLiveChannelJSONRequestBody defines body for UpdateLiveChannel for application/json ContentType.
+type UpdateLiveChannelJSONRequestBody = LiveChannelPatch
+
+// CreateLiveFeedJSONRequestBody defines body for CreateLiveFeed for application/json ContentType.
+type CreateLiveFeedJSONRequestBody = LiveFeedInput
+
+// UpdateLiveFeedJSONRequestBody defines body for UpdateLiveFeed for application/json ContentType.
+type UpdateLiveFeedJSONRequestBody = LiveFeedInput
 
 // ReportNowPlayingJSONRequestBody defines body for ReportNowPlaying for application/json ContentType.
 type ReportNowPlayingJSONRequestBody = NowPlayingReport
@@ -2394,6 +2532,42 @@ type ServerInterface interface {
 	// ListBookSeries Series of an audiobook library, with the books you can see in each
 	// (GET /libraries/{id}/series)
 	ListBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListLiveChannels Every channel with its guide match (admin)
+	// (GET /livetv/channels)
+	ListLiveChannels(w http.ResponseWriter, r *http.Request)
+
+	// (PATCH /livetv/channels/{id})
+	UpdateLiveChannel(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetLiveChannelLogo A channel's logo, fetched by the server
+	// (GET /livetv/channels/{id}/logo)
+	GetLiveChannelLogo(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// PlayLiveChannel Tune a channel
+	// (POST /livetv/channels/{id}/play)
+	PlayLiveChannel(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListLiveFeeds Tuners, playlists and guides (admin)
+	// (GET /livetv/feeds)
+	ListLiveFeeds(w http.ResponseWriter, r *http.Request)
+
+	// (POST /livetv/feeds)
+	CreateLiveFeed(w http.ResponseWriter, r *http.Request)
+	// RefreshLiveFeeds Read every feed again now (admin)
+	// (POST /livetv/feeds/refresh)
+	RefreshLiveFeeds(w http.ResponseWriter, r *http.Request)
+
+	// (DELETE /livetv/feeds/{id})
+	DeleteLiveFeed(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+
+	// (PUT /livetv/feeds/{id})
+	UpdateLiveFeed(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetLiveGuide Channels you may watch and what is on them
+	// (GET /livetv/guide)
+	GetLiveGuide(w http.ResponseWriter, r *http.Request, params GetLiveGuideParams)
+	// StopLiveSession Stop watching, which frees the tuner when nobody else is on it
+	// (DELETE /livetv/sessions/{session})
+	StopLiveSession(w http.ResponseWriter, r *http.Request, session string)
+	// GetLiveFile The playlist or a segment of a live stream
+	// (GET /livetv/sessions/{session}/{name})
+	GetLiveFile(w http.ResponseWriter, r *http.Request, session string, name string)
 	// StopNowPlaying This device stopped playing something
 	// (DELETE /me/now-playing)
 	StopNowPlaying(w http.ResponseWriter, r *http.Request, params StopNowPlayingParams)
@@ -4292,6 +4466,299 @@ func (siw *ServerInterfaceWrapper) ListBookSeries(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListLiveChannels operation middleware
+func (siw *ServerInterfaceWrapper) ListLiveChannels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLiveChannels(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateLiveChannel operation middleware
+func (siw *ServerInterfaceWrapper) UpdateLiveChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateLiveChannel(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLiveChannelLogo operation middleware
+func (siw *ServerInterfaceWrapper) GetLiveChannelLogo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLiveChannelLogo(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PlayLiveChannel operation middleware
+func (siw *ServerInterfaceWrapper) PlayLiveChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PlayLiveChannel(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListLiveFeeds operation middleware
+func (siw *ServerInterfaceWrapper) ListLiveFeeds(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLiveFeeds(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateLiveFeed operation middleware
+func (siw *ServerInterfaceWrapper) CreateLiveFeed(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateLiveFeed(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefreshLiveFeeds operation middleware
+func (siw *ServerInterfaceWrapper) RefreshLiveFeeds(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshLiveFeeds(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteLiveFeed operation middleware
+func (siw *ServerInterfaceWrapper) DeleteLiveFeed(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteLiveFeed(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateLiveFeed operation middleware
+func (siw *ServerInterfaceWrapper) UpdateLiveFeed(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateLiveFeed(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLiveGuide operation middleware
+func (siw *ServerInterfaceWrapper) GetLiveGuide(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLiveGuideParams
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "hours" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "hours", r.URL.Query(), &params.Hours, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hours"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hours", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLiveGuide(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StopLiveSession operation middleware
+func (siw *ServerInterfaceWrapper) StopLiveSession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "session" -------------
+	var session string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "session", r.PathValue("session"), &session, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "session", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StopLiveSession(w, r, session)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLiveFile operation middleware
+func (siw *ServerInterfaceWrapper) GetLiveFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "session" -------------
+	var session string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "session", r.PathValue("session"), &session, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "session", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", r.PathValue("name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLiveFile(w, r, session, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // StopNowPlaying operation middleware
 func (siw *ServerInterfaceWrapper) StopNowPlaying(w http.ResponseWriter, r *http.Request) {
 
@@ -5658,6 +6125,18 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/music-tags", wrapper.WriteMusicTags)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/admin-tags", wrapper.GetAdminTags)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/admin-tags", wrapper.SetAdminTags)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/livetv/guide", wrapper.GetLiveGuide)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/livetv/channels/{id}/logo", wrapper.GetLiveChannelLogo)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/livetv/channels/{id}/play", wrapper.PlayLiveChannel)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/livetv/sessions/{session}", wrapper.StopLiveSession)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/livetv/sessions/{session}/{name}", wrapper.GetLiveFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/livetv/feeds", wrapper.ListLiveFeeds)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/livetv/feeds", wrapper.CreateLiveFeed)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/livetv/feeds/refresh", wrapper.RefreshLiveFeeds)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/livetv/feeds/{id}", wrapper.DeleteLiveFeed)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/livetv/feeds/{id}", wrapper.UpdateLiveFeed)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/livetv/channels", wrapper.ListLiveChannels)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/livetv/channels/{id}", wrapper.UpdateLiveChannel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/resume", wrapper.ResumeItems)
@@ -8953,6 +9432,529 @@ func (response ListBookSeries401JSONResponse) VisitListBookSeriesResponse(w http
 	w.WriteHeader(401)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type ListLiveChannelsRequestObject struct {
+}
+
+type ListLiveChannelsResponseObject interface {
+	VisitListLiveChannelsResponse(w http.ResponseWriter) error
+}
+
+type ListLiveChannels200JSONResponse LiveLineup
+
+func (response ListLiveChannels200JSONResponse) VisitListLiveChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLiveChannels403JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListLiveChannels403JSONResponse) VisitListLiveChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLiveChannelRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdateLiveChannelJSONRequestBody
+}
+
+type UpdateLiveChannelResponseObject interface {
+	VisitUpdateLiveChannelResponse(w http.ResponseWriter) error
+}
+
+type UpdateLiveChannel204Response struct {
+}
+
+func (response UpdateLiveChannel204Response) VisitUpdateLiveChannelResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateLiveChannel403JSONResponse struct{ ErrorJSONResponse }
+
+func (response UpdateLiveChannel403JSONResponse) VisitUpdateLiveChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLiveChannel404JSONResponse Error
+
+func (response UpdateLiveChannel404JSONResponse) VisitUpdateLiveChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLiveChannelLogoRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetLiveChannelLogoResponseObject interface {
+	VisitGetLiveChannelLogoResponse(w http.ResponseWriter) error
+}
+
+type GetLiveChannelLogo200ImageResponse struct {
+	Body          io.Reader
+	ContentType   string
+	ContentLength int64
+}
+
+func (response GetLiveChannelLogo200ImageResponse) VisitGetLiveChannelLogoResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", response.ContentType)
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetLiveChannelLogo404Response struct {
+}
+
+func (response GetLiveChannelLogo404Response) VisitGetLiveChannelLogoResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PlayLiveChannelRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type PlayLiveChannelResponseObject interface {
+	VisitPlayLiveChannelResponse(w http.ResponseWriter) error
+}
+
+type PlayLiveChannel200JSONResponse LiveSession
+
+func (response PlayLiveChannel200JSONResponse) VisitPlayLiveChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlayLiveChannel403JSONResponse struct{ ErrorJSONResponse }
+
+func (response PlayLiveChannel403JSONResponse) VisitPlayLiveChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlayLiveChannel404JSONResponse Error
+
+func (response PlayLiveChannel404JSONResponse) VisitPlayLiveChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlayLiveChannel409JSONResponse Error
+
+func (response PlayLiveChannel409JSONResponse) VisitPlayLiveChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlayLiveChannel502JSONResponse Error
+
+func (response PlayLiveChannel502JSONResponse) VisitPlayLiveChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlayLiveChannel503JSONResponse Error
+
+func (response PlayLiveChannel503JSONResponse) VisitPlayLiveChannelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLiveFeedsRequestObject struct {
+}
+
+type ListLiveFeedsResponseObject interface {
+	VisitListLiveFeedsResponse(w http.ResponseWriter) error
+}
+
+type ListLiveFeeds200JSONResponse []LiveFeed
+
+func (response ListLiveFeeds200JSONResponse) VisitListLiveFeedsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLiveFeeds403JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListLiveFeeds403JSONResponse) VisitListLiveFeedsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLiveFeedRequestObject struct {
+	Body *CreateLiveFeedJSONRequestBody
+}
+
+type CreateLiveFeedResponseObject interface {
+	VisitCreateLiveFeedResponse(w http.ResponseWriter) error
+}
+
+type CreateLiveFeed201JSONResponse LiveFeed
+
+func (response CreateLiveFeed201JSONResponse) VisitCreateLiveFeedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLiveFeed400JSONResponse struct{ ErrorJSONResponse }
+
+func (response CreateLiveFeed400JSONResponse) VisitCreateLiveFeedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLiveFeed403JSONResponse Error
+
+func (response CreateLiveFeed403JSONResponse) VisitCreateLiveFeedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefreshLiveFeedsRequestObject struct {
+}
+
+type RefreshLiveFeedsResponseObject interface {
+	VisitRefreshLiveFeedsResponse(w http.ResponseWriter) error
+}
+
+type RefreshLiveFeeds202Response struct {
+}
+
+func (response RefreshLiveFeeds202Response) VisitRefreshLiveFeedsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type RefreshLiveFeeds403JSONResponse struct{ ErrorJSONResponse }
+
+func (response RefreshLiveFeeds403JSONResponse) VisitRefreshLiveFeedsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLiveFeedRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DeleteLiveFeedResponseObject interface {
+	VisitDeleteLiveFeedResponse(w http.ResponseWriter) error
+}
+
+type DeleteLiveFeed204Response struct {
+}
+
+func (response DeleteLiveFeed204Response) VisitDeleteLiveFeedResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteLiveFeed403JSONResponse struct{ ErrorJSONResponse }
+
+func (response DeleteLiveFeed403JSONResponse) VisitDeleteLiveFeedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLiveFeed404JSONResponse Error
+
+func (response DeleteLiveFeed404JSONResponse) VisitDeleteLiveFeedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLiveFeedRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdateLiveFeedJSONRequestBody
+}
+
+type UpdateLiveFeedResponseObject interface {
+	VisitUpdateLiveFeedResponse(w http.ResponseWriter) error
+}
+
+type UpdateLiveFeed204Response struct {
+}
+
+func (response UpdateLiveFeed204Response) VisitUpdateLiveFeedResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateLiveFeed400JSONResponse struct{ ErrorJSONResponse }
+
+func (response UpdateLiveFeed400JSONResponse) VisitUpdateLiveFeedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLiveFeed403JSONResponse Error
+
+func (response UpdateLiveFeed403JSONResponse) VisitUpdateLiveFeedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLiveFeed404JSONResponse Error
+
+func (response UpdateLiveFeed404JSONResponse) VisitUpdateLiveFeedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLiveGuideRequestObject struct {
+	Params GetLiveGuideParams
+}
+
+type GetLiveGuideResponseObject interface {
+	VisitGetLiveGuideResponse(w http.ResponseWriter) error
+}
+
+type GetLiveGuide200JSONResponse LiveGuide
+
+func (response GetLiveGuide200JSONResponse) VisitGetLiveGuideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLiveGuide403JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetLiveGuide403JSONResponse) VisitGetLiveGuideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StopLiveSessionRequestObject struct {
+	Session string `json:"session"`
+}
+
+type StopLiveSessionResponseObject interface {
+	VisitStopLiveSessionResponse(w http.ResponseWriter) error
+}
+
+type StopLiveSession204Response struct {
+}
+
+func (response StopLiveSession204Response) VisitStopLiveSessionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetLiveFileRequestObject struct {
+	Session string `json:"session"`
+	Name    string `json:"name"`
+}
+
+type GetLiveFileResponseObject interface {
+	VisitGetLiveFileResponse(w http.ResponseWriter) error
+}
+
+type GetLiveFile200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetLiveFile200ApplicationoctetStreamResponse) VisitGetLiveFileResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetLiveFile403Response struct {
+}
+
+func (response GetLiveFile403Response) VisitGetLiveFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type GetLiveFile404Response struct {
+}
+
+func (response GetLiveFile404Response) VisitGetLiveFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
 }
 
 type StopNowPlayingRequestObject struct {
@@ -12320,6 +13322,42 @@ type StrictServerInterface interface {
 	// ListBookSeries Series of an audiobook library, with the books you can see in each
 	// (GET /libraries/{id}/series)
 	ListBookSeries(ctx context.Context, request ListBookSeriesRequestObject) (ListBookSeriesResponseObject, error)
+	// ListLiveChannels Every channel with its guide match (admin)
+	// (GET /livetv/channels)
+	ListLiveChannels(ctx context.Context, request ListLiveChannelsRequestObject) (ListLiveChannelsResponseObject, error)
+
+	// (PATCH /livetv/channels/{id})
+	UpdateLiveChannel(ctx context.Context, request UpdateLiveChannelRequestObject) (UpdateLiveChannelResponseObject, error)
+	// GetLiveChannelLogo A channel's logo, fetched by the server
+	// (GET /livetv/channels/{id}/logo)
+	GetLiveChannelLogo(ctx context.Context, request GetLiveChannelLogoRequestObject) (GetLiveChannelLogoResponseObject, error)
+	// PlayLiveChannel Tune a channel
+	// (POST /livetv/channels/{id}/play)
+	PlayLiveChannel(ctx context.Context, request PlayLiveChannelRequestObject) (PlayLiveChannelResponseObject, error)
+	// ListLiveFeeds Tuners, playlists and guides (admin)
+	// (GET /livetv/feeds)
+	ListLiveFeeds(ctx context.Context, request ListLiveFeedsRequestObject) (ListLiveFeedsResponseObject, error)
+
+	// (POST /livetv/feeds)
+	CreateLiveFeed(ctx context.Context, request CreateLiveFeedRequestObject) (CreateLiveFeedResponseObject, error)
+	// RefreshLiveFeeds Read every feed again now (admin)
+	// (POST /livetv/feeds/refresh)
+	RefreshLiveFeeds(ctx context.Context, request RefreshLiveFeedsRequestObject) (RefreshLiveFeedsResponseObject, error)
+
+	// (DELETE /livetv/feeds/{id})
+	DeleteLiveFeed(ctx context.Context, request DeleteLiveFeedRequestObject) (DeleteLiveFeedResponseObject, error)
+
+	// (PUT /livetv/feeds/{id})
+	UpdateLiveFeed(ctx context.Context, request UpdateLiveFeedRequestObject) (UpdateLiveFeedResponseObject, error)
+	// GetLiveGuide Channels you may watch and what is on them
+	// (GET /livetv/guide)
+	GetLiveGuide(ctx context.Context, request GetLiveGuideRequestObject) (GetLiveGuideResponseObject, error)
+	// StopLiveSession Stop watching, which frees the tuner when nobody else is on it
+	// (DELETE /livetv/sessions/{session})
+	StopLiveSession(ctx context.Context, request StopLiveSessionRequestObject) (StopLiveSessionResponseObject, error)
+	// GetLiveFile The playlist or a segment of a live stream
+	// (GET /livetv/sessions/{session}/{name})
+	GetLiveFile(ctx context.Context, request GetLiveFileRequestObject) (GetLiveFileResponseObject, error)
 	// StopNowPlaying This device stopped playing something
 	// (DELETE /me/now-playing)
 	StopNowPlaying(ctx context.Context, request StopNowPlayingRequestObject) (StopNowPlayingResponseObject, error)
@@ -14187,6 +15225,332 @@ func (sh *strictHandler) ListBookSeries(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListBookSeriesResponseObject); ok {
 		if err := validResponse.VisitListBookSeriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListLiveChannels operation middleware
+func (sh *strictHandler) ListLiveChannels(w http.ResponseWriter, r *http.Request) {
+	var request ListLiveChannelsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListLiveChannels(ctx, request.(ListLiveChannelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListLiveChannels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListLiveChannelsResponseObject); ok {
+		if err := validResponse.VisitListLiveChannelsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateLiveChannel operation middleware
+func (sh *strictHandler) UpdateLiveChannel(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdateLiveChannelRequestObject
+
+	request.Id = id
+
+	var body UpdateLiveChannelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateLiveChannel(ctx, request.(UpdateLiveChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateLiveChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateLiveChannelResponseObject); ok {
+		if err := validResponse.VisitUpdateLiveChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLiveChannelLogo operation middleware
+func (sh *strictHandler) GetLiveChannelLogo(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetLiveChannelLogoRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLiveChannelLogo(ctx, request.(GetLiveChannelLogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLiveChannelLogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLiveChannelLogoResponseObject); ok {
+		if err := validResponse.VisitGetLiveChannelLogoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PlayLiveChannel operation middleware
+func (sh *strictHandler) PlayLiveChannel(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request PlayLiveChannelRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PlayLiveChannel(ctx, request.(PlayLiveChannelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PlayLiveChannel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PlayLiveChannelResponseObject); ok {
+		if err := validResponse.VisitPlayLiveChannelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListLiveFeeds operation middleware
+func (sh *strictHandler) ListLiveFeeds(w http.ResponseWriter, r *http.Request) {
+	var request ListLiveFeedsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListLiveFeeds(ctx, request.(ListLiveFeedsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListLiveFeeds")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListLiveFeedsResponseObject); ok {
+		if err := validResponse.VisitListLiveFeedsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateLiveFeed operation middleware
+func (sh *strictHandler) CreateLiveFeed(w http.ResponseWriter, r *http.Request) {
+	var request CreateLiveFeedRequestObject
+
+	var body CreateLiveFeedJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateLiveFeed(ctx, request.(CreateLiveFeedRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateLiveFeed")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateLiveFeedResponseObject); ok {
+		if err := validResponse.VisitCreateLiveFeedResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefreshLiveFeeds operation middleware
+func (sh *strictHandler) RefreshLiveFeeds(w http.ResponseWriter, r *http.Request) {
+	var request RefreshLiveFeedsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RefreshLiveFeeds(ctx, request.(RefreshLiveFeedsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefreshLiveFeeds")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefreshLiveFeedsResponseObject); ok {
+		if err := validResponse.VisitRefreshLiveFeedsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteLiveFeed operation middleware
+func (sh *strictHandler) DeleteLiveFeed(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DeleteLiveFeedRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteLiveFeed(ctx, request.(DeleteLiveFeedRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteLiveFeed")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteLiveFeedResponseObject); ok {
+		if err := validResponse.VisitDeleteLiveFeedResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateLiveFeed operation middleware
+func (sh *strictHandler) UpdateLiveFeed(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdateLiveFeedRequestObject
+
+	request.Id = id
+
+	var body UpdateLiveFeedJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateLiveFeed(ctx, request.(UpdateLiveFeedRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateLiveFeed")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateLiveFeedResponseObject); ok {
+		if err := validResponse.VisitUpdateLiveFeedResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLiveGuide operation middleware
+func (sh *strictHandler) GetLiveGuide(w http.ResponseWriter, r *http.Request, params GetLiveGuideParams) {
+	var request GetLiveGuideRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLiveGuide(ctx, request.(GetLiveGuideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLiveGuide")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLiveGuideResponseObject); ok {
+		if err := validResponse.VisitGetLiveGuideResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StopLiveSession operation middleware
+func (sh *strictHandler) StopLiveSession(w http.ResponseWriter, r *http.Request, session string) {
+	var request StopLiveSessionRequestObject
+
+	request.Session = session
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StopLiveSession(ctx, request.(StopLiveSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StopLiveSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StopLiveSessionResponseObject); ok {
+		if err := validResponse.VisitStopLiveSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLiveFile operation middleware
+func (sh *strictHandler) GetLiveFile(w http.ResponseWriter, r *http.Request, session string, name string) {
+	var request GetLiveFileRequestObject
+
+	request.Session = session
+	request.Name = name
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLiveFile(ctx, request.(GetLiveFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLiveFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLiveFileResponseObject); ok {
+		if err := validResponse.VisitGetLiveFileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

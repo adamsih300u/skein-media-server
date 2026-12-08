@@ -194,6 +194,56 @@ type Library struct {
 	Options   media.LibraryOptions
 }
 
+type LiveChannel struct {
+	ID         uuid.UUID
+	FeedID     uuid.UUID
+	Key        string
+	Number     string
+	Name       string
+	Grouping   string
+	LogoUrl    string
+	StreamUrl  string
+	TvgID      string
+	VideoCodec string
+	Position   int32
+	Hidden     bool
+	GuideFeed  *uuid.UUID
+	GuideKey   string
+	GuideFixed bool
+}
+
+type LiveFeed struct {
+	ID        uuid.UUID
+	Kind      string
+	Name      string
+	Url       string
+	Tuners    int32
+	Error     string
+	RefreshAt time.Time
+	Refreshed *time.Time
+	CreatedAt time.Time
+}
+
+type LiveGuideChannel struct {
+	FeedID uuid.UUID
+	Key    string
+	Names  []string
+	Icon   string
+}
+
+type LiveProgram struct {
+	FeedID      uuid.UUID
+	ChannelKey  string
+	Starts      time.Time
+	Stops       time.Time
+	Title       string
+	Subtitle    string
+	Description string
+	Episode     string
+	Rating      string
+	Categories  []string
+}
+
 type LoginFailure struct {
 	Key         string
 	Count       int32
@@ -468,6 +518,7 @@ type User struct {
 	AcceptRecommendations bool
 	PodcastsEnabled       bool
 	WrappedEnabled        bool
+	LiveTvEnabled         bool
 }
 
 type UserItemDatum struct {

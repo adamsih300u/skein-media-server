@@ -614,6 +614,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/livetv/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Channels you may watch and what is on them
+         * @description 403 until an admin turns Live TV on for your account.
+         */
+        get: operations["getLiveGuide"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/livetv/channels/{id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A channel's logo, fetched by the server */
+        get: operations["getLiveChannelLogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/livetv/channels/{id}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tune a channel */
+        post: operations["playLiveChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/livetv/sessions/{session}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop watching, which frees the tuner when nobody else is on it */
+        delete: operations["stopLiveSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/livetv/sessions/{session}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The playlist or a segment of a live stream */
+        get: operations["getLiveFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/livetv/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tuners, playlists and guides (admin) */
+        get: operations["listLiveFeeds"];
+        put?: never;
+        post: operations["createLiveFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/livetv/feeds/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read every feed again now (admin) */
+        post: operations["refreshLiveFeeds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/livetv/feeds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateLiveFeed"];
+        post?: never;
+        delete: operations["deleteLiveFeed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/livetv/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every channel with its guide match (admin) */
+        get: operations["listLiveChannels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/livetv/channels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateLiveChannel"];
+        trace?: never;
+    };
     "/items": {
         parameters: {
             query?: never;
@@ -1593,6 +1764,87 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LiveProgram: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            stop: string;
+            title: string;
+            subtitle?: string;
+            description?: string;
+            episode?: string;
+            rating?: string;
+            categories?: string[];
+        };
+        LiveChannel: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            name: string;
+            group: string;
+            hasLogo: boolean;
+            programs: components["schemas"]["LiveProgram"][];
+        };
+        LiveGuide: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            channels: components["schemas"]["LiveChannel"][];
+        };
+        LiveSession: {
+            sessionId: string;
+            hlsUrl: string;
+        };
+        /** @enum {string} */
+        LiveFeedKind: "hdhomerun" | "m3u" | "xmltv";
+        LiveFeedInput: {
+            kind: components["schemas"]["LiveFeedKind"];
+            name: string;
+            /** @description HDHomeRun: its IP address. Others: a web address or a file path on the server */
+            url: string;
+            /** @description Streams at once for a playlist; 0 is no limit. HDHomeRun reports its own */
+            tuners?: number;
+        };
+        LiveFeed: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["LiveFeedKind"];
+            name: string;
+            url: string;
+            tuners: number;
+            error: string;
+            /** Format: date-time */
+            refreshedAt?: string;
+            channels: number;
+            programs: number;
+        };
+        LiveLineupChannel: {
+            /** Format: uuid */
+            id: string;
+            feedName: string;
+            number: string;
+            name: string;
+            hidden: boolean;
+            /** @description The matched guide channel, as listed in guideChannels */
+            guideId?: string;
+            guideFixed: boolean;
+        };
+        LiveGuideChannel: {
+            id: string;
+            name: string;
+        };
+        LiveLineup: {
+            channels: components["schemas"]["LiveLineupChannel"][];
+            guideChannels: components["schemas"]["LiveGuideChannel"][];
+        };
+        LiveChannelPatch: {
+            hidden?: boolean;
+            /** @description A guideChannels id, empty for no guide */
+            guideId?: string;
+            /** @description Go back to automatic matching */
+            guideAuto?: boolean;
+        };
         SystemInfo: {
             /** @description Stable 32-char hex server id */
             id: string;
@@ -1864,6 +2116,8 @@ export interface components {
             blockTags: string[];
             /** @description May follow podcasts; off until an admin turns it on */
             podcasts: boolean;
+            /** @description May watch Live TV; off until an admin turns it on (admins always may) */
+            liveTv: boolean;
             budget?: components["schemas"]["BudgetLimit"];
             /** Format: date-time */
             createdAt: string;
@@ -1885,6 +2139,7 @@ export interface components {
             allowTags?: string[];
             blockTags?: string[];
             podcasts?: boolean;
+            liveTv?: boolean;
         };
         PasswordReset: {
             password: string;
@@ -3873,6 +4128,305 @@ export interface operations {
             };
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getLiveGuide: {
+        parameters: {
+            query?: {
+                from?: string;
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveGuide"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    getLiveChannelLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description No logo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    playLiveChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSession"];
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    stopLiveSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stopped */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getLiveFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HLS playlist or MPEG-TS segment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description The viewing budget is used up */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such stream or file */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listLiveFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveFeed"][];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    createLiveFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveFeedInput"];
+            };
+        };
+        responses: {
+            /** @description Added; it is read in the background */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveFeed"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    refreshLiveFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    updateLiveFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveFeedInput"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    deleteLiveFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed with its channels */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listLiveChannels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveLineup"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    updateLiveChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveChannelPatch"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
         };

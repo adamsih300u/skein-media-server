@@ -734,6 +734,156 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /livetv/guide:
+    get:
+      operationId: getLiveGuide
+      summary: Channels you may watch and what is on them
+      description: 403 until an admin turns Live TV on for your account.
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: hours, in: query, schema: { type: integer, minimum: 1, maximum: 48 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LiveGuide" }
+        "403": { $ref: "#/components/responses/Error" }
+  /livetv/channels/{id}/logo:
+    get:
+      operationId: getLiveChannelLogo
+      summary: A channel's logo, fetched by the server
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The image
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        "404": { description: No logo }
+  /livetv/channels/{id}/play:
+    post:
+      operationId: playLiveChannel
+      summary: Tune a channel
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LiveSession" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /livetv/sessions/{session}:
+    delete:
+      operationId: stopLiveSession
+      summary: Stop watching, which frees the tuner when nobody else is on it
+      parameters:
+        - { name: session, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Stopped }
+  /livetv/sessions/{session}/{name}:
+    get:
+      operationId: getLiveFile
+      summary: The playlist or a segment of a live stream
+      parameters:
+        - { name: session, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: HLS playlist or MPEG-TS segment
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "403": { description: The viewing budget is used up }
+        "404": { description: No such stream or file }
+  /livetv/feeds:
+    get:
+      operationId: listLiveFeeds
+      summary: Tuners, playlists and guides (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/LiveFeed" } }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createLiveFeed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LiveFeedInput" }
+      responses:
+        "201":
+          description: Added; it is read in the background
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LiveFeed" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /livetv/feeds/refresh:
+    post:
+      operationId: refreshLiveFeeds
+      summary: Read every feed again now (admin)
+      responses:
+        "202": { description: Queued }
+        "403": { $ref: "#/components/responses/Error" }
+  /livetv/feeds/{id}:
+    put:
+      operationId: updateLiveFeed
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LiveFeedInput" }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteLiveFeed
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Removed with its channels }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /livetv/channels:
+    get:
+      operationId: listLiveChannels
+      summary: Every channel with its guide match (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LiveLineup" }
+        "403": { $ref: "#/components/responses/Error" }
+  /livetv/channels/{id}:
+    patch:
+      operationId: updateLiveChannel
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LiveChannelPatch" }
+      responses:
+        "204": { description: Saved }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items:
     get:
       operationId: listItems
@@ -1851,6 +2001,95 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/UserData" }
   schemas:
+    LiveProgram:
+      type: object
+      required: [start, stop, title]
+      properties:
+        start: { type: string, format: date-time }
+        stop: { type: string, format: date-time }
+        title: { type: string }
+        subtitle: { type: string }
+        description: { type: string }
+        episode: { type: string }
+        rating: { type: string }
+        categories: { type: array, items: { type: string } }
+    LiveChannel:
+      type: object
+      required: [id, number, name, group, hasLogo, programs]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        name: { type: string }
+        group: { type: string }
+        hasLogo: { type: boolean }
+        programs: { type: array, items: { $ref: "#/components/schemas/LiveProgram" } }
+    LiveGuide:
+      type: object
+      required: [from, to, channels]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        channels: { type: array, items: { $ref: "#/components/schemas/LiveChannel" } }
+    LiveSession:
+      type: object
+      required: [sessionId, hlsUrl]
+      properties:
+        sessionId: { type: string }
+        hlsUrl: { type: string }
+    LiveFeedKind:
+      type: string
+      enum: [hdhomerun, m3u, xmltv]
+    LiveFeedInput:
+      type: object
+      required: [kind, name, url]
+      properties:
+        kind: { $ref: "#/components/schemas/LiveFeedKind" }
+        name: { type: string }
+        url: { type: string, description: "HDHomeRun: its IP address. Others: a web address or a file path on the server" }
+        tuners: { type: integer, minimum: 0, description: "Streams at once for a playlist; 0 is no limit. HDHomeRun reports its own" }
+    LiveFeed:
+      type: object
+      required: [id, kind, name, url, tuners, error, channels, programs]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/LiveFeedKind" }
+        name: { type: string }
+        url: { type: string }
+        tuners: { type: integer }
+        error: { type: string }
+        refreshedAt: { type: string, format: date-time }
+        channels: { type: integer }
+        programs: { type: integer }
+    LiveLineupChannel:
+      type: object
+      required: [id, feedName, number, name, hidden, guideFixed]
+      properties:
+        id: { type: string, format: uuid }
+        feedName: { type: string }
+        number: { type: string }
+        name: { type: string }
+        hidden: { type: boolean }
+        guideId: { type: string, description: "The matched guide channel, as listed in guideChannels" }
+        guideFixed: { type: boolean }
+    LiveGuideChannel:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    LiveLineup:
+      type: object
+      required: [channels, guideChannels]
+      properties:
+        channels: { type: array, items: { $ref: "#/components/schemas/LiveLineupChannel" } }
+        guideChannels: { type: array, items: { $ref: "#/components/schemas/LiveGuideChannel" } }
+    LiveChannelPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        hidden: { type: boolean }
+        guideId: { type: string, description: "A guideChannels id, empty for no guide" }
+        guideAuto: { type: boolean, description: Go back to automatic matching }
     SystemInfo:
       type: object
       required: [id, name, product, version, jellyfinCompat, roles, providers]
@@ -2164,7 +2403,7 @@ components:
         sizeMb: { type: integer, description: Size of the scratch filesystem }
     Account:
       type: object
-      required: [id, name, isAdmin, disabled, allLibraries, libraries, allowTags, blockTags, podcasts, createdAt]
+      required: [id, name, isAdmin, disabled, allLibraries, libraries, allowTags, blockTags, podcasts, liveTv, createdAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -2184,6 +2423,7 @@ components:
           description: Items with any of these NFO tags are hidden, even when allowed. Ignored for admins.
           items: { type: string }
         podcasts: { type: boolean, description: May follow podcasts; off until an admin turns it on }
+        liveTv: { type: boolean, description: May watch Live TV; off until an admin turns it on (admins always may) }
         budget: { $ref: "#/components/schemas/BudgetLimit" }
         createdAt: { type: string, format: date-time }
     NewAccount:
@@ -2216,6 +2456,7 @@ components:
           type: array
           items: { type: string }
         podcasts: { type: boolean }
+        liveTv: { type: boolean }
     PasswordReset:
       type: object
       required: [password]

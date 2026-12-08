@@ -65,6 +65,9 @@ func isStreamRequest(r *http.Request) bool {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		return false
 	}
+	if strings.HasPrefix(r.URL.Path, Prefix+"/livetv/sessions/") {
+		return true
+	}
 	if rest, ok := strings.CutPrefix(r.URL.Path, Prefix+"/radio/"); ok {
 		parts := strings.Split(rest, "/")
 		return len(parts) == 2 && parts[1] == "stream"

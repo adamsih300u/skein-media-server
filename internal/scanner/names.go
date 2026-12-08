@@ -9,13 +9,13 @@ import (
 )
 
 var (
-	yearRe     = regexp.MustCompile(`(?:^|[\s._\-\(\[])((?:19|20)\d{2})(?:$|[\s._\-\)\]])`)
-	junkRe     = regexp.MustCompile(`(?i)[\s._\-\[\(](?:2160p|1080p|720p|576p|480p|4k|uhd|bluray|blu-ray|bdrip|brrip|web-?dl|webrip|hdtv|dvdrip|remux|x264|x265|h\.?264|h\.?265|hevc|hdr10?|10bit|proper|repack)(?:$|[\s._\-\]\)])`)
-	bracketRe  = regexp.MustCompile(`\[[^\]]*\]`)
-	spaceRe    = regexp.MustCompile(`\s+`)
-	sxeRe      = regexp.MustCompile(`(?i)s(\d{1,3})[\s._-]*e(\d{1,4})(?:[\s._-]*-?e\d{1,4})*`)
-	nxnRe      = regexp.MustCompile(`(?i)(?:^|[\s._\-])(\d{1,2})x(\d{1,3})(?:$|[\s._\-])`)
-	seasonDir  = regexp.MustCompile(`(?i)^(?:season|series|s)[\s._-]*(\d{1,3})$`)
+	yearRe    = regexp.MustCompile(`(?:^|[\s._\-\(\[])((?:19|20)\d{2})(?:$|[\s._\-\)\]])`)
+	junkRe    = regexp.MustCompile(`(?i)[\s._\-\[\(](?:2160p|1080p|720p|576p|480p|4k|uhd|bluray|blu-ray|bdrip|brrip|web-?dl|webrip|hdtv|dvdrip|remux|x264|x265|h\.?264|h\.?265|hevc|hdr10?|10bit|proper|repack)(?:$|[\s._\-\]\)])`)
+	bracketRe = regexp.MustCompile(`\[[^\]]*\]`)
+	spaceRe   = regexp.MustCompile(`\s+`)
+	sxeRe     = regexp.MustCompile(`(?i)s(\d{1,3})[\s._-]*e(\d{1,4})(?:[\s._-]*-?e\d{1,4})*`)
+	nxnRe     = regexp.MustCompile(`(?i)(?:^|[\s._\-])(\d{1,2})x(\d{1,3})(?:$|[\s._\-])`)
+	seasonDir = regexp.MustCompile(`(?i)^(?:season|series|s)[\s._-]*(\d{1,3})$`)
 )
 
 // titleYear splits "Blade Runner 2049 (2017) 1080p" into its title and year.

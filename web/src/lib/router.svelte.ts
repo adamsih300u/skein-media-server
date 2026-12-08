@@ -2,7 +2,7 @@
 // the Go server returns index.html for every /web/* path.
 const BASE = "/web";
 
-export const adminTabs = ["playing", "libraries", "scanning", "users", "keys", "appearance", "transcode", "network", "server"] as const;
+export const adminTabs = ["playing", "libraries", "scanning", "users", "livetv", "keys", "appearance", "transcode", "network", "server"] as const;
 export type AdminTab = (typeof adminTabs)[number];
 
 const asTab = (s: string | undefined): AdminTab =>
@@ -14,6 +14,7 @@ export type Route =
   | { name: "item"; id: string }
   | { name: "series"; id: string }
   | { name: "podcasts" }
+  | { name: "live" }
   | { name: "wrapped" }
   | { name: "wrappedDetails" }
   | { name: "party"; id: string }
@@ -38,6 +39,8 @@ function parse(url: URL): Route {
       return parts[1] ? { name: "series", id: parts[1] } : { name: "notFound" };
     case "podcasts":
       return { name: "podcasts" };
+    case "live":
+      return { name: "live" };
     case "wrapped":
       return { name: parts[1] === "details" ? "wrappedDetails" : "wrapped" };
     case "party":

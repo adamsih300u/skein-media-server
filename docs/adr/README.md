@@ -23,5 +23,6 @@
 | 0019 | Code sign-in for devices without a keyboard | Accepted |
 | 0020 | Admin edits are their own layer over files and providers | Accepted |
 | 0021 | Admins can write tags into music files | Accepted |
+| 0022 | Live TV is relayed and converted by the server | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

@@ -40,3 +40,5 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Server keys: one admin key to sync every user (ADR 0017) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Scan settings and scan keys (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | App keys for sync tools (account page, ADR 0015) | built, awaiting check | no (made once, on web) | no (same) | no (same) |
+| Live TV: guide and watching (ADR 0022) | built, awaiting check | no (web first; server ready) | no (no app yet) | no (no app yet; Jellyfin apps not served) |
+| Live TV sources and channels (admin, ADR 0022) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |

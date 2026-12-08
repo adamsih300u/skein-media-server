@@ -80,6 +80,10 @@
           <input type="checkbox" checked={user.podcasts} disabled={busy} onchange={(e) => patch({ podcasts: e.currentTarget.checked })} />
           Podcasts (they follow their own feeds; the server downloads the latest episodes)
         </label>
+        <label class="check">
+          <input type="checkbox" checked={user.liveTv || user.isAdmin} disabled={busy || user.isAdmin} onchange={(e) => patch({ liveTv: e.currentTarget.checked })} />
+          Live TV (every shown channel; library and tag limits do not apply to broadcasts)
+        </label>
         <fieldset>
           <legend>Libraries</legend>
           <label class="check">

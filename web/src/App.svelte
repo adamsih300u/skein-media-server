@@ -14,6 +14,7 @@
   import PodcastsView from "./routes/PodcastsView.svelte";
   import PodcastView from "./routes/PodcastView.svelte";
   import SeriesView from "./routes/SeriesView.svelte";
+  import LiveTvView from "./routes/LiveTvView.svelte";
   import LinkView from "./routes/LinkView.svelte";
   import LibraryView from "./routes/LibraryView.svelte";
   import SearchView from "./routes/SearchView.svelte";
@@ -40,6 +41,8 @@
     {#key route.id}<SeriesView id={route.id} />{/key}
   {:else if route.name === "podcasts"}
     <PodcastsView />
+  {:else if route.name === "live"}
+    <LiveTvView />
   {:else if route.name === "wrapped"}
     <StoryView />
   {:else if route.name === "wrappedDetails"}

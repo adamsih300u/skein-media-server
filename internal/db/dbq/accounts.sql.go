@@ -232,9 +232,10 @@ const updateUser = `-- name: UpdateUser :one
 UPDATE users SET name = $1, is_admin = $2, disabled = $3,
     all_libraries = $4, allow_tags = $5::text[], block_tags = $6::text[],
     podcasts_enabled = $7::boolean,
+    live_tv_enabled = $8::boolean,
     auth_version = auth_version + 1
-WHERE id = $8
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled
+WHERE id = $9
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled
 `
 
 type UpdateUserParams struct {
@@ -245,6 +246,7 @@ type UpdateUserParams struct {
 	AllowTags       []string
 	BlockTags       []string
 	PodcastsEnabled bool
+	LiveTvEnabled   bool
 	ID              uuid.UUID
 }
 
@@ -259,6 +261,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		arg.AllowTags,
 		arg.BlockTags,
 		arg.PodcastsEnabled,
+		arg.LiveTvEnabled,
 		arg.ID,
 	)
 	var i User
@@ -276,6 +279,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.AcceptRecommendations,
 		&i.PodcastsEnabled,
 		&i.WrappedEnabled,
+		&i.LiveTvEnabled,
 	)
 	return i, err
 }

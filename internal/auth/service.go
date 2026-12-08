@@ -46,7 +46,7 @@ type Service struct {
 func NewService(pool *pgxpool.Pool, dataDir string) *Service {
 	return &Service{
 		pool: pool, q: dbq.New(pool), cache: newTokenCache(30*time.Second, 50_000),
-		keys: newTokenCache(30*time.Second, 1_000),
+		keys:     newTokenCache(30*time.Second, 1_000),
 		throttle: DefaultThrottle, dataDir: dataDir,
 	}
 }

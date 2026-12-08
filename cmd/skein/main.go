@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/identity"
+	"github.com/adamsih300u/skein/internal/livetv"
 	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
@@ -32,8 +34,8 @@ import (
 	"github.com/adamsih300u/skein/internal/roles"
 	"github.com/adamsih300u/skein/internal/scanner"
 	"github.com/adamsih300u/skein/internal/scanschedule"
-	"github.com/adamsih300u/skein/internal/tagwrite"
 	"github.com/adamsih300u/skein/internal/services"
+	"github.com/adamsih300u/skein/internal/tagwrite"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
 	"github.com/adamsih300u/skein/internal/version"
@@ -104,6 +106,15 @@ func run() error {
 		go tcs.Start(ctx)
 	}
 
+	tv := livetv.New(pool)
+	if cfg.Roles.Has(roles.Catalog) {
+		go tv.Run(ctx)
+	}
+	var live *livetv.Streams
+	if tc != nil {
+		live = livetv.NewStreams(ctx, filepath.Join(cfg.TranscodeDir, "live"), transcode.FFmpeg(cfg.FFmpeg), tc.Encoder)
+	}
+
 	art := artwork.NewService(pool, cfg.DataDir)
 	if cfg.Roles.Has(roles.API) {
 		go art.Warm(ctx) // resize covers ahead of the first visit
@@ -126,6 +137,9 @@ func run() error {
 		TranscodeSettings: tcs,
 		Radio:             radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),
 		Podcasts:          pods,
+		LiveTV:            tv,
+		Live:              live,
+		FFprobe:           cfg.FFprobe,
 		Parties:           party.NewHub(pool),
 	}
 	if cfg.Roles.Has(roles.API) {

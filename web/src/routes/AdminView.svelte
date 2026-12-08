@@ -3,6 +3,7 @@
   import { getSystemInfo, listLibraries } from "../lib/api/endpoints";
   import AppearanceAdmin from "../lib/components/AppearanceAdmin.svelte";
   import Attribution from "../lib/components/Attribution.svelte";
+  import LiveTvAdmin from "../lib/components/livetv/LiveTvAdmin.svelte";
   import LibrariesAdmin from "../lib/components/LibrariesAdmin.svelte";
   import NetworkSettings from "../lib/components/NetworkSettings.svelte";
   import NowPlaying from "../lib/components/NowPlaying.svelte";
@@ -25,6 +26,7 @@
     libraries: "Libraries",
     scanning: "Scanning",
     users: "Users",
+    livetv: "Live TV",
     keys: "API keys",
     appearance: "Appearance",
     transcode: "Transcode",
@@ -70,6 +72,8 @@
     <ScanAdmin />
   {:else if tab === "users"}
     <UsersAdmin {libraries} />
+  {:else if tab === "livetv"}
+    <LiveTvAdmin />
   {:else if tab === "keys"}
     <KeysAdmin />
   {:else if tab === "appearance"}

@@ -76,6 +76,20 @@ func ValidateURL(raw string) error {
 // Dialer returns a dialer that refuses blocked addresses, unless allowPrivate
 // says an admin has permitted them (for a source on the home network).
 func Dialer(allowPrivate func() bool) *net.Dialer {
+	return dialer(func(ip netip.Addr) bool { return Blocked(ip) && !allowPrivate() })
+}
+
+// SameHost reports whether ip is this machine or a link-local service.
+func SameHost(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	return ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified()
+}
+
+// LANDialer reaches the home network, where tuners and guide servers live,
+// but never SameHost addresses.
+func LANDialer() *net.Dialer { return dialer(SameHost) }
+
+func dialer(refuse func(netip.Addr) bool) *net.Dialer {
 	return &net.Dialer{
 		Timeout: 10 * time.Second,
 		Control: func(_, address string, _ syscall.RawConn) error {
@@ -84,7 +98,7 @@ func Dialer(allowPrivate func() bool) *net.Dialer {
 				return err
 			}
 			ip, err := netip.ParseAddr(host)
-			if err != nil || (Blocked(ip) && !allowPrivate()) {
+			if err != nil || refuse(ip) {
 				return ErrBlocked
 			}
 			return nil

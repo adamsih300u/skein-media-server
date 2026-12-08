@@ -53,7 +53,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, name, password_hash, is_admin)
 VALUES ($1, $2, $3, $4)
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled
 `
 
 type CreateUserParams struct {
@@ -85,6 +85,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.AcceptRecommendations,
 		&i.PodcastsEnabled,
 		&i.WrappedEnabled,
+		&i.LiveTvEnabled,
 	)
 	return i, err
 }
@@ -161,7 +162,7 @@ func (q *Queries) GetSessionByToken(ctx context.Context, tokenHash []byte) (GetS
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled FROM users WHERE id = $1
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
@@ -181,12 +182,13 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.AcceptRecommendations,
 		&i.PodcastsEnabled,
 		&i.WrappedEnabled,
+		&i.LiveTvEnabled,
 	)
 	return i, err
 }
 
 const getUserByName = `-- name: GetUserByName :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled FROM users WHERE lower(name) = lower($1::text)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled FROM users WHERE lower(name) = lower($1::text)
 `
 
 func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) {
@@ -206,12 +208,13 @@ func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) 
 		&i.AcceptRecommendations,
 		&i.PodcastsEnabled,
 		&i.WrappedEnabled,
+		&i.LiveTvEnabled,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled FROM users ORDER BY lower(name)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled FROM users ORDER BY lower(name)
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
@@ -237,6 +240,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.AcceptRecommendations,
 			&i.PodcastsEnabled,
 			&i.WrappedEnabled,
+			&i.LiveTvEnabled,
 		); err != nil {
 			return nil, err
 		}

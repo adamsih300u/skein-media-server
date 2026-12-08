@@ -10,6 +10,7 @@ import (
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
+	"github.com/adamsih300u/skein/internal/livetv"
 	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
@@ -47,6 +48,12 @@ type Services struct {
 	Radio *radio.Proxy
 	// Podcasts follows feeds and serves episodes; nil in tests that don't need it.
 	Podcasts *podcast.Service
+	// LiveTV is the tuners, playlists and guide; nil in tests that don't need it.
+	LiveTV *livetv.Service
+	// Live runs channel streams; nil without the transcode role.
+	Live *livetv.Streams
+	// FFprobe is the binary that asks a channel what it sends.
+	FFprobe string
 	// Parties holds watch-together rooms; nil in tests that don't need it.
 	Parties *party.Hub
 	// NowPlaying is who is playing what; a nil one records nothing.
