@@ -52,10 +52,22 @@
     e.preventDefault();
     await run(async () => {
       if (!editor || !draft) return;
-      await setItemEdit(itemId, toEdit(editor, draft, new Set(reset)));
-      if (tags !== savedTags) await setAdminTags(itemId, tags.split(",").map((t) => t.trim()).filter(Boolean));
-      dialog.close();
+      const saved = await setItemEdit(itemId, toEdit(editor, draft, new Set(reset)));
+      let warning = saved.nfoWarning;
+      if (tags !== savedTags) {
+        const next = await setAdminTags(itemId, tags.split(",").map((t) => t.trim()).filter(Boolean));
+        warning = next.nfoWarning ?? warning;
+        savedTags = tags;
+      }
       onsaved();
+      // The edit is saved either way; stay open so the warning is read.
+      if (warning) {
+        editor = saved;
+        draft = toDraft(saved);
+        reset = [];
+        throw new Error(`Saved in Skein. ${warning}`);
+      }
+      dialog.close();
     });
   }
 </script>

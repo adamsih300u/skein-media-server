@@ -21,7 +21,7 @@ var itemTypes = map[media.ItemKind]string{
 	media.Author: "Folder", media.Book: "Folder", media.Part: "Audio",
 }
 
-var collectionTypes = map[media.LibraryKind]string{media.Movies: "movies", media.Shows: "tvshows", media.Music: "music", media.Audiobooks: "books"}
+var collectionTypes = map[media.LibraryKind]string{media.Movies: "movies", media.Shows: "tvshows", media.Music: "music", media.Audiobooks: "books", media.Videos: "homevideos"}
 
 func (a *api) userDto(p auth.Principal) UserDto {
 	return a.accountDto(auth.UserInfo{ID: p.UserID, Name: p.UserName, IsAdmin: p.IsAdmin,

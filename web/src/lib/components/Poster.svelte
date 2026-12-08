@@ -14,9 +14,10 @@
   }
   const { item, wide = false, withYear = false }: Props = $props();
 
-  // Wide cards show an episode still, or a landscape thumb, else a backdrop.
+  // Wide cards show an episode still, or a landscape thumb, else a backdrop,
+  // else the primary image (a video's frame).
   const kind = $derived<ImageKind>(
-    !wide || item.kind === "episode" ? "primary" : imageTag(item, "thumb") ? "thumb" : "backdrop",
+    !wide || item.kind === "episode" ? "primary" : imageTag(item, "thumb") ? "thumb" : imageTag(item, "backdrop") ? "backdrop" : "primary",
   );
   const widths = $derived(wide ? [320, 640] : [180, 360]);
   const src = $derived(imageUrl(item, kind, widths[0] ?? 180));

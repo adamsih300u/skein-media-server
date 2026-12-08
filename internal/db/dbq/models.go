@@ -180,6 +180,11 @@ type ItemMetadatum struct {
 	Edited    media.MetadataEdit
 }
 
+type ItemNfoOriginal struct {
+	ItemID uuid.UUID
+	Body   string
+}
+
 type ItemSearch struct {
 	ItemID    uuid.UUID
 	LibraryID uuid.UUID
@@ -211,6 +216,12 @@ type Library struct {
 	Paths     []string
 	CreatedAt time.Time
 	Options   media.LibraryOptions
+}
+
+type LibraryFolderTag struct {
+	LibraryID uuid.UUID
+	Dir       string
+	Tags      []string
 }
 
 type LiveChannel struct {

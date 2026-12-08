@@ -71,6 +71,7 @@
       <option value="movies">Movies</option>
       <option value="shows">Shows</option>
       <option value="music">Music</option>
+      <option value="videos">Videos</option>
     </select>
   </label>
   <label>

@@ -35,7 +35,7 @@ sub onLibraries(event as object)
     m.libraries = []
     libraries = result.body as Api.Library[]
     for each entry in libraries
-        if entry.kind = "movies" or entry.kind = "shows" then m.libraries.push(entry)
+        if entry.kind = "movies" or entry.kind = "shows" or entry.kind = "videos" then m.libraries.push(entry)
     end for
 
     m.found = []

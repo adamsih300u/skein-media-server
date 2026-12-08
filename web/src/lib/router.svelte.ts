@@ -10,7 +10,7 @@ const asTab = (s: string | undefined): AdminTab =>
 
 export type Route =
   | { name: "home" }
-  | { name: "library"; id: string }
+  | { name: "library"; id: string; folder: string }
   | { name: "item"; id: string }
   | { name: "series"; id: string }
   | { name: "podcasts" }
@@ -32,7 +32,7 @@ function parse(url: URL): Route {
     case undefined:
       return { name: "home" };
     case "library":
-      return parts[1] ? { name: "library", id: parts[1] } : { name: "notFound" };
+      return parts[1] ? { name: "library", id: parts[1], folder: url.searchParams.get("folder") ?? "" } : { name: "notFound" };
     case "item":
       return parts[1] ? { name: "item", id: parts[1] } : { name: "notFound" };
     case "series":

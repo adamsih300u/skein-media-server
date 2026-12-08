@@ -609,6 +609,44 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /libraries/{id}/folders:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: folder, in: query, description: "Relative to the library; empty is the top", schema: { type: string, maxLength: 2000 } }
+    get:
+      operationId: listFolders
+      summary: The folders inside a folder of a videos library
+      description: Admins also get the folder's own tags.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FolderList" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setFolderTags
+      summary: Replace a folder's tags (admin)
+      description: >
+        Every video under the folder carries them, including videos added
+        later. They are not written to .nfo files.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminTags" }
+      responses:
+        "200":
+          description: The tags as stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminTags" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items/{id}/edit:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -885,6 +923,7 @@ paths:
             type: array
             items: { $ref: "#/components/schemas/ItemKind" }
         - { name: search, in: query, schema: { type: string } }
+        - { name: folder, in: query, description: "Videos library only, with libraryId. The videos directly inside this folder; empty is the top.", schema: { type: string, maxLength: 2000 } }
         - { name: played, in: query, description: Only items you have (or haven't) watched, schema: { type: boolean } }
         - { name: favorite, in: query, description: Only your favorites (or non-favorites), schema: { type: boolean } }
         - { name: sort, in: query, schema: { $ref: "#/components/schemas/SortField" } }
@@ -2647,7 +2686,7 @@ components:
         user: { $ref: "#/components/schemas/User" }
     LibraryKind:
       type: string
-      enum: [movies, shows, music, audiobooks]
+      enum: [movies, shows, music, audiobooks, videos]
     ScanState:
       type: string
       enum: [queued, running, done, failed]
@@ -2903,6 +2942,24 @@ components:
         dateAdded: { type: string, format: date-time }
         imageTags: { $ref: "#/components/schemas/ImageTags" }
         userData: { $ref: "#/components/schemas/UserData" }
+    Folder:
+      type: object
+      required: [name, folder, count]
+      properties:
+        name: { type: string }
+        folder: { type: string, description: Pass this back to open the folder }
+        count: { type: integer, description: Videos anywhere under it that you can see }
+    FolderList:
+      type: object
+      required: [folders]
+      properties:
+        folders:
+          type: array
+          items: { $ref: "#/components/schemas/Folder" }
+        tags:
+          type: array
+          description: This folder's own tags (admins only)
+          items: { type: string }
     ItemEdit:
       type: object
       properties:
@@ -2923,6 +2980,7 @@ components:
       type: object
       required: [current, edited, fromFiles]
       properties:
+        nfoWarning: { type: string, description: "Videos only. Why this save did not write the .nfo file." }
         fromFiles:
           type: array
           description: >
@@ -3402,6 +3460,7 @@ components:
       type: object
       required: [tags]
       properties:
+        nfoWarning: { type: string, description: "Videos only. Why this save did not write the .nfo file." }
         tags: { type: array, items: { type: string } }
     ItemDetail:
       allOf:

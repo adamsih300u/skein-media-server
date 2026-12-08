@@ -1,0 +1,20 @@
+# Opens one folder of the Media export read-write, so Skein can save edits to
+# .nfo files in a Videos library (ADR 0029). Everything else stays read-only.
+#
+# Add to .env:
+#   COMPOSE_FILE=compose.yaml:compose.nfs.yaml:compose.videos.yaml
+#   SKEIN_NFS_VIDEOS_FOLDER=Webshows
+services:
+  skein:
+    volumes:
+      - videos:/mnt/media/${SKEIN_NFS_VIDEOS_FOLDER:?set SKEIN_NFS_VIDEOS_FOLDER}
+
+volumes:
+  videos:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=${SKEIN_NFS_SERVER:?set SKEIN_NFS_SERVER},nfsvers=${SKEIN_NFS_VERSION:-4.1},rw,soft,noatime
+      # Docker keeps a volume's old options: after changing the folder, remove
+      # the volume (docker volume rm <project>_videos; the files stay).
+      device: ":${SKEIN_NFS_MEDIA:-/storage/Media}/${SKEIN_NFS_VIDEOS_FOLDER}"

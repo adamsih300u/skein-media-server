@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/nfo"
 )
 
 // nfoWorkers bounds concurrent .nfo reads over NFS.
@@ -65,8 +66,8 @@ func (s *Scanner) writeNFO(ctx context.Context, libID uuid.UUID, nfos []nfoRef, 
 
 // readNFOs parses .nfo files concurrently, keyed by item key. Files that
 // can't be opened are left out, so the next scan tries them again.
-func readNFOs(ctx context.Context, refs []nfoRef) map[string]nfoDoc {
-	out := map[string]nfoDoc{}
+func readNFOs(ctx context.Context, refs []nfoRef) map[string]nfo.Doc {
+	out := map[string]nfo.Doc{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, nfoWorkers)
@@ -81,10 +82,10 @@ func readNFOs(ctx context.Context, refs []nfoRef) map[string]nfoDoc {
 			if err != nil {
 				return
 			}
-			doc := parseNFO(f)
+			doc := nfo.Parse(f)
 			f.Close()
 			mu.Lock()
-			out[ref.key] = out[ref.key].merge(doc)
+			out[ref.key] = out[ref.key].Merge(doc)
 			mu.Unlock()
 		})
 	}

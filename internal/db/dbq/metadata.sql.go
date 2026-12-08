@@ -107,6 +107,9 @@ FROM (
         FROM item_metadata m WHERE m.item_id IN (x.id, x.parent_id, x.series_id)
         UNION ALL
         SELECT unnest(a.tags) FROM item_admin_tags a WHERE a.item_id IN (x.id, x.parent_id, x.series_id)
+        UNION ALL
+        SELECT unnest(f.tags) FROM library_folder_tags f
+        WHERE f.library_id = x.library_id AND starts_with(x.path, f.dir || '/')
     ) t ON true
     WHERE x.library_id = $1
       AND ($2::uuid IS NULL OR x.id = $2 OR x.parent_id = $2 OR x.series_id = $2)

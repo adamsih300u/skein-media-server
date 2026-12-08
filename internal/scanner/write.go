@@ -22,6 +22,8 @@ type writer struct {
 	q     *dbq.Queries
 	pool  *pgxpool.Pool
 	lib   uuid.UUID
+	// videos dates a file from its own tags when its name has no date.
+	videos bool
 	known map[string]existing
 	ids   map[*folder]uuid.UUID
 }
@@ -60,6 +62,9 @@ func (w *writer) params(ctx context.Context, q *dbq.Queries, e entry, pr probeRe
 		IndexNumber: e.episode, ParentIndexNumber: e.season,
 		SizeBytes: &e.size, Mtime: &e.mtime, DurationMs: pr.durationMs,
 		Container: container(e.path), Width: pr.width, Height: pr.height, Streams: pr.streams,
+	}
+	if w.videos && p.Year == nil {
+		p.Year = createdYear(pr.tags)
 	}
 	if p.Streams == nil {
 		p.Streams = media.Streams{}

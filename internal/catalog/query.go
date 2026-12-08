@@ -35,6 +35,7 @@ type Query struct {
 	SeriesID     *uuid.UUID
 	BookSeriesID *uuid.UUID // audiobooks in this series
 	TopLevel     bool       // only items with no parent (library root)
+	Dirs         []string   // videos directly inside one of these folders
 	Kinds        []media.ItemKind
 	Search       string // name, plot, genres, tags or cast; with no Sort, best match first
 	searchAny    bool   // any word may match, not all (set by Items as a fallback)
@@ -143,6 +144,9 @@ func (q Query) where() (string, []any, int) {
 	}
 	if q.BookSeriesID != nil {
 		add("EXISTS (SELECT 1 FROM book_series_links l WHERE l.book_id = items.id AND l.series_id = $%d)", *q.BookSeriesID)
+	}
+	if q.Dirs != nil {
+		add("EXISTS (SELECT 1 FROM unnest($%[1]d::text[]) d WHERE starts_with(path, d || '/') AND strpos(substr(path, length(d) + 2), '/') = 0)", q.Dirs)
 	}
 	if q.TopLevel {
 		conds = append(conds, "parent_id IS NULL")

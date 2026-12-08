@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/nfo"
 )
 
 func TestNFOProviderIDs(t *testing.T) {
@@ -17,7 +18,7 @@ func TestNFOProviderIDs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got := parseNFO(f).IDs
+		got := nfo.Parse(f).IDs
 		f.Close()
 		if got != want {
 			t.Errorf("%s: got %+v, want %+v", path, got, want)

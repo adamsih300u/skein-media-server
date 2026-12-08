@@ -42,8 +42,11 @@ func newPlanner(kind media.LibraryKind) *planner {
 }
 
 func (p *planner) entry(f file) entry {
-	if p.kind == media.Shows {
+	switch p.kind {
+	case media.Shows:
 		return p.episode(f)
+	case media.Videos:
+		return videoEntry(f)
 	}
 	return movieEntry(f)
 }

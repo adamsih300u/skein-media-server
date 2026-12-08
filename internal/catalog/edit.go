@@ -20,6 +20,8 @@ type ItemEditor struct {
 	Edited  media.ItemEdit
 	// FromFiles are the fields changed in the music files instead.
 	FromFiles []string
+	// NFOWarning says why a video's .nfo was not written by this save.
+	NFOWarning string
 }
 
 // Editor returns what an admin sees when editing an item.
@@ -93,7 +95,31 @@ func (s *Store) SetEdit(ctx context.Context, id uuid.UUID, e media.ItemEdit) (It
 	if err != nil {
 		return ItemEditor{}, err
 	}
-	return s.Editor(ctx, id)
+	warning, err := s.saveVideoNFO(ctx, id, before.Edited, e)
+	if err != nil {
+		return ItemEditor{}, err
+	}
+	out, err := s.Editor(ctx, id)
+	out.NFOWarning = warning
+	return out, err
+}
+
+// saveVideoNFO mirrors an edit into a video's .nfo. The edit is already
+// saved, so a file problem is a warning, not a failure.
+func (s *Store) saveVideoNFO(ctx context.Context, id uuid.UUID, before, after media.ItemEdit) (string, error) {
+	it, err := s.adminItem(ctx, id) // read again: it carries the new name
+	if err != nil {
+		return "", err
+	}
+	if video, err := s.isVideo(ctx, it); err != nil || !video {
+		return "", err
+	}
+	err = s.writeNFO(ctx, it, nfoChanges(before, after))
+	var file *nfoError
+	if errors.As(err, &file) {
+		return file.Error(), nil
+	}
+	return "", err
 }
 
 // cleanEdit trims text and rejects values that make no sense.

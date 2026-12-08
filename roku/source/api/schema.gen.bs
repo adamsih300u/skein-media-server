@@ -137,6 +137,7 @@ namespace Api
         shows = "shows"
         music = "music"
         audiobooks = "audiobooks"
+        videos = "videos"
     end enum
     interface MediaStream
         index as integer

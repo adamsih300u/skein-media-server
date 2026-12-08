@@ -1,4 +1,4 @@
-package scanner
+package nfo
 
 import (
 	"slices"
@@ -25,7 +25,7 @@ const movieNFO = `<?xml version="1.0" encoding="utf-8"?>
 </movie>`
 
 func TestParseNFOMetadata(t *testing.T) {
-	got := parseNFO(strings.NewReader(movieNFO)).Meta
+	got := Parse(strings.NewReader(movieNFO)).Meta
 	want := media.Metadata{
 		Overview: "A group of professional thieves.", Tagline: "A Los Angeles crime saga",
 		Genres: []string{"Crime", "Drama"}, Studio: "Warner Bros.", Rating: 8.2,
@@ -40,7 +40,7 @@ func TestParseNFOMetadata(t *testing.T) {
 }
 
 func TestParseNFOOutlineFallbackAndBadValues(t *testing.T) {
-	doc := parseNFO(strings.NewReader(`<episodedetails><outline>Only outline.</outline>` +
+	doc := Parse(strings.NewReader(`<episodedetails><outline>Only outline.</outline>` +
 		`<rating>99</rating><aired>soon</aired></episodedetails>`))
 	if doc.Meta.Overview != "Only outline." {
 		t.Errorf("overview = %q, want the outline when there is no plot", doc.Meta.Overview)
@@ -51,7 +51,7 @@ func TestParseNFOOutlineFallbackAndBadValues(t *testing.T) {
 }
 
 func TestParseNFOTags(t *testing.T) {
-	doc := parseNFO(strings.NewReader(`<movie><tag> Kids </tag><tag>kids</tag><tag>Holiday</tag>` +
+	doc := Parse(strings.NewReader(`<movie><tag> Kids </tag><tag>kids</tag><tag>Holiday</tag>` +
 		`<set><tag>ignored</tag></set></movie>`))
 	if want := []string{"kids", "holiday"}; !slices.Equal(doc.Meta.Tags, want) {
 		t.Errorf("tags = %v, want %v (lowercase, de-duplicated, root children only)", doc.Meta.Tags, want)
@@ -59,7 +59,7 @@ func TestParseNFOTags(t *testing.T) {
 }
 
 func TestParseNFOTruncatedKeepsWhatWasRead(t *testing.T) {
-	doc := parseNFO(strings.NewReader(`<movie><plot>Kept.</plot><genre>Dra`))
+	doc := Parse(strings.NewReader(`<movie><plot>Kept.</plot><genre>Dra`))
 	if doc.Meta.Overview != "Kept." {
 		t.Errorf("overview = %q", doc.Meta.Overview)
 	}

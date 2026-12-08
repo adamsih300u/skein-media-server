@@ -30,5 +30,6 @@
 | 0026 | The language filter mutes during playback | Accepted |
 | 0027 | The speech engine is a separate service | Accepted |
 | 0028 | The Roku app is typed BrighterScript on the native API | Accepted |
+| 0029 | Videos libraries show folders and save edits to .nfo files | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

@@ -1,4 +1,6 @@
-package scanner
+// Package nfo reads and writes Kodi-style .nfo files. Reading and writing
+// share it, so both agree on which element holds which value.
+package nfo
 
 import (
 	"encoding/xml"
@@ -10,33 +12,33 @@ import (
 	"github.com/adamsih300u/skein/internal/media"
 )
 
-// maxNFO bounds how much of an .nfo file is read.
-const maxNFO = 1 << 20
+// MaxSize bounds how much of an .nfo file is read.
+const MaxSize = 1 << 20
 
 // maxCast bounds the cast kept per item.
 const maxCast = 20
 
-// nfoDoc is what one .nfo file says: provider ids and descriptive text.
-type nfoDoc struct {
+// Doc is what one .nfo file says: provider ids and descriptive text.
+type Doc struct {
 	IDs  media.ProviderIDs
 	Meta media.Metadata
 }
 
-// merge fills d's empty fields from o. One item can have several .nfo files
+// Merge fills d's empty fields from o. One item can have several .nfo files
 // (a multi-episode file), and the first one read wins field by field.
-func (d nfoDoc) merge(o nfoDoc) nfoDoc {
-	return nfoDoc{IDs: d.IDs.Merge(o.IDs), Meta: d.Meta.Merge(o.Meta)}
+func (d Doc) Merge(o Doc) Doc {
+	return Doc{IDs: d.IDs.Merge(o.IDs), Meta: d.Meta.Merge(o.Meta)}
 }
 
-// parseNFO reads a Kodi-style .nfo (Radarr's movie.nfo, Sonarr's tvshow.nfo
+// Parse reads a Kodi-style .nfo (Radarr's movie.nfo, Sonarr's tvshow.nfo
 // and per-episode files). Only direct children of the root element count, so
 // ids and names nested deeper are ignored, apart from actors. Malformed XML
 // yields whatever was read before the error.
-func parseNFO(r io.Reader) nfoDoc {
-	dec := xml.NewDecoder(io.LimitReader(r, maxNFO))
+func Parse(r io.Reader) Doc {
+	dec := xml.NewDecoder(io.LimitReader(r, MaxSize))
 	dec.Strict = false
 	dec.CharsetReader = func(_ string, in io.Reader) (io.Reader, error) { return in, nil }
-	var doc nfoDoc
+	var doc Doc
 	depth := 0
 	for {
 		tok, err := dec.Token()
@@ -74,19 +76,27 @@ func parseNFO(r io.Reader) nfoDoc {
 	}
 }
 
-func (d *nfoDoc) addActor(name, role string) {
+func (d *Doc) addActor(name, role string) {
 	name = strings.TrimSpace(name)
 	if name != "" && len(d.Meta.Cast) < maxCast {
 		d.Meta.Cast = append(d.Meta.Cast, media.Person{Name: name, Role: strings.TrimSpace(role)})
 	}
 }
 
-func (d *nfoDoc) apply(name, typ, v string) {
+func (d *Doc) apply(name, typ, v string) {
 	if v == "" {
 		return
 	}
 	m := &d.Meta
 	switch name {
+	case "title":
+		set(&m.Title, v)
+	case "sorttitle":
+		set(&m.SortTitle, v)
+	case "year":
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 3000 && m.Year == 0 {
+			m.Year = int32(n)
+		}
 	case "plot":
 		m.Overview = v
 	case "outline":

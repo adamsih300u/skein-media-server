@@ -35,6 +35,16 @@ func (s *Server) ListItems(ctx context.Context, req apitypes.ListItemsRequestObj
 	if p.Limit != nil {
 		q.Limit = *p.Limit
 	}
+	if p.Folder != nil && p.LibraryId != nil {
+		dirs, err := s.Catalog.FolderDirs(ctx, *p.LibraryId, *p.Folder)
+		if errors.Is(err, catalog.ErrNotFound) || errors.Is(err, catalog.ErrInvalid) {
+			return apitypes.ListItems200JSONResponse{Items: []apitypes.Item{}}, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		q.Dirs = dirs
+	}
 	page, err := s.Catalog.Items(ctx, q)
 	if err != nil {
 		return nil, err

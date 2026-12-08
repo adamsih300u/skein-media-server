@@ -34,7 +34,7 @@
   {#if route.name === "home"}
     <Home />
   {:else if route.name === "library"}
-    {#key route.id}<LibraryView id={route.id} />{/key}
+    {#key route.id}<LibraryView id={route.id} folder={route.folder} />{/key}
   {:else if route.name === "item"}
     {#key route.id}<ItemView id={route.id} />{/key}
   {:else if route.name === "series"}

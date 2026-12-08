@@ -12,6 +12,12 @@ type Person struct {
 // .nfo file says and what an online provider returns, so the two merge field
 // by field.
 type Metadata struct {
+	// Title, SortTitle and Year name a video (ADR 0029). Other libraries
+	// take names from paths and ignore them.
+	Title     string `json:"title,omitempty"`
+	SortTitle string `json:"sort_title,omitempty"`
+	Year      int32  `json:"year,omitempty"`
+
 	Overview      string   `json:"overview,omitempty"`
 	Tagline       string   `json:"tagline,omitempty"`
 	Genres        []string `json:"genres,omitempty"`
@@ -32,6 +38,11 @@ func (m Metadata) Empty() bool {
 
 // Merge fills m's empty fields from o. A field m already has is never replaced.
 func (m Metadata) Merge(o Metadata) Metadata {
+	fill(&m.Title, o.Title)
+	fill(&m.SortTitle, o.SortTitle)
+	if m.Year == 0 {
+		m.Year = o.Year
+	}
 	fill(&m.Overview, o.Overview)
 	fill(&m.Tagline, o.Tagline)
 	fill(&m.Studio, o.Studio)

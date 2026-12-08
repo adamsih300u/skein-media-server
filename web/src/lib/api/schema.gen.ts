@@ -544,6 +544,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/libraries/{id}/folders": {
+        parameters: {
+            query?: {
+                /** @description Relative to the library; empty is the top */
+                folder?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The folders inside a folder of a videos library
+         * @description Admins also get the folder's own tags.
+         */
+        get: operations["listFolders"];
+        /**
+         * Replace a folder's tags (admin)
+         * @description Every video under the folder carries them, including videos added later. They are not written to .nfo files.
+         */
+        put: operations["setFolderTags"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/edit": {
         parameters: {
             query?: never;
@@ -2330,7 +2359,7 @@ export interface components {
             user: components["schemas"]["User"];
         };
         /** @enum {string} */
-        LibraryKind: "movies" | "shows" | "music" | "audiobooks";
+        LibraryKind: "movies" | "shows" | "music" | "audiobooks" | "videos";
         /** @enum {string} */
         ScanState: "queued" | "running" | "done" | "failed";
         ScanStatus: {
@@ -2591,6 +2620,18 @@ export interface components {
             imageTags?: components["schemas"]["ImageTags"];
             userData?: components["schemas"]["UserData"];
         };
+        Folder: {
+            name: string;
+            /** @description Pass this back to open the folder */
+            folder: string;
+            /** @description Videos anywhere under it that you can see */
+            count: number;
+        };
+        FolderList: {
+            folders: components["schemas"]["Folder"][];
+            /** @description This folder's own tags (admins only) */
+            tags?: string[];
+        };
         ItemEdit: {
             name?: string;
             sortName?: string;
@@ -2606,6 +2647,8 @@ export interface components {
             premiered?: string;
         };
         ItemEditor: {
+            /** @description Videos only. Why this save did not write the .nfo file. */
+            nfoWarning?: string;
             /** @description Fields that live in the item's music files. They are changed with file tags, and setting one here is refused. */
             fromFiles: ("name" | "sortName" | "year" | "genres")[];
             current: components["schemas"]["ItemEdit"];
@@ -3104,6 +3147,8 @@ export interface components {
             tags?: string[];
         };
         AdminTags: {
+            /** @description Videos only. Why this save did not write the .nfo file. */
+            nfoWarning?: string;
             tags: string[];
         };
         ItemDetail: components["schemas"]["Item"] & {
@@ -4104,6 +4149,67 @@ export interface operations {
             404: components["responses"]["Error"];
         };
     };
+    listFolders: {
+        parameters: {
+            query?: {
+                /** @description Relative to the library; empty is the top */
+                folder?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderList"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    setFolderTags: {
+        parameters: {
+            query?: {
+                /** @description Relative to the library; empty is the top */
+                folder?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminTags"];
+            };
+        };
+        responses: {
+            /** @description The tags as stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTags"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     getItemEdit: {
         parameters: {
             query?: never;
@@ -4579,6 +4685,8 @@ export interface operations {
                 bookSeriesId?: string;
                 kinds?: components["schemas"]["ItemKind"][];
                 search?: string;
+                /** @description Videos library only, with libraryId. The videos directly inside this folder; empty is the top. */
+                folder?: string;
                 /** @description Only items you have (or haven't) watched */
                 played?: boolean;
                 /** @description Only your favorites (or non-favorites) */

@@ -5,11 +5,14 @@
   import AudiobookLibrary from "../lib/components/AudiobookLibrary.svelte";
   import MusicLibrary from "../lib/components/MusicLibrary.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
+  import VideoLibrary from "../lib/components/VideoLibrary.svelte";
 
   interface Props {
     id: string;
+    /** The open folder of a videos library; empty is the top. */
+    folder: string;
   }
-  const { id }: Props = $props();
+  const { id, folder }: Props = $props();
 
   let library = $state<Library | null>(null);
   let sort = $state<SortField>("name");
@@ -64,6 +67,8 @@
   <MusicLibrary {library} />
 {:else if library?.kind === "audiobooks"}
   <AudiobookLibrary {library} />
+{:else if library?.kind === "videos"}
+  <VideoLibrary {library} {folder} />
 {:else}
 <main>
   <header>

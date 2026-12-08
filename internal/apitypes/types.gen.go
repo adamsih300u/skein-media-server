@@ -372,6 +372,7 @@ const (
 	Movies     LibraryKind = "movies"
 	Music      LibraryKind = "music"
 	Shows      LibraryKind = "shows"
+	Videos     LibraryKind = "videos"
 )
 
 // Valid indicates whether the value is a known member of the LibraryKind enum.
@@ -384,6 +385,8 @@ func (e LibraryKind) Valid() bool {
 	case Music:
 		return true
 	case Shows:
+		return true
+	case Videos:
 		return true
 	default:
 		return false
@@ -872,7 +875,9 @@ type ActiveStream struct {
 
 // AdminTags defines model for AdminTags.
 type AdminTags struct {
-	Tags []string `json:"tags"`
+	// NfoWarning Videos only. Why this save did not write the .nfo file.
+	NfoWarning *string  `json:"nfoWarning,omitempty"`
+	Tags       []string `json:"tags"`
 }
 
 // ApiKey defines model for ApiKey.
@@ -1116,6 +1121,24 @@ type Extra struct {
 // ExtraKind defines model for ExtraKind.
 type ExtraKind string
 
+// Folder defines model for Folder.
+type Folder struct {
+	// Count Videos anywhere under it that you can see
+	Count int `json:"count"`
+
+	// Folder Pass this back to open the folder
+	Folder string `json:"folder"`
+	Name   string `json:"name"`
+}
+
+// FolderList defines model for FolderList.
+type FolderList struct {
+	Folders []Folder `json:"folders"`
+
+	// Tags This folder's own tags (admins only)
+	Tags *[]string `json:"tags,omitempty"`
+}
+
 // ImageKind defines model for ImageKind.
 type ImageKind string
 
@@ -1232,6 +1255,9 @@ type ItemEditor struct {
 
 	// FromFiles Fields that live in the item's music files. They are changed with file tags, and setting one here is refused.
 	FromFiles []ItemEditorFromFiles `json:"fromFiles"`
+
+	// NfoWarning Videos only. Why this save did not write the .nfo file.
+	NfoWarning *string `json:"nfoWarning,omitempty"`
 }
 
 // ItemEditorFromFiles defines model for ItemEditor.FromFiles.
@@ -2348,6 +2374,9 @@ type ListItemsParams struct {
 	Kinds        *[]ItemKind         `form:"kinds,omitempty" json:"kinds,omitempty"`
 	Search       *string             `form:"search,omitempty" json:"search,omitempty"`
 
+	// Folder Videos library only, with libraryId. The videos directly inside this folder; empty is the top.
+	Folder *string `form:"folder,omitempty" json:"folder,omitempty"`
+
 	// Played Only items you have (or haven't) watched
 	Played *bool `form:"played,omitempty" json:"played,omitempty"`
 
@@ -2400,6 +2429,18 @@ type GetItemImageParams struct {
 // ListLibrariesParams defines parameters for ListLibraries.
 type ListLibrariesParams struct {
 	Manage *bool `form:"manage,omitempty" json:"manage,omitempty"`
+}
+
+// ListFoldersParams defines parameters for ListFolders.
+type ListFoldersParams struct {
+	// Folder Relative to the library; empty is the top
+	Folder *string `form:"folder,omitempty" json:"folder,omitempty"`
+}
+
+// SetFolderTagsParams defines parameters for SetFolderTags.
+type SetFolderTagsParams struct {
+	// Folder Relative to the library; empty is the top
+	Folder *string `form:"folder,omitempty" json:"folder,omitempty"`
 }
 
 // RefreshLibraryArtParams defines parameters for RefreshLibraryArt.
@@ -2509,6 +2550,9 @@ type SetLanguageMuteJSONRequestBody = LanguageMuteChange
 
 // CreateLibraryJSONRequestBody defines body for CreateLibrary for application/json ContentType.
 type CreateLibraryJSONRequestBody = NewLibrary
+
+// SetFolderTagsJSONRequestBody defines body for SetFolderTags for application/json ContentType.
+type SetFolderTagsJSONRequestBody = AdminTags
 
 // UpdateLibraryOptionsJSONRequestBody defines body for UpdateLibraryOptions for application/json ContentType.
 type UpdateLibraryOptionsJSONRequestBody = LibraryOptionsPatch
@@ -2767,6 +2811,12 @@ type ServerInterface interface {
 	// CreateLibrary Add a library (admin) and queue its first scan
 	// (POST /libraries)
 	CreateLibrary(w http.ResponseWriter, r *http.Request)
+	// ListFolders The folders inside a folder of a videos library
+	// (GET /libraries/{id}/folders)
+	ListFolders(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ListFoldersParams)
+	// SetFolderTags Replace a folder's tags (admin)
+	// (PUT /libraries/{id}/folders)
+	SetFolderTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params SetFolderTagsParams)
 	// GetLibraryOptions Scan, metadata and artwork settings (admin)
 	// (GET /libraries/{id}/options)
 	GetLibraryOptions(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -3439,6 +3489,19 @@ func (siw *ServerInterfaceWrapper) ListItems(w http.ResponseWriter, r *http.Requ
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "folder" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "folder", r.URL.Query(), &params.Folder, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "folder"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "folder", Err: err})
 		}
 		return
 	}
@@ -4690,6 +4753,90 @@ func (siw *ServerInterfaceWrapper) CreateLibrary(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateLibrary(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFolders operation middleware
+func (siw *ServerInterfaceWrapper) ListFolders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFoldersParams
+
+	// ------------- Optional query parameter "folder" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "folder", r.URL.Query(), &params.Folder, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "folder"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "folder", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFolders(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetFolderTags operation middleware
+func (siw *ServerInterfaceWrapper) SetFolderTags(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetFolderTagsParams
+
+	// ------------- Optional query parameter "folder" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "folder", r.URL.Query(), &params.Folder, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "folder"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "folder", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetFolderTags(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6495,6 +6642,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/libraries/{id}/options", wrapper.UpdateLibraryOptions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/refresh-art", wrapper.RefreshLibraryArt)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/rescan-metadata", wrapper.RescanLibraryMetadata)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries/{id}/folders", wrapper.ListFolders)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/libraries/{id}/folders", wrapper.SetFolderTags)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/edit", wrapper.GetItemEdit)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/edit", wrapper.SetItemEdit)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/music-tags", wrapper.GetMusicTags)
@@ -9853,6 +10002,151 @@ func (response CreateLibrary403JSONResponse) VisitCreateLibraryResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFoldersRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params ListFoldersParams
+}
+
+type ListFoldersResponseObject interface {
+	VisitListFoldersResponse(w http.ResponseWriter) error
+}
+
+type ListFolders200JSONResponse FolderList
+
+func (response ListFolders200JSONResponse) VisitListFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFolders400JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListFolders400JSONResponse) VisitListFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFolders401JSONResponse Error
+
+func (response ListFolders401JSONResponse) VisitListFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFolders404JSONResponse Error
+
+func (response ListFolders404JSONResponse) VisitListFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetFolderTagsRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params SetFolderTagsParams
+	Body   *SetFolderTagsJSONRequestBody
+}
+
+type SetFolderTagsResponseObject interface {
+	VisitSetFolderTagsResponse(w http.ResponseWriter) error
+}
+
+type SetFolderTags200JSONResponse AdminTags
+
+func (response SetFolderTags200JSONResponse) VisitSetFolderTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetFolderTags400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetFolderTags400JSONResponse) VisitSetFolderTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetFolderTags401JSONResponse Error
+
+func (response SetFolderTags401JSONResponse) VisitSetFolderTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetFolderTags403JSONResponse Error
+
+func (response SetFolderTags403JSONResponse) VisitSetFolderTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetFolderTags404JSONResponse Error
+
+func (response SetFolderTags404JSONResponse) VisitSetFolderTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -14003,6 +14297,12 @@ type StrictServerInterface interface {
 	// CreateLibrary Add a library (admin) and queue its first scan
 	// (POST /libraries)
 	CreateLibrary(ctx context.Context, request CreateLibraryRequestObject) (CreateLibraryResponseObject, error)
+	// ListFolders The folders inside a folder of a videos library
+	// (GET /libraries/{id}/folders)
+	ListFolders(ctx context.Context, request ListFoldersRequestObject) (ListFoldersResponseObject, error)
+	// SetFolderTags Replace a folder's tags (admin)
+	// (PUT /libraries/{id}/folders)
+	SetFolderTags(ctx context.Context, request SetFolderTagsRequestObject) (SetFolderTagsResponseObject, error)
 	// GetLibraryOptions Scan, metadata and artwork settings (admin)
 	// (GET /libraries/{id}/options)
 	GetLibraryOptions(ctx context.Context, request GetLibraryOptionsRequestObject) (GetLibraryOptionsResponseObject, error)
@@ -15953,6 +16253,67 @@ func (sh *strictHandler) CreateLibrary(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateLibraryResponseObject); ok {
 		if err := validResponse.VisitCreateLibraryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListFolders operation middleware
+func (sh *strictHandler) ListFolders(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params ListFoldersParams) {
+	var request ListFoldersRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListFolders(ctx, request.(ListFoldersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFolders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFoldersResponseObject); ok {
+		if err := validResponse.VisitListFoldersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetFolderTags operation middleware
+func (sh *strictHandler) SetFolderTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params SetFolderTagsParams) {
+	var request SetFolderTagsRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body SetFolderTagsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetFolderTags(ctx, request.(SetFolderTagsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetFolderTags")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetFolderTagsResponseObject); ok {
+		if err := validResponse.VisitSetFolderTagsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

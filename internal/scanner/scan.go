@@ -75,7 +75,7 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	var extras []extraFile
 	var unreadable []string
 	for _, root := range lib.Paths {
-		found, err := walk(ctx, root, videoExts, true)
+		found, err := walk(ctx, root, videoExts, lib.Kind != media.Videos)
 		if err != nil {
 			return fmt.Errorf("walk %s: %w", root, err)
 		}
@@ -114,7 +114,7 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	if err := s.follow(ctx, replacements(plan, lib.Paths, known, changed, seen, g), known); err != nil {
 		return err
 	}
-	w := writer{q: s.q, pool: s.pool, lib: lib.ID, known: known, ids: map[*folder]uuid.UUID{}}
+	w := writer{q: s.q, pool: s.pool, lib: lib.ID, videos: lib.Kind == media.Videos, known: known, ids: map[*folder]uuid.UUID{}}
 	if err := s.probeAndWrite(ctx, changed, prog, &w); err != nil {
 		return err
 	}
@@ -134,6 +134,11 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	}
 	if err := s.writeArt(ctx, lib, files, sidecars); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: sidecar art", "library", lib.Name, "err", err)
+	}
+	if lib.Kind == media.Videos {
+		if err := s.finishVideos(ctx, lib); err != nil && ctx.Err() == nil {
+			slog.Warn("scan: videos", "library", lib.Name, "err", err)
+		}
 	}
 	if err := s.q.EnqueueArt(ctx, dbq.EnqueueArtParams{LibraryID: lib.ID}); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: queue art job", "library", lib.Name, "err", err)

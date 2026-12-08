@@ -65,5 +65,5 @@ func editorBody(ed catalog.ItemEditor) apitypes.ItemEditor {
 	for i, f := range ed.FromFiles {
 		files[i] = apitypes.ItemEditorFromFiles(f)
 	}
-	return apitypes.ItemEditor{Current: editBody(ed.Current), Edited: editBody(ed.Edited), FromFiles: files}
+	return apitypes.ItemEditor{Current: editBody(ed.Current), Edited: editBody(ed.Edited), FromFiles: files, NfoWarning: optional(ed.NFOWarning)}
 }

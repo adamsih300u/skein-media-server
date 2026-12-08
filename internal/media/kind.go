@@ -50,7 +50,10 @@ const (
 	Music  LibraryKind = "music"
 
 	Audiobooks LibraryKind = "audiobooks"
+	// Videos are files with little metadata, such as home movies and web
+	// shorts. Their items are movies, browsed by folder (ADR 0029).
+	Videos LibraryKind = "videos"
 )
 
 // Valid reports whether k is a known library kind.
-func (k LibraryKind) Valid() bool { return k == Movies || k == Shows || k == Music || k == Audiobooks }
+func (k LibraryKind) Valid() bool { return k == Movies || k == Shows || k == Music || k == Audiobooks || k == Videos }

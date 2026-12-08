@@ -39,6 +39,8 @@ public enum LibraryTop {
     public static func sections(for library: Library) -> [LibrarySection] {
         switch library.kind {
         case .movies: return [.init(title: "Movies", kind: .movie)]
+        // Flat list: folder browsing is web only for now.
+        case .videos: return [.init(title: "Videos", kind: .movie)]
         case .shows: return [.init(title: "Shows", kind: .series)]
         case .music: return [.init(title: "Albums", kind: .album), .init(title: "Artists", kind: .artist)]
         case .audiobooks: return [.init(title: "Books", kind: .book), .init(title: "Authors", kind: .author)]

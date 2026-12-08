@@ -101,7 +101,8 @@ func episodeKind(lib media.LibraryKind, k media.ImageKind) media.ImageKind {
 
 func (m *matcher) movieArt(dir, stem, path string) []localArt {
 	kind, ok := folderKinds[stem]
-	if !ok || m.roots[dir] {
+	// A videos folder holds unrelated files, so folder art is none of theirs.
+	if !ok || m.roots[dir] || m.kind == media.Videos {
 		return nil // loose art at the library root belongs to no one movie
 	}
 	var out []localArt
@@ -146,7 +147,7 @@ func (m *matcher) nfo(dir, stem, path string) []nfoRef {
 	if key, hit := m.byStem[filepath.Join(strings.ToLower(dir), stem)]; hit {
 		return []nfoRef{{key: key, path: path}}
 	}
-	if stem != "movie" || m.roots[dir] {
+	if stem != "movie" || m.roots[dir] || m.kind == media.Videos {
 		return nil
 	}
 	var out []nfoRef

@@ -3,7 +3,6 @@ package catalog
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -61,41 +60,6 @@ func (s *Store) adminItem(ctx context.Context, id uuid.UUID) (Item, error) {
 		return Item{}, ErrNotFound
 	}
 	return it, err
-}
-
-// AdminTags returns the tags an admin set on an item.
-func (s *Store) AdminTags(ctx context.Context, id uuid.UUID) ([]string, error) {
-	if _, err := s.adminItem(ctx, id); err != nil {
-		return nil, err
-	}
-	tags, err := s.q.GetAdminTags(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return []string{}, nil
-	}
-	return tags, err
-}
-
-// SetAdminTags replaces the admin-set tags of an item and refreshes the
-// effective tags of it and everything under it, so access rules apply at once.
-func (s *Store) SetAdminTags(ctx context.Context, id uuid.UUID, tags []string) ([]string, error) {
-	it, err := s.adminItem(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	clean := normalizeTags(tags)
-	if len(clean) > maxAdminTags {
-		return nil, fmt.Errorf("%w: at most %d tags", ErrInvalid, maxAdminTags)
-	}
-	if len(clean) == 0 {
-		err = s.q.ClearAdminTags(ctx, id)
-	} else {
-		err = s.q.SetAdminTags(ctx, dbq.SetAdminTagsParams{ItemID: id, Tags: clean})
-	}
-	if err != nil {
-		return nil, err
-	}
-	root := id
-	return clean, s.q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: it.LibraryID, RootID: &root})
 }
 
 // normalizeTags lowercases, trims and de-duplicates, matching how the tag

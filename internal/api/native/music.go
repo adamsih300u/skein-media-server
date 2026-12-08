@@ -28,7 +28,7 @@ func (s *Server) SetAdminTags(ctx context.Context, req apitypes.SetAdminTagsRequ
 	if !isAdmin(ctx) {
 		return apitypes.SetAdminTags403JSONResponse(errBody(adminOnly)), nil
 	}
-	tags, err := s.Catalog.SetAdminTags(ctx, req.Id, req.Body.Tags)
+	tags, warning, err := s.Catalog.SetAdminTags(ctx, req.Id, req.Body.Tags)
 	switch {
 	case errors.Is(err, catalog.ErrNotFound):
 		return apitypes.SetAdminTags404JSONResponse(errBody("item not found")), nil
@@ -37,7 +37,7 @@ func (s *Server) SetAdminTags(ctx context.Context, req apitypes.SetAdminTagsRequ
 	case err != nil:
 		return nil, err
 	}
-	return apitypes.SetAdminTags200JSONResponse{Tags: tags}, nil
+	return apitypes.SetAdminTags200JSONResponse{Tags: tags, NfoWarning: optional(warning)}, nil
 }
 
 // musicBody maps tag info; nil for an item without any.

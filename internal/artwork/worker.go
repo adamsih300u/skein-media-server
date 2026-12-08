@@ -89,7 +89,8 @@ func (w *Worker) runJob(ctx context.Context, job dbq.ArtJob) {
 	hbCtx, stopHB := context.WithCancel(ctx)
 	go w.beat(hbCtx, job.ID, st)
 	start := time.Now()
-	if (lib.Options.FetchMissingArt || st.fetchMeta()) && w.r.Providers.Enabled() {
+	// Videos are never looked up online: their names would match strangers.
+	if lib.Kind != media.Videos && (lib.Options.FetchMissingArt || st.fetchMeta()) && w.r.Providers.Enabled() {
 		err = w.process(ctx, st)
 	}
 	stopHB()
