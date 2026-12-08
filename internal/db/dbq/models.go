@@ -439,6 +439,21 @@ type SubsonicSecret struct {
 	CreatedAt time.Time
 }
 
+type TagJob struct {
+	ID          int64
+	ItemID      uuid.UUID
+	LibraryID   uuid.UUID
+	Changes     media.MusicEdit
+	State       string
+	Error       string
+	FilesTotal  int32
+	FilesDone   int32
+	Before      []byte
+	CreatedAt   time.Time
+	HeartbeatAt *time.Time
+	FinishedAt  *time.Time
+}
+
 type User struct {
 	ID                    uuid.UUID
 	Name                  string

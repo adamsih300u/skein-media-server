@@ -82,10 +82,7 @@ func (p *musicPlanner) place(t *musicTrack) {
 	if t.tags.MBIDArtist != "" && t.artist.tags.MBIDArtist == "" {
 		t.artist.tags.MBIDArtist = t.tags.MBIDArtist
 	}
-	albumKey := "album:" + norm(artistName) + "|" + norm(albumName)
-	if t.tags.MBIDAlbum != "" {
-		albumKey = "album:mb:" + t.tags.MBIDAlbum
-	}
+	albumKey := media.AlbumKey(artistName, albumName, t.tags.MBIDAlbum)
 	t.album = p.group(media.Album, albumKey, albumName, t.artist)
 	t.album.addTrack(t.tags, artistName)
 
@@ -192,5 +189,5 @@ func markCompilations(tracks []musicTrack) {
 	}
 }
 
-// norm makes names comparable: lowercase, single-spaced.
-func norm(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
+// norm is the shared rule for comparing names.
+func norm(s string) string { return media.NormName(s) }

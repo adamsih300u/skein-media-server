@@ -9,6 +9,7 @@
   import { session } from "../session.svelte";
   import EditDialog from "./EditDialog.svelte";
   import RecommendDialog from "./RecommendDialog.svelte";
+  import TagDialog from "./TagDialog.svelte";
   import UserDataButtons from "./UserDataButtons.svelte";
 
   // The top of an item page: artwork on the left; title, facts and actions
@@ -61,7 +62,12 @@
       {/if}
       <UserDataButtons itemId={item.id} data={item.userData} folder={!playable && watchable} icons={playable} {watchable} />
       <RecommendDialog itemId={item.id} />
-      {#if session.user?.isAdmin}<EditDialog itemId={item.id} onsaved={onedited} />{/if}
+      {#if session.user?.isAdmin}
+        <EditDialog itemId={item.id} onsaved={onedited} />
+        {#if item.kind === "album" || item.kind === "track"}
+          <TagDialog itemId={item.id} album={item.kind === "album"} onsaved={onedited} />
+        {/if}
+      {/if}
     </div>
   </div>
 </header>

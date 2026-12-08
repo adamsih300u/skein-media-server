@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ItemEditor } from "../api/client";
   import { getAdminTags, getItemEdit, setAdminTags, setItemEdit } from "../api/editEndpoints";
+  import "../dialog.css";
   import { EDIT_FIELDS, toDraft, toEdit, type Draft, type EditField } from "../itemEdit";
 
   // Admin editing of one item's details and visibility tags.
@@ -57,7 +58,7 @@
 
 <button type="button" onclick={show}>Edit details</button>
 
-<dialog bind:this={dialog} aria-label="Edit details">
+<dialog class="editor" bind:this={dialog} aria-label="Edit details">
   <form onsubmit={save}>
     <h3>Edit details</h3>
     {#if editor && draft}
@@ -92,45 +93,13 @@
   </form>
 </dialog>
 
+
 <style>
-  dialog {
-    width: min(36rem, 92vw);
-    max-height: 85vh;
-    background: var(--panel);
-    color: inherit;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-  }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.6);
-  }
-  form {
-    display: grid;
-    gap: 0.75rem;
-  }
-  h3 {
-    margin: 0;
-  }
-  label {
-    display: grid;
-    gap: 0.25rem;
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
   .undo {
     border: 0;
     background: none;
     padding: 0 0.5rem;
     text-decoration: underline;
     cursor: pointer;
-  }
-  .buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-  }
-  .error {
-    color: var(--error);
-    margin: 0;
   }
 </style>

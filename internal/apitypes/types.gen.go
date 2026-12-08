@@ -324,6 +324,30 @@ func (e MetadataSource) Valid() bool {
 	}
 }
 
+// Defines values for MusicTagJobState.
+const (
+	MusicTagJobStateDone    MusicTagJobState = "done"
+	MusicTagJobStateFailed  MusicTagJobState = "failed"
+	MusicTagJobStateQueued  MusicTagJobState = "queued"
+	MusicTagJobStateRunning MusicTagJobState = "running"
+)
+
+// Valid indicates whether the value is a known member of the MusicTagJobState enum.
+func (e MusicTagJobState) Valid() bool {
+	switch e {
+	case MusicTagJobStateDone:
+		return true
+	case MusicTagJobStateFailed:
+		return true
+	case MusicTagJobStateQueued:
+		return true
+	case MusicTagJobStateRunning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NowPlayingReportKind.
 const (
 	NowPlayingReportKindEpisode NowPlayingReportKind = "episode"
@@ -1209,6 +1233,43 @@ type MusicInfo struct {
 	TrackTotal  *int        `json:"trackTotal,omitempty"`
 }
 
+// MusicTagEdit defines model for MusicTagEdit.
+type MusicTagEdit struct {
+	Album       *string   `json:"album,omitempty"`
+	AlbumArtist *string   `json:"albumArtist,omitempty"`
+	Artist      *string   `json:"artist,omitempty"`
+	Compilation *bool     `json:"compilation,omitempty"`
+	DiscNumber  *int      `json:"discNumber,omitempty"`
+	Genres      *[]string `json:"genres,omitempty"`
+	Title       *string   `json:"title,omitempty"`
+	TrackNumber *int      `json:"trackNumber,omitempty"`
+	Year        *int      `json:"year,omitempty"`
+}
+
+// MusicTagJob defines model for MusicTagJob.
+type MusicTagJob struct {
+	Error      string           `json:"error"`
+	FilesDone  int              `json:"filesDone"`
+	FilesTotal int              `json:"filesTotal"`
+	State      MusicTagJobState `json:"state"`
+}
+
+// MusicTagJobState defines model for MusicTagJob.State.
+type MusicTagJobState string
+
+// MusicTagState defines model for MusicTagState.
+type MusicTagState struct {
+	Current MusicTagEdit `json:"current"`
+	Job     *MusicTagJob `json:"job,omitempty"`
+
+	// Reason Why the files cannot be changed; empty when writable
+	Reason string `json:"reason"`
+
+	// Tracks How many files a save changes
+	Tracks   int  `json:"tracks"`
+	Writable bool `json:"writable"`
+}
+
 // NetworkSettings defines model for NetworkSettings.
 type NetworkSettings struct {
 	// LocalNetworks Addresses or CIDRs that count as local; empty restores the defaults
@@ -2070,6 +2131,9 @@ type SetItemEditJSONRequestBody = ItemEdit
 // SetItemImageLockJSONRequestBody defines body for SetItemImageLock for application/json ContentType.
 type SetItemImageLockJSONRequestBody = ImageLock
 
+// WriteMusicTagsJSONRequestBody defines body for WriteMusicTags for application/json ContentType.
+type WriteMusicTagsJSONRequestBody = MusicTagEdit
+
 // PlanPlaybackJSONRequestBody defines body for PlanPlayback for application/json ContentType.
 type PlanPlaybackJSONRequestBody = PlaybackRequest
 
@@ -2270,6 +2334,12 @@ type ServerInterface interface {
 	// SetItemImageLock Lock an image so refreshes never replace it (admin)
 	// (PUT /items/{id}/images/{kind}/lock)
 	SetItemImageLock(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, kind ImageKind)
+	// GetMusicTags The tags of an album or track, and whether its files can be changed (admin)
+	// (GET /items/{id}/music-tags)
+	GetMusicTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// WriteMusicTags Write tags into the files of an album or track (admin)
+	// (PUT /items/{id}/music-tags)
+	WriteMusicTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// PlanPlayback How to play an item (or extra) on this client
 	// (POST /items/{id}/playback)
 	PlanPlayback(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -3673,6 +3743,58 @@ func (siw *ServerInterfaceWrapper) SetItemImageLock(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetItemImageLock(w, r, id, kind)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMusicTags operation middleware
+func (siw *ServerInterfaceWrapper) GetMusicTags(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMusicTags(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WriteMusicTags operation middleware
+func (siw *ServerInterfaceWrapper) WriteMusicTags(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WriteMusicTags(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5532,6 +5654,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/rescan-metadata", wrapper.RescanLibraryMetadata)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/edit", wrapper.GetItemEdit)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/edit", wrapper.SetItemEdit)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/music-tags", wrapper.GetMusicTags)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/music-tags", wrapper.WriteMusicTags)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/admin-tags", wrapper.GetAdminTags)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/admin-tags", wrapper.SetAdminTags)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
@@ -7626,6 +7750,163 @@ func (response SetItemImageLock404JSONResponse) VisitSetItemImageLockResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicTagsRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetMusicTagsResponseObject interface {
+	VisitGetMusicTagsResponse(w http.ResponseWriter) error
+}
+
+type GetMusicTags200JSONResponse MusicTagState
+
+func (response GetMusicTags200JSONResponse) VisitGetMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicTags401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetMusicTags401JSONResponse) VisitGetMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicTags403JSONResponse Error
+
+func (response GetMusicTags403JSONResponse) VisitGetMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMusicTags404JSONResponse Error
+
+func (response GetMusicTags404JSONResponse) VisitGetMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteMusicTagsRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *WriteMusicTagsJSONRequestBody
+}
+
+type WriteMusicTagsResponseObject interface {
+	VisitWriteMusicTagsResponse(w http.ResponseWriter) error
+}
+
+type WriteMusicTags202JSONResponse MusicTagState
+
+func (response WriteMusicTags202JSONResponse) VisitWriteMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteMusicTags400JSONResponse struct{ ErrorJSONResponse }
+
+func (response WriteMusicTags400JSONResponse) VisitWriteMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteMusicTags401JSONResponse Error
+
+func (response WriteMusicTags401JSONResponse) VisitWriteMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteMusicTags403JSONResponse Error
+
+func (response WriteMusicTags403JSONResponse) VisitWriteMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteMusicTags404JSONResponse Error
+
+func (response WriteMusicTags404JSONResponse) VisitWriteMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteMusicTags409JSONResponse Error
+
+func (response WriteMusicTags409JSONResponse) VisitWriteMusicTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -11979,6 +12260,12 @@ type StrictServerInterface interface {
 	// SetItemImageLock Lock an image so refreshes never replace it (admin)
 	// (PUT /items/{id}/images/{kind}/lock)
 	SetItemImageLock(ctx context.Context, request SetItemImageLockRequestObject) (SetItemImageLockResponseObject, error)
+	// GetMusicTags The tags of an album or track, and whether its files can be changed (admin)
+	// (GET /items/{id}/music-tags)
+	GetMusicTags(ctx context.Context, request GetMusicTagsRequestObject) (GetMusicTagsResponseObject, error)
+	// WriteMusicTags Write tags into the files of an album or track (admin)
+	// (PUT /items/{id}/music-tags)
+	WriteMusicTags(ctx context.Context, request WriteMusicTagsRequestObject) (WriteMusicTagsResponseObject, error)
 	// PlanPlayback How to play an item (or extra) on this client
 	// (POST /items/{id}/playback)
 	PlanPlayback(ctx context.Context, request PlanPlaybackRequestObject) (PlanPlaybackResponseObject, error)
@@ -13338,6 +13625,65 @@ func (sh *strictHandler) SetItemImageLock(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetItemImageLockResponseObject); ok {
 		if err := validResponse.VisitSetItemImageLockResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMusicTags operation middleware
+func (sh *strictHandler) GetMusicTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetMusicTagsRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMusicTags(ctx, request.(GetMusicTagsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMusicTags")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMusicTagsResponseObject); ok {
+		if err := validResponse.VisitGetMusicTagsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WriteMusicTags operation middleware
+func (sh *strictHandler) WriteMusicTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request WriteMusicTagsRequestObject
+
+	request.Id = id
+
+	var body WriteMusicTagsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.WriteMusicTags(ctx, request.(WriteMusicTagsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WriteMusicTags")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WriteMusicTagsResponseObject); ok {
+		if err := validResponse.VisitWriteMusicTagsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

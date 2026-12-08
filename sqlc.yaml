@@ -45,6 +45,8 @@ sql:
             go_type: github.com/adamsih300u/skein/internal/media.Metadata
           - column: item_metadata.fetched
             go_type: github.com/adamsih300u/skein/internal/media.Metadata
+          - column: tag_jobs.changes
+            go_type: github.com/adamsih300u/skein/internal/media.MusicEdit
           - column: item_metadata.edited
             go_type: github.com/adamsih300u/skein/internal/media.MetadataEdit
           - column: item_images.kind

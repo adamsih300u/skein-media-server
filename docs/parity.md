@@ -8,6 +8,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built, awaiting check | built, awaiting TestFlight check | no (no app yet) | no (server ready; Roku app next) |
 | Browse libraries | yes | yes | no | no |
 | Admin edits item details and tags (ADR 0020, server enforced) | built, awaiting check | shows edits; editing is web only for now | no (shows edits via Jellyfin apps) | n/a (no admin on TV) |
+| Admin writes album and track tags into files (ADR 0021) | built, awaiting check | web only for now | no (admin task, web) | n/a (no admin on TV) |
 | Albums and books labelled by artist or author, sortable | built, awaiting check | built, awaiting TestFlight check | no | no |
 | Search | yes | built, awaiting TestFlight check | no | no |
 | Video playback, direct play and transcode | yes | yes | no | no |

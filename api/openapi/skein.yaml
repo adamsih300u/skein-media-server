@@ -661,6 +661,43 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/music-tags:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getMusicTags
+      summary: The tags of an album or track, and whether its files can be changed (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MusicTagState" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: writeMusicTags
+      summary: Write tags into the files of an album or track (admin)
+      description: >
+        Only the fields given change. title, artist, trackNumber and discNumber
+        apply to a track only. The work is queued; read the state to follow it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MusicTagEdit" }
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MusicTagState" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /items/{id}/admin-tags:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -2491,6 +2528,38 @@ components:
       properties:
         current: { $ref: "#/components/schemas/ItemEdit" }
         edited: { $ref: "#/components/schemas/ItemEdit" }
+    MusicTagEdit:
+      type: object
+      properties:
+        title: { type: string, maxLength: 500 }
+        artist: { type: string, maxLength: 500 }
+        albumArtist: { type: string, maxLength: 500 }
+        album: { type: string, maxLength: 500 }
+        trackNumber: { type: integer, minimum: 1, maximum: 999 }
+        discNumber: { type: integer, minimum: 1, maximum: 99 }
+        year: { type: integer, minimum: 1, maximum: 3000 }
+        genres:
+          type: array
+          maxItems: 30
+          items: { type: string }
+        compilation: { type: boolean }
+    MusicTagJob:
+      type: object
+      required: [state, error, filesTotal, filesDone]
+      properties:
+        state: { type: string, enum: [queued, running, done, failed] }
+        error: { type: string }
+        filesTotal: { type: integer }
+        filesDone: { type: integer }
+    MusicTagState:
+      type: object
+      required: [current, tracks, writable, reason]
+      properties:
+        current: { $ref: "#/components/schemas/MusicTagEdit" }
+        tracks: { type: integer, description: How many files a save changes }
+        writable: { type: boolean }
+        reason: { type: string, description: Why the files cannot be changed; empty when writable }
+        job: { $ref: "#/components/schemas/MusicTagJob" }
     ItemPage:
       type: object
       required: [items, total]

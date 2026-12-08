@@ -1,5 +1,6 @@
 # NFS media override: mounts the Movies, TV, Music and Media exports
-# read-only at /mnt/movies, /mnt/tv, /mnt/music and /mnt/media inside Skein. Docker mounts the shares itself,
+# at /mnt/movies, /mnt/tv, /mnt/music and /mnt/media inside Skein, read-only unless
+# SKEIN_NFS_MUSIC_MODE=rw opens Music for tag editing. Docker mounts the shares itself,
 # so the host needs no fstab entries.
 #
 #   docker compose -f compose.yaml -f compose.nfs.yaml up -d
@@ -10,7 +11,7 @@ services:
     volumes:
       - movies:/mnt/movies:ro
       - tv:/mnt/tv:ro
-      - music:/mnt/music:ro
+      - music:/mnt/music:${SKEIN_NFS_MUSIC_MODE:-ro}
       - media:/mnt/media:ro
 
 x-nfs-opts: &nfs-opts
@@ -37,4 +38,8 @@ volumes:
     driver: local
     driver_opts:
       <<: *nfs-opts
+      # rw lets admins save tags into music files (ADR 0021). Docker keeps a
+      # volume's old options: after changing this, remove the volume
+      # (docker volume rm <project>_music; the files stay on the server).
+      o: addr=${SKEIN_NFS_SERVER:?set SKEIN_NFS_SERVER},nfsvers=${SKEIN_NFS_VERSION:-4.1},${SKEIN_NFS_MUSIC_MODE:-ro},soft,noatime
       device: ":${SKEIN_NFS_MUSIC:-/storage/Music}"

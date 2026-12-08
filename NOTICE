@@ -9,6 +9,13 @@ Jellyfin and Plex are trademarks of their respective owners; Skein is not
 affiliated with or endorsed by them.
 
 -------------------------------------------------------------------------
+TagLib (writes music tags)
+-------------------------------------------------------------------------
+  go-taglib (go.senan.xyz/taglib), LGPL-2.1, which embeds TagLib
+  (https://taglib.org, LGPL-2.1 / MPL-1.1) compiled to WebAssembly.
+  https://github.com/sentriz/go-taglib
+
+-------------------------------------------------------------------------
 FFmpeg and encoders (Docker images only; separate process, not linked)
 -------------------------------------------------------------------------
 The Docker images ship an FFmpeg built by docker/build-ffmpeg.sh with

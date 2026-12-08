@@ -32,6 +32,7 @@ import (
 	"github.com/adamsih300u/skein/internal/roles"
 	"github.com/adamsih300u/skein/internal/scanner"
 	"github.com/adamsih300u/skein/internal/scanschedule"
+	"github.com/adamsih300u/skein/internal/tagwrite"
 	"github.com/adamsih300u/skein/internal/services"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -84,6 +85,7 @@ func run() error {
 	if cfg.Roles.Has(roles.Scanner) {
 		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
+		go tagwrite.NewWorker(pool, cfg.FFmpeg).Run(ctx)
 		go scanschedule.New(pool).Run(ctx)
 	}
 	var tc *transcode.Manager

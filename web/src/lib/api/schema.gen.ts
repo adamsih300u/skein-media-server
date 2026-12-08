@@ -568,6 +568,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/music-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** The tags of an album or track, and whether its files can be changed (admin) */
+        get: operations["getMusicTags"];
+        /**
+         * Write tags into the files of an album or track (admin)
+         * @description Only the fields given change. title, artist, trackNumber and discNumber apply to a track only. The work is queued; read the state to follow it.
+         */
+        put: operations["writeMusicTags"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/admin-tags": {
         parameters: {
             query?: never;
@@ -2174,6 +2197,33 @@ export interface components {
             current: components["schemas"]["ItemEdit"];
             edited: components["schemas"]["ItemEdit"];
         };
+        MusicTagEdit: {
+            title?: string;
+            artist?: string;
+            albumArtist?: string;
+            album?: string;
+            trackNumber?: number;
+            discNumber?: number;
+            year?: number;
+            genres?: string[];
+            compilation?: boolean;
+        };
+        MusicTagJob: {
+            /** @enum {string} */
+            state: "queued" | "running" | "done" | "failed";
+            error: string;
+            filesTotal: number;
+            filesDone: number;
+        };
+        MusicTagState: {
+            current: components["schemas"]["MusicTagEdit"];
+            /** @description How many files a save changes */
+            tracks: number;
+            writable: boolean;
+            /** @description Why the files cannot be changed; empty when writable */
+            reason: string;
+            job?: components["schemas"]["MusicTagJob"];
+        };
         ItemPage: {
             items: components["schemas"]["Item"][];
             total: number;
@@ -3714,6 +3764,62 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    getMusicTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicTagState"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    writeMusicTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MusicTagEdit"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicTagState"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
     getAdminTags: {
