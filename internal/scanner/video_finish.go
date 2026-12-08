@@ -41,7 +41,7 @@ func (s *Scanner) nameVideos(ctx context.Context, lib dbq.Library) error {
 				return err
 			}
 		}
-		name, sort, year := media.VideoName(r.Path, r.Year, meta)
+		name, sort, year := media.VideoName(r.Path, meta)
 		if name == r.Name && sort == r.SortName && equalYear(year, r.Year) {
 			continue
 		}

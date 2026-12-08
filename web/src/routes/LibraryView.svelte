@@ -63,16 +63,18 @@
   });
 </script>
 
-{#if library?.kind === "music"}
+{#if !library}
+  <!-- the type decides the page -->
+{:else if library.kind === "music"}
   <MusicLibrary {library} />
-{:else if library?.kind === "audiobooks"}
+{:else if library.kind === "audiobooks"}
   <AudiobookLibrary {library} />
-{:else if library?.kind === "videos"}
+{:else if library.kind === "videos"}
   <VideoLibrary {library} {folder} />
 {:else}
 <main>
   <header>
-    <h1>{library?.name ?? ""}</h1>
+    <h1>{library.name}</h1>
     {#if total !== null}<span class="count">{total}</span>{/if}
     {#if fresh > 0}<button class="fresh" onclick={reload}>{fresh} new, show</button>{/if}
     <label>

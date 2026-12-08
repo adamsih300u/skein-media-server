@@ -114,7 +114,7 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	if err := s.follow(ctx, replacements(plan, lib.Paths, known, changed, seen, g), known); err != nil {
 		return err
 	}
-	w := writer{q: s.q, pool: s.pool, lib: lib.ID, videos: lib.Kind == media.Videos, known: known, ids: map[*folder]uuid.UUID{}}
+	w := writer{q: s.q, pool: s.pool, lib: lib.ID, known: known, ids: map[*folder]uuid.UUID{}}
 	if err := s.probeAndWrite(ctx, changed, prog, &w); err != nil {
 		return err
 	}

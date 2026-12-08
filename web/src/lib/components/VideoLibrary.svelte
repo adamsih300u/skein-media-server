@@ -21,7 +21,6 @@
   ];
   let sort = $state<SortField>("name");
   let list = $state<FolderList | null>(null);
-  let videos = $state<number | null>(null);
   let error = $state<string | null>(null);
   let version = $state(0);
 
@@ -47,12 +46,7 @@
     void version;
     const [libraryId, path, field] = [library.id, folder, sort];
     const desc = sorts.find((s) => s.value === field)?.desc ?? false;
-    videos = null;
-    return async (offset: number, limit: number) => {
-      const page = await listItems({ libraryId, folder: path, sort: field, desc, offset, limit });
-      videos = page.total;
-      return page;
-    };
+    return (offset: number, limit: number) => listItems({ libraryId, folder: path, sort: field, desc, offset, limit });
   });
 </script>
 

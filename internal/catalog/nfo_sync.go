@@ -58,7 +58,7 @@ func (s *Store) writeNFO(ctx context.Context, it Item, changes []nfo.Change) err
 	if batch != nil {
 		return batch
 	}
-	name, sort, year := media.VideoName(*it.Path, it.Year, meta)
+	name, sort, year := media.VideoName(*it.Path, meta)
 	return s.q.SetScannedName(ctx, dbq.SetScannedNameParams{ID: it.ID, Name: name, SortName: sort, Year: year})
 }
 

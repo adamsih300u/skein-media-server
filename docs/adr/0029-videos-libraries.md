@@ -23,5 +23,7 @@ also show up wherever movies are searched or recommended.
   admin is told.
 - Folder tags are stored in Skein only. A new file in the folder has them from
   the moment it is added.
+- A year comes from the .nfo, else from the file name. Creation tags in the
+  file are ignored.
 - A renamed file is a new video: its history and edits do not follow.
 - A poster is an image with the video's name, else a frame from the video.
