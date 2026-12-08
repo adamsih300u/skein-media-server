@@ -2,10 +2,9 @@ import SkeinCore
 import SwiftUI
 
 /// Type the code a TV is showing, check which device it is, and sign it in.
-struct LinkDeviceView: View {
+struct LinkDeviceSection: View {
     let account: Account
     @Environment(SessionManager.self) private var session
-    @Environment(\.dismiss) private var dismiss
     @State private var code = ""
     @State private var request: CodeRequest?
     @State private var done = false
@@ -15,27 +14,23 @@ struct LinkDeviceView: View {
     private var digits: String { code.filter(\.isNumber) }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                if let request {
-                    Section("Sign in as \(account.userName)?") {
-                        LabeledContent("Device", value: request.deviceName.isEmpty ? "Unnamed device" : request.deviceName)
-                        LabeledContent("App", value: request.client.isEmpty ? "Unknown app" : request.client)
-                        LabeledContent("Address", value: request.address)
-                        Button("Sign it in") { approve() }.disabled(busy)
-                        Button("Cancel", role: .cancel) { self.request = nil }
-                    }
-                } else {
-                    Section("Code shown on the TV") {
-                        TextField("123456", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode)
-                        Button("Continue") { find() }.disabled(busy || digits.count != 6)
-                    }
-                }
-                if done { Text("Done. The device will sign in within a few seconds.") }
-                if let message { Text(message).foregroundStyle(.red) }
+        Section("Sign in a TV") {
+            if let request {
+                Text("This device wants to sign in as \(account.userName):")
+                LabeledContent("Device", value: request.deviceName.isEmpty ? "Unnamed device" : request.deviceName)
+                LabeledContent("App", value: request.client.isEmpty ? "Unknown app" : request.client)
+                LabeledContent("Address", value: request.address)
+                Text("Approve only a code you can see on your own screen.").foregroundStyle(.secondary)
+                Button("Sign it in") { approve() }.disabled(busy)
+                Button("Cancel", role: .cancel) { self.request = nil }.disabled(busy)
+            } else {
+                TextField("Code shown on the device", text: $code)
+                    .keyboardType(.numberPad)
+                    .textContentType(.oneTimeCode)
+                Button("Continue") { find() }.disabled(busy || digits.count != 6)
+                if done { Text("Done. The device will sign in within a few seconds.").foregroundStyle(.secondary) }
             }
-            .navigationTitle("Sign in a TV")
-            .toolbar { Button("Done") { dismiss() } }
+            if let message { Text(message).foregroundStyle(.red) }
         }
     }
 
