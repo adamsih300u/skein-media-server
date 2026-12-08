@@ -713,7 +713,7 @@ type Account struct {
 	// Libraries Libraries this account sees when allLibraries is false
 	Libraries []openapi_types.UUID `json:"libraries"`
 
-	// LiveTv May watch Live TV; off until an admin turns it on (admins always may)
+	// LiveTv Granted Live TV on its own
 	LiveTv bool   `json:"liveTv"`
 	Name   string `json:"name"`
 

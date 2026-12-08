@@ -623,7 +623,7 @@ export interface paths {
         };
         /**
          * Channels you may watch and what is on them
-         * @description 403 until an admin turns Live TV on for your account.
+         * @description 403 when your account has no access to Live TV.
          */
         get: operations["getLiveGuide"];
         put?: never;
@@ -2116,7 +2116,7 @@ export interface components {
             blockTags: string[];
             /** @description May follow podcasts; off until an admin turns it on */
             podcasts: boolean;
-            /** @description May watch Live TV; off until an admin turns it on (admins always may) */
+            /** @description Granted Live TV on its own */
             liveTv: boolean;
             budget?: components["schemas"]["BudgetLimit"];
             /** Format: date-time */

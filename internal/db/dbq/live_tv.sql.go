@@ -449,7 +449,7 @@ func (q *Queries) LiveProgramsBetween(ctx context.Context, arg LiveProgramsBetwe
 }
 
 const liveTvEnabled = `-- name: LiveTvEnabled :one
-SELECT live_tv_enabled OR is_admin FROM users WHERE id = $1 AND NOT disabled
+SELECT live_tv_enabled OR all_libraries OR is_admin FROM users WHERE id = $1 AND NOT disabled
 `
 
 func (q *Queries) LiveTvEnabled(ctx context.Context, id uuid.UUID) (*bool, error) {

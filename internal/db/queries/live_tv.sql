@@ -104,4 +104,4 @@ WHERE c.id = $1 AND p.starts <= now() AND p.stops > now()
 ORDER BY p.stops LIMIT 1;
 
 -- name: LiveTvEnabled :one
-SELECT live_tv_enabled OR is_admin FROM users WHERE id = $1 AND NOT disabled;
+SELECT live_tv_enabled OR all_libraries OR is_admin FROM users WHERE id = $1 AND NOT disabled;

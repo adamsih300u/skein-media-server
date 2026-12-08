@@ -2,6 +2,8 @@
   import { home } from "../lib/home.svelte";
   import Row from "../lib/components/Row.svelte";
   import LibraryTile from "../lib/components/LibraryTile.svelte";
+  import LiveTvTile from "../lib/components/livetv/LiveTvTile.svelte";
+  import { liveTvAccess } from "../lib/livetv/access.svelte";
   import WrappedBanner from "../lib/components/WrappedBanner.svelte";
   import { href } from "../lib/router.svelte";
   import { session } from "../lib/session.svelte";
@@ -14,6 +16,7 @@
   const scanning = $derived(home.libraries.some((l) => l.scan?.state === "queued" || l.scan?.state === "running"));
   $effect(() => {
     void refresh();
+    void liveTvAccess.refresh();
   });
   $effect(() => {
     if (!scanning) return;
@@ -23,7 +26,7 @@
 </script>
 
 <main>
-  {#if home.loaded && home.libraries.length === 0}
+  {#if home.loaded && home.libraries.length === 0 && !liveTvAccess.enabled}
     <section class="empty">
       <h2>No libraries yet</h2>
       {#if session.user?.isAdmin}
@@ -38,6 +41,7 @@
       {#each home.libraries as lib (lib.id)}
         <LibraryTile {lib} admin={session.user?.isAdmin === true} onchange={() => void refresh()} />
       {/each}
+      {#if liveTvAccess.enabled}<LiveTvTile channels={liveTvAccess.channels} />{/if}
     </nav>
     <WrappedBanner />
     <Row title="Continue watching" items={home.resuming} />

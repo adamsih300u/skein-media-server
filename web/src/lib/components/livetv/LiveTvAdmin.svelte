@@ -29,7 +29,7 @@
 {#if error}<p class="error">{error}</p>{/if}
 <FeedsAdmin {feeds} onchange={refresh} />
 {#if lineup?.channels.length}<ChannelsAdmin {lineup} onchange={refresh} />{/if}
-<p class="muted">Admins can always watch. Turn Live TV on for anyone else under Users.</p>
+<p class="muted">Give people access under Users, with their libraries. Admins can always watch.</p>
 
 <style>
   .muted {

@@ -1,6 +1,6 @@
 # 0022. Live TV is relayed and converted by the server
 
-- Status: Accepted
+- Status: Superseded by 0023
 - Date: 2026-12-07
 
 ## Context

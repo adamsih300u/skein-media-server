@@ -5,6 +5,7 @@
   import ContextMenu, { type MenuItem } from "./ContextMenu.svelte";
   import LibraryCover from "./LibraryCover.svelte";
   import ScanBadge from "./ScanBadge.svelte";
+  import TileLink from "./TileLink.svelte";
 
   interface Props {
     lib: Library;
@@ -64,15 +65,13 @@
 </script>
 
 <div class="tile">
-  <a href={href(`/library/${lib.id}`)} oncontextmenu={openAt}>
-    <LibraryCover {lib} />
-    <div class="label">
-      <strong>{lib.name}</strong>
-      <span>{lib.itemCount} {countNoun[lib.kind]}</span>
-      <ScanBadge scan={lib.scan} />
-      {#if note}<span class="note" role="status">{note}</span>{/if}
-    </div>
-  </a>
+  <TileLink href={href(`/library/${lib.id}`)} oncontextmenu={openAt}>
+    {#snippet cover()}<LibraryCover {lib} />{/snippet}
+    <strong>{lib.name}</strong>
+    <span>{lib.itemCount} {countNoun[lib.kind]}</span>
+    <ScanBadge scan={lib.scan} />
+    {#if note}<span class="note" role="status">{note}</span>{/if}
+  </TileLink>
   {#if admin}
     <button class="more" aria-label="{lib.name} actions" aria-haspopup="menu" onclick={openFromButton}>⋯</button>
   {/if}
@@ -85,45 +84,9 @@
   .tile {
     position: relative;
   }
-  a {
-    position: relative;
-    display: block;
-    width: 16rem;
-    border: 1px solid var(--line);
-    border-radius: 0.6rem;
-    overflow: hidden;
-    color: inherit;
-    text-decoration: none;
-    transition: transform 0.15s, border-color 0.15s;
-  }
-  a:hover,
-  a:focus-visible {
-    border-color: var(--accent);
-    outline: none;
-    transform: translateY(-2px);
-  }
-  /* White on a dark fade: readable on any theme color or poster. */
-  .label {
-    position: absolute;
-    inset: auto 0 0;
-    display: grid;
-    gap: 0.1rem;
-    padding: 1.6rem 0.9rem 0.6rem;
-    background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
-    color: #fff;
-  }
-  span {
-    color: rgb(255 255 255 / 0.75);
-    font-size: 0.85rem;
-  }
-  .note {
+  .tile .note {
     color: #fff;
     font-weight: 600;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    a {
-      transition: none;
-    }
   }
   .more {
     position: absolute;

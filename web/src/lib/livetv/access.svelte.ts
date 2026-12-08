@@ -1,14 +1,15 @@
-// Whether the signed-in account has Live TV with channels to watch, so the
-// header shows the link only when it leads somewhere.
+// How many channels the signed-in account may watch, so the header link and
+// the Home tile show only when they lead somewhere.
 import { getLiveGuide } from "../api/livetvEndpoints";
 
 class LiveTvAccess {
-  enabled = $state(false);
+  channels = $state(0);
+  enabled = $derived(this.channels > 0);
 
   async refresh(): Promise<void> {
-    this.enabled = await getLiveGuide(1).then(
-      (g) => g.channels.length > 0,
-      () => false,
+    this.channels = await getLiveGuide(1).then(
+      (g) => g.channels.length,
+      () => 0,
     );
   }
 }

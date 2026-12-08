@@ -36,6 +36,12 @@
 
   const patch = (p: AccountPatch): Promise<void> => run(() => updateUser(user.id, p));
 
+  // Live TV is granted like a library, so it is listed with them.
+  const access = $derived([
+    ...libraries.filter((l) => user.libraries.includes(l.id)).map((l) => l.name),
+    ...(user.liveTv ? ["Live TV"] : []),
+  ]);
+
   function toggleLibrary(id: string, on: boolean): void {
     const next = on ? [...user.libraries, id] : user.libraries.filter((l) => l !== id);
     void patch({ allLibraries: false, libraries: next });
@@ -58,7 +64,7 @@
   <td class="muted">
     {user.allLibraries
       ? "All libraries"
-      : libraries.filter((l) => user.libraries.includes(l.id)).map((l) => l.name).join(", ") || "No libraries"}{user.allowTags.length + user.blockTags.length > 0 ? " · tag rules" : ""}{user.budget ? ` · ${user.budget.maxMinutes} min per ${user.budget.windowHours} h` : ""}
+      : access.join(", ") || "No libraries"}{user.allowTags.length + user.blockTags.length > 0 ? " · tag rules" : ""}{user.budget ? ` · ${user.budget.maxMinutes} min per ${user.budget.windowHours} h` : ""}
   </td>
   <td><button onclick={() => (open = !open)}>{open ? "Close" : "Edit"}</button></td>
 </tr>
@@ -80,10 +86,6 @@
           <input type="checkbox" checked={user.podcasts} disabled={busy} onchange={(e) => patch({ podcasts: e.currentTarget.checked })} />
           Podcasts (they follow their own feeds; the server downloads the latest episodes)
         </label>
-        <label class="check">
-          <input type="checkbox" checked={user.liveTv || user.isAdmin} disabled={busy || user.isAdmin} onchange={(e) => patch({ liveTv: e.currentTarget.checked })} />
-          Live TV (every shown channel; library and tag limits do not apply to broadcasts)
-        </label>
         <fieldset>
           <legend>Libraries</legend>
           <label class="check">
@@ -97,7 +99,12 @@
                 {lib.name}
               </label>
             {/each}
+            <label class="check">
+              <input type="checkbox" checked={user.liveTv || user.isAdmin} disabled={busy || user.isAdmin} onchange={(e) => patch({ liveTv: e.currentTarget.checked })} />
+              Live TV{user.isAdmin ? " (admins can always watch)" : ""}
+            </label>
           {/if}
+          <p class="muted">Live TV shows every channel you have not hidden. Tag rules do not filter broadcasts.</p>
         </fieldset>
         <TagListEditor
           label="Allowed tags"

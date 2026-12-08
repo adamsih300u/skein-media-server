@@ -90,9 +90,19 @@ func TestFeedsAndGuide(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if ok, err := s.Allowed(ctx, kid); ok || err != nil {
-		t.Fatalf("off by default: %v %v", ok, err)
+	if ok, err := s.Allowed(ctx, kid); !ok || err != nil {
+		t.Fatalf("all libraries includes Live TV: %v %v", ok, err)
 	}
+	narrow := func(granted bool) {
+		if _, err := pool.Exec(ctx, "UPDATE users SET all_libraries = false, live_tv_enabled = $2 WHERE id = $1", kid, granted); err != nil {
+			t.Fatal(err)
+		}
+		if ok, err := s.Allowed(ctx, kid); ok != granted || err != nil {
+			t.Fatalf("picked libraries, Live TV %v: %v %v", granted, ok, err)
+		}
+	}
+	narrow(false)
+	narrow(true)
 	if ok, err := s.Allowed(ctx, admin); !ok || err != nil {
 		t.Fatalf("admins may: %v %v", ok, err)
 	}
