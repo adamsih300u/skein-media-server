@@ -47,11 +47,10 @@ services:
     build:
       context: ./docker/speech
     profiles: [language-filter]
-    user: "${SKEIN_UID:-1000}:${SKEIN_GID:-1000}"
     environment:
       SPEECH_THREADS: ${SPEECH_THREADS:-4}
     volumes:
-      - ${SKEIN_DATA:-./data}/speech:/models
+      - speech-models:/models
     restart: unless-stopped
 
   postgres:
@@ -68,6 +67,10 @@ services:
       timeout: 3s
       retries: 30
     restart: unless-stopped
+
+# The speech model, about 1.5 GB. Docker gives it the image's own user.
+volumes:
+  speech-models:
 
 # Build-time secrets for the built-in provider keys. Empty when unset, which
 # builds an image with those providers off.

@@ -32,6 +32,10 @@ def model() -> WhisperModel:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
+        if self.path != "/healthz":  # asked every few seconds
+            super().log_request(code, size)
+
     def do_GET(self) -> None:
         self.send_response(200 if self.path == "/healthz" else 404)
         self.end_headers()
