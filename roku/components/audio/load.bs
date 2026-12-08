@@ -1,0 +1,78 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/device.bs"
+import "pkg:/source/lib/media.bs"
+
+' Starts one entry of the queue. Tracks and book parts ask the server how to
+' play them; stations and podcast episodes have their own addresses.
+sub load(index as integer, startMs as integer)
+    m.index = index
+    entry = current()
+    if entry = invalid then return
+    m.audio.control = "stop"
+    m.state = "buffering"
+    m.error = ""
+    m.positionMs = startMs
+    m.baseMs = 0
+    m.converted = false
+    m.scrobbled = false
+    m.wanted = entry.id
+    if entry.kind = "station"
+        start(m.global.server + Api.getStationStream(entry.id).path, "mp3", 0)
+    else if entry.kind = "podcast"
+        start(m.global.server + Api.getPodcastAudio(entry.id).path, "mp3", startMs)
+    else
+        request = { capabilities: Device.capabilities() } as Api.PlaybackRequest
+        send(Api.planPlayback(entry.id), "onPlan", request, {}, entry.id)
+    end if
+    publish()
+end sub
+
+sub onPlan(event as object)
+    ' A slow answer for an entry already skipped is dropped.
+    if event.getRoSGNode().id <> m.wanted or current() = invalid then return
+    result = event.getData()
+    if result.status <> 200
+        fail(failure(result))
+        return
+    end if
+    plan = result.body as Api.PlaybackPlan
+    if plan.streamUrl = invalid
+        fail("This file can't be played on this Roku.")
+        return
+    end if
+    url = m.global.server + plan.streamUrl
+    startMs = m.positionMs
+    format = plan.container
+    if format = "m4a" or format = "mp4" then format = "mp4"
+    if format = "matroska" then format = "mka"
+    if Instr(1, plan.streamUrl, "/audio?") > 0
+        m.converted = true
+        format = "es.aac-adts"
+        if Instr(1, plan.streamUrl, "codec=flac") > 0 then format = "flac"
+        if startMs > 0
+            url = url + "&start=" + startMs.ToStr()
+            m.baseMs = startMs
+            startMs = 0
+        end if
+    end if
+    start(url, format, startMs)
+end sub
+
+sub start(url as string, format as string, startMs as integer)
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = url
+    content.streamFormat = format
+    content.title = current().title
+    if startMs > 0 then content.PlayStart = startMs \ 1000
+    secureStream(m.audio, content)
+    m.audio.content = content
+    m.audio.control = "play"
+end sub
+
+sub fail(message as string)
+    m.state = "stopped"
+    m.error = message
+    m.beat.control = "stop"
+    publish()
+end sub

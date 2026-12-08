@@ -1,0 +1,81 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+
+' Tells the server where you are: Now Playing for everything, a play count for
+' tracks, and a resume point for books and podcast episodes.
+sub onState()
+    state = m.audio.state
+    if state = "playing" or state = "paused"
+        m.state = state
+        if state = "playing" then m.beat.control = "start"
+        report()
+        publish()
+    else if state = "finished"
+        finished()
+    else if state = "error"
+        fail("Can't play this: " + m.audio.errorMsg)
+    end if
+end sub
+
+sub onPosition()
+    if m.state <> "playing" or current() = invalid then return
+    m.positionMs = m.baseMs + Int(m.audio.position * 1000)
+    entry = current()
+    ' A play counts at half way, or after four minutes of a long track.
+    if entry.kind = "track" and not m.scrobbled and entry.durationMs > 0
+        enough = entry.durationMs \ 2
+        if enough > 240000 then enough = 240000
+        if m.positionMs > enough
+            m.scrobbled = true
+            send(Api.scrobbleTrack(entry.id))
+        end if
+    end if
+    publish()
+end sub
+
+sub finished()
+    entry = current()
+    if entry = invalid then return
+    if entry.durationMs > 0 then m.positionMs = entry.durationMs
+    if m.repeat = "one"
+        change(m.index, 0)
+    else
+        advance(1)
+    end if
+end sub
+
+sub report()
+    entry = current()
+    if entry = invalid or (m.state <> "playing" and m.state <> "paused") then return
+    positionMs = m.positionMs
+    durationMs = entry.durationMs
+    kind = "item"
+    if entry.kind = "station"
+        kind = "station"
+    else if entry.kind = "podcast"
+        kind = "episode"
+        send(Api.setPodcastProgress(entry.id), "", podcastProgress(positionMs))
+    else if entry.kind = "part"
+        positionMs = entry.offsetMs + positionMs
+        last = m.queue[m.queue.count() - 1]
+        durationMs = last.offsetMs + last.durationMs
+        send(Api.reportProgress(entry.bookId), "", bookProgress(positionMs))
+    end if
+    beat = {
+        kind: kind
+        id: entry.id
+        positionMs: positionMs
+        durationMs: durationMs
+        paused: m.state = "paused"
+        client: "Skein for Roku"
+    } as Api.NowPlayingReport
+    send(Api.reportNowPlaying(), "", beat)
+end sub
+
+function podcastProgress(positionMs as integer) as Api.PodcastProgress
+    return { positionMs: positionMs }
+end function
+
+function bookProgress(positionMs as integer) as Api.ProgressReport
+    return { positionMs: positionMs }
+end function

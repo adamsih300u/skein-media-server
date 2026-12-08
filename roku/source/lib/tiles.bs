@@ -47,15 +47,21 @@ namespace Tiles
     function target(data as object) as object
         if data.kind = "library"
             if data.libraryKind = "videos" then return folder(data.name, data.id, "")
-            itemKind = "movie"
-            if data.libraryKind = "shows" then itemKind = "series"
+            kindsByLibrary = { "movies": "movie", "shows": "series", "music": "artist", "audiobooks": "book" }
+            itemKind = kindsByLibrary[data.libraryKind]
             return grid(data.name, { "libraryId": data.id, "kinds": itemKind, "sort": "name" })
         end if
         if data.kind = "folder" then return folder(data.name, data.libraryId, data.folder)
         if data.kind = "search" then return { screen: "SearchScreen", params: {} }
         if data.kind = "favorites"
-            return grid("Favorites", { "favorite": true, "kinds": "movie,series,episode", "sort": "name" })
+            return grid("Favorites", { "favorite": true, "kinds": "movie,series,episode,artist,album,track,book", "sort": "name" })
         end if
+        lists = { "mixes": "Mixes", "playlists": "Playlists", "stations": "Radio", "podcasts": "Podcasts" }
+        if lists.doesExist(data.kind) then return { screen: "ListScreen", params: { source: data.kind, title: lists[data.kind] } }
+        if data.kind = "nowPlaying" then return { screen: "NowPlayingScreen", params: {} }
+        if data.kind = "track" then return { screen: "NowPlayingScreen", params: { track: data } }
+        if data.kind = "artist" then return grid(data.name, { "parentId": data.id, "sort": "year" })
+        if data.kind = "album" then return { screen: "TracksScreen", params: { source: "album", id: data.id, title: data.name } }
         if data.kind = "season" then return grid(data.name, { "parentId": data.id, "sort": "index" })
         return { screen: "DetailScreen", params: { id: data.id, recommendation: data.recommendation } }
     end function

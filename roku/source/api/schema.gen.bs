@@ -25,6 +25,12 @@ namespace Api
         name as string
         sequence as string
     end interface
+    interface Bookmark
+        id as string
+        positionMs as longinteger
+        title as string
+        createdAt as string
+    end interface
     interface BudgetStatus
         limited as boolean
         optional maxMinutes as integer
@@ -191,6 +197,17 @@ namespace Api
         optional channels as integer
         optional bitDepth as integer
     end interface
+    interface MixDetail
+        id as string
+        name as string
+        description as string
+        items as Item[]
+    end interface
+    interface MixInfo
+        id as string
+        name as string
+        description as string
+    end interface
     interface MusicInfo
         artist as string
         albumArtist as string
@@ -201,6 +218,10 @@ namespace Api
         optional trackTotal as integer
         optional mbid as string
         optional replayGain as ReplayGain
+    end interface
+    interface NewBookmark
+        positionMs as longinteger
+        optional title as string
     end interface
     interface NowPlayingReport
         kind as string
@@ -249,6 +270,55 @@ namespace Api
     interface PlaybackRequest
         capabilities as PlaybackCaps
         optional audioIndex as integer
+    end interface
+    interface Playlist
+        id as string
+        name as string
+        description as string
+        share as string
+        mine as boolean
+        canEdit as boolean
+        ownerName as string
+        trackCount as longinteger
+        durationMs as longinteger
+        updatedAt as string
+    end interface
+    interface PlaylistAdd
+        itemIds as string[]
+    end interface
+    interface PlaylistDetail
+        playlist as Playlist
+        entries as PlaylistEntry[]
+    end interface
+    interface PlaylistEntry
+        entryId as string
+        item as Item
+    end interface
+    interface Podcast
+        id as string
+        url as string
+        title as string
+        author as string
+        description as string
+        optional imageUrl as string
+        optional error as string
+        optional fetchedAt as string
+        keepLatest as integer
+        unplayed as longinteger
+    end interface
+    interface PodcastEpisode
+        id as string
+        title as string
+        description as string
+        publishedAt as string
+        durationMs as longinteger
+        downloaded as boolean
+        positionMs as longinteger
+        played as boolean
+    end interface
+    interface PodcastProgress
+        positionMs as longinteger
+        optional played as boolean
     end interface
     interface PosterRef
         itemId as string
@@ -307,6 +377,14 @@ namespace Api
     interface Session
         token as string
         user as User
+    end interface
+    interface Station
+        id as string
+        name as string
+        streamUrl as string
+        homepage as string
+        shared as boolean
+        tags as string[]
     end interface
     enum StreamAction
         copy = "copy"
@@ -410,5 +488,53 @@ namespace Api
     end function
     function listFolders(id as string) as Route
         return { method: "GET", path: "/api/v1/libraries/" + id + "/folders" }
+    end function
+    function scrobbleTrack(id as string) as Route
+        return { method: "POST", path: "/api/v1/items/" + id + "/scrobble" }
+    end function
+    function listMixes() as Route
+        return { method: "GET", path: "/api/v1/mixes" }
+    end function
+    function getMix(id as string) as Route
+        return { method: "GET", path: "/api/v1/mixes/" + id }
+    end function
+    function getRadio(id as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/radio" }
+    end function
+    function listPlaylists() as Route
+        return { method: "GET", path: "/api/v1/playlists" }
+    end function
+    function getPlaylist(id as string) as Route
+        return { method: "GET", path: "/api/v1/playlists/" + id }
+    end function
+    function addPlaylistEntries(id as string) as Route
+        return { method: "POST", path: "/api/v1/playlists/" + id + "/entries" }
+    end function
+    function listStations() as Route
+        return { method: "GET", path: "/api/v1/radio" }
+    end function
+    function getStationStream(id as string) as Route
+        return { method: "GET", path: "/api/v1/radio/" + id + "/stream" }
+    end function
+    function listBookmarks(id as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/bookmarks" }
+    end function
+    function addBookmark(id as string) as Route
+        return { method: "POST", path: "/api/v1/items/" + id + "/bookmarks" }
+    end function
+    function removeBookmark(id as string) as Route
+        return { method: "DELETE", path: "/api/v1/bookmarks/" + id }
+    end function
+    function listPodcasts() as Route
+        return { method: "GET", path: "/api/v1/podcasts" }
+    end function
+    function listPodcastEpisodes(id as string) as Route
+        return { method: "GET", path: "/api/v1/podcasts/" + id + "/episodes" }
+    end function
+    function setPodcastProgress(id as string) as Route
+        return { method: "PUT", path: "/api/v1/podcast-episodes/" + id + "/progress" }
+    end function
+    function getPodcastAudio(id as string) as Route
+        return { method: "GET", path: "/api/v1/podcast-episodes/" + id + "/audio" }
     end function
 end namespace

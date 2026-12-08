@@ -1,0 +1,89 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/format.bs"
+import "pkg:/source/lib/queue.bs"
+
+' Mixes, playlists, radio stations, podcasts, or one podcast's episodes.
+sub init()
+    m.list = m.top.findNode("list")
+    m.list.observeField("itemSelected", "onSelected")
+    m.status = m.top.findNode("status")
+    m.top.observeField("shown", "onShown")
+end sub
+
+sub onShown()
+    if m.rows <> invalid
+        m.list.setFocus(true)
+        return
+    end if
+    params = m.top.params
+    m.top.findNode("title").text = params.title
+    m.status.text = "Loading..."
+    m.top.setFocus(true)
+    if params.source = "mixes"
+        send(Api.listMixes(), "onLoaded")
+    else if params.source = "playlists"
+        send(Api.listPlaylists(), "onLoaded")
+    else if params.source = "stations"
+        send(Api.listStations(), "onLoaded")
+    else if params.source = "podcasts"
+        send(Api.listPodcasts(), "onLoaded")
+    else
+        send(Api.listPodcastEpisodes(params.podcast.id), "onLoaded", invalid, { "limit": 200 })
+    end if
+end sub
+
+sub onLoaded(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    source = m.top.params.source
+    m.rows = []
+    for each entry in result.body
+        if source = "mixes"
+            m.rows.push({ label: entry.name + "    " + entry.description, go: tracks("mix", entry.id, entry.name) })
+        else if source = "playlists"
+            m.rows.push({ label: entry.name + "    " + entry.trackCount.ToStr() + " tracks", go: tracks("playlist", entry.id, entry.name) })
+        else if source = "stations"
+            m.rows.push({ label: entry.name, go: play(Queue.station(entry), 0) })
+        else if source = "podcasts"
+            label = entry.title + "    " + entry.unplayed.ToStr() + " new"
+            m.rows.push({ label: label, go: { screen: "ListScreen", params: { source: "episodes", title: entry.title, podcast: entry } } })
+        else
+            label = entry.title
+            if entry.played
+                label = label + "    Played"
+            else if entry.positionMs > 0
+                label = label + "    at " + Format.clock(entry.positionMs)
+            end if
+            at = entry.positionMs
+            if entry.played then at = 0
+            m.rows.push({ label: label, go: play(Queue.episode(m.top.params.podcast, entry), at) })
+        end if
+    end for
+    if m.rows.count() = 0
+        m.status.text = "Nothing here yet. Add some in Skein on the web."
+        return
+    end if
+    content = CreateObject("roSGNode", "ContentNode")
+    for each row in m.rows
+        content.createChild("ContentNode").title = row.label
+    end for
+    m.list.content = content
+    m.status.text = ""
+    if m.top.visible then m.list.setFocus(true)
+end sub
+
+function tracks(source as string, id as string, title as string) as object
+    return { screen: "TracksScreen", params: { source: source, id: id, title: title } }
+end function
+
+function play(entry as object, startMs as integer) as object
+    return { screen: "NowPlayingScreen", params: { queue: [entry], index: 0, startMs: startMs } }
+end function
+
+sub onSelected()
+    m.top.go = m.rows[m.list.itemSelected].go
+end sub

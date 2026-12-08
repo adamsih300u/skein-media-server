@@ -1,6 +1,7 @@
 import "pkg:/source/api/schema.gen.bs"
 import "pkg:/source/lib/net.bs"
 import "pkg:/source/lib/format.bs"
+import "pkg:/source/lib/queue.bs"
 
 ' What you can do from a title page.
 sub showActions()
@@ -54,7 +55,10 @@ end sub
 sub onAction()
     action = m.choices[m.actions.itemSelected].action
     id = m.item.id
-    if action = "resume" or action = "play"
+    if (action = "resume" or action = "play") and m.item.kind = "book"
+        m.fromStart = action = "play"
+        send(Api.listItems(), "onParts", invalid, { "parentId": id, "kinds": "part", "sort": "index", "limit": 500 })
+    else if action = "resume" or action = "play"
         playTitle(id, m.item.name, action = "play")
     else if action = "next"
         playTitle(m.upcoming.id, m.upcoming.name, false)
@@ -86,6 +90,28 @@ end sub
 sub playTitle(id as string, title as string, fromStart as boolean)
     m.upcoming = invalid
     m.top.go = { screen: "PlayerScreen", params: { id: id, title: title, fromStart: fromStart } }
+end sub
+
+' A book plays as audio, from your place in the whole book.
+sub onParts(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    entries = Queue.book(m.global.server, m.item, result.body.items)
+    if entries.count() = 0
+        m.status.text = "This book has no files. Ask an admin to scan the library."
+        return
+    end if
+    at = 0
+    if not m.fromStart then at = resumeMs()
+    index = 0
+    for i = 0 to entries.count() - 1
+        if entries[i].offsetMs <= at then index = i
+    end for
+    params = { queue: entries, index: index, startMs: at - entries[index].offsetMs }
+    m.top.go = { screen: "NowPlayingScreen", params: params }
 end sub
 
 sub onChanged(event as object)

@@ -66,9 +66,14 @@ sub show(item as Api.ItemDetail)
     if Format.itemLine(item) <> "" then facts.push(Format.itemLine(item))
     if item.durationMs <> invalid
         facts.push(Format.runtime(item.durationMs))
-        facts.push("Ends at " + Format.endsAt(item.durationMs - resumeMs()))
+        if item.kind <> "book" then facts.push("Ends at " + Format.endsAt(item.durationMs - resumeMs()))
     end if
     overview = ""
+    if item.book <> invalid
+        if item.artistName <> invalid then facts.unshift(item.artistName)
+        if item.book.narrator <> "" then facts.push("Read by " + item.book.narrator)
+        overview = item.book.description
+    end if
     if item.metadata <> invalid
         if item.metadata.contentRating <> invalid then facts.push(item.metadata.contentRating)
         if item.metadata.overview <> invalid then overview = item.metadata.overview

@@ -23,11 +23,17 @@ namespace Device
             if limit.count() > 1 then limits.push(limit)
         end for
 
+        profiles = [
+            { container: "mp4", video: video, audio: audio }
+            { container: "matroska", video: video, audio: audio }
+        ]
+        ' Audio files. Anything else, the server converts.
+        for each file in [["flac", ["flac"]], ["mp3", ["mp3"]], ["m4a", ["aac", "alac"]], ["wav", ["pcm_s16le", "pcm_s24le"]]]
+            profiles.push({ container: file[0], video: [], audio: file[1] })
+        end for
+
         return {
-            profiles: [
-                { container: "mp4", video: video, audio: audio }
-                { container: "matroska", video: video, audio: audio }
-            ]
+            profiles: profiles
             limits: limits
         }
     end function

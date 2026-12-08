@@ -29,6 +29,7 @@ end sub
 
 sub onShown()
     m.top.setFocus(true)
+    m.global.audio.command = { name: "stop" }
     m.status.text = "Loading " + m.top.params.title + "..."
     send(Api.listChapters(m.top.params.id), "onChapters")
     send(Api.followingEpisode(m.top.params.id), "onFollowing")

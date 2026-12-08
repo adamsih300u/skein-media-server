@@ -1,0 +1,12 @@
+' Video and Audio nodes fetch media themselves, so each needs the session
+' token and the certificate bundle.
+sub secureStream(node as object, content as object)
+    content.HttpHeaders = ["Authorization: Bearer " + m.global.token]
+    content.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
+    content.HttpSendClientCertificates = true
+    agent = CreateObject("roHttpAgent")
+    agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    agent.InitClientCertificates()
+    agent.AddHeader("Authorization", "Bearer " + m.global.token)
+    node.setHttpAgent(agent)
+end sub

@@ -1,4 +1,5 @@
 import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/media.bs"
 
 ' Hands the server's playback plan to the Video node.
 sub play(plan as Api.PlaybackPlan)
@@ -20,15 +21,7 @@ sub play(plan as Api.PlaybackPlan)
     end if
     content.SubtitleTracks = subtitles(plan)
 
-    header = "Authorization: Bearer " + m.global.token
-    content.HttpHeaders = [header]
-    content.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
-    content.HttpSendClientCertificates = true
-    agent = CreateObject("roHttpAgent")
-    agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    agent.InitClientCertificates()
-    agent.AddHeader("Authorization", "Bearer " + m.global.token)
-    m.video.setHttpAgent(agent)
+    secureStream(m.video, content)
 
     if plan.languageFilter <> invalid
         if plan.languageFilter = "notFiltered" then m.mark.visible = true

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="NowPlayingScreen" extends="BaseScreen">
+    <children>
+        <Rectangle id="back" translation="[140, 180]" width="600" height="600" />
+        <Poster id="art" translation="[140, 180]" width="600" height="600" loadDisplayMode="scaleToFit" />
+        <Label id="title" translation="[820, 220]" width="980" wrap="true" maxLines="3" font="font:LargeBoldSystemFont" />
+        <Label id="line" translation="[820, 420]" width="980" wrap="true" maxLines="2" font="font:MediumSystemFont" />
+        <Rectangle id="track" translation="[820, 600]" width="960" height="10" />
+        <Rectangle id="progress" translation="[820, 600]" width="0" height="10" />
+        <Label id="time" translation="[820, 630]" width="960" font="font:SmallSystemFont" />
+        <Label id="state" translation="[820, 690]" width="960" font="font:SmallSystemFont" />
+        <Label id="status" translation="[140, 840]" width="1660" wrap="true" maxLines="2" font="font:SmallSystemFont" />
+        <Label id="hint" translation="[140, 960]" width="1660" font="font:SmallestSystemFont" />
+        <SideMenu id="menu" />
+    </children>
+</component>

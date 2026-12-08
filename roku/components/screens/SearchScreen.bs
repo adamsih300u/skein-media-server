@@ -37,7 +37,7 @@ sub search()
         return
     end if
     m.status.text = "Searching..."
-    query = { "search": m.latest, "kinds": "movie,series,episode", "limit": 60 }
+    query = { "search": m.latest, "kinds": "movie,series,episode,artist,album,track,book", "limit": 60 }
     send(Api.listItems(), "onResults", invalid, query, m.latest)
 end sub
 

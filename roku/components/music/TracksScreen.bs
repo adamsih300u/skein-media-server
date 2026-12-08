@@ -1,0 +1,85 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/format.bs"
+import "pkg:/source/lib/queue.bs"
+
+' The tracks of an album, a playlist, a mix, or music like something.
+sub init()
+    m.list = m.top.findNode("list")
+    m.list.observeField("itemSelected", "onSelected")
+    m.status = m.top.findNode("status")
+    m.top.observeField("shown", "onShown")
+end sub
+
+sub onShown()
+    if m.entries <> invalid
+        m.list.setFocus(true)
+        return
+    end if
+    params = m.top.params
+    m.top.findNode("title").text = params.title
+    m.status.text = "Loading..."
+    m.top.setFocus(true)
+    if params.source = "album"
+        send(Api.listItems(), "onLoaded", invalid, { "parentId": params.id, "sort": "index", "limit": 500 })
+    else if params.source = "playlist"
+        send(Api.getPlaylist(params.id), "onLoaded")
+    else if params.source = "mix"
+        send(Api.getMix(params.id), "onLoaded")
+    else
+        send(Api.getRadio(params.id), "onLoaded")
+    end if
+end sub
+
+sub onLoaded(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    items = []
+    if m.top.params.source = "playlist"
+        for each entry in result.body.entries
+            items.push(entry.item)
+        end for
+    else
+        items = result.body.items
+    end if
+    line = ""
+    if m.top.params.source = "album" then line = m.top.params.title
+    m.entries = Queue.tracks(m.global.server, items, line)
+    if m.entries.count() = 0
+        m.status.text = "Nothing here yet."
+        return
+    end if
+    content = CreateObject("roSGNode", "ContentNode")
+    content.createChild("ContentNode").title = "Shuffle all"
+    number = 0
+    for each entry in m.entries
+        number = number + 1
+        label = number.ToStr() + ".  " + entry.title
+        if entry.durationMs > 0 then label = label + "    " + Format.clock(entry.durationMs)
+        content.createChild("ContentNode").title = label
+    end for
+    m.list.content = content
+    m.status.text = ""
+    m.list.jumpToItem = 1
+    if m.top.visible then m.list.setFocus(true)
+end sub
+
+sub onSelected()
+    index = m.list.itemSelected - 1
+    queue = m.entries
+    if index < 0
+        queue = []
+        rest = []
+        rest.append(m.entries)
+        while rest.count() > 0
+            at = Rnd(rest.count()) - 1
+            queue.push(rest[at])
+            rest.delete(at)
+        end while
+        index = 0
+    end if
+    m.top.go = { screen: "NowPlayingScreen", params: { queue: queue, index: index } }
+end sub

@@ -1,0 +1,135 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/format.bs"
+import "pkg:/source/lib/queue.bs"
+import "pkg:/source/lib/theme.gen.bs"
+import "pkg:/components/audio/menu.bs"
+
+' Shows what the audio engine plays and sends it the remote's keys.
+sub init()
+    colors = Theme.colors()
+    m.top.findNode("back").color = colors.panel
+    m.top.findNode("track").color = colors.line
+    m.top.findNode("line").color = colors.muted
+    m.top.findNode("hint").color = colors.muted
+    m.progress = m.top.findNode("progress")
+    m.progress.color = colors.accent
+    m.status = m.top.findNode("status")
+    m.menu = m.top.findNode("menu")
+    m.menu.observeField("picked", "onPick")
+    m.menu.observeField("dismissed", "focusScreen")
+    m.begun = false
+    m.top.observeField("shown", "onShown")
+    m.top.observeField("closing", "onClosing")
+end sub
+
+' params may carry something to start: a queue, or one track.
+sub onShown()
+    focusScreen()
+    if m.begun
+        onNow()
+        return
+    end if
+    m.begun = true
+    m.global.audio.observeFieldScoped("now", "onNow")
+    params = m.top.params
+    if params.track <> invalid
+        audio({ name: "play", queue: [Queue.track(m.global.server, params.track, "")], index: 0 })
+    else if params.queue <> invalid
+        audio({ name: "play", queue: params.queue, index: params.index, startMs: params.startMs })
+    else
+        onNow()
+    end if
+end sub
+
+sub onClosing()
+    m.global.audio.unobserveFieldScoped("now")
+end sub
+
+sub focusScreen()
+    m.top.setFocus(true)
+end sub
+
+sub audio(command as object)
+    m.global.audio.command = command
+end sub
+
+sub onNow()
+    now = m.global.audio.now
+    if now = invalid then return
+    if not now.active
+        ' Only the screen in front may leave.
+        if m.top.visible then m.top.go = { back: true }
+        return
+    end if
+    entry = now.entry
+    m.top.findNode("art").uri = entry.art
+    m.top.findNode("title").text = entry.title
+    m.top.findNode("line").text = entry.line
+
+    positionMs = now.positionMs
+    durationMs = now.durationMs
+    if entry.kind = "part"
+        queue = m.global.audio.queue
+        last = queue[queue.count() - 1]
+        positionMs = entry.offsetMs + positionMs
+        durationMs = last.offsetMs + last.durationMs
+    end if
+    time = Format.clock(positionMs)
+    width = 0
+    if durationMs > 0
+        time = time + " of " + Format.clock(durationMs)
+        width = 960 * positionMs / durationMs
+        if width > 960 then width = 960
+    end if
+    m.progress.width = width
+    m.top.findNode("time").text = time
+
+    facts = []
+    if not now.playing then facts.push("Paused")
+    if entry.kind = "track"
+        facts.push((now.index + 1).ToStr() + " of " + m.global.audio.queue.count().ToStr())
+        if now.shuffle then facts.push("Shuffle on")
+        if now.repeat <> "off" then facts.push("Repeat " + now.repeat)
+    end if
+    if now.sleepAt > 0
+        facts.push("Stops at " + Format.endsAt((now.sleepAt - CreateObject("roDateTime").AsSeconds()) * 1000))
+    end if
+    m.top.findNode("state").text = facts.join("   ")
+    if now.error <> "" then m.status.text = now.error
+
+    hint = "OK: pause   Left, Right: previous, next   Rewind, Fast forward: 30 seconds   *: more"
+    if entry.kind = "part" then hint = "OK: pause   Left, Right: previous, next chapter   Rewind, Fast forward: 30 seconds   *: more"
+    if entry.kind = "station" then hint = "OK: pause   *: more"
+    m.top.findNode("hint").text = hint
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    now = m.global.audio.now
+    if not press or now = invalid then return false
+    if not now.active then return false
+    if key = "OK" or key = "play"
+        audio({ name: "toggle" })
+    else if key = "left" or key = "right"
+        direction = 1
+        if key = "left" then direction = -1
+        if now.entry.kind = "part"
+            stepChapter(direction)
+        else if direction > 0
+            audio({ name: "next" })
+        else
+            audio({ name: "prev" })
+        end if
+    else if key = "rewind"
+        audio({ name: "skip", ms: -30000 })
+    else if key = "fastforward"
+        audio({ name: "skip", ms: 30000 })
+    else if key = "replay"
+        audio({ name: "skip", ms: -10000 })
+    else if key = "options"
+        openMenu()
+    else
+        return false
+    end if
+    return true
+end function

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="AudioEngine" extends="Node">
+    <interface>
+        <!-- {name: play|toggle|next|prev|skip|seek|jump|shuffle|repeat|sleep|stop, ...} -->
+        <field id="command" type="assocarray" alwaysNotify="true" />
+        <field id="queue" type="array" />
+        <!-- What is playing now; {active: false} when nothing is. -->
+        <field id="now" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Audio id="audio" />
+        <Timer id="beat" duration="10" repeat="true" />
+        <Timer id="sleep" />
+    </children>
+</component>

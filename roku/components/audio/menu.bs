@@ -1,0 +1,181 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/format.bs"
+
+' The menu changes with what plays: music, a book, a station or a podcast.
+sub openMenu()
+    now = m.global.audio.now
+    kind = now.entry.kind
+    choices = []
+    if kind = "track" or kind = "podcast" then choices.push({ label: "Queue", action: "queue" })
+    if kind = "track"
+        shuffle = "off"
+        if now.shuffle then shuffle = "on"
+        choices.push({ label: "Shuffle: " + shuffle, action: "shuffle" })
+        choices.push({ label: "Repeat: " + now.repeat, action: "repeat" })
+        choices.push({ label: "Music like this", action: "like" })
+        choices.push({ label: "Add to playlist", action: "playlists" })
+    else if kind = "part"
+        choices.push({ label: "Chapters", action: "chapters" })
+        choices.push({ label: "Bookmarks", action: "bookmarks" })
+        choices.push({ label: "Add bookmark", action: "mark" })
+        choices.push({ label: "Delete a bookmark", action: "unmarks" })
+    end if
+    choices.push({ label: "Sleep timer", action: "sleepList" })
+    choices.push({ label: "Stop", action: "stop" })
+    m.menu.content = { title: now.entry.title, choices: choices }
+end sub
+
+function bookMs() as integer
+    now = m.global.audio.now
+    return now.entry.offsetMs + now.positionMs
+end function
+
+sub onPick(event as object)
+    choice = event.getData()
+    action = choice.action
+    entry = m.global.audio.now.entry
+    focusScreen()
+    if action = "queue"
+        openQueue()
+    else if action = "shuffle" or action = "repeat" or action = "stop"
+        audio({ name: action })
+    else if action = "jump"
+        audio({ name: "jump", index: choice.value })
+    else if action = "seek"
+        audio({ name: "seek", ms: choice.value })
+    else if action = "sleepList"
+        choices = [{ label: "Off", action: "sleep", value: 0 }]
+        for each minutes in [15, 30, 45, 60]
+            choices.push({ label: minutes.ToStr() + " minutes", action: "sleep", value: minutes })
+        end for
+        m.menu.content = { title: "Sleep timer", choices: choices }
+    else if action = "sleep"
+        audio({ name: "sleep", minutes: choice.value })
+    else if action = "like"
+        m.top.go = { screen: "TracksScreen", params: { source: "like", id: entry.id, title: "Music like " + entry.title } }
+    else if action = "playlists"
+        send(Api.listPlaylists(), "onPlaylists")
+    else if action = "addTo"
+        send(Api.addPlaylistEntries(choice.value), "onAdded", playlistAdd(entry.id))
+    else if action = "chapters"
+        send(Api.listChapters(entry.bookId), "onChapterMenu")
+    else if action = "bookmarks" or action = "unmarks"
+        m.marking = action
+        send(Api.listBookmarks(entry.bookId), "onBookmarks")
+    else if action = "mark"
+        send(Api.addBookmark(entry.bookId), "onMarked", newBookmark(bookMs()))
+    else if action = "unmark"
+        send(Api.removeBookmark(choice.value), "onUnmarked")
+    end if
+end sub
+
+function playlistAdd(id as string) as Api.PlaylistAdd
+    return { itemIds: [id] }
+end function
+
+function newBookmark(positionMs as integer) as Api.NewBookmark
+    return { positionMs: positionMs }
+end function
+
+sub openQueue()
+    choices = []
+    for each entry in m.global.audio.queue
+        choices.push({ label: entry.title, action: "jump", value: choices.count() })
+    end for
+    m.menu.content = { title: "Queue", choices: choices, index: m.global.audio.now.index }
+end sub
+
+sub onPlaylists(event as object)
+    result = event.getData()
+    if result.status <> 200 then return
+    choices = []
+    for each playlist in result.body
+        if playlist.canEdit then choices.push({ label: playlist.name, action: "addTo", value: playlist.id })
+    end for
+    if choices.count() = 0
+        m.status.text = "You have no playlist yet. Make one in Skein on the web."
+        return
+    end if
+    m.menu.content = { title: "Add to playlist", choices: choices }
+end sub
+
+sub onAdded(event as object)
+    report(event.getData(), "Added to the playlist.")
+end sub
+
+sub onMarked(event as object)
+    report(event.getData(), "Bookmark saved.")
+end sub
+
+sub onUnmarked(event as object)
+    report(event.getData(), "Bookmark deleted.")
+end sub
+
+sub report(result as object, done as string)
+    if result.status >= 200 and result.status < 300
+        m.status.text = done
+    else
+        m.status.text = failure(result)
+    end if
+end sub
+
+sub onChapterMenu(event as object)
+    result = event.getData()
+    if result.status <> 200 then return
+    choices = []
+    index = 0
+    for each chapter in result.body
+        if chapter.startMs <= bookMs() then index = choices.count()
+        name = chapter.title
+        if name = "" then name = "Chapter " + (choices.count() + 1).ToStr()
+        choices.push({ label: Format.clock(chapter.startMs) + "  " + name, action: "seek", value: chapter.startMs })
+    end for
+    if choices.count() = 0
+        m.status.text = "This book has no chapters."
+        return
+    end if
+    m.menu.content = { title: "Chapters", choices: choices, index: index }
+end sub
+
+sub onBookmarks(event as object)
+    result = event.getData()
+    if result.status <> 200 then return
+    choices = []
+    for each mark in result.body
+        label = Format.clock(mark.positionMs) + "  " + mark.title
+        if m.marking = "unmarks"
+            choices.push({ label: label, action: "unmark", value: mark.id })
+        else
+            choices.push({ label: label, action: "seek", value: mark.positionMs })
+        end if
+    end for
+    if choices.count() = 0
+        m.status.text = "No bookmarks in this book yet."
+        return
+    end if
+    title = "Bookmarks"
+    if m.marking = "unmarks" then title = "Delete which bookmark?"
+    m.menu.content = { title: title, choices: choices }
+end sub
+
+sub stepChapter(direction as integer)
+    m.stepping = direction
+    send(Api.listChapters(m.global.audio.now.entry.bookId), "onStepChapters")
+end sub
+
+' Back goes to the start of this chapter first, past its first seconds.
+sub onStepChapters(event as object)
+    result = event.getData()
+    if result.status <> 200 then return
+    at = bookMs()
+    target = invalid
+    for each chapter in result.body
+        if m.stepping > 0 and chapter.startMs > at
+            target = chapter.startMs
+            exit for
+        end if
+        if m.stepping < 0 and chapter.startMs < at - 5000 then target = chapter.startMs
+    end for
+    if target <> invalid then audio({ name: "seek", ms: target })
+end sub

@@ -15,7 +15,9 @@ sub init()
     api.observeField("unauthorized", "onUnauthorized")
     server = Store.read("server")
     if server = "" then server = Store.serverAddress(CreateObject("roAppInfo").GetValue("skein_default_server"))
-    m.global.addFields({ api: api, server: server, token: Store.read("token") })
+    audio = CreateObject("roSGNode", "AudioEngine")
+    m.global.addFields({ api: api, server: server, token: Store.read("token"), audio: audio })
+    m.top.appendChild(audio)
 
     m.screens = m.top.findNode("screens")
     if m.global.token = ""
@@ -77,12 +79,18 @@ end sub
 
 sub onUnauthorized()
     if m.global.token = "" then return
+    m.global.audio.command = { name: "stop" }
     m.global.token = ""
     Store.write("token", "")
     reset("SignInScreen")
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    ' Play/Pause works on the music from any screen.
+    if press and key = "play"
+        m.global.audio.command = { name: "toggle" }
+        return true
+    end if
     if press and key = "back" and m.screens.getChildCount() > 1
         pop()
         return true

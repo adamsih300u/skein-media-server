@@ -1,0 +1,54 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/tiles.bs"
+
+' Entries of the audio queue. `kind` is track, station, part (of a book) or
+' podcast (an episode).
+namespace Queue
+    function art(server as string, item as Api.Item) as string
+        if item.imageTags <> invalid
+            if item.imageTags.primary <> invalid then return Tiles.imageUrl(server, item.id, item.imageTags.primary, 600)
+        end if
+        ' A track without its own picture shows its album's.
+        if item.parentId <> invalid then return Tiles.imageUrl(server, item.parentId, "album", 600)
+        return ""
+    end function
+
+    function track(server as string, item as Api.Item, line as string) as object
+        if item.artistName <> invalid then line = item.artistName
+        durationMs = 0
+        if item.durationMs <> invalid then durationMs = item.durationMs
+        return { kind: "track", id: item.id, title: item.name, line: line, art: art(server, item), durationMs: durationMs }
+    end function
+
+    function tracks(server as string, items as object, line as string) as object
+        entries = []
+        for each item in items
+            entries.push(track(server, item, line))
+        end for
+        return entries
+    end function
+
+    function station(entry as Api.Station) as object
+        return { kind: "station", id: entry.id, title: entry.name, line: "Radio", art: "", durationMs: 0 }
+    end function
+
+    function episode(podcast as Api.Podcast, entry as Api.PodcastEpisode) as object
+        art = ""
+        if podcast.imageUrl <> invalid then art = podcast.imageUrl
+        return { kind: "podcast", id: entry.id, title: entry.title, line: podcast.title, art: art, durationMs: entry.durationMs }
+    end function
+
+    ' A book is its parts in order; offsetMs places each in the whole book.
+    function book(server as string, item as Api.ItemDetail, parts as object) as object
+        entries = []
+        offset = 0
+        picture = art(server, item)
+        for each part in parts
+            durationMs = 0
+            if part.durationMs <> invalid then durationMs = part.durationMs
+            entries.push({ kind: "part", id: part.id, bookId: item.id, title: item.name, line: part.name, art: picture, durationMs: durationMs, offsetMs: offset })
+            offset = offset + durationMs
+        end for
+        return entries
+    end function
+end namespace

@@ -39,15 +39,10 @@ sub onLibraries(event as object)
         m.status.text = failure(result)
         return
     end if
-    ' Music and audiobooks aren't on the TV yet.
-    m.libraries = []
-    libraries = result.body as Api.Library[]
-    for each entry in libraries
-        if entry.kind = "movies" or entry.kind = "shows" or entry.kind = "videos" then m.libraries.push(entry)
-    end for
-
+    m.libraries = result.body
     m.found = {}
-    m.waiting = m.libraries.count() + 3
+    m.waiting = m.libraries.count() + 4
+    send(Api.listPodcasts(), "onPodcasts")
     send(Api.resumeItems(), "onRow", invalid, { "limit": 20 }, "resume")
     send(Api.nextUpItems(), "onRow", invalid, { "limit": 20 }, "next")
     send(Api.listRecommendations(), "onRow", invalid, { "limit": 20 }, "recommended")
@@ -56,14 +51,24 @@ sub onLibraries(event as object)
     end for
 end sub
 
+' The podcasts tile shows only when an admin has turned them on for you.
+sub onPodcasts(event as object)
+    m.podcasts = event.getData().status = 200
+    settle()
+end sub
+
+sub settle()
+    m.waiting = m.waiting - 1
+    if m.waiting = 0 then render()
+end sub
+
 sub onRow(event as object)
     result = event.getData()
     tag = event.getRoSGNode().id
     items = []
     if result.status = 200 then items = result.body.items
     m.found[tag] = items
-    m.waiting = m.waiting - 1
-    if m.waiting = 0 then render()
+    settle()
 end sub
 
 sub render()
@@ -76,6 +81,18 @@ sub render()
     for each entry in m.libraries
         browse.push(Tiles.library(m.global.server, entry))
     end for
+    for each entry in m.libraries
+        if entry.kind = "music"
+            browse.push(Tiles.node("Mixes", "", "", { kind: "mixes" }))
+            browse.push(Tiles.node("Playlists", "", "", { kind: "playlists" }))
+            browse.push(Tiles.node("Radio", "", "", { kind: "stations" }))
+            exit for
+        end if
+    end for
+    if m.podcasts then browse.push(Tiles.node("Podcasts", "", "", { kind: "podcasts" }))
+    if m.global.audio.now <> invalid
+        if m.global.audio.now.active then browse.unshift(Tiles.node("Now playing", "", "", { kind: "nowPlaying" }))
+    end if
     browse.push(Tiles.node("Search", "", "", { kind: "search" }))
     browse.push(Tiles.node("Favorites", "", "", { kind: "favorites" }))
     addRow(root, "Libraries", browse)
@@ -152,6 +169,7 @@ sub onSignOutButton()
     choice = m.dialog.buttonSelected
     m.dialog.close = true
     if choice <> 0 then return
+    m.global.audio.command = { name: "stop" }
     send(Api.logout())
     m.global.token = ""
     Store.write("token", "")
