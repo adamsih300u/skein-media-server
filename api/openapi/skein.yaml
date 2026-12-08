@@ -212,13 +212,27 @@ paths:
             schema: { $ref: "#/components/schemas/NewApiKey" }
       responses:
         "201":
-          description: Made; the key is shown only now
+          description: Created
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CreatedApiKey" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /account/keys/{id}/secret:
+    get:
+      operationId: getApiKeySecret
+      summary: Read a key again, to copy it
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiKeySecret" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /account/keys/{id}:
     delete:
       operationId: deleteApiKey
@@ -2349,14 +2363,20 @@ components:
         scope: { $ref: "#/components/schemas/ApiKeyScope" }
     ApiKey:
       type: object
-      required: [id, name, scope, userName, createdAt]
+      required: [id, name, scope, userName, createdAt, copyable]
       properties:
+        copyable: { type: boolean, description: False for keys created before copying existed }
         id: { type: string, format: uuid }
         name: { type: string }
         scope: { $ref: "#/components/schemas/ApiKeyScope" }
         userName: { type: string }
         createdAt: { type: string, format: date-time }
         lastUsedAt: { type: string, format: date-time }
+    ApiKeySecret:
+      type: object
+      required: [key]
+      properties:
+        key: { type: string }
     CreatedApiKey:
       type: object
       required: [id, key]

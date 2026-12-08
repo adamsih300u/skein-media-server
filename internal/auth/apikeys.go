@@ -31,7 +31,8 @@ var (
 	ErrKeyNotFound = errors.New("key not found")
 )
 
-// CreateKey makes a key for p and returns it; it can't be read back later.
+// CreateKey makes a key for p. Its hash checks requests; an encrypted copy
+// lets it be copied again.
 func (s *Service) CreateKey(ctx context.Context, p Principal, name string, scope KeyScope) (string, dbq.ApiKey, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > maxKeyName || (scope != AppKey && scope != ScanKey && scope != ServerKey) {
@@ -44,8 +45,14 @@ func (s *Service) CreateKey(ctx context.Context, p Principal, name string, scope
 	if err != nil {
 		return "", dbq.ApiKey{}, err
 	}
+	seal, err := s.sealer()
+	if err != nil {
+		return "", dbq.ApiKey{}, err
+	}
+	id := uuid.New()
 	row, err := s.q.CreateAPIKey(ctx, dbq.CreateAPIKeyParams{
-		ID: uuid.New(), UserID: p.UserID, Name: name, Scope: string(scope), KeyHash: hash,
+		ID: id, UserID: p.UserID, Name: name, Scope: string(scope), KeyHash: hash,
+		KeySealed: seal.Seal(nil, nil, []byte(key), id[:]), // bound to its row
 	})
 	return key, row, err
 }
@@ -53,6 +60,26 @@ func (s *Service) CreateKey(ctx context.Context, p Principal, name string, scope
 // Keys lists p's keys, and for an admin every scan and server key.
 func (s *Service) Keys(ctx context.Context, p Principal) ([]dbq.ListAPIKeysRow, error) {
 	return s.q.ListAPIKeys(ctx, dbq.ListAPIKeysParams{UserID: p.UserID, IsAdmin: p.IsAdmin})
+}
+
+// KeySecret returns a key again, to whoever may revoke it.
+func (s *Service) KeySecret(ctx context.Context, p Principal, id uuid.UUID) (string, error) {
+	sealed, err := s.q.GetSealedAPIKey(ctx, dbq.GetSealedAPIKeyParams{ID: id, UserID: p.UserID, IsAdmin: p.IsAdmin})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && sealed == nil) {
+		return "", ErrKeyNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	seal, err := s.sealer()
+	if err != nil {
+		return "", err
+	}
+	key, err := seal.Open(nil, nil, sealed, id[:])
+	if err != nil {
+		return "", ErrKeyNotFound // the secret was replaced; the key still works
+	}
+	return string(key), nil
 }
 
 // DeleteKey revokes a key. Other pods notice within the cache TTL.

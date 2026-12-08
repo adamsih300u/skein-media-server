@@ -14,17 +14,18 @@ import (
 
 const createAPIKey = `-- name: CreateAPIKey :one
 
-INSERT INTO api_keys (id, user_id, name, scope, key_hash)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, user_id, name, scope, key_hash, created_at, last_used_at
+INSERT INTO api_keys (id, user_id, name, scope, key_hash, key_sealed)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, user_id, name, scope, key_hash, created_at, last_used_at, key_sealed
 `
 
 type CreateAPIKeyParams struct {
-	ID      uuid.UUID
-	UserID  uuid.UUID
-	Name    string
-	Scope   string
-	KeyHash []byte
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Name      string
+	Scope     string
+	KeyHash   []byte
+	KeySealed []byte
 }
 
 // Long-lived keys (ADR 0015). Run as the owning role.
@@ -35,6 +36,7 @@ func (q *Queries) CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) (Api
 		arg.Name,
 		arg.Scope,
 		arg.KeyHash,
+		arg.KeySealed,
 	)
 	var i ApiKey
 	err := row.Scan(
@@ -45,6 +47,7 @@ func (q *Queries) CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) (Api
 		&i.KeyHash,
 		&i.CreatedAt,
 		&i.LastUsedAt,
+		&i.KeySealed,
 	)
 	return i, err
 }
@@ -110,8 +113,27 @@ func (q *Queries) GetAPIKeyUser(ctx context.Context, arg GetAPIKeyUserParams) (G
 	return i, err
 }
 
+const getSealedAPIKey = `-- name: GetSealedAPIKey :one
+SELECT key_sealed FROM api_keys
+WHERE id = $1 AND (user_id = $2 OR ($3::boolean AND scope <> 'app'))
+`
+
+type GetSealedAPIKeyParams struct {
+	ID      uuid.UUID
+	UserID  uuid.UUID
+	IsAdmin bool
+}
+
+func (q *Queries) GetSealedAPIKey(ctx context.Context, arg GetSealedAPIKeyParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getSealedAPIKey, arg.ID, arg.UserID, arg.IsAdmin)
+	var key_sealed []byte
+	err := row.Scan(&key_sealed)
+	return key_sealed, err
+}
+
 const listAPIKeys = `-- name: ListAPIKeys :many
-SELECT k.id, k.name, k.scope, k.created_at, k.last_used_at, u.name AS user_name
+SELECT k.id, k.name, k.scope, k.created_at, k.last_used_at, u.name AS user_name,
+       (k.key_sealed IS NOT NULL)::boolean AS copyable
 FROM api_keys k JOIN users u ON u.id = k.user_id
 WHERE k.user_id = $1 OR ($2::boolean AND k.scope <> 'app')
 ORDER BY k.created_at
@@ -129,6 +151,7 @@ type ListAPIKeysRow struct {
 	CreatedAt  time.Time
 	LastUsedAt *time.Time
 	UserName   string
+	Copyable   bool
 }
 
 // The caller's own keys; an admin also sees every scan and server key.
@@ -148,6 +171,7 @@ func (q *Queries) ListAPIKeys(ctx context.Context, arg ListAPIKeysParams) ([]Lis
 			&i.CreatedAt,
 			&i.LastUsedAt,
 			&i.UserName,
+			&i.Copyable,
 		); err != nil {
 			return nil, err
 		}

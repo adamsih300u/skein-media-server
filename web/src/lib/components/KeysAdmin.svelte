@@ -3,11 +3,11 @@
   import ArrKeys from "./ArrKeys.svelte";
 </script>
 
-<h2>Sync for all users (server keys)</h2>
+<h2>Server keys</h2>
 <p class="muted">
-  For WatchState and other sync tools. Add Skein there as a <b>Jellyfin</b> server at <code>{location.origin}</code>,
-  then pick users. One key reads and changes <b>every user's</b> watched marks and favorites, so guard it like an admin
-  password. It can't play media or change accounts.
+  Sync all users with a tool such as WatchState. Add Skein there as a <b>Jellyfin</b> server at
+  <code>{location.origin}</code>. A server key can change <b>every user's</b> watched marks and favorites, so protect it
+  like an admin password.
 </p>
 <ApiKeysPanel scope="server" suggest="WatchState" />
 

@@ -7,6 +7,8 @@ export interface IconShape {
 }
 
 export const ICONS = {
+  copy: { d: "M9 9h11v11H9zM5 15H4V4h11v1" },
+  check: { d: "M5 12l5 5 9-10" },
   play: { d: "M7 4.5v15l12-7.5z", solid: true },
   pause: { d: "M7 4h3.5v16H7zM13.5 4H17v16h-3.5z", solid: true },
   previous: { d: "M6 5h2v14H6zM20 5v14L9 12z", solid: true },

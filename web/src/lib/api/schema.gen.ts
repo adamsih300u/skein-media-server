@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/keys/{id}/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a key again, to copy it */
+        get: operations["getApiKeySecret"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/keys/{id}": {
         parameters: {
             query?: never;
@@ -2054,6 +2071,8 @@ export interface components {
             scope: components["schemas"]["ApiKeyScope"];
         };
         ApiKey: {
+            /** @description False for keys created before copying existed */
+            copyable: boolean;
             /** Format: uuid */
             id: string;
             name: string;
@@ -2063,6 +2082,9 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             lastUsedAt?: string;
+        };
+        ApiKeySecret: {
+            key: string;
         };
         CreatedApiKey: {
             /** Format: uuid */
@@ -3294,7 +3316,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Made; the key is shown only now */
+            /** @description Created */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -3306,6 +3328,30 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+        };
+    };
+    getApiKeySecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeySecret"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     deleteApiKey: {

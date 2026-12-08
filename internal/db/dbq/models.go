@@ -19,6 +19,7 @@ type ApiKey struct {
 	KeyHash    []byte
 	CreatedAt  time.Time
 	LastUsedAt *time.Time
+	KeySealed  []byte
 }
 
 type ArtJob struct {

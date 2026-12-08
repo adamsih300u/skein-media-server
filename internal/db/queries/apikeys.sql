@@ -1,16 +1,21 @@
 -- Long-lived keys (ADR 0015). Run as the owning role.
 
 -- name: CreateAPIKey :one
-INSERT INTO api_keys (id, user_id, name, scope, key_hash)
-VALUES (@id, @user_id, @name, @scope, @key_hash)
+INSERT INTO api_keys (id, user_id, name, scope, key_hash, key_sealed)
+VALUES (@id, @user_id, @name, @scope, @key_hash, @key_sealed)
 RETURNING *;
 
 -- name: ListAPIKeys :many
 -- The caller's own keys; an admin also sees every scan and server key.
-SELECT k.id, k.name, k.scope, k.created_at, k.last_used_at, u.name AS user_name
+SELECT k.id, k.name, k.scope, k.created_at, k.last_used_at, u.name AS user_name,
+       (k.key_sealed IS NOT NULL)::boolean AS copyable
 FROM api_keys k JOIN users u ON u.id = k.user_id
 WHERE k.user_id = @user_id OR (@is_admin::boolean AND k.scope <> 'app')
 ORDER BY k.created_at;
+
+-- name: GetSealedAPIKey :one
+SELECT key_sealed FROM api_keys
+WHERE id = @id AND (user_id = @user_id OR (@is_admin::boolean AND scope <> 'app'));
 
 -- name: DeleteAPIKey :one
 DELETE FROM api_keys

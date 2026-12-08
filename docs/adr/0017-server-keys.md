@@ -1,6 +1,6 @@
 # 0017. Server keys: one admin key that syncs every user
 
-- Status: Accepted
+- Status: Superseded by 0025
 - Date: 2026-12-07
 - Supersedes: 0016
 

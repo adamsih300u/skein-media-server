@@ -41,8 +41,8 @@ type Service struct {
 	dataDir  string
 }
 
-// NewService returns a Service backed by pool. dataDir holds the setup-code
-// file while setup is pending.
+// NewService returns a Service backed by pool. dataDir holds the key secret,
+// and the setup-code file while setup is pending.
 func NewService(pool *pgxpool.Pool, dataDir string) *Service {
 	return &Service{
 		pool: pool, q: dbq.New(pool), cache: newTokenCache(30*time.Second, 50_000),

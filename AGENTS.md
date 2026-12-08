@@ -9,6 +9,15 @@ Goal: a best-of-breed media server and client system, on par with Plex, Emby and
 - New endpoints go into `api/openapi/skein.yaml` first; clients are generated from it (`make gen`).
 - Licence is AGPL-3.0. Borrowed code carries its notice in `NOTICE`.
 
+## Writing
+For all text people read: screens, errors, API descriptions and docs.
+- Say what it does, then what the reader must do. Cut background and reassurance.
+- Short sentences, one idea each. Present tense, active voice, "you".
+- Help under a heading is at most two sentences. Put settings in a list of label and value, and steps in a numbered list.
+- State a risk once, where the reader acts on it.
+- One term per thing everywhere. Match another app's labels exactly when telling the reader what to click there.
+- Errors say what failed and what to do next.
+
 ## Decisions (ADRs)
 - Every decision that is costly to reverse gets an ADR in `docs/adr/`. Copy `0000-template.md`.
 - Number ADRs in order. Never edit an accepted ADR's decision: write a new one that supersedes it and mark the old one `Superseded by NNNN`.

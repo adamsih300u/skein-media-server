@@ -6,7 +6,7 @@
 
 <h2>Sonarr, Radarr and Lidarr</h2>
 <p class="muted">
-  Have them tell Skein as soon as files change. In each app, add <b>Settings, Connect, Emby / Jellyfin</b> and fill in:
+  To scan as soon as files change, add <b>Settings &gt; Connect &gt; Emby / Jellyfin</b> in each app:
 </p>
 <dl>
   <dt>Host</dt>
@@ -16,13 +16,12 @@
   <dt>Use SSL</dt>
   <dd>{secure ? "on" : "off"}</dd>
   <dt>API key</dt>
-  <dd>a scan key from below</dd>
+  <dd>a scan key</dd>
   <dt>Send notifications</dt>
   <dd>off</dd>
 </dl>
 <p class="muted">
-  A scan key can only ask for scans. Scripts may instead POST to
-  <code>{location.origin}/api/v1/hooks/scan</code> with the key in an <code>X-Api-Key</code> header.
+  Scripts can POST to <code>{location.origin}/api/v1/hooks/scan</code> with the key in an <code>X-Api-Key</code> header.
 </p>
 <ApiKeysPanel scope="scan" suggest="Sonarr" />
 

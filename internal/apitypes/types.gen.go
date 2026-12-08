@@ -786,6 +786,8 @@ type AdminTags struct {
 
 // ApiKey defines model for ApiKey.
 type ApiKey struct {
+	// Copyable False for keys created before copying existed
+	Copyable   bool               `json:"copyable"`
 	CreatedAt  time.Time          `json:"createdAt"`
 	Id         openapi_types.UUID `json:"id"`
 	LastUsedAt *time.Time         `json:"lastUsedAt,omitempty"`
@@ -798,6 +800,11 @@ type ApiKey struct {
 
 // ApiKeyScope app acts as its owner on the Jellyfin API, without admin rights; scan only asks for scans; server syncs any user's watched marks (admin)
 type ApiKeyScope string
+
+// ApiKeySecret defines model for ApiKeySecret.
+type ApiKeySecret struct {
+	Key string `json:"key"`
+}
 
 // Appearance defines model for Appearance.
 type Appearance struct {
@@ -2403,6 +2410,9 @@ type ServerInterface interface {
 	// DeleteApiKey Revoke a key
 	// (DELETE /account/keys/{id})
 	DeleteApiKey(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetApiKeySecret Read a key again, to copy it
+	// (GET /account/keys/{id}/secret)
+	GetApiKeySecret(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(w http.ResponseWriter, r *http.Request)
@@ -2850,6 +2860,32 @@ func (siw *ServerInterfaceWrapper) DeleteApiKey(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DeleteApiKey(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetApiKeySecret operation middleware
+func (siw *ServerInterfaceWrapper) GetApiKeySecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetApiKeySecret(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6128,6 +6164,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/hooks/scan", wrapper.ScanHook)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/keys", wrapper.ListApiKeys)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/keys", wrapper.CreateApiKey)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/keys/{id}/secret", wrapper.GetApiKeySecret)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/account/keys/{id}", wrapper.DeleteApiKey)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/setup", wrapper.GetSetupState)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/setup", wrapper.CompleteSetup)
@@ -6468,6 +6505,56 @@ func (response DeleteApiKey401JSONResponse) VisitDeleteApiKeyResponse(w http.Res
 type DeleteApiKey404JSONResponse Error
 
 func (response DeleteApiKey404JSONResponse) VisitDeleteApiKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiKeySecretRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetApiKeySecretResponseObject interface {
+	VisitGetApiKeySecretResponse(w http.ResponseWriter) error
+}
+
+type GetApiKeySecret200JSONResponse ApiKeySecret
+
+func (response GetApiKeySecret200JSONResponse) VisitGetApiKeySecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiKeySecret401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetApiKeySecret401JSONResponse) VisitGetApiKeySecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetApiKeySecret404JSONResponse Error
+
+func (response GetApiKeySecret404JSONResponse) VisitGetApiKeySecretResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -13193,6 +13280,9 @@ type StrictServerInterface interface {
 	// DeleteApiKey Revoke a key
 	// (DELETE /account/keys/{id})
 	DeleteApiKey(ctx context.Context, request DeleteApiKeyRequestObject) (DeleteApiKeyResponseObject, error)
+	// GetApiKeySecret Read a key again, to copy it
+	// (GET /account/keys/{id}/secret)
+	GetApiKeySecret(ctx context.Context, request GetApiKeySecretRequestObject) (GetApiKeySecretResponseObject, error)
 	// ChangePassword Change your own password; your other sessions end
 	// (PUT /account/password)
 	ChangePassword(ctx context.Context, request ChangePasswordRequestObject) (ChangePasswordResponseObject, error)
@@ -13729,6 +13819,32 @@ func (sh *strictHandler) DeleteApiKey(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DeleteApiKeyResponseObject); ok {
 		if err := validResponse.VisitDeleteApiKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetApiKeySecret operation middleware
+func (sh *strictHandler) GetApiKeySecret(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetApiKeySecretRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetApiKeySecret(ctx, request.(GetApiKeySecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetApiKeySecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetApiKeySecretResponseObject); ok {
+		if err := validResponse.VisitGetApiKeySecretResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

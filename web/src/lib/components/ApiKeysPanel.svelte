@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ApiKey, ApiKeyScope } from "../api/client";
-  import { createApiKey, deleteApiKey, listApiKeys } from "../api/keyEndpoints";
+  import { createApiKey, deleteApiKey, getApiKeySecret, listApiKeys } from "../api/keyEndpoints";
+  import CopyButton from "./CopyButton.svelte";
 
   interface Props {
     scope: ApiKeyScope;
@@ -11,7 +12,6 @@
 
   let keys = $state<ApiKey[]>([]);
   let name = $state("");
-  let made = $state<string | null>(null);
   let busy = $state(false);
   let error = $state<string | null>(null);
 
@@ -24,7 +24,7 @@
     busy = true;
     error = null;
     try {
-      made = (await createApiKey(name.trim() || suggest, scope)).key;
+      await createApiKey(name.trim() || suggest, scope);
       name = "";
       await load();
     } catch (err) {
@@ -36,7 +36,6 @@
 
   async function revoke(k: ApiKey): Promise<void> {
     if (!confirm(`"${k.name}" will stop working. Continue?`)) return;
-    made = null;
     await deleteApiKey(k.id).then(load, fail);
   }
 
@@ -48,19 +47,17 @@
     {#each keys as k (k.id)}
       <li>
         <span>{k.name}</span>
-        <span class="muted">made {day(k.createdAt)}, {k.lastUsedAt ? `last used ${day(k.lastUsedAt)}` : "never used"}</span>
+        {#if k.copyable}<CopyButton label="Copy key" value={() => getApiKeySecret(k.id)} />{/if}
+        <span class="muted">created {day(k.createdAt)}, {k.lastUsedAt ? `last used ${day(k.lastUsedAt)}` : "never used"}{k.copyable ? "" : ", too old to copy"}</span>
         <button class="link" onclick={() => revoke(k)}>Revoke</button>
       </li>
     {/each}
   </ul>
 {/if}
-{#if made}
-  <p class="new">Copy this key now, it is not shown again: <code>{made}</code></p>
-{/if}
 {#if error}<p class="error">{error}</p>{/if}
 <form onsubmit={add}>
   <input aria-label="Key name" placeholder={suggest} maxlength="80" bind:value={name} />
-  <button disabled={busy}>Make a key</button>
+  <button disabled={busy}>Create key</button>
 </form>
 
 <style>
@@ -85,10 +82,6 @@
   .muted {
     color: var(--muted);
     font-size: 0.85rem;
-  }
-  .new code {
-    overflow-wrap: anywhere;
-    user-select: all;
   }
   .error {
     color: var(--error);
