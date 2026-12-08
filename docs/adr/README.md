@@ -27,5 +27,6 @@
 | 0023 | Live TV is granted like a library | Accepted |
 | 0024 | Music files own their names, years and genres | Accepted |
 | 0025 | API keys can be copied again | Accepted |
+| 0026 | The language filter mutes during playback | Proposed |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.
