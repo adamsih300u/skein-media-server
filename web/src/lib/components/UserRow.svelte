@@ -64,7 +64,7 @@
   <td class="muted">
     {user.allLibraries
       ? "All libraries"
-      : access.join(", ") || "No libraries"}{user.allowTags.length + user.blockTags.length > 0 ? " · tag rules" : ""}{user.budget ? ` · ${user.budget.maxMinutes} min per ${user.budget.windowHours} h` : ""}
+      : access.join(", ") || "No libraries"}{user.allowTags.length + user.blockTags.length > 0 ? " · tag rules" : ""}{user.languageFilter ? " · language filter" : ""}{user.budget ? ` · ${user.budget.maxMinutes} min per ${user.budget.windowHours} h` : ""}
   </td>
   <td><button onclick={() => (open = !open)}>{open ? "Close" : "Edit"}</button></td>
 </tr>
@@ -85,6 +85,10 @@
         <label class="check">
           <input type="checkbox" checked={user.podcasts} disabled={busy} onchange={(e) => patch({ podcasts: e.currentTarget.checked })} />
           Podcasts (they follow their own feeds; the server downloads the latest episodes)
+        </label>
+        <label class="check">
+          <input type="checkbox" checked={user.languageFilter} disabled={busy} onchange={(e) => patch({ languageFilter: e.currentTarget.checked })} />
+          Language filter (mutes swearing in analyzed titles)
         </label>
         <fieldset>
           <legend>Libraries</legend>

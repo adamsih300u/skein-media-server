@@ -41,5 +41,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Scan settings and scan keys (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Copy API keys and the app password again (ADR 0025) | built, awaiting check | no (keys are managed on web) | no (same) | no (same) |
 | App keys for sync tools (account page, ADR 0015) | built, awaiting check | no (made once, on web) | no (same) | no (same) |
+| Language filter: mutes and the Not filtered mark (server side, ADR 0026) | built, awaiting check | built, awaiting TestFlight check | no (no app yet; Jellyfin apps get mutes, no mark) | no (no app yet; same) |
+| Language filter admin: queue, words, review, per user | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Live TV: guide and watching, granted like a library (ADR 0023) | built, awaiting check | no (web first; server ready) | no (no app yet) | no (no app yet; Jellyfin apps not served) |
 | Live TV sources and channels (admin, ADR 0022) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |

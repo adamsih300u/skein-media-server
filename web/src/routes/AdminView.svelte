@@ -4,6 +4,7 @@
   import AppearanceAdmin from "../lib/components/AppearanceAdmin.svelte";
   import Attribution from "../lib/components/Attribution.svelte";
   import LiveTvAdmin from "../lib/components/livetv/LiveTvAdmin.svelte";
+  import LanguageAdmin from "../lib/components/language/LanguageAdmin.svelte";
   import LibrariesAdmin from "../lib/components/LibrariesAdmin.svelte";
   import NetworkSettings from "../lib/components/NetworkSettings.svelte";
   import NowPlaying from "../lib/components/NowPlaying.svelte";
@@ -26,6 +27,7 @@
     libraries: "Libraries",
     scanning: "Scanning",
     users: "Users",
+    language: "Language filter",
     livetv: "Live TV",
     keys: "API keys",
     appearance: "Appearance",
@@ -72,6 +74,8 @@
     <ScanAdmin />
   {:else if tab === "users"}
     <UsersAdmin {libraries} />
+  {:else if tab === "language"}
+    <LanguageAdmin />
   {:else if tab === "livetv"}
     <LiveTvAdmin />
   {:else if tab === "keys"}

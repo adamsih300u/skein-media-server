@@ -1,11 +1,15 @@
 # Plan: Language filter (2026-12-08)
 
-Mute swearing during playback. See ADR 0026. Build the screens only after the accuracy test passes.
+Mute swearing during playback. See ADR 0026 and 0027. Built on 2026-12-08.
 
 ## Timing words
 1. A speech engine transcribes the title and gives each word a time.
 2. Skein compares the result with the title's text subtitles.
-3. If the engine misses a listed word, Skein mutes the whole subtitle line.
+3. If the engine misses a listed word, or hears it unsurely, Skein mutes the whole subtitle line.
+4. In surround sound, the engine hears the centre channel only.
+5. Each mute starts 0.2 s early and ends 0.2 s late.
+
+The unsure rule, the centre channel and the wider mutes came after the trial. They are not measured.
 
 ## Trial
 10 minutes of *Patriots Day* with 68 listed swear words. Both engines used medium.en with 4 threads on a busy host.
@@ -22,7 +26,7 @@ Mute swearing during playback. See ADR 0026. Build the screens only after the ac
 - whisper.cpp invents a repeated line from 393 to 411 s.
 
 ## Engine
-Use faster-whisper, if its clip passes the accuracy test. It matches more words, silences less and invents no repeated line.
+Skein uses faster-whisper. It matches more words, silences less and invents no repeated line.
 
 ## Accuracy test
 1. Make muted copies of three clips from different films.
@@ -32,8 +36,10 @@ Use faster-whisper, if its clip passes the accuracy test. It matches more words,
 | Clip | Result |
 |---|---|
 | *Patriots Day* | Pass |
-| *Plane* | Not heard yet |
-| *Twisters* | Not heard yet |
+| *Plane* | Waived |
+| *Twisters* | Waived |
+
+On *Patriots Day* a little swearing slipped through in noisy scenes.
 
 ## Admin screens
 Choose **Filter language** on a movie, episode, season or series. Manage the rest in **Admin > Language filter**.
@@ -50,7 +56,7 @@ Words tab. One list applies to every filtered user (decided 2026-12-08):
 
 Review, per title:
 - Each mute with its time, word and subtitle line
-- Actions: Play, Unmute, Restore
+- Actions: Unmute, Restore, Mute line
 - Marks on whole-line mutes and judgement calls
 
 Turn the filter on for a user in **Admin > Users**.
@@ -58,13 +64,6 @@ Turn the filter on for a user in **Admin > Users**.
 ## Improve
 - Speed up analysis. At the trial rate, a two-hour film takes about 21 hours.
 - Try forced alignment: time the subtitle words against the audio. This can replace most whole-line mutes.
-
-## Build order
-1. Analysis job and stored mute times.
-2. Mute in converted audio. Refuse direct play and downloads to filtered users.
-3. Admin screens: titles, words, users. Add `skein.yaml` endpoints first.
-4. Review list for words the engine misses.
-5. **Not filtered** mark. Fill in `docs/parity.md`.
 
 ## Subtitle coverage
 Counted on 2026-12-08 from the tracks inside each file. Subtitle files beside a video add few movies.
@@ -75,6 +74,8 @@ Counted on 2026-12-08 from the tracks inside each file. Subtitle files beside a 
 | TV | 36283 | 15026 |
 
 ## Open
-- Titles with no text subtitles: mark them **Not filtered** (recommended), or mute from the engine alone.
-- A subtitle file that is out of step needs detection.
+- Play a mute from the review list.
+- Detect a subtitle file that is out of step.
 - A swear word that the subtitles omit depends on the engine alone.
+- Subtitles on screen still show the words.
+- Publish the speech image.

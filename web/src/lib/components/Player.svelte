@@ -259,6 +259,9 @@
       {#if room.status === "closed"}{room.error}{:else if room.state}Watching together: {room.state.members.join(", ")}{:else}Joining the room&hellip;{/if}
     </p>
   {/if}
+  {#if plan?.languageFilter === "notFiltered"}
+    <p class="room unfiltered" class:idle={!idle.awake && !ctl.paused}>Not filtered</p>
+  {/if}
   {#if plan && showStats}<StatsOverlay {plan} {video} bandwidth={() => hls?.bandwidth() ?? 0} />{/if}
   {#if problem}<p class="note problem" role="alert">{problem}</p>{/if}
 </dialog>
@@ -323,6 +326,9 @@
     font-size: 0.85rem;
     background: #000a;
     transition: opacity 0.3s;
+  }
+  .unfiltered {
+    top: 3.25rem;
   }
   .room.idle {
     opacity: 0;

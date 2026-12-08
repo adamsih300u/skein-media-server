@@ -1,8 +1,8 @@
 # 0026. The language filter mutes during playback
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
-- Accept when the accuracy test in `docs/plans/language-filter.md` passes.
+- The admin passed one test clip and waived the other two. Some words slip through in noisy scenes.
 
 ## Context
 Admins want swearing muted. Cens-arr does this by adding a muted audio track to

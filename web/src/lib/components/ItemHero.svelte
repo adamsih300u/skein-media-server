@@ -8,6 +8,7 @@
   import { isWatchable } from "../watchable";
   import { session } from "../session.svelte";
   import EditDialog from "./EditDialog.svelte";
+  import FilterButton from "./language/FilterButton.svelte";
   import RecommendDialog from "./RecommendDialog.svelte";
   import TagDialog from "./TagDialog.svelte";
   import UserDataButtons from "./UserDataButtons.svelte";
@@ -64,6 +65,9 @@
       <RecommendDialog itemId={item.id} />
       {#if session.user?.isAdmin}
         <EditDialog itemId={item.id} onsaved={onedited} />
+        {#if item.kind === "movie" || episode || item.kind === "series" || item.kind === "season"}
+          <FilterButton itemId={item.id} />
+        {/if}
         {#if item.kind === "album" || item.kind === "track"}
           <TagDialog itemId={item.id} album={item.kind === "album"} onsaved={onedited} />
         {/if}
