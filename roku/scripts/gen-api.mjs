@@ -9,11 +9,15 @@ const schemas = spec.components.schemas;
 const TYPES = [
   "Session", "CodeSignInRequest", "CodeSignIn", "CodeClaim", "Library", "ItemDetail", "ItemPage",
   "PlaybackRequest", "PlaybackPlan", "SubtitleFormat", "ProgressReport", "NowPlayingReport", "BudgetStatus", "Error",
+  "Chapter", "Extra", "UserData", "RecommendationPage", "RecommendTargets", "RecommendRequest", "FolderList",
 ];
 const OPERATIONS = [
   "startCodeSignIn", "claimCodeSignIn", "logout", "listLibraries", "listItems", "latestItems",
   "resumeItems", "getItem", "planPlayback", "reportProgress", "reportNowPlaying", "stopNowPlaying",
   "getSubtitle", "getItemImage",
+  "listChapters", "followingEpisode", "nextUpItems", "listItemExtras", "markPlayed", "markUnplayed",
+  "addFavorite", "removeFavorite", "getRecommendTargets", "recommendItem", "listRecommendations",
+  "endRecommendation", "listFolders",
 ];
 
 const refName = (s) => s?.$ref?.split("/").pop();

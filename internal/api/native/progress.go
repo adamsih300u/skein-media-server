@@ -29,13 +29,6 @@ func (s *Server) ResumeItems(ctx context.Context, req apitypes.ResumeItemsReques
 	if err != nil {
 		return nil, err
 	}
-	tags, err := s.Art.Tags(ctx, page.Items)
-	if err != nil {
-		return nil, err
-	}
-	out := apitypes.ResumeItems200JSONResponse{Total: page.Total, Items: make([]apitypes.Item, len(page.Items))}
-	for i, it := range page.Items {
-		out.Items[i] = itemBody(it, tags[it.ID], page.UserData[it.ID])
-	}
-	return out, s.nameParents(ctx, page.Items, out.Items)
+	out, err := s.itemPage(ctx, page)
+	return apitypes.ResumeItems200JSONResponse(out), err
 }

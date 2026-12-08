@@ -33,6 +33,10 @@ namespace Api
         optional leftMinutes as integer
         optional nextAt as string
     end interface
+    interface Chapter
+        startMs as longinteger
+        title as string
+    end interface
     interface CodeClaim
         secret as string
     end interface
@@ -61,6 +65,38 @@ namespace Api
     end interface
     interface Error
         message as string
+    end interface
+    interface Extra
+        id as string
+        parentId as string
+        kind as string
+        heading as string
+        name as string
+        optional durationMs as longinteger
+        optional width as integer
+        optional height as integer
+        optional container as string
+        optional sizeBytes as longinteger
+    end interface
+    enum ExtraKind
+        trailer = "trailer"
+        behindthescenes = "behindthescenes"
+        deletedscene = "deletedscene"
+        featurette = "featurette"
+        interview = "interview"
+        scene = "scene"
+        short = "short"
+        clip = "clip"
+        other = "other"
+    end enum
+    interface Folder
+        name as string
+        folder as string
+        count as integer
+    end interface
+    interface FolderList
+        folders as Folder[]
+        optional tags as string[]
     end interface
     interface Item
         id as string
@@ -221,6 +257,28 @@ namespace Api
     interface ProgressReport
         positionMs as longinteger
     end interface
+    interface Recipient
+        id as string
+        name as string
+    end interface
+    interface RecommendRequest
+        toUser as string
+        optional note as string
+    end interface
+    interface RecommendTargets
+        candidates as Recipient[]
+        sent as SentRecommendation[]
+    end interface
+    interface Recommendation
+        id as string
+        from as string
+        note as string
+        createdAt as string
+        item as Item
+    end interface
+    interface RecommendationPage
+        items as Recommendation[]
+    end interface
     interface ReplayGain
         optional trackGain as float
         optional trackPeak as float
@@ -239,6 +297,12 @@ namespace Api
         filesSeen as integer
         filesProbed as integer
         optional finishedAt as string
+    end interface
+    interface SentRecommendation
+        id as string
+        to as Recipient
+        note as string
+        createdAt as string
     end interface
     interface Session
         token as string
@@ -307,5 +371,44 @@ namespace Api
     end function
     function getItemImage(id as string, kind as string) as Route
         return { method: "GET", path: "/api/v1/items/" + id + "/images/" + kind }
+    end function
+    function listChapters(id as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/chapters" }
+    end function
+    function followingEpisode(id as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/next" }
+    end function
+    function nextUpItems() as Route
+        return { method: "GET", path: "/api/v1/items/next-up" }
+    end function
+    function listItemExtras(id as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/extras" }
+    end function
+    function markPlayed(id as string) as Route
+        return { method: "PUT", path: "/api/v1/items/" + id + "/played" }
+    end function
+    function markUnplayed(id as string) as Route
+        return { method: "DELETE", path: "/api/v1/items/" + id + "/played" }
+    end function
+    function addFavorite(id as string) as Route
+        return { method: "PUT", path: "/api/v1/items/" + id + "/favorite" }
+    end function
+    function removeFavorite(id as string) as Route
+        return { method: "DELETE", path: "/api/v1/items/" + id + "/favorite" }
+    end function
+    function getRecommendTargets(id as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/recommendations" }
+    end function
+    function recommendItem(id as string) as Route
+        return { method: "POST", path: "/api/v1/items/" + id + "/recommendations" }
+    end function
+    function listRecommendations() as Route
+        return { method: "GET", path: "/api/v1/recommendations" }
+    end function
+    function endRecommendation(id as string) as Route
+        return { method: "DELETE", path: "/api/v1/recommendations/" + id }
+    end function
+    function listFolders(id as string) as Route
+        return { method: "GET", path: "/api/v1/libraries/" + id + "/folders" }
     end function
 end namespace

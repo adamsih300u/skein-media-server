@@ -18,6 +18,36 @@ namespace Format
         return (mins \ 60).ToStr() + "h " + (mins mod 60).ToStr() + "m"
     end function
 
+    ' The clock time a video with this much left ends: 9:42 PM.
+    function endsAt(leftMs as integer) as string
+        when = CreateObject("roDateTime")
+        when.FromSeconds(when.AsSeconds() + leftMs \ 1000)
+        when.ToLocalTime()
+        hour = when.GetHours()
+        half = "AM"
+        if hour >= 12 then half = "PM"
+        hour = hour mod 12
+        if hour = 0 then hour = 12
+        return hour.ToStr() + ":" + Right("0" + when.GetMinutes().ToStr(), 2) + " " + half
+    end function
+
+    ' An audio track as people tell them apart: "eng  5.1  Commentary".
+    function track(stream as Api.MediaStream) as string
+        parts = []
+        if stream.language <> invalid then parts.push(stream.language)
+        if stream.channels <> invalid
+            layout = stream.channels.ToStr() + " channels"
+            if stream.channels = 1 then layout = "Mono"
+            if stream.channels = 2 then layout = "Stereo"
+            if stream.channels = 6 then layout = "5.1"
+            if stream.channels = 8 then layout = "7.1"
+            parts.push(layout)
+        end if
+        if stream.title <> invalid then parts.push(stream.title)
+        if parts.count() = 0 then parts.push("Track " + stream.index.ToStr())
+        return parts.join("  ")
+    end function
+
     ' S2 E5 for an episode, else the year.
     function itemLine(item as Api.Item) as string
         if item.kind = "episode" and item.indexNumber <> invalid

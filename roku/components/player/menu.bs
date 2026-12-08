@@ -1,0 +1,88 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/format.bs"
+
+' The player's menu: audio track, chapters, next episode, start over.
+sub initMenu()
+    m.menu = m.top.findNode("menu")
+    m.menu.observeField("picked", "onPick")
+    m.menu.observeField("dismissed", "closeMenu")
+    m.chapters = []
+end sub
+
+sub onChapters(event as object)
+    result = event.getData()
+    if result.status = 200 then m.chapters = result.body
+end sub
+
+sub openMenu()
+    choices = []
+    if m.plan.audioTracks <> invalid
+        if m.plan.audioTracks.count() > 1 then choices.push({ label: "Audio track", action: "audioList" })
+    end if
+    if m.chapters.count() > 0 then choices.push({ label: "Chapters", action: "chapterList" })
+    if m.following <> invalid then choices.push({ label: "Next episode", action: "next" })
+    choices.push({ label: "Start over", action: "seek", value: 0 })
+    left = Int((m.video.duration - m.video.position) * 1000)
+    m.menu.content = { title: m.top.params.title, note: "Ends at " + Format.endsAt(left), choices: choices }
+end sub
+
+sub openAudio()
+    choices = []
+    index = 0
+    for each stream in m.plan.audioTracks
+        if m.plan.audioIndex <> invalid
+            if stream.index = m.plan.audioIndex then index = choices.count()
+        end if
+        choices.push({ label: Format.track(stream), action: "audio", value: stream.index })
+    end for
+    m.menu.content = { title: "Audio track", choices: choices, index: index }
+end sub
+
+sub openChapters()
+    choices = []
+    index = 0
+    for each chapter in m.chapters
+        if chapter.startMs <= m.video.position * 1000 then index = choices.count()
+        name = chapter.title
+        if name = "" then name = "Chapter " + (choices.count() + 1).ToStr()
+        choices.push({ label: Format.clock(chapter.startMs) + "  " + name, action: "seek", value: chapter.startMs })
+    end for
+    m.menu.content = { title: "Chapters", choices: choices, index: index }
+end sub
+
+sub onPick(event as object)
+    choice = event.getData()
+    if choice.action = "audioList"
+        openAudio()
+    else if choice.action = "chapterList"
+        openChapters()
+    else
+        closeMenu()
+        if choice.action = "next" then playNext(0)
+        if choice.action = "seek" then m.video.seek = choice.value / 1000
+        if choice.action = "audio" then switchAudio(choice.value)
+    end if
+end sub
+
+sub closeMenu()
+    if m.upNext.visible
+        m.top.setFocus(true)
+    else
+        m.video.setFocus(true)
+    end if
+end sub
+
+' The server delivers the chosen track, so playback restarts where it was.
+sub switchAudio(index as integer)
+    if m.plan.audioIndex <> invalid
+        if index = m.plan.audioIndex then return
+    end if
+    m.startMs = Int(m.video.position * 1000)
+    report()
+    m.started = false
+    m.beat.control = "stop"
+    m.video.control = "stop"
+    m.audioIndex = index
+    m.status.text = "Changing audio..."
+    requestPlan()
+end sub

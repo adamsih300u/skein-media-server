@@ -1,0 +1,43 @@
+import "pkg:/source/lib/theme.gen.bs"
+
+' A panel of choices over the right of the screen. Back or Left closes it.
+' The caller takes the focus back on `picked` or `dismissed`.
+sub init()
+    colors = Theme.colors()
+    m.top.findNode("back").color = colors.panel
+    m.top.findNode("note").color = colors.muted
+    m.list = m.top.findNode("list")
+    m.list.observeField("itemSelected", "onSelected")
+    m.top.visible = false
+end sub
+
+sub onContent()
+    content = m.top.content
+    m.top.findNode("title").text = content.title
+    note = ""
+    if content.note <> invalid then note = content.note
+    m.top.findNode("note").text = note
+    items = CreateObject("roSGNode", "ContentNode")
+    for each choice in content.choices
+        items.createChild("ContentNode").title = choice.label
+    end for
+    m.list.content = items
+    m.top.visible = true
+    m.list.setFocus(true)
+    if content.index <> invalid then m.list.jumpToItem = content.index
+end sub
+
+sub onSelected()
+    choice = m.top.content.choices[m.list.itemSelected]
+    m.top.visible = false
+    m.top.picked = choice
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not m.top.visible then return false
+    if press and (key = "back" or key = "left")
+        m.top.visible = false
+        m.top.dismissed = true
+    end if
+    return true
+end function

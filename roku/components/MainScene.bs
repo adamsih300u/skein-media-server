@@ -63,6 +63,11 @@ sub onGo(event as object)
     go = event.getData()
     if go.back <> invalid
         if m.screens.getChildCount() > 1 then pop()
+    else if go.replace <> invalid
+        screen = top()
+        screen.closing = true
+        m.screens.removeChild(screen)
+        push(go.replace, go.params)
     else if go.reset <> invalid
         reset(go.reset)
     else

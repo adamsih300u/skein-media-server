@@ -1,11 +1,17 @@
 import "pkg:/source/api/schema.gen.bs"
 import "pkg:/source/lib/net.bs"
 import "pkg:/source/lib/device.bs"
+import "pkg:/source/lib/format.bs"
+import "pkg:/source/lib/theme.gen.bs"
+import "pkg:/components/player/stream.bs"
+import "pkg:/components/player/menu.bs"
+import "pkg:/components/player/upNext.bs"
 
 ' Asks the server how to play the title, plays it, and reports the position.
 ' The language filter's mutes are applied by the server.
 sub init()
     m.video = m.top.findNode("video")
+    m.video.observeField("state", "onState")
     m.status = m.top.findNode("status")
     m.mark = m.top.findNode("mark")
     m.hint = m.top.findNode("hint")
@@ -13,6 +19,8 @@ sub init()
     m.beat.observeField("fire", "report")
     m.markTimer = m.top.findNode("markTimer")
     m.markTimer.observeField("fire", "hideMark")
+    initMenu()
+    initUpNext()
     m.started = false
     m.lastMs = -1
     m.top.observeField("shown", "onShown")
@@ -22,11 +30,19 @@ end sub
 sub onShown()
     m.top.setFocus(true)
     m.status.text = "Loading " + m.top.params.title + "..."
+    send(Api.listChapters(m.top.params.id), "onChapters")
+    send(Api.followingEpisode(m.top.params.id), "onFollowing")
+    requestPlan()
+end sub
+
+sub requestPlan()
     send(Api.planPlayback(m.top.params.id), "onPlan", planRequest())
 end sub
 
 function planRequest() as Api.PlaybackRequest
-    return { capabilities: Device.capabilities() }
+    request = { capabilities: Device.capabilities() } as Api.PlaybackRequest
+    if m.audioIndex <> invalid then request.audioIndex = m.audioIndex
+    return request
 end function
 
 sub onPlan(event as object)
@@ -40,61 +56,9 @@ sub onPlan(event as object)
         m.status.text = failure(result) + " Press Back."
         return
     end if
-    play(result.body)
+    m.plan = result.body
+    play(m.plan)
 end sub
-
-sub play(plan as Api.PlaybackPlan)
-    content = CreateObject("roSGNode", "ContentNode")
-    content.title = m.top.params.title
-    if plan.mode = "direct"
-        content.url = m.global.server + plan.streamUrl
-        content.streamFormat = "mp4"
-        if plan.container = "matroska" then content.streamFormat = "mkv"
-    else
-        content.url = m.global.server + plan.hlsUrl
-        content.streamFormat = "hls"
-    end if
-    if not m.top.params.fromStart and plan.resumeMs <> invalid then content.PlayStart = plan.resumeMs / 1000
-    content.SubtitleTracks = subtitles(plan)
-
-    header = "Authorization: Bearer " + m.global.token
-    content.HttpHeaders = [header]
-    content.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
-    content.HttpSendClientCertificates = true
-    agent = CreateObject("roHttpAgent")
-    agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    agent.InitClientCertificates()
-    agent.AddHeader("Authorization", "Bearer " + m.global.token)
-    m.video.setHttpAgent(agent)
-
-    if plan.languageFilter <> invalid
-        if plan.languageFilter = "notFiltered"
-            m.mark.visible = true
-        end if
-    end if
-    m.hint.text = "No captions for this video"
-    if content.SubtitleTracks.count() > 0 then m.hint.text = "Press * for captions"
-    m.video.content = content
-    m.video.observeField("state", "onState")
-    m.video.setFocus(true)
-    m.video.control = "play"
-end sub
-
-function subtitles(plan as Api.PlaybackPlan) as object
-    tracks = []
-    if plan.subtitleTracks = invalid then return tracks
-    for each stream in plan.subtitleTracks
-        language = "und"
-        if stream.language <> invalid then language = stream.language
-        label = language
-        if stream.title <> invalid then label = stream.title
-        ' Roku loads separate subtitle files as SubRip only.
-        path = Api.getSubtitle(m.top.params.id, stream.index.ToStr()).path
-        url = m.global.server + path + "?format=" + Api.SubtitleFormat.srt
-        tracks.push({ TrackName: url, Language: language, Description: label })
-    end for
-    return tracks
-end function
 
 sub onState()
     state = m.video.state
@@ -110,7 +74,7 @@ sub onState()
     else if state = "paused"
         report()
     else if state = "finished"
-        m.top.go = { back: true }
+        finished()
     else if state = "error"
         m.beat.control = "stop"
         m.status.text = "Can't play this video: " + m.video.errorMsg + ". Press Back."
@@ -124,6 +88,7 @@ end sub
 sub report()
     if not m.started then return
     positionMs = Int(m.video.position * 1000)
+    if m.video.state = "finished" then positionMs = Int(m.video.duration * 1000)
     if positionMs <> m.lastMs
         m.lastMs = positionMs
         send(Api.reportProgress(m.top.params.id), "", progress(positionMs))
@@ -153,12 +118,26 @@ end sub
 
 sub onClosing()
     m.beat.control = "stop"
-    ' A finished video has no position left to read; report its length.
+    m.countdown.control = "stop"
     if m.started
-        positionMs = Int(m.video.position * 1000)
-        if m.video.state = "finished" then positionMs = Int(m.video.duration * 1000)
-        send(Api.reportProgress(m.top.params.id), "", progress(positionMs))
+        report()
         send(Api.stopNowPlaying(), "", invalid, { "id": m.top.params.id })
     end if
     m.video.control = "stop"
 end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if m.upNext.visible
+        if key = "OK" or key = "play"
+            playNext(0)
+            return true
+        end if
+        return false
+    end if
+    if m.started and (key = "up" or key = "down")
+        openMenu()
+        return true
+    end if
+    return false
+end function

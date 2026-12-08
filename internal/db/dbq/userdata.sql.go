@@ -50,6 +50,64 @@ func (q *Queries) EpisodeCounts(ctx context.Context, ids []uuid.UUID) ([]Episode
 	return items, nil
 }
 
+const followingEpisode = `-- name: FollowingEpisode :many
+SELECT n.id, n.library_id, n.parent_id, n.series_id, n.kind, n.key, n.path, n.name, n.sort_name, n.year, n.index_number, n.parent_index_number, n.size_bytes, n.mtime, n.duration_ms, n.container, n.width, n.height, n.streams, n.date_added, n.date_modified, n.provider_ids, n.art_checked_at, n.tags FROM items c
+JOIN items n ON n.series_id = c.series_id AND n.kind = 'episode'
+WHERE c.id = $1 AND c.kind = 'episode'
+  AND (coalesce(c.parent_index_number, 0) > 0 OR coalesce(n.parent_index_number, 0) = 0)
+  AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), n.sort_name, n.id)
+    > (coalesce(c.parent_index_number, 0), coalesce(c.index_number, 0), c.sort_name, c.id)
+ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), n.sort_name, n.id
+LIMIT 1
+`
+
+// The episode after this one in the same show. A special is followed only by
+// another special, so the last special does not start the first season.
+func (q *Queries) FollowingEpisode(ctx context.Context, itemID uuid.UUID) ([]Item, error) {
+	rows, err := q.db.Query(ctx, followingEpisode, itemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Item{}
+	for rows.Next() {
+		var i Item
+		if err := rows.Scan(
+			&i.ID,
+			&i.LibraryID,
+			&i.ParentID,
+			&i.SeriesID,
+			&i.Kind,
+			&i.Key,
+			&i.Path,
+			&i.Name,
+			&i.SortName,
+			&i.Year,
+			&i.IndexNumber,
+			&i.ParentIndexNumber,
+			&i.SizeBytes,
+			&i.Mtime,
+			&i.DurationMs,
+			&i.Container,
+			&i.Width,
+			&i.Height,
+			&i.Streams,
+			&i.DateAdded,
+			&i.DateModified,
+			&i.ProviderIds,
+			&i.ArtCheckedAt,
+			&i.Tags,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const nextUpItems = `-- name: NextUpItems :many
 WITH watched AS (
     SELECT e.series_id, e.parent_index_number AS season, e.index_number AS number,

@@ -1,0 +1,57 @@
+import "pkg:/source/api/schema.gen.bs"
+
+' Hands the server's playback plan to the Video node.
+sub play(plan as Api.PlaybackPlan)
+    content = CreateObject("roSGNode", "ContentNode")
+    content.title = m.top.params.title
+    if plan.mode = "direct"
+        content.url = m.global.server + plan.streamUrl
+        content.streamFormat = "mp4"
+        if plan.container = "matroska" then content.streamFormat = "mkv"
+    else
+        content.url = m.global.server + plan.hlsUrl
+        content.streamFormat = "hls"
+    end if
+    ' m.startMs is set when the stream restarts, for another audio track.
+    if m.startMs <> invalid
+        content.PlayStart = m.startMs \ 1000
+    else if not m.top.params.fromStart and plan.resumeMs <> invalid
+        content.PlayStart = plan.resumeMs \ 1000
+    end if
+    content.SubtitleTracks = subtitles(plan)
+
+    header = "Authorization: Bearer " + m.global.token
+    content.HttpHeaders = [header]
+    content.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
+    content.HttpSendClientCertificates = true
+    agent = CreateObject("roHttpAgent")
+    agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    agent.InitClientCertificates()
+    agent.AddHeader("Authorization", "Bearer " + m.global.token)
+    m.video.setHttpAgent(agent)
+
+    if plan.languageFilter <> invalid
+        if plan.languageFilter = "notFiltered" then m.mark.visible = true
+    end if
+    m.hint.text = "Press Up for chapters and more."
+    if content.SubtitleTracks.count() > 0 then m.hint.text = "Press * for captions, Up for more."
+    m.video.content = content
+    m.video.setFocus(true)
+    m.video.control = "play"
+end sub
+
+function subtitles(plan as Api.PlaybackPlan) as object
+    tracks = []
+    if plan.subtitleTracks = invalid then return tracks
+    for each stream in plan.subtitleTracks
+        language = "und"
+        if stream.language <> invalid then language = stream.language
+        label = language
+        if stream.title <> invalid then label = stream.title
+        ' Roku loads separate subtitle files as SubRip only.
+        path = Api.getSubtitle(m.top.params.id, stream.index.ToStr()).path
+        url = m.global.server + path + "?format=" + Api.SubtitleFormat.srt
+        tracks.push({ TrackName: url, Language: language, Description: label })
+    end for
+    return tracks
+end function

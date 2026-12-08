@@ -150,6 +150,24 @@ func (s *Store) NextUp(ctx context.Context, series *uuid.UUID, limit int) (Page,
 	return page, err
 }
 
+// Following holds the episode after this one, if there is one. ErrNotFound
+// means the caller can't see the item.
+func (s *Store) Following(ctx context.Context, id uuid.UUID) (Page, error) {
+	if _, err := s.Item(ctx, id); err != nil {
+		return Page{}, err
+	}
+	var page Page
+	err := s.read(ctx, func(q *dbq.Queries, _ pgx.Tx) (err error) {
+		if page.Items, err = q.FollowingEpisode(ctx, id); err != nil {
+			return err
+		}
+		page.Total = len(page.Items)
+		page.UserData, err = userData(ctx, q, page.Items)
+		return err
+	})
+	return page, err
+}
+
 func deref[T any](p *T) T {
 	var zero T
 	if p == nil {

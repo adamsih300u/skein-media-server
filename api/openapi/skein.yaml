@@ -976,6 +976,40 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ItemPage" }
         "401": { $ref: "#/components/responses/Error" }
+  /items/next-up:
+    get:
+      operationId: nextUpItems
+      summary: The next episode of each show you are watching
+      description: >
+        The first unwatched episode after the furthest one you have watched,
+        most recently watched show first.
+      parameters:
+        - { name: seriesId, in: query, description: Only this show, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemPage" }
+        "401": { $ref: "#/components/responses/Error" }
+  /items/{id}/next:
+    get:
+      operationId: followingEpisode
+      summary: The episode that plays after this one
+      description: >
+        Holds one episode, or none after the last one. A special is followed
+        only by another special.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemPage" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items/{id}:
     get:
       operationId: getItem

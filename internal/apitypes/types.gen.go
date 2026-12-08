@@ -2419,6 +2419,13 @@ type LatestItemsParams struct {
 	Limit         *int  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// NextUpItemsParams defines parameters for NextUpItems.
+type NextUpItemsParams struct {
+	// SeriesId Only this show
+	SeriesId *openapi_types.UUID `form:"seriesId,omitempty" json:"seriesId,omitempty"`
+	Limit    *int                `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ResumeItemsParams defines parameters for ResumeItems.
 type ResumeItemsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -2726,6 +2733,9 @@ type ServerInterface interface {
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(w http.ResponseWriter, r *http.Request, params LatestItemsParams)
+	// NextUpItems The next episode of each show you are watching
+	// (GET /items/next-up)
+	NextUpItems(w http.ResponseWriter, r *http.Request, params NextUpItemsParams)
 	// ResumeItems Your unfinished movies and episodes, most recently watched first
 	// (GET /items/resume)
 	ResumeItems(w http.ResponseWriter, r *http.Request, params ResumeItemsParams)
@@ -2783,6 +2793,9 @@ type ServerInterface interface {
 	// WriteMusicTags Write tags into the files of an album or track (admin)
 	// (PUT /items/{id}/music-tags)
 	WriteMusicTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// FollowingEpisode The episode that plays after this one
+	// (GET /items/{id}/next)
+	FollowingEpisode(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// PlanPlayback How to play an item (or extra) on this client
 	// (POST /items/{id}/playback)
 	PlanPlayback(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -3693,6 +3706,52 @@ func (siw *ServerInterfaceWrapper) LatestItems(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// NextUpItems operation middleware
+func (siw *ServerInterfaceWrapper) NextUpItems(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params NextUpItemsParams
+
+	// ------------- Optional query parameter "seriesId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "seriesId", r.URL.Query(), &params.SeriesId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "seriesId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seriesId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.NextUpItems(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ResumeItems operation middleware
 func (siw *ServerInterfaceWrapper) ResumeItems(w http.ResponseWriter, r *http.Request) {
 
@@ -4331,6 +4390,32 @@ func (siw *ServerInterfaceWrapper) WriteMusicTags(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.WriteMusicTags(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FollowingEpisode operation middleware
+func (siw *ServerInterfaceWrapper) FollowingEpisode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FollowingEpisode(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6707,6 +6792,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/resume", wrapper.ResumeItems)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/next-up", wrapper.NextUpItems)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/next", wrapper.FollowingEpisode)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/extras", wrapper.ListItemExtras)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/me/now-playing", wrapper.StopNowPlaying)
@@ -7876,6 +7963,42 @@ func (response LatestItems401JSONResponse) VisitLatestItemsResponse(w http.Respo
 	return err
 }
 
+type NextUpItemsRequestObject struct {
+	Params NextUpItemsParams
+}
+
+type NextUpItemsResponseObject interface {
+	VisitNextUpItemsResponse(w http.ResponseWriter) error
+}
+
+type NextUpItems200JSONResponse ItemPage
+
+func (response NextUpItems200JSONResponse) VisitNextUpItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type NextUpItems401JSONResponse struct{ ErrorJSONResponse }
+
+func (response NextUpItems401JSONResponse) VisitNextUpItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ResumeItemsRequestObject struct {
 	Params ResumeItemsParams
 }
@@ -9009,6 +9132,56 @@ func (response WriteMusicTags409JSONResponse) VisitWriteMusicTagsResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowingEpisodeRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type FollowingEpisodeResponseObject interface {
+	VisitFollowingEpisodeResponse(w http.ResponseWriter) error
+}
+
+type FollowingEpisode200JSONResponse ItemPage
+
+func (response FollowingEpisode200JSONResponse) VisitFollowingEpisodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowingEpisode401JSONResponse struct{ ErrorJSONResponse }
+
+func (response FollowingEpisode401JSONResponse) VisitFollowingEpisodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FollowingEpisode404JSONResponse Error
+
+func (response FollowingEpisode404JSONResponse) VisitFollowingEpisodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -14249,6 +14422,9 @@ type StrictServerInterface interface {
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(ctx context.Context, request LatestItemsRequestObject) (LatestItemsResponseObject, error)
+	// NextUpItems The next episode of each show you are watching
+	// (GET /items/next-up)
+	NextUpItems(ctx context.Context, request NextUpItemsRequestObject) (NextUpItemsResponseObject, error)
 	// ResumeItems Your unfinished movies and episodes, most recently watched first
 	// (GET /items/resume)
 	ResumeItems(ctx context.Context, request ResumeItemsRequestObject) (ResumeItemsResponseObject, error)
@@ -14306,6 +14482,9 @@ type StrictServerInterface interface {
 	// WriteMusicTags Write tags into the files of an album or track (admin)
 	// (PUT /items/{id}/music-tags)
 	WriteMusicTags(ctx context.Context, request WriteMusicTagsRequestObject) (WriteMusicTagsResponseObject, error)
+	// FollowingEpisode The episode that plays after this one
+	// (GET /items/{id}/next)
+	FollowingEpisode(ctx context.Context, request FollowingEpisodeRequestObject) (FollowingEpisodeResponseObject, error)
 	// PlanPlayback How to play an item (or extra) on this client
 	// (POST /items/{id}/playback)
 	PlanPlayback(ctx context.Context, request PlanPlaybackRequestObject) (PlanPlaybackResponseObject, error)
@@ -15276,6 +15455,32 @@ func (sh *strictHandler) LatestItems(w http.ResponseWriter, r *http.Request, par
 	}
 }
 
+// NextUpItems operation middleware
+func (sh *strictHandler) NextUpItems(w http.ResponseWriter, r *http.Request, params NextUpItemsParams) {
+	var request NextUpItemsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.NextUpItems(ctx, request.(NextUpItemsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "NextUpItems")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(NextUpItemsResponseObject); ok {
+		if err := validResponse.VisitNextUpItemsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ResumeItems operation middleware
 func (sh *strictHandler) ResumeItems(w http.ResponseWriter, r *http.Request, params ResumeItemsParams) {
 	var request ResumeItemsRequestObject
@@ -15804,6 +16009,32 @@ func (sh *strictHandler) WriteMusicTags(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(WriteMusicTagsResponseObject); ok {
 		if err := validResponse.VisitWriteMusicTagsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FollowingEpisode operation middleware
+func (sh *strictHandler) FollowingEpisode(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request FollowingEpisodeRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.FollowingEpisode(ctx, request.(FollowingEpisodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FollowingEpisode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FollowingEpisodeResponseObject); ok {
+		if err := validResponse.VisitFollowingEpisodeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

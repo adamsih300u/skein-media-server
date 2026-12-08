@@ -1,0 +1,64 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/format.bs"
+import "pkg:/source/lib/theme.gen.bs"
+
+' The next episode plays by itself, unless several already have in a row.
+sub initUpNext()
+    colors = Theme.colors()
+    m.upNext = m.top.findNode("upNext")
+    m.top.findNode("upNextBack").color = colors.panel
+    m.top.findNode("upNextLine").color = colors.muted
+    m.countdown = m.top.findNode("countdown")
+    m.countdown.observeField("fire", "onCountdown")
+end sub
+
+sub onFollowing(event as object)
+    result = event.getData()
+    if result.status <> 200 then return
+    page = result.body as Api.ItemPage
+    if page.items.count() > 0 then m.following = page.items[0]
+end sub
+
+function autoPlayed() as integer
+    if m.top.params.autoCount = invalid then return 0
+    return m.top.params.autoCount
+end function
+
+sub finished()
+    m.beat.control = "stop"
+    report()
+    if m.following = invalid
+        m.top.go = { back: true }
+        return
+    end if
+    m.menu.visible = false
+    m.top.findNode("upNextTitle").text = "Up next: " + Format.itemLine(m.following) + "  " + m.following.name
+    m.secondsLeft = 10
+    if autoPlayed() < 3
+        showCountdown()
+        m.countdown.control = "start"
+    else
+        m.top.findNode("upNextLine").text = "Still watching? Press OK to play, or Back to stop."
+    end if
+    m.upNext.visible = true
+    m.top.setFocus(true)
+end sub
+
+sub showCountdown()
+    m.top.findNode("upNextLine").text = "Starts in " + m.secondsLeft.ToStr() + " seconds. Press OK to play now, or Back to stop."
+end sub
+
+sub onCountdown()
+    m.secondsLeft = m.secondsLeft - 1
+    if m.secondsLeft <= 0
+        playNext(autoPlayed() + 1)
+    else
+        showCountdown()
+    end if
+end sub
+
+sub playNext(autoCount as integer)
+    m.countdown.control = "stop"
+    params = { id: m.following.id, title: m.following.name, fromStart: false, autoCount: autoCount }
+    m.top.go = { replace: "PlayerScreen", params: params }
+end sub

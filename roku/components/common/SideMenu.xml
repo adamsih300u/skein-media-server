@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SideMenu" extends="Group">
+    <interface>
+        <!-- {title, note, choices: [{label, action, value}], index}. Setting it opens the menu. -->
+        <field id="content" type="assocarray" onChange="onContent" alwaysNotify="true" />
+        <field id="picked" type="assocarray" alwaysNotify="true" />
+        <field id="dismissed" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle id="back" translation="[1120, 0]" width="800" height="1080" />
+        <Label id="title" translation="[1170, 70]" width="700" font="font:LargeBoldSystemFont" />
+        <Label id="note" translation="[1170, 140]" width="700" wrap="true" maxLines="2" font="font:SmallSystemFont" />
+        <LabelList id="list" translation="[1170, 240]" itemSize="[700, 70]" numRows="10" />
+    </children>
+</component>

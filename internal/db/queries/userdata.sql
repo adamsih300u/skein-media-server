@@ -110,6 +110,18 @@ WHERE w.rn = 1
 ORDER BY w.last_at DESC NULLS LAST, i.id
 LIMIT @max_rows::int;
 
+-- name: FollowingEpisode :many
+-- The episode after this one in the same show. A special is followed only by
+-- another special, so the last special does not start the first season.
+SELECT n.* FROM items c
+JOIN items n ON n.series_id = c.series_id AND n.kind = 'episode'
+WHERE c.id = @item_id AND c.kind = 'episode'
+  AND (coalesce(c.parent_index_number, 0) > 0 OR coalesce(n.parent_index_number, 0) = 0)
+  AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), n.sort_name, n.id)
+    > (coalesce(c.parent_index_number, 0), coalesce(c.index_number, 0), c.sort_name, c.id)
+ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), n.sort_name, n.id
+LIMIT 1;
+
 -- name: ResumeItems :many
 -- The caller's unfinished titles, most recently watched first.
 SELECT i.* FROM items i
