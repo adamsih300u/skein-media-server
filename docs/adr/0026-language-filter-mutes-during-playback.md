@@ -13,10 +13,16 @@ Skein listens to a title once, stores the times of the words to mute, and
 silences them in the audio it sends. It never changes the file. An admin chooses
 which titles are analysed, which words count and which users get the filter.
 
+A title that is not analysed yet plays unfiltered for a filtered user. Skein
+marks it **Not filtered**. The server decides the mark, so every client agrees.
+
 ## Consequences
-- Every app gets the same result, and a filtered user cannot turn it off.
-- A filtered user's audio is always converted. Video can still pass through.
-- Direct play and downloads of the original file must be refused for filtered users.
-- A title that is not analysed yet is not filtered. The server must say so or hide it.
+- Every app gets the same mutes, and a filtered user cannot turn them off.
+- For an analysed title, a filtered user's audio is always converted. Video can
+  still pass through.
+- For an analysed title, Skein refuses direct play and downloads of the original
+  file to filtered users.
+- A filtered user can hear swearing in a title that is not analysed yet.
+- Skein's apps show the mark. Other apps that use the Jellyfin API may not.
 - Other media servers that read the same files do not get the filter.
 - Live TV is not filtered.
