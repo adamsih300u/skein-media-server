@@ -181,6 +181,33 @@ namespace Api
         audiobooks = "audiobooks"
         videos = "videos"
     end enum
+    interface LiveChannel
+        id as string
+        number as string
+        name as string
+        group as string
+        hasLogo as boolean
+        programs as LiveProgram[]
+    end interface
+    interface LiveGuide
+        from as string
+        to as string
+        channels as LiveChannel[]
+    end interface
+    interface LiveProgram
+        start as string
+        stop as string
+        title as string
+        optional subtitle as string
+        optional description as string
+        optional episode as string
+        optional rating as string
+        optional categories as string[]
+    end interface
+    interface LiveSession
+        sessionId as string
+        hlsUrl as string
+    end interface
     interface MediaStream
         index as integer
         type as string
@@ -536,5 +563,14 @@ namespace Api
     end function
     function getPodcastAudio(id as string) as Route
         return { method: "GET", path: "/api/v1/podcast-episodes/" + id + "/audio" }
+    end function
+    function getLiveGuide() as Route
+        return { method: "GET", path: "/api/v1/livetv/guide" }
+    end function
+    function playLiveChannel(id as string) as Route
+        return { method: "POST", path: "/api/v1/livetv/channels/" + id + "/play" }
+    end function
+    function stopLiveSession(session as string) as Route
+        return { method: "DELETE", path: "/api/v1/livetv/sessions/" + session }
     end function
 end namespace

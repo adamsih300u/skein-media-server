@@ -1,6 +1,6 @@
 # Skein for Roku
 
-Plays your movies and shows on a Roku. You load it yourself with developer mode.
+Plays your videos, music, audiobooks, podcasts and Live TV on a Roku. You load it yourself with developer mode.
 
 ## Turn on developer mode
 1. On the Roku remote, press **Home** three times, **Up** twice, then **Right, Left, Right, Left, Right**.
@@ -17,6 +17,9 @@ Plays your movies and shows on a Roku. You load it yourself with developer mode.
 1. Open the address the TV shows.
 2. Sign in and type the code.
 
+## On the home screen
+Press **\*** to search, open your favorites or sign out.
+
 ## While a video plays
 | To | Press |
 |----|-------|
@@ -24,7 +27,18 @@ Plays your movies and shows on a Roku. You load it yourself with developer mode.
 | Pause or play | **Play/Pause** |
 | Skip back or forward | **Left** / **Right**, or **Rewind** / **Fast forward** |
 | Replay the last few seconds | **Instant replay** |
+| Pick an audio track or chapter, start over, or play the next episode | **Up** |
 | Stop | **Back** |
+
+## While audio plays
+Music keeps playing while you browse. Open **Now playing** on the home screen to return to it.
+
+| To | Press |
+|----|-------|
+| Pause or play | **OK** or **Play/Pause** |
+| Previous or next track, or chapter | **Left** / **Right** |
+| Skip 30 seconds | **Rewind** / **Fast forward** |
+| Open the queue, shuffle, repeat, bookmarks and the sleep timer | **\*** |
 
 ## Develop
 | Task | Command (in `roku/`) |

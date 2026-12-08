@@ -1,0 +1,60 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/media.bs"
+
+' One live channel. Leaving it frees the tuner.
+sub init()
+    m.video = m.top.findNode("video")
+    m.video.observeField("state", "onState")
+    m.status = m.top.findNode("status")
+    m.session = ""
+    m.top.observeField("shown", "onShown")
+    m.top.observeField("closing", "onClosing")
+end sub
+
+sub onShown()
+    m.top.setFocus(true)
+    m.global.audio.command = { name: "stop" }
+    m.status.text = "Tuning " + m.top.params.title + "..."
+    send(Api.playLiveChannel(m.top.params.id), "onTuned")
+end sub
+
+sub onTuned(event as object)
+    result = event.getData()
+    if result.status <> 200
+        if not m.top.closing then m.status.text = failure(result) + " Press Back."
+        return
+    end if
+    tuned = result.body as Api.LiveSession
+    ' Back was pressed while tuning: give the tuner straight back.
+    if m.top.closing
+        send(Api.stopLiveSession(tuned.sessionId))
+        return
+    end if
+    m.session = tuned.sessionId
+    content = CreateObject("roSGNode", "ContentNode")
+    content.title = m.top.params.title
+    content.url = m.global.server + tuned.hlsUrl
+    content.streamFormat = "hls"
+    content.live = true
+    secureStream(m.video, content)
+    m.video.content = content
+    m.video.setFocus(true)
+    m.video.control = "play"
+end sub
+
+sub onState()
+    state = m.video.state
+    if state = "playing"
+        m.status.text = ""
+    else if state = "error" or state = "finished"
+        m.status.text = "The channel stopped. Press Back and choose it again."
+        m.video.visible = false
+        m.top.setFocus(true)
+    end if
+end sub
+
+sub onClosing()
+    m.video.control = "stop"
+    if m.session <> "" then send(Api.stopLiveSession(m.session))
+end sub

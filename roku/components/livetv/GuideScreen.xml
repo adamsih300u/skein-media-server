@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="GuideScreen" extends="BaseScreen">
+    <children>
+        <Label translation="[100, 50]" font="font:LargeBoldSystemFont" text="Live TV" />
+        <LabelList id="list" translation="[100, 160]" itemSize="[1720, 66]" numRows="10" />
+        <Label id="about" translation="[100, 880]" width="1720" wrap="true" maxLines="3" font="font:SmallSystemFont" />
+        <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />
+    </children>
+</component>

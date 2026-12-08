@@ -1,0 +1,81 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/format.bs"
+
+' Your channels with what is on now and next.
+sub init()
+    m.list = m.top.findNode("list")
+    m.list.observeField("itemSelected", "onSelected")
+    m.list.observeField("itemFocused", "onFocused")
+    m.about = m.top.findNode("about")
+    m.status = m.top.findNode("status")
+    m.top.observeField("shown", "onShown")
+end sub
+
+' Reloads each time, so the programmes are current.
+sub onShown()
+    if m.channels = invalid
+        m.status.text = "Loading..."
+        m.top.setFocus(true)
+    else
+        m.list.setFocus(true)
+    end if
+    send(Api.getLiveGuide(), "onGuide", invalid, { "hours": 4 })
+end sub
+
+sub onGuide(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    guide = result.body as Api.LiveGuide
+    m.channels = guide.channels
+    content = CreateObject("roSGNode", "ContentNode")
+    m.notes = []
+    now = CreateObject("roDateTime").AsSeconds()
+    for each channel in m.channels
+        label = channel.number + "  " + channel.name
+        note = ""
+        for each program in channel.programs
+            if seconds(program.stop) <= now
+                ' already over
+            else if seconds(program.start) <= now
+                label = label + "    " + program.title
+                if program.description <> invalid then note = program.description
+            else
+                note = "Next at " + clockTime(program.start) + ": " + program.title + ". " + note
+                exit for
+            end if
+        end for
+        m.notes.push(note)
+        content.createChild("ContentNode").title = label
+    end for
+    at = m.list.itemFocused
+    m.list.content = content
+    if at > 0 then m.list.jumpToItem = at
+    m.status.text = ""
+    if m.channels.count() = 0 then m.status.text = "No channels. An admin adds them in Skein on the web."
+    if m.top.visible then m.list.setFocus(true)
+end sub
+
+function seconds(iso as string) as integer
+    date = CreateObject("roDateTime")
+    date.FromISO8601String(iso)
+    return date.AsSeconds()
+end function
+
+function clockTime(iso as string) as string
+    untilThen = seconds(iso) - CreateObject("roDateTime").AsSeconds()
+    return Format.endsAt(untilThen * 1000)
+end function
+
+sub onFocused()
+    at = m.list.itemFocused
+    if at >= 0 and at < m.notes.count() then m.about.text = m.notes[at]
+end sub
+
+sub onSelected()
+    channel = m.channels[m.list.itemSelected]
+    m.top.go = { screen: "LiveScreen", params: { id: channel.id, title: channel.name } }
+end sub

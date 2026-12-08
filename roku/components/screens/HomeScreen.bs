@@ -41,7 +41,8 @@ sub onLibraries(event as object)
     end if
     m.libraries = result.body
     m.found = {}
-    m.waiting = m.libraries.count() + 4
+    m.waiting = m.libraries.count() + 5
+    send(Api.getLiveGuide(), "onGuide", invalid, { "hours": 1 })
     send(Api.listPodcasts(), "onPodcasts")
     send(Api.resumeItems(), "onRow", invalid, { "limit": 20 }, "resume")
     send(Api.nextUpItems(), "onRow", invalid, { "limit": 20 }, "next")
@@ -54,6 +55,14 @@ end sub
 ' The podcasts tile shows only when an admin has turned them on for you.
 sub onPodcasts(event as object)
     m.podcasts = event.getData().status = 200
+    settle()
+end sub
+
+' The Live TV tile shows when you have access and there are channels.
+sub onGuide(event as object)
+    result = event.getData()
+    m.liveTv = false
+    if result.status = 200 then m.liveTv = result.body.channels.count() > 0
     settle()
 end sub
 
@@ -89,6 +98,7 @@ sub render()
             exit for
         end if
     end for
+    if m.liveTv then browse.push(Tiles.node("Live TV", "", "", { kind: "liveTv" }))
     if m.podcasts then browse.push(Tiles.node("Podcasts", "", "", { kind: "podcasts" }))
     if m.global.audio.now <> invalid
         if m.global.audio.now.active then browse.unshift(Tiles.node("Now playing", "", "", { kind: "nowPlaying" }))

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LiveScreen" extends="BaseScreen">
+    <children>
+        <Video id="video" width="1920" height="1080" />
+        <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="4" font="font:MediumSystemFont" />
+    </children>
+</component>

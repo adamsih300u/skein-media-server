@@ -11,7 +11,7 @@ const TYPES = [
   "PlaybackRequest", "PlaybackPlan", "SubtitleFormat", "ProgressReport", "NowPlayingReport", "BudgetStatus", "Error",
   "Chapter", "Extra", "UserData", "RecommendationPage", "RecommendTargets", "RecommendRequest", "FolderList",
   "MixInfo", "MixDetail", "Playlist", "PlaylistDetail", "PlaylistAdd", "Station", "Bookmark", "NewBookmark",
-  "Podcast", "PodcastEpisode", "PodcastProgress",
+  "Podcast", "PodcastEpisode", "PodcastProgress", "LiveGuide", "LiveSession",
 ];
 const OPERATIONS = [
   "startCodeSignIn", "claimCodeSignIn", "logout", "listLibraries", "listItems", "latestItems",
@@ -23,6 +23,7 @@ const OPERATIONS = [
   "scrobbleTrack", "listMixes", "getMix", "getRadio", "listPlaylists", "getPlaylist", "addPlaylistEntries",
   "listStations", "getStationStream", "listBookmarks", "addBookmark", "removeBookmark",
   "listPodcasts", "listPodcastEpisodes", "setPodcastProgress", "getPodcastAudio",
+  "getLiveGuide", "playLiveChannel", "stopLiveSession",
 ];
 
 const refName = (s) => s?.$ref?.split("/").pop();
