@@ -8,25 +8,29 @@ Mute swearing during playback. See ADR 0026. Build the screens only after the ac
 3. If the engine misses a listed word, Skein mutes the whole subtitle line.
 
 ## Trial
-10 minutes of *Patriots Day* with 68 listed swear words, using whisper.cpp medium.en on a busy host.
+10 minutes of *Patriots Day* with 68 listed swear words. Both engines used medium.en with 4 threads on a busy host.
 
-| Method | Listed words matched or covered | Silence |
-|---|---|---|
-| Engine only | 43 of 68 | 60 s |
-| Engine and whole lines | 68 of 68 | 93 s |
+| Engine | Method | Listed words matched or covered | Silence | Transcription time |
+|---|---|---|---|---|
+| whisper.cpp | Engine only | 43 of 68 | 60 s | 3659 s |
+| whisper.cpp | Engine and whole lines | 68 of 68 | 93 s | |
+| faster-whisper | Engine only | 46 of 68 | 35 s | 6287 s |
+| faster-whisper | Engine and whole lines | 68 of 68 | 69 s | |
 
 - A match means the same word within 1.5 s of its line. It does not prove the word is silent.
 - The whole-line result assumes the subtitles are in step with the audio.
-- Transcription takes 3659 s.
+- whisper.cpp invents a repeated line from 393 to 411 s.
+
+## Engine
+Use faster-whisper, if its clip passes the accuracy test. It matches more words, silences less and invents no repeated line.
 
 ## Accuracy test
 1. Make muted copies of three clips from different films.
 2. Listen to each clip.
 3. Pass: you hear no listed swear word, and the silence is acceptable.
 
-## Improve before the test
-- Score faster-whisper.
-- Stop the engine repeating one line (393 to 411 s in the trial).
+## Improve
+- Speed up analysis. At the trial rate, a two-hour film takes about 21 hours.
 - Try forced alignment: time the subtitle words against the audio. This can replace most whole-line mutes.
 
 ## Build order
