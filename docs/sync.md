@@ -25,11 +25,11 @@ in one identity merge their histories. Use one identity for each person.
 1. In Skein, make a key. To sync several people, make a **server key** under
    Admin, API keys. To sync only yourself, make one on your account page, under
    "Sync tools and apps".
-2. In WatchState, under the `main` identity, add your existing server and then
-   Skein (type **Jellyfin**). Pick the same person on both.
-3. On your existing server, enable import only. On Skein, enable export only.
-4. To add more people, open **Settings > Identities > Match & Provision**. Match
-   each person's names, then click **Create identities**.
+2. In WatchState, open **Settings > Identities** and click **Add Identity** for
+   each other person. You use `main`.
+3. In each identity, add that person's existing server and then Skein (type
+   **Jellyfin**). Pick the same person on both.
+4. On the existing server, enable import only. On Skein, enable export only.
 5. Run the import and export. Check each person's watched marks in Skein.
 6. Enable import on Skein, so what you watch here flows back.
 

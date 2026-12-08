@@ -1,6 +1,7 @@
 package jellyfin
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -54,6 +55,28 @@ func TestTrailingSlash(t *testing.T) {
 		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", in, nil))
 		if got != want {
 			t.Errorf("%s: got %s, want %s", in, got, want)
+		}
+	}
+}
+
+// WatchState sends the position as a string; players send a number.
+func TestUserDataPosition(t *testing.T) {
+	for body, want := range map[string]int64{
+		`{"PlaybackPositionTicks":"6000000000"}`: 600000,
+		`{"PlaybackPositionTicks":6000000000}`:   600000,
+		`{"PlaybackPositionTicks":null}`:         -1,
+		`{"Played":false}`:                       -1,
+	} {
+		var p userDataPatch
+		if err := json.Unmarshal([]byte(body), &p); err != nil {
+			t.Fatalf("%s: %v", body, err)
+		}
+		got := int64(-1)
+		if ms := p.state().PositionMs; ms != nil {
+			got = *ms
+		}
+		if got != want {
+			t.Errorf("%s: got %d, want %d", body, got, want)
 		}
 	}
 }

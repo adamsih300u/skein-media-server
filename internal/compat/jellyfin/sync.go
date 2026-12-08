@@ -21,7 +21,7 @@ import (
 // userDataPatch is Jellyfin's UpdateUserItemDataDto, the parts Skein keeps.
 type userDataPatch struct {
 	Played                *bool   `json:"Played"`
-	PlaybackPositionTicks *int64  `json:"PlaybackPositionTicks"`
+	PlaybackPositionTicks *looseInt64 `json:"PlaybackPositionTicks"`
 	LastPlayedDate        *string `json:"LastPlayedDate"`
 	IsFavorite            *bool   `json:"IsFavorite"`
 }
@@ -41,7 +41,7 @@ func playedDate(raw string) *time.Time {
 func (p userDataPatch) state() catalog.UserState {
 	st := catalog.UserState{Played: p.Played, IsFavorite: p.IsFavorite}
 	if p.PlaybackPositionTicks != nil {
-		ms := max(*p.PlaybackPositionTicks/ticksPerMs, 0)
+		ms := max(int64(*p.PlaybackPositionTicks)/ticksPerMs, 0)
 		st.PositionMs = &ms
 	}
 	if p.LastPlayedDate != nil {
