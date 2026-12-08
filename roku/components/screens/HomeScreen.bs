@@ -4,7 +4,8 @@ import "pkg:/source/lib/store.bs"
 import "pkg:/source/lib/tiles.bs"
 import "pkg:/source/lib/theme.gen.bs"
 
-' Continue watching, the libraries, then what is new in each.
+' Continue watching, next up, recommendations, the libraries, then what is new
+' in each.
 sub init()
     colors = Theme.colors()
     m.top.findNode("brand").color = colors.accent
@@ -12,6 +13,9 @@ sub init()
     m.rows = m.top.findNode("rows")
     m.rows.observeField("rowItemSelected", "onSelected")
     m.status = m.top.findNode("status")
+    m.menu = m.top.findNode("menu")
+    m.menu.observeField("picked", "onPick")
+    m.menu.observeField("dismissed", "focusRows")
     m.top.observeField("shown", "onShown")
 end sub
 
@@ -20,9 +24,13 @@ sub onShown()
         m.status.text = "Loading..."
         m.top.setFocus(true)
     else
-        m.rows.setFocus(true)
+        focusRows()
     end if
     send(Api.listLibraries(), "onLibraries")
+end sub
+
+sub focusRows()
+    if m.rows.content <> invalid then m.rows.setFocus(true)
 end sub
 
 sub onLibraries(event as object)
@@ -38,60 +46,70 @@ sub onLibraries(event as object)
         if entry.kind = "movies" or entry.kind = "shows" or entry.kind = "videos" then m.libraries.push(entry)
     end for
 
-    m.found = []
-    m.waiting = m.libraries.count() + 1
-    send(Api.resumeItems(), "onRow", invalid, { "limit": 20 }, "0")
-    for i = 0 to m.libraries.count() - 1
-        query = { "libraryId": m.libraries[i].id, "limit": 20 }
-        send(Api.latestItems(), "onRow", invalid, query, (i + 1).ToStr())
+    m.found = {}
+    m.waiting = m.libraries.count() + 3
+    send(Api.resumeItems(), "onRow", invalid, { "limit": 20 }, "resume")
+    send(Api.nextUpItems(), "onRow", invalid, { "limit": 20 }, "next")
+    send(Api.listRecommendations(), "onRow", invalid, { "limit": 20 }, "recommended")
+    for each entry in m.libraries
+        send(Api.latestItems(), "onRow", invalid, { "libraryId": entry.id, "limit": 20 }, entry.id)
     end for
 end sub
 
 sub onRow(event as object)
     result = event.getData()
-    index = event.getRoSGNode().id.ToInt()
+    tag = event.getRoSGNode().id
     items = []
-    if result.status = 200
-        page = result.body as Api.ItemPage
-        items = page.items
-    end if
-    while m.found.count() <= index
-        m.found.push([])
-    end while
-    m.found[index] = items
+    if result.status = 200 then items = result.body.items
+    m.found[tag] = items
     m.waiting = m.waiting - 1
     if m.waiting = 0 then render()
 end sub
 
 sub render()
     root = CreateObject("roSGNode", "ContentNode")
-    addRow(root, "Continue watching", itemTiles(m.found[0]))
-    libraries = []
+    addRow(root, "Continue watching", itemTiles(m.found["resume"]))
+    addRow(root, "Next up", itemTiles(m.found["next"]))
+    addRow(root, "Recommended to you", recommendedTiles(m.found["recommended"]))
+
+    browse = []
     for each entry in m.libraries
-        libraries.push(Tiles.library(m.global.server, entry))
+        browse.push(Tiles.library(m.global.server, entry))
     end for
-    addRow(root, "Libraries", libraries)
-    for i = 0 to m.libraries.count() - 1
-        addRow(root, "New in " + m.libraries[i].name, itemTiles(m.found[i + 1]))
+    browse.push(Tiles.node("Search", "", "", { kind: "search" }))
+    browse.push(Tiles.node("Favorites", "", "", { kind: "favorites" }))
+    addRow(root, "Libraries", browse)
+
+    for each entry in m.libraries
+        addRow(root, "New in " + entry.name, itemTiles(m.found[entry.id]))
     end for
 
-    if root.getChildCount() = 0
-        m.status.text = "No movies or shows. Add a library in Skein, or ask an admin for access."
-        return
-    end if
     m.status.text = ""
     focused = m.rows.rowItemFocused
     m.rows.content = root
     if focused <> invalid
         if focused.count() = 2 then m.rows.jumpToRowItem = focused
     end if
-    if m.top.visible then m.rows.setFocus(true)
+    if m.top.visible and not m.menu.visible then m.rows.setFocus(true)
 end sub
 
 function itemTiles(items as object) as object
     nodes = []
     for each entry in items
         nodes.push(Tiles.item(m.global.server, entry))
+    end for
+    return nodes
+end function
+
+function recommendedTiles(items as object) as object
+    nodes = []
+    for each entry in items
+        node = Tiles.item(m.global.server, entry.item)
+        node.shortDescriptionLine1 = "From " + entry.from
+        data = node.data
+        data.recommendation = entry.id
+        node.data = data
+        nodes.push(node)
     end for
     return nodes
 end function
@@ -109,19 +127,26 @@ sub onSelected()
     m.top.go = Tiles.target(content.data)
 end sub
 
-function onKeyEvent(key as string, press as boolean) as boolean
-    if press and key = "options"
-        dialog = CreateObject("roSGNode", "StandardMessageDialog")
-        dialog.title = "Sign out"
-        dialog.message = ["Sign this Roku out of Skein?"]
-        dialog.buttons = ["Sign out", "Cancel"]
-        dialog.observeField("buttonSelected", "onSignOutButton")
-        m.dialog = dialog
-        m.top.getScene().dialog = dialog
-        return true
+sub onPick(event as object)
+    action = event.getData().action
+    if action = "signOut"
+        confirmSignOut()
+        return
     end if
-    return false
-end function
+    focusRows()
+    m.top.go = Tiles.target({ kind: action })
+end sub
+
+sub confirmSignOut()
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = "Sign out"
+    dialog.message = ["Sign this Roku out of Skein?"]
+    dialog.buttons = ["Sign out", "Cancel"]
+    dialog.observeField("buttonSelected", "onSignOutButton")
+    dialog.observeField("wasClosed", "focusRows")
+    m.dialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
 
 sub onSignOutButton()
     choice = m.dialog.buttonSelected
@@ -132,3 +157,16 @@ sub onSignOutButton()
     Store.write("token", "")
     m.top.go = { reset: "SignInScreen" }
 end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "options"
+        choices = [
+            { label: "Search", action: "search" }
+            { label: "Favorites", action: "favorites" }
+            { label: "Sign out", action: "signOut" }
+        ]
+        m.menu.content = { title: "Menu", choices: choices }
+        return true
+    end if
+    return false
+end function

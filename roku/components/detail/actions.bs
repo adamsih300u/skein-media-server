@@ -1,0 +1,99 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/format.bs"
+
+' What you can do from a title page.
+sub showActions()
+    choices = []
+    if m.item.kind = "series"
+        if m.upcoming <> invalid then choices.push({ label: "Play " + Format.itemLine(m.upcoming), action: "next" })
+        choices.push({ label: "Seasons", action: "seasons" })
+    else if resumeMs() > 0
+        choices.push({ label: "Resume from " + Format.clock(resumeMs()), action: "resume" })
+        choices.push({ label: "Play from start", action: "play" })
+    else
+        choices.push({ label: "Play", action: "play" })
+    end if
+
+    played = false
+    favorite = false
+    if m.item.userData <> invalid
+        played = m.item.userData.played
+        favorite = m.item.userData.isFavorite
+    end if
+    if played
+        choices.push({ label: "Mark unwatched", action: "unplayed" })
+    else
+        choices.push({ label: "Mark watched", action: "played" })
+    end if
+    if favorite
+        choices.push({ label: "Remove from favorites", action: "unfavorite" })
+    else
+        choices.push({ label: "Add to favorites", action: "favorite" })
+    end if
+
+    if m.extras.count() > 0 then choices.push({ label: "Extras", action: "extras" })
+    if m.item.metadata <> invalid
+        if m.item.metadata.cast.count() > 0 then choices.push({ label: "Cast and crew", action: "cast" })
+    end if
+    if m.item.kind = "episode" and m.item.seriesId <> invalid then choices.push({ label: "Go to show", action: "show" })
+    choices.push({ label: "Recommend", action: "recommend" })
+    if m.recommendation <> invalid then choices.push({ label: "Dismiss recommendation", action: "dismiss" })
+
+    at = m.actions.itemFocused
+    list = CreateObject("roSGNode", "ContentNode")
+    for each choice in choices
+        list.createChild("ContentNode").title = choice.label
+    end for
+    m.choices = choices
+    m.actions.content = list
+    if at > 0 and at < choices.count() then m.actions.jumpToItem = at
+    if m.top.visible and not m.menu.visible then m.actions.setFocus(true)
+end sub
+
+sub onAction()
+    action = m.choices[m.actions.itemSelected].action
+    id = m.item.id
+    if action = "resume" or action = "play"
+        playTitle(id, m.item.name, action = "play")
+    else if action = "next"
+        playTitle(m.upcoming.id, m.upcoming.name, false)
+    else if action = "seasons"
+        m.top.go = { screen: "GridScreen", params: { title: m.item.name, query: { "parentId": id, "sort": "index" } } }
+    else if action = "show"
+        m.top.go = { screen: "DetailScreen", params: { id: m.item.seriesId } }
+    else if action = "played"
+        send(Api.markPlayed(id), "onChanged")
+    else if action = "unplayed"
+        send(Api.markUnplayed(id), "onChanged")
+    else if action = "favorite"
+        send(Api.addFavorite(id), "onChanged")
+    else if action = "unfavorite"
+        send(Api.removeFavorite(id), "onChanged")
+    else if action = "extras"
+        openExtras()
+    else if action = "cast"
+        openCast()
+    else if action = "recommend"
+        send(Api.getRecommendTargets(id), "onTargets")
+    else if action = "dismiss"
+        send(Api.endRecommendation(m.recommendation))
+        m.recommendation = invalid
+        showActions()
+    end if
+end sub
+
+sub playTitle(id as string, title as string, fromStart as boolean)
+    m.upcoming = invalid
+    m.top.go = { screen: "PlayerScreen", params: { id: id, title: title, fromStart: fromStart } }
+end sub
+
+sub onChanged(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    m.upcoming = invalid
+    reload()
+end sub

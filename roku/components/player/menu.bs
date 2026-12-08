@@ -22,8 +22,8 @@ sub openMenu()
     if m.chapters.count() > 0 then choices.push({ label: "Chapters", action: "chapterList" })
     if m.following <> invalid then choices.push({ label: "Next episode", action: "next" })
     choices.push({ label: "Start over", action: "seek", value: 0 })
-    left = Int((m.video.duration - m.video.position) * 1000)
-    m.menu.content = { title: m.top.params.title, note: "Ends at " + Format.endsAt(left), choices: choices }
+    leftMs = Int((m.video.duration - m.video.position) * 1000)
+    m.menu.content = { title: m.top.params.title, note: "Ends at " + Format.endsAt(leftMs), choices: choices }
 end sub
 
 sub openAudio()

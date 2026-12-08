@@ -5,8 +5,13 @@
     </interface>
     <children>
         <Rectangle id="back" width="220" height="330" />
+        <!-- Shown in place of a poster. -->
+        <Label id="face" translation="[10, 0]" width="200" height="330" horizAlign="center" vertAlign="center" wrap="true" maxLines="4" font="font:MediumBoldSystemFont" />
         <Poster id="poster" width="220" height="330" loadDisplayMode="scaleToFit" />
         <Rectangle id="progress" translation="[0, 322]" height="8" visible="false" />
+        <Rectangle id="badge" translation="[100, 0]" width="120" height="36" visible="false">
+            <Label id="badgeText" width="120" height="36" horizAlign="center" vertAlign="center" font="font:SmallestSystemFont" text="Watched" />
+        </Rectangle>
         <Label id="title" translation="[0, 336]" width="220" font="font:SmallestBoldSystemFont" />
         <Label id="line" translation="[0, 366]" width="220" font="font:SmallestSystemFont" />
     </children>

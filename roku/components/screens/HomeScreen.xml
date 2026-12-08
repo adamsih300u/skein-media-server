@@ -2,7 +2,7 @@
 <component name="HomeScreen" extends="BaseScreen">
     <children>
         <Label translation="[100, 50]" font="font:LargeBoldSystemFont" text="Skein" id="brand" />
-        <Label id="hint" translation="[1220, 66]" width="600" horizAlign="right" font="font:SmallestSystemFont" text="Press * to sign out." />
+        <Label id="hint" translation="[1220, 66]" width="600" horizAlign="right" font="font:SmallestSystemFont" text="Press * for the menu." />
         <RowList
             id="rows"
             translation="[100, 150]"
@@ -14,5 +14,6 @@
             numRows="2"
             rowFocusAnimationStyle="floatingFocus" />
         <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />
+        <SideMenu id="menu" />
     </children>
 </component>

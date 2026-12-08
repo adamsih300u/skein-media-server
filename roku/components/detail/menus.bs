@@ -1,0 +1,63 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/format.bs"
+
+' Extras, cast and recommending, each a side menu.
+sub openExtras()
+    choices = []
+    for each extra in m.extras
+        choices.push({ label: extra.heading + ": " + extra.name, action: "extra", value: extra })
+    end for
+    m.menu.content = { title: "Extras", choices: choices }
+end sub
+
+sub openCast()
+    choices = []
+    for each person in m.item.metadata.cast
+        label = person.name
+        if person.role <> invalid then label = label + "  (" + person.role + ")"
+        choices.push({ label: label, action: "none" })
+    end for
+    m.menu.content = { title: "Cast and crew", choices: choices }
+end sub
+
+sub onTargets(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    targets = result.body as Api.RecommendTargets
+    if targets.candidates.count() = 0
+        m.status.text = "Nobody else can see this title."
+        return
+    end if
+    choices = []
+    for each person in targets.candidates
+        choices.push({ label: person.name, action: "send", value: person.id })
+    end for
+    m.menu.content = { title: "Recommend to", choices: choices }
+end sub
+
+sub onPick(event as object)
+    choice = event.getData()
+    focusActions()
+    if choice.action = "extra"
+        playTitle(choice.value.id, choice.value.name, true)
+    else if choice.action = "send"
+        send(Api.recommendItem(m.item.id), "onSent", recommendation(choice.value))
+    end if
+end sub
+
+function recommendation(toUser as string) as Api.RecommendRequest
+    return { toUser: toUser }
+end function
+
+sub onSent(event as object)
+    result = event.getData()
+    if result.status = 204
+        m.status.text = "Recommendation sent."
+    else
+        m.status.text = failure(result)
+    end if
+end sub

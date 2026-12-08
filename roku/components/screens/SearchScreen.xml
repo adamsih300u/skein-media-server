@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SearchScreen" extends="BaseScreen">
+    <children>
+        <Label translation="[100, 50]" font="font:LargeBoldSystemFont" text="Search" />
+        <MiniKeyboard id="keyboard" translation="[80, 160]" />
+        <MarkupGrid
+            id="grid"
+            translation="[840, 160]"
+            itemComponentName="PosterTile"
+            itemSize="[220, 400]"
+            itemSpacing="[30, 40]"
+            numColumns="4"
+            numRows="2" />
+        <Label id="status" translation="[840, 480]" width="970" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />
+        <Timer id="pause" duration="0.6" />
+    </children>
+</component>

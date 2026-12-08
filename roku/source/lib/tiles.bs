@@ -36,15 +36,27 @@ namespace Tiles
         return node(entry.name, "", poster, { kind: "library", id: entry.id, name: entry.name, libraryKind: entry.kind })
     end function
 
+    function grid(title as string, query as object) as object
+        return { screen: "GridScreen", params: { title: title, query: query } }
+    end function
+
+    function folder(title as string, libraryId as string, path as string) as object
+        return { screen: "GridScreen", params: { title: title, libraryId: libraryId, folder: path } }
+    end function
+
     function target(data as object) as object
         if data.kind = "library"
+            if data.libraryKind = "videos" then return folder(data.name, data.id, "")
             itemKind = "movie"
             if data.libraryKind = "shows" then itemKind = "series"
-            return { screen: "GridScreen", params: { title: data.name, id: data.id, kinds: itemKind } }
+            return grid(data.name, { "libraryId": data.id, "kinds": itemKind, "sort": "name" })
         end if
-        if data.kind = "series" or data.kind = "season"
-            return { screen: "GridScreen", params: { title: data.name, id: data.id } }
+        if data.kind = "folder" then return folder(data.name, data.libraryId, data.folder)
+        if data.kind = "search" then return { screen: "SearchScreen", params: {} }
+        if data.kind = "favorites"
+            return grid("Favorites", { "favorite": true, "kinds": "movie,series,episode", "sort": "name" })
         end if
-        return { screen: "DetailScreen", params: { id: data.id } }
+        if data.kind = "season" then return grid(data.name, { "parentId": data.id, "sort": "index" })
+        return { screen: "DetailScreen", params: { id: data.id, recommendation: data.recommendation } }
     end function
 end namespace

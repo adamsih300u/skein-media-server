@@ -2,10 +2,11 @@ import "pkg:/source/api/schema.gen.bs"
 import "pkg:/source/lib/net.bs"
 import "pkg:/source/lib/tiles.bs"
 
-' A library, a series or a season, loaded a page at a time.
+' Items matching a query, or one folder of a videos library, a page at a time.
 sub init()
     m.pageSize = 140
     m.total = 0
+    m.folders = 0
     m.loading = false
     m.grid = m.top.findNode("grid")
     m.grid.observeField("itemSelected", "onSelected")
@@ -19,9 +20,31 @@ sub onShown()
         m.grid.setFocus(true)
         return
     end if
-    m.top.findNode("title").text = m.top.params.title
+    params = m.top.params
+    m.top.findNode("title").text = params.title
     m.status.text = "Loading..."
     m.top.setFocus(true)
+    if params.folder <> invalid
+        send(Api.listFolders(params.libraryId), "onFolders", invalid, { "folder": params.folder })
+    else
+        load(0)
+    end if
+end sub
+
+sub onFolders(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    list = result.body as Api.FolderList
+    nodes = []
+    for each entry in list.folders
+        data = { kind: "folder", libraryId: m.top.params.libraryId, folder: entry.folder, name: entry.name }
+        nodes.push(Tiles.node(entry.name, entry.count.ToStr() + " videos", "", data))
+    end for
+    m.folders = nodes.count()
+    append(nodes)
     load(0)
 end sub
 
@@ -29,13 +52,10 @@ sub load(offset as integer)
     m.loading = true
     params = m.top.params
     query = { "offset": offset, "limit": m.pageSize }
-    if params.kinds <> invalid
-        query["libraryId"] = params.id
-        query["kinds"] = params.kinds
-        query["sort"] = "name"
+    if params.folder <> invalid
+        query.append({ "libraryId": params.libraryId, "folder": params.folder, "sort": "name" })
     else
-        query["parentId"] = params.id
-        query["sort"] = "index"
+        query.append(params.query)
     end if
     send(Api.listItems(), "onPage", invalid, query)
 end sub
@@ -53,19 +73,23 @@ sub onPage(event as object)
     for each entry in page.items
         nodes.push(Tiles.item(m.global.server, entry))
     end for
+    append(nodes)
+    m.status.text = ""
+    if m.total + m.folders = 0 then m.status.text = "Nothing here yet."
+end sub
 
+sub append(nodes as object)
+    if nodes.count() = 0 then return
     first = m.grid.content = invalid
     if first then m.grid.content = CreateObject("roSGNode", "ContentNode")
     m.grid.content.appendChildren(nodes)
-    m.status.text = ""
-    if m.total = 0 then m.status.text = "Nothing here yet."
     if first and m.top.visible then m.grid.setFocus(true)
 end sub
 
 sub onFocused()
     if m.loading or m.grid.content = invalid then return
-    count = m.grid.content.getChildCount()
-    if count < m.total and m.grid.itemFocused >= count - 21 then load(count)
+    count = m.grid.content.getChildCount() - m.folders
+    if count < m.total and m.grid.itemFocused >= m.grid.content.getChildCount() - 21 then load(count)
 end sub
 
 sub onSelected()

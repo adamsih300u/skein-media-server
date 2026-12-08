@@ -5,6 +5,11 @@ sub init()
     m.top.findNode("back").color = colors.panel
     m.progress = m.top.findNode("progress")
     m.progress.color = colors.accent
+    m.badge = m.top.findNode("badge")
+    m.badge.color = colors.accent
+    m.top.findNode("badgeText").color = colors.accentText
+    m.face = m.top.findNode("face")
+    m.face.color = colors.text
     m.poster = m.top.findNode("poster")
     m.title = m.top.findNode("title")
     m.line = m.top.findNode("line")
@@ -16,14 +21,21 @@ sub onContent()
     content = m.top.itemContent
     if content = invalid then return
     m.poster.uri = content.HDPosterUrl
+    m.face.text = ""
+    if content.HDPosterUrl = "" then m.face.text = content.title
     m.title.text = content.title
     m.line.text = content.shortDescriptionLine1
 
     data = content.data
     watched = 0.0
-    if data.userData <> invalid and data.durationMs <> invalid
-        if data.durationMs > 0 then watched = data.userData.positionMs / data.durationMs
+    played = false
+    if data.userData <> invalid
+        played = data.userData.played
+        if data.durationMs <> invalid
+            if data.durationMs > 0 then watched = data.userData.positionMs / data.durationMs
+        end if
     end if
+    m.badge.visible = played
     m.progress.visible = watched > 0
     m.progress.width = 220 * watched
 end sub

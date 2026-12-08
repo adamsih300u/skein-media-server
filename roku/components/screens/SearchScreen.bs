@@ -1,0 +1,80 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/tiles.bs"
+
+' Results follow the typing, after a short pause.
+sub init()
+    m.keyboard = m.top.findNode("keyboard")
+    m.keyboard.observeField("text", "onTyped")
+    m.grid = m.top.findNode("grid")
+    m.grid.observeField("itemSelected", "onSelected")
+    m.status = m.top.findNode("status")
+    m.pause = m.top.findNode("pause")
+    m.pause.observeField("fire", "search")
+    m.onGrid = false
+    m.latest = ""
+    m.top.observeField("shown", "onShown")
+end sub
+
+sub onShown()
+    if m.onGrid
+        m.grid.setFocus(true)
+    else
+        m.keyboard.setFocus(true)
+    end if
+end sub
+
+sub onTyped()
+    m.pause.control = "stop"
+    m.pause.control = "start"
+end sub
+
+sub search()
+    m.latest = m.keyboard.text.Trim()
+    if m.latest = ""
+        m.grid.content = invalid
+        m.status.text = ""
+        return
+    end if
+    m.status.text = "Searching..."
+    query = { "search": m.latest, "kinds": "movie,series,episode", "limit": 60 }
+    send(Api.listItems(), "onResults", invalid, query, m.latest)
+end sub
+
+sub onResults(event as object)
+    ' A slow answer to earlier typing is dropped.
+    if event.getRoSGNode().id <> m.latest then return
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    page = result.body as Api.ItemPage
+    content = CreateObject("roSGNode", "ContentNode")
+    for each entry in page.items
+        content.appendChild(Tiles.item(m.global.server, entry))
+    end for
+    m.grid.content = content
+    m.status.text = ""
+    if page.items.count() = 0 then m.status.text = "Nothing matches. Try fewer letters."
+end sub
+
+sub onSelected()
+    m.top.go = Tiles.target(m.grid.content.getChild(m.grid.itemSelected).data)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "right" and not m.onGrid and m.grid.content <> invalid
+        if m.grid.content.getChildCount() = 0 then return false
+        m.onGrid = true
+        m.grid.setFocus(true)
+        return true
+    end if
+    if key = "left" and m.onGrid
+        m.onGrid = false
+        m.keyboard.setFocus(true)
+        return true
+    end if
+    return false
+end function
