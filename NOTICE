@@ -74,5 +74,6 @@ Data providers and artwork
   Files under internal/providers/*/testdata are recorded API responses
   kept as test fixtures only.
 
-  Each person running Skein supplies their own provider API keys and is
-  bound by the terms of those services.
+  Published images may carry the Skein project's own TMDB and fanart.tv
+  keys; anyone can replace them with their own at runtime. Each person
+  running Skein is bound by the terms of those services.

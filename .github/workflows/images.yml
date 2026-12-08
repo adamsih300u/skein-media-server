@@ -1,0 +1,94 @@
+# Builds and publishes the container images on every push to main (ADR 0018).
+name: Images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time, so an older commit never takes `latest` from a newer one.
+concurrency:
+  group: images
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Web client
+        run: cd web && npm ci && npm run check && npm test
+      - name: Server
+        run: make test
+      - name: Database
+        run: make test-db
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each architecture builds natively: emulated FFmpeg builds take hours.
+        include:
+          - { target: default, arch: amd64, runner: ubuntu-24.04 }
+          - { target: default, arch: arm64, runner: ubuntu-24.04-arm }
+          - { target: rockchip, arch: arm64, runner: ubuntu-24.04-arm }
+    name: build (${{ matrix.target }}, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # `git describe` names the version
+          persist-credentials: false
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: .github/scripts/registry-login.sh
+      - name: Build and push
+        env:
+          SKEIN_BUILD_TMDB_KEY: ${{ secrets.SKEIN_BUILD_TMDB_KEY }}
+          SKEIN_BUILD_FANART_KEY: ${{ secrets.SKEIN_BUILD_FANART_KEY }}
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+        run: .github/scripts/build-image.sh "$RUNNER_TEMP/digest"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.target }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digest
+          retention-days: 1
+
+  # Tags move only once every image built.
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: ${{ runner.temp }}/digests
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: .github/scripts/registry-login.sh
+      - name: Tag
+        run: .github/scripts/tag-images.sh "$RUNNER_TEMP/digests"

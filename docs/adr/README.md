@@ -19,5 +19,6 @@
 | 0015 | Narrow API keys; watched-state sync through the Jellyfin API | Superseded by 0016 |
 | 0016 | Scan keys also work as Sonarr's Emby / Jellyfin connection | Superseded by 0017 |
 | 0017 | Server keys: one admin key that syncs every user | Accepted |
+| 0018 | Public images on ghcr.io, built by GitHub Actions on main | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

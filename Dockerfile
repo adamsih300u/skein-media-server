@@ -66,6 +66,8 @@ RUN build-ffmpeg.sh rockchip "$FFMPEG_REF" "$MPP_REF" "$RGA_REF"
 
 # --- Runtime ----------------------------------------------------------------
 FROM debian:bookworm-slim AS runtime
+LABEL org.opencontainers.image.source="https://github.com/adamsih300u/skein-media-server" \
+      org.opencontainers.image.licenses="AGPL-3.0"
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates tzdata wget libx264-164 libmp3lame0 libzimg2 libva2 libva-drm2 libdrm2 \
  && rm -rf /var/lib/apt/lists/* \

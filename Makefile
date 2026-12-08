@@ -16,6 +16,7 @@ PKGS := ./cmd/... ./internal/...
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/adamsih300u/skein/internal/version.Version=$(VERSION)
 IMAGE   ?= skein:dev
+DOCKER_BUILD ?= docker build
 
 .PHONY: all gen gen-sql gen-go gen-web web test test-db vet build image run tidy clean sample-media smoke
 
@@ -61,6 +62,7 @@ tidy:
 
 # Built-in provider keys come from SKEIN_BUILD_* in the gitignored .env and
 # are passed as BuildKit secrets. NOKEYS=1 builds an image without them.
+# CI uses this target too, adding BUILD_FLAGS; IMAGE= builds without a tag.
 image:
 	@set -a; [ ! -f .env ] || . ./.env; set +a; S=""; \
 	if [ -z "$(NOKEYS)" ]; then \
@@ -68,8 +70,8 @@ image:
 	  [ -z "$$SKEIN_BUILD_FANART_KEY" ] || S="$$S --secret id=fanart_key,env=SKEIN_BUILD_FANART_KEY"; \
 	fi; \
 	ID=none; [ -z "$$S" ] || ID=$$(printf '%s|%s' "$$SKEIN_BUILD_TMDB_KEY" "$$SKEIN_BUILD_FANART_KEY" | sha256sum | cut -c1-12); \
-	echo "docker build$$(echo $$S | sed 's/,env=[A-Z_]*//g') --build-arg KEYS_ID=$$ID -t $(IMAGE) ."; \
-	docker build --build-arg VERSION=$(VERSION) --build-arg KEYS_ID=$$ID $$S -t $(IMAGE) .
+	echo "$(DOCKER_BUILD)$$(echo $$S | sed 's/,env=[A-Z_]*//g') --build-arg KEYS_ID=$$ID $(if $(IMAGE),-t $(IMAGE)) ."; \
+	$(DOCKER_BUILD) --build-arg VERSION=$(VERSION) --build-arg KEYS_ID=$$ID $$S $(if $(IMAGE),-t $(IMAGE)) $(BUILD_FLAGS) .
 
 run: image
 	docker compose up

@@ -2,7 +2,8 @@
 # role, plus Postgres. See deploy/ for split-role cluster shapes.
 services:
   skein:
-    image: skein:dev
+    # SKEIN_IMAGE picks a published image instead of a local build.
+    image: ${SKEIN_IMAGE:-skein:dev}
     build:
       context: .
       # Built-in provider keys (see .env.example); BuildKit secrets, never build args.

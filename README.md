@@ -18,6 +18,22 @@ and in `setup-code` in the data folder. Then add a library under **Admin**. Fold
 (`/media/Movies`, `/media/TV`). Jellyfin apps can connect to the same
 address and sign in with the same account.
 
+### Published images
+
+Every push to `main` that passes the tests publishes
+`ghcr.io/adamsih300u/skein-media-server`:
+
+| Tag | For |
+|---|---|
+| `latest`, `sha-<commit>` | AMD64 and ARM64 (CPU encoding; VAAPI on AMD64 GPUs) |
+| `rockchip`, `rockchip-sha-<commit>` | RK3588 hardware encoding (ARM64, vendor kernel) |
+
+To run one instead of building, set `SKEIN_IMAGE` in `.env`, then:
+
+```sh
+docker compose pull && docker compose up -d --no-build
+```
+
 ### Media on NFS
 
 `compose.nfs.yaml` has Docker mount NFS exports read-only at `/mnt/movies`

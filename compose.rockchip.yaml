@@ -7,7 +7,7 @@
 # or add compose.rockchip.yaml to COMPOSE_FILE in .env.
 services:
   skein:
-    image: skein:rockchip
+    image: ${SKEIN_IMAGE:-skein:rockchip}
     build:
       target: rockchip
     devices:
