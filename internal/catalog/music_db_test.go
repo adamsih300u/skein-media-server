@@ -41,8 +41,8 @@ func TestAdminTagsHideMusic(t *testing.T) {
 	}
 	blocked := db.WithScope(ctx, db.Scope{UserID: user, AllLibraries: true, BlockTags: []string{"explicit"}})
 
-	if _, err := s.SetAdminTags(ctx, movie, []string{"x"}); !errors.Is(err, ErrInvalid) {
-		t.Errorf("tags on a movie: %v, want ErrInvalid", err)
+	if _, err := s.SetAdminTags(ctx, movie, []string{"x"}); err != nil {
+		t.Errorf("tags on a movie: %v", err)
 	}
 	got, err := s.SetAdminTags(ctx, artist, []string{" Explicit ", "explicit", "Rock"})
 	if err != nil || !slices.Equal(got, []string{"explicit", "rock"}) {

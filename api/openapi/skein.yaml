@@ -624,6 +624,43 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/edit:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getItemEdit
+      summary: What an admin can change about an item, and what already is (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemEditor" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setItemEdit
+      summary: Replace an item's edits (admin)
+      description: >
+        A field that is present stays as given through rescans and provider
+        fetches. A field left out goes back to what the files and providers say.
+        An empty body undoes every edit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemEdit" }
+      responses:
+        "200":
+          description: The item's values and edits as stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemEditor" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items/{id}/admin-tags:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -631,8 +668,8 @@ paths:
       operationId: getAdminTags
       summary: Tags an admin set on an item (admin)
       description: >
-        For artists, albums and tracks. They are merged with NFO tags, and a
-        tag on an artist reaches its albums and tracks.
+        They are merged with NFO tags, and a tag on a show or artist reaches
+        everything under it.
       responses:
         "200":
           description: The tags
@@ -2432,6 +2469,28 @@ components:
         dateAdded: { type: string, format: date-time }
         imageTags: { $ref: "#/components/schemas/ImageTags" }
         userData: { $ref: "#/components/schemas/UserData" }
+    ItemEdit:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 500 }
+        sortName: { type: string, maxLength: 500 }
+        year: { type: integer, minimum: 1, maximum: 3000 }
+        overview: { type: string, maxLength: 20000 }
+        tagline: { type: string, maxLength: 1000 }
+        genres:
+          type: array
+          maxItems: 30
+          items: { type: string }
+        studio: { type: string, maxLength: 500 }
+        rating: { type: number, format: double, minimum: 0, maximum: 10 }
+        contentRating: { type: string, maxLength: 32 }
+        premiered: { type: string, description: "YYYY-MM-DD, or empty" }
+    ItemEditor:
+      type: object
+      required: [current, edited]
+      properties:
+        current: { $ref: "#/components/schemas/ItemEdit" }
+        edited: { $ref: "#/components/schemas/ItemEdit" }
     ItemPage:
       type: object
       required: [items, total]

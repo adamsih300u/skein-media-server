@@ -60,7 +60,7 @@ func (q *Queries) ItemsNFOState(ctx context.Context, arg ItemsNFOStateParams) ([
 }
 
 const metadataForItems = `-- name: MetadataForItems :many
-SELECT item_id, library_id, nfo, fetched FROM item_metadata WHERE item_id = ANY ($1::uuid[])
+SELECT item_id, library_id, nfo, fetched, edited FROM item_metadata WHERE item_id = ANY ($1::uuid[])
 `
 
 type MetadataForItemsRow struct {
@@ -68,6 +68,7 @@ type MetadataForItemsRow struct {
 	LibraryID uuid.UUID
 	Nfo       media.Metadata
 	Fetched   media.Metadata
+	Edited    media.MetadataEdit
 }
 
 func (q *Queries) MetadataForItems(ctx context.Context, ids []uuid.UUID) ([]MetadataForItemsRow, error) {
@@ -84,6 +85,7 @@ func (q *Queries) MetadataForItems(ctx context.Context, ids []uuid.UUID) ([]Meta
 			&i.LibraryID,
 			&i.Nfo,
 			&i.Fetched,
+			&i.Edited,
 		); err != nil {
 			return nil, err
 		}

@@ -6,6 +6,8 @@
   import { isSquare } from "../shape";
   import { wallClock } from "../wallClock.svelte";
   import { isWatchable } from "../watchable";
+  import { session } from "../session.svelte";
+  import EditDialog from "./EditDialog.svelte";
   import RecommendDialog from "./RecommendDialog.svelte";
   import UserDataButtons from "./UserDataButtons.svelte";
 
@@ -14,8 +16,9 @@
   interface Props {
     item: ItemDetail;
     onplay: (fromStart: boolean) => void;
+    onedited: () => void;
   }
-  const { item, onplay }: Props = $props();
+  const { item, onplay, onedited }: Props = $props();
 
   const book = $derived(item.kind === "book");
   const playable = $derived(item.kind === "movie" || item.kind === "episode" || book);
@@ -58,6 +61,7 @@
       {/if}
       <UserDataButtons itemId={item.id} data={item.userData} folder={!playable && watchable} icons={playable} {watchable} />
       <RecommendDialog itemId={item.id} />
+      {#if session.user?.isAdmin}<EditDialog itemId={item.id} onsaved={onedited} />{/if}
     </div>
   </div>
 </header>

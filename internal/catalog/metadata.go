@@ -38,7 +38,7 @@ func (s *Store) Metadata(ctx context.Context, items []Item) (map[uuid.UUID]media
 				o = lib.Options
 				opts[r.LibraryID] = o
 			}
-			if m := o.ResolveMetadata(r.Nfo, r.Fetched); !m.Empty() {
+			if m := r.Edited.Apply(o.ResolveMetadata(r.Nfo, r.Fetched)); !m.Empty() {
 				out[r.ItemID] = m
 			}
 		}

@@ -45,14 +45,18 @@
     );
   });
 
-  // After the player closes, pick up the new resume point and watched state.
-  function closePlayer(): void {
-    playing = null;
+  // Picks up changes: a new resume point, watched state or an admin's edit.
+  function reload(): void {
     getItem(id).then(
       (it) => (item = it),
       () => {}, // the page keeps its old data
     );
   }
+  function closePlayer(): void {
+    playing = null;
+    reload();
+  }
+
   function play(fromStart: boolean): void {
     if (!item) return;
     if (item.kind === "book") {
@@ -86,7 +90,7 @@
     <p class="error">{error}</p>
   {:else if item}
     {#if backdrop}<div class="backdrop" style:background-image={`url("${backdrop}")`}></div>{/if}
-    <ItemHero {item} onplay={play} />
+    <ItemHero {item} onplay={play} onedited={reload} />
     {#if item.kind === "movie" || item.kind === "episode"}
       <p><button onclick={() => void watchTogether()}>Watch together</button></p>
     {/if}

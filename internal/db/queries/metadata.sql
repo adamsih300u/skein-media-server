@@ -17,7 +17,7 @@ VALUES ($1, $2, $3, now())
 ON CONFLICT (item_id) DO UPDATE SET fetched = EXCLUDED.fetched, fetched_at = now();
 
 -- name: MetadataForItems :many
-SELECT item_id, library_id, nfo, fetched FROM item_metadata WHERE item_id = ANY (@ids::uuid[]);
+SELECT item_id, library_id, nfo, fetched, edited FROM item_metadata WHERE item_id = ANY (@ids::uuid[]);
 
 -- name: RefreshItemTags :exec
 -- Sets items.tags to the NFO tags and admin-set tags of the item, its parent

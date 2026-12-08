@@ -8,12 +8,12 @@ SELECT e.kind, e.item_id, i.name, e.played_at,
        coalesce(r.id, i.id)::uuid AS root_id,
        coalesce(r.name, '')::text AS root_name,
        coalesce(
-           substring(coalesce(m.nfo ->> 'premiered', m.fetched ->> 'premiered') FROM '^[0-9]{4}')::int,
+           substring(coalesce(m.edited ->> 'premiered', m.nfo ->> 'premiered', m.fetched ->> 'premiered') FROM '^[0-9]{4}')::int,
            i.year, CASE WHEN i.kind = 'track' THEN p.year END, 0)::int AS released,
        coalesce(mu.genres, ARRAY(SELECT jsonb_array_elements_text(
-           coalesce(g.nfo -> 'genres', g.fetched -> 'genres', '[]'::jsonb))))::text[] AS genres,
-       coalesce(g.nfo ->> 'content_rating', g.fetched ->> 'content_rating', '')::text AS content_rating,
-       coalesce(g.nfo ->> 'rating', g.fetched ->> 'rating', '0')::float8 AS score
+           coalesce(g.edited -> 'genres', g.nfo -> 'genres', g.fetched -> 'genres', '[]'::jsonb))))::text[] AS genres,
+       coalesce(g.edited ->> 'content_rating', g.nfo ->> 'content_rating', g.fetched ->> 'content_rating', '')::text AS content_rating,
+       coalesce(g.edited ->> 'rating', g.nfo ->> 'rating', g.fetched ->> 'rating', '0')::float8 AS score
 FROM play_events e
 JOIN items i ON i.id = e.item_id
 LEFT JOIN items p ON p.id = i.parent_id

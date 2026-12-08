@@ -545,6 +545,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** What an admin can change about an item, and what already is (admin) */
+        get: operations["getItemEdit"];
+        /**
+         * Replace an item's edits (admin)
+         * @description A field that is present stays as given through rescans and provider fetches. A field left out goes back to what the files and providers say. An empty body undoes every edit.
+         */
+        put: operations["setItemEdit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/admin-tags": {
         parameters: {
             query?: never;
@@ -556,7 +579,7 @@ export interface paths {
         };
         /**
          * Tags an admin set on an item (admin)
-         * @description For artists, albums and tracks. They are merged with NFO tags, and a tag on an artist reaches its albums and tracks.
+         * @description They are merged with NFO tags, and a tag on a show or artist reaches everything under it.
          */
         get: operations["getAdminTags"];
         /** Replace the admin-set tags of an item (admin) */
@@ -2133,6 +2156,24 @@ export interface components {
             imageTags?: components["schemas"]["ImageTags"];
             userData?: components["schemas"]["UserData"];
         };
+        ItemEdit: {
+            name?: string;
+            sortName?: string;
+            year?: number;
+            overview?: string;
+            tagline?: string;
+            genres?: string[];
+            studio?: string;
+            /** Format: double */
+            rating?: number;
+            contentRating?: string;
+            /** @description YYYY-MM-DD, or empty */
+            premiered?: string;
+        };
+        ItemEditor: {
+            current: components["schemas"]["ItemEdit"];
+            edited: components["schemas"]["ItemEdit"];
+        };
         ItemPage: {
             items: components["schemas"]["Item"][];
             total: number;
@@ -3615,6 +3656,61 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getItemEdit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemEditor"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    setItemEdit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemEdit"];
+            };
+        };
+        responses: {
+            /** @description The item's values and edits as stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemEditor"];
+                };
+            };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];

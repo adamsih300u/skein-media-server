@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/adamsih300u/skein/internal/media"
 )
 
 var (
@@ -14,7 +16,6 @@ var (
 	sxeRe      = regexp.MustCompile(`(?i)s(\d{1,3})[\s._-]*e(\d{1,4})(?:[\s._-]*-?e\d{1,4})*`)
 	nxnRe      = regexp.MustCompile(`(?i)(?:^|[\s._\-])(\d{1,2})x(\d{1,3})(?:$|[\s._\-])`)
 	seasonDir  = regexp.MustCompile(`(?i)^(?:season|series|s)[\s._-]*(\d{1,3})$`)
-	articlesRe = regexp.MustCompile(`^(?:the|a|an)\s+`)
 )
 
 // titleYear splits "Blade Runner 2049 (2017) 1080p" into its title and year.
@@ -47,10 +48,8 @@ func cleanTitle(s string) string {
 	return strings.Trim(s, " -.([")
 }
 
-// sortName lowercases and drops a leading article: "The Wire" -> "wire".
-func sortName(name string) string {
-	return articlesRe.ReplaceAllString(strings.ToLower(name), "")
-}
+// sortName is the shared rule for sort names.
+func sortName(name string) string { return media.SortName(name) }
 
 // episodeNumbers finds S01E02 or 1x02 in a file name. ok is false if neither.
 func episodeNumbers(name string) (season, episode int32, rest string, ok bool) {

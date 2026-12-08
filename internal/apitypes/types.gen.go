@@ -1038,6 +1038,28 @@ type ItemDetail struct {
 	Year     *int      `json:"year,omitempty"`
 }
 
+// ItemEdit defines model for ItemEdit.
+type ItemEdit struct {
+	ContentRating *string   `json:"contentRating,omitempty"`
+	Genres        *[]string `json:"genres,omitempty"`
+	Name          *string   `json:"name,omitempty"`
+	Overview      *string   `json:"overview,omitempty"`
+
+	// Premiered YYYY-MM-DD, or empty
+	Premiered *string  `json:"premiered,omitempty"`
+	Rating    *float64 `json:"rating,omitempty"`
+	SortName  *string  `json:"sortName,omitempty"`
+	Studio    *string  `json:"studio,omitempty"`
+	Tagline   *string  `json:"tagline,omitempty"`
+	Year      *int     `json:"year,omitempty"`
+}
+
+// ItemEditor defines model for ItemEditor.
+type ItemEditor struct {
+	Current ItemEdit `json:"current"`
+	Edited  ItemEdit `json:"edited"`
+}
+
 // ItemImage defines model for ItemImage.
 type ItemImage struct {
 	Height   *int              `json:"height,omitempty"`
@@ -2042,6 +2064,9 @@ type SetAdminTagsJSONRequestBody = AdminTags
 // AddBookmarkJSONRequestBody defines body for AddBookmark for application/json ContentType.
 type AddBookmarkJSONRequestBody = NewBookmark
 
+// SetItemEditJSONRequestBody defines body for SetItemEdit for application/json ContentType.
+type SetItemEditJSONRequestBody = ItemEdit
+
 // SetItemImageLockJSONRequestBody defines body for SetItemImageLock for application/json ContentType.
 type SetItemImageLockJSONRequestBody = ImageLock
 
@@ -2218,6 +2243,12 @@ type ServerInterface interface {
 	// ListChapters The chapter marks of a movie, episode, extra or book
 	// (GET /items/{id}/chapters)
 	ListChapters(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetItemEdit What an admin can change about an item, and what already is (admin)
+	// (GET /items/{id}/edit)
+	GetItemEdit(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// SetItemEdit Replace an item's edits (admin)
+	// (PUT /items/{id}/edit)
+	SetItemEdit(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListItemExtras A movie's trailers, featurettes and other bonus videos
 	// (GET /items/{id}/extras)
 	ListItemExtras(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -3304,6 +3335,58 @@ func (siw *ServerInterfaceWrapper) ListChapters(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListChapters(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetItemEdit operation middleware
+func (siw *ServerInterfaceWrapper) GetItemEdit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetItemEdit(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetItemEdit operation middleware
+func (siw *ServerInterfaceWrapper) SetItemEdit(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetItemEdit(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5447,6 +5530,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/libraries/{id}/options", wrapper.UpdateLibraryOptions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/refresh-art", wrapper.RefreshLibraryArt)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/rescan-metadata", wrapper.RescanLibraryMetadata)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/edit", wrapper.GetItemEdit)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/edit", wrapper.SetItemEdit)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/admin-tags", wrapper.GetAdminTags)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/admin-tags", wrapper.SetAdminTags)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
@@ -7027,6 +7112,149 @@ func (response ListChapters401JSONResponse) VisitListChaptersResponse(w http.Res
 type ListChapters404JSONResponse Error
 
 func (response ListChapters404JSONResponse) VisitListChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemEditRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetItemEditResponseObject interface {
+	VisitGetItemEditResponse(w http.ResponseWriter) error
+}
+
+type GetItemEdit200JSONResponse ItemEditor
+
+func (response GetItemEdit200JSONResponse) VisitGetItemEditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemEdit401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetItemEdit401JSONResponse) VisitGetItemEditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemEdit403JSONResponse Error
+
+func (response GetItemEdit403JSONResponse) VisitGetItemEditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetItemEdit404JSONResponse Error
+
+func (response GetItemEdit404JSONResponse) VisitGetItemEditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemEditRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *SetItemEditJSONRequestBody
+}
+
+type SetItemEditResponseObject interface {
+	VisitSetItemEditResponse(w http.ResponseWriter) error
+}
+
+type SetItemEdit200JSONResponse ItemEditor
+
+func (response SetItemEdit200JSONResponse) VisitSetItemEditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemEdit400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetItemEdit400JSONResponse) VisitSetItemEditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemEdit401JSONResponse Error
+
+func (response SetItemEdit401JSONResponse) VisitSetItemEditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemEdit403JSONResponse Error
+
+func (response SetItemEdit403JSONResponse) VisitSetItemEditResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetItemEdit404JSONResponse Error
+
+func (response SetItemEdit404JSONResponse) VisitSetItemEditResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -11724,6 +11952,12 @@ type StrictServerInterface interface {
 	// ListChapters The chapter marks of a movie, episode, extra or book
 	// (GET /items/{id}/chapters)
 	ListChapters(ctx context.Context, request ListChaptersRequestObject) (ListChaptersResponseObject, error)
+	// GetItemEdit What an admin can change about an item, and what already is (admin)
+	// (GET /items/{id}/edit)
+	GetItemEdit(ctx context.Context, request GetItemEditRequestObject) (GetItemEditResponseObject, error)
+	// SetItemEdit Replace an item's edits (admin)
+	// (PUT /items/{id}/edit)
+	SetItemEdit(ctx context.Context, request SetItemEditRequestObject) (SetItemEditResponseObject, error)
 	// ListItemExtras A movie's trailers, featurettes and other bonus videos
 	// (GET /items/{id}/extras)
 	ListItemExtras(ctx context.Context, request ListItemExtrasRequestObject) (ListItemExtrasResponseObject, error)
@@ -12851,6 +13085,65 @@ func (sh *strictHandler) ListChapters(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListChaptersResponseObject); ok {
 		if err := validResponse.VisitListChaptersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetItemEdit operation middleware
+func (sh *strictHandler) GetItemEdit(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetItemEditRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetItemEdit(ctx, request.(GetItemEditRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetItemEdit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetItemEditResponseObject); ok {
+		if err := validResponse.VisitGetItemEditResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetItemEdit operation middleware
+func (sh *strictHandler) SetItemEdit(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request SetItemEditRequestObject
+
+	request.Id = id
+
+	var body SetItemEditJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetItemEdit(ctx, request.(SetItemEditRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetItemEdit")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetItemEditResponseObject); ok {
+		if err := validResponse.VisitSetItemEditResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

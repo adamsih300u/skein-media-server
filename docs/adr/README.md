@@ -21,5 +21,6 @@
 | 0017 | Server keys: one admin key that syncs every user | Accepted |
 | 0018 | Public images on ghcr.io, built by GitHub Actions on main | Accepted |
 | 0019 | Code sign-in for devices without a keyboard | Accepted |
+| 0020 | Admin edits are their own layer over files and providers | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

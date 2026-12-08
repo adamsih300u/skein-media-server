@@ -143,6 +143,18 @@ type ItemCredit struct {
 	Ord       int32
 }
 
+type ItemEdit struct {
+	ItemID      uuid.UUID
+	LibraryID   uuid.UUID
+	Name        *string
+	SortName    *string
+	Year        *int32
+	ScannedName string
+	ScannedSort string
+	ScannedYear *int32
+	UpdatedAt   time.Time
+}
+
 type ItemImage struct {
 	ItemID    uuid.UUID
 	Kind      media.ImageKind
@@ -164,6 +176,7 @@ type ItemMetadatum struct {
 	Fetched   media.Metadata
 	NfoAt     *time.Time
 	FetchedAt *time.Time
+	Edited    media.MetadataEdit
 }
 
 type ItemSearch struct {

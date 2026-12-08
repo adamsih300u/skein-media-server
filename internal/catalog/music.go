@@ -54,21 +54,18 @@ func (s *Store) Genres(ctx context.Context) ([]Genre, error) {
 	return out, err
 }
 
-// musicItem loads a music item for an admin edit, outside row-level security.
-func (s *Store) musicItem(ctx context.Context, id uuid.UUID) (Item, error) {
+// adminItem loads an item for an admin edit, outside row-level security.
+func (s *Store) adminItem(ctx context.Context, id uuid.UUID) (Item, error) {
 	it, err := s.q.GetItem(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Item{}, ErrNotFound
 	}
-	if err == nil && !it.Kind.IsMusic() {
-		err = fmt.Errorf("%w: only artists, albums and tracks carry admin tags", ErrInvalid)
-	}
 	return it, err
 }
 
-// AdminTags returns the tags an admin set on a music item.
+// AdminTags returns the tags an admin set on an item.
 func (s *Store) AdminTags(ctx context.Context, id uuid.UUID) ([]string, error) {
-	if _, err := s.musicItem(ctx, id); err != nil {
+	if _, err := s.adminItem(ctx, id); err != nil {
 		return nil, err
 	}
 	tags, err := s.q.GetAdminTags(ctx, id)
@@ -78,10 +75,10 @@ func (s *Store) AdminTags(ctx context.Context, id uuid.UUID) ([]string, error) {
 	return tags, err
 }
 
-// SetAdminTags replaces the admin-set tags of a music item and refreshes the
+// SetAdminTags replaces the admin-set tags of an item and refreshes the
 // effective tags of it and everything under it, so access rules apply at once.
 func (s *Store) SetAdminTags(ctx context.Context, id uuid.UUID, tags []string) ([]string, error) {
-	it, err := s.musicItem(ctx, id)
+	it, err := s.adminItem(ctx, id)
 	if err != nil {
 		return nil, err
 	}
