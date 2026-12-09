@@ -2,7 +2,7 @@
   import type { WorkerList } from "../api/client";
   import { listWorkers } from "../api/endpoints";
   import ApiKeysPanel from "./ApiKeysPanel.svelte";
-  import { ago } from "../when";
+  import WorkerCard from "./WorkerCard.svelte";
 
   let list = $state<WorkerList | null>(null);
   let error = $state<string | null>(null);
@@ -30,22 +30,19 @@
   <p class="error">{error}</p>
 {/if}
 {#if list}
-  <ul>
-    {#if list.local}
-      <li>
-        <strong>This server</strong>
-        <span class="muted">{list.local.encoder} · {list.local.active} converting</span>
-      </li>
-    {/if}
+  {#if list.local}
+    <p>
+      <strong>This server</strong>
+      <span class="muted">{list.local.encoder} · {list.local.active} converting</span>
+    </p>
+  {/if}
+  <div class="cards">
     {#each list.workers as w (w.id)}
-      <li>
-        <strong>{w.id}</strong>
-        <span class="muted">{w.encoder} · {w.active} converting · connected {ago(w.connectedAt)}</span>
-      </li>
+      <WorkerCard worker={w} changed={() => void refresh()} />
     {/each}
-  </ul>
+  </div>
   {#if list.workers.length === 0}
-    <p class="muted">No worker is connected.</p>
+    <p class="muted">No worker has connected.</p>
   {/if}
 {/if}
 
@@ -54,18 +51,9 @@
 <ApiKeysPanel scope="worker" suggest="Worker" />
 
 <style>
-  ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
+  .cards {
     display: grid;
-    gap: 0.6rem;
-  }
-  li {
-    display: flex;
-    gap: 0.6rem;
-    align-items: baseline;
-    flex-wrap: wrap;
+    gap: 0.9rem;
   }
   .muted {
     color: var(--muted);

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"sync/atomic"
 	"time"
 
@@ -41,9 +42,13 @@ func runWorker(ctx context.Context, cfg config.Config) error {
 		latest.Store(&next)
 		tcs.Refresh(ctx)
 	}
+	id, err := cluster.LoadID(cfg.TranscodeDir)
+	if err != nil {
+		return fmt.Errorf("save the worker ID in the scratch folder %s: %w", cfg.TranscodeDir, err)
+	}
 	cluster.Dialer{
-		APIURL: cfg.APIURL, Key: cfg.APIKey, Name: cfg.ServerName,
-		Handler: cluster.Handler(tc, tc, onConfig),
+		APIURL: cfg.APIURL, Key: cfg.APIKey, Name: cfg.ServerName, ID: id,
+		Handler: cluster.Handler(tc, tc, enc.Get, onConfig),
 	}.Run(ctx)
 	return nil
 }

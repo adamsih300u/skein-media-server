@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/coder/websocket"
 	"golang.org/x/net/http2"
 )
@@ -23,19 +24,34 @@ const sessionKeep = 12 * time.Hour
 
 // member is one connected worker.
 type member struct {
+	id    string
 	name  string
 	since time.Time
 	cc    *http2.ClientConn
 	stop  context.CancelFunc
 
-	mu     sync.Mutex
-	status Status
+	mu       sync.Mutex
+	status   Status
+	report   *hwenc.Report
+	override Override
 }
 
 func (m *member) load() Status {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.status
+}
+
+func (m *member) setOverride(o Override) {
+	m.mu.Lock()
+	m.override = o
+	m.mu.Unlock()
+}
+
+func (m *member) seen() Seen {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return Seen{ID: m.id, Name: m.name, Online: true, Status: m.status, ConnectedAt: m.since, SeenAt: m.since, Report: m.report, Override: m.override}
 }
 
 // do sends a request down the worker's connection.
@@ -58,6 +74,8 @@ type Pool struct {
 	Validate func(ctx context.Context, key string) error
 	// Settings returns the admin's transcode settings, sent to each worker.
 	Settings func(ctx context.Context) (Config, error)
+	// Overrides keeps per-worker overrides. Nil means none.
+	Overrides Overrides
 
 	mu       sync.Mutex
 	members  map[string]*member
@@ -89,9 +107,14 @@ func (p *Pool) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("worker handshake failed", "err", err)
 		return
 	}
-	m := p.add(r.Header.Get(NameHeader), cc, stop)
+	m := p.add(r.Header.Get(IDHeader), r.Header.Get(NameHeader), cc, stop)
 	defer p.remove(m)
-	slog.Info("worker joined", "worker", m.name)
+	if p.Overrides != nil {
+		if err := p.Overrides.Touch(ctx, m.id, m.name); err != nil {
+			slog.Warn("worker not recorded", "worker", m.name, "err", err)
+		}
+	}
+	slog.Info("worker joined", "worker", m.name, "id", m.id)
 	p.watch(ctx, m)
 	slog.Info("worker left", "worker", m.name)
 }
@@ -114,13 +137,28 @@ func (p *Pool) watch(ctx context.Context, m *member) {
 			}
 			continue
 		}
-		if cfg, err := p.Settings(ctx); err == nil && (!pushed || cfg != sent) {
+		if tick%int(reportEvery/time.Second) == 0 {
+			go p.fetchReport(ctx, m)
+		}
+		if p.Overrides != nil {
+			if o, err := p.Overrides.Get(ctx, m.id); err == nil {
+				m.setOverride(o)
+			}
+		}
+		if cfg, err := p.Settings(ctx); err == nil {
+			m.mu.Lock()
+			cfg = m.override.Apply(cfg)
+			m.mu.Unlock()
+			if pushed && cfg == sent {
+				goto status
+			}
 			if err := m.send(ctx, http.MethodPut, ConfigPath, cfg, nil); err != nil {
 				slog.Warn("worker settings failed", "worker", m.name, "err", err)
 				return
 			}
 			sent, pushed = cfg, true
 		}
+	status:
 		var st Status
 		if err := m.send(ctx, http.MethodGet, StatusPath, nil, &st); err != nil {
 			slog.Warn("worker not answering", "worker", m.name, "err", err)
@@ -139,7 +177,27 @@ func (p *Pool) watch(ctx context.Context, m *member) {
 
 // send makes one JSON call to the worker, with a timeout.
 func (m *member) send(ctx context.Context, method, path string, in, out any) error {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	return m.sendWithin(ctx, 10*time.Second, method, path, in, out)
+}
+
+// fetchReport asks the worker what its encoders can do. A failure keeps the
+// last report.
+func (p *Pool) fetchReport(ctx context.Context, m *member) {
+	var rep hwenc.Report
+	if err := m.sendWithin(ctx, reportWait, http.MethodGet, ReportPath, nil, &rep); err != nil {
+		if ctx.Err() == nil {
+			slog.Warn("worker report failed", "worker", m.name, "err", err)
+		}
+		return
+	}
+	m.mu.Lock()
+	m.report = &rep
+	m.mu.Unlock()
+}
+
+// sendWithin makes one JSON call to the worker.
+func (m *member) sendWithin(ctx context.Context, wait time.Duration, method, path string, in, out any) error {
+	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
 	var body io.Reader
 	if in != nil {
@@ -168,25 +226,48 @@ func (m *member) send(ctx context.Context, method, path string, in, out any) err
 }
 
 // add lists a worker. A name already in use gets a number after it.
-func (p *Pool) add(name string, cc *http2.ClientConn, stop context.CancelFunc) *member {
+func (p *Pool) add(id, name string, cc *http2.ClientConn, stop context.CancelFunc) *member {
 	if name == "" {
 		name = "worker"
 	}
+	if id == "" {
+		id = name
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	for key, old := range p.members { // the same machine is back: its old connection is stale
+		if old.id == id {
+			old.stop()
+			delete(p.members, key)
+		}
+	}
 	unique := name
 	for i := 2; p.members[unique] != nil; i++ {
 		unique = name + "-" + strconv.Itoa(i)
 	}
-	m := &member{name: unique, since: time.Now(), cc: cc, stop: stop}
+	m := &member{id: id, name: unique, since: time.Now(), cc: cc, stop: stop}
 	p.members[unique] = m
 	return m
 }
 
 func (p *Pool) remove(m *member) {
 	p.mu.Lock()
-	delete(p.members, m.name)
+	if p.members[m.name] == m {
+		delete(p.members, m.name)
+	}
 	p.mu.Unlock()
+}
+
+// byID returns the connected worker with that ID, or nil.
+func (p *Pool) byID(id string) *member {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, m := range p.members {
+		if m.id == id {
+			return m
+		}
+	}
+	return nil
 }
 
 // live lists connected workers, least busy first.
@@ -199,17 +280,14 @@ func (p *Pool) live() []*member {
 	p.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i].load().Active, out[j].load().Active
-		return a < b || (a == b && out[i].name < out[j].name)
+		if a != b {
+			return a < b
+		}
+		if ha, hb := out[i].hardware(), out[j].hardware(); ha != hb {
+			return ha // hardware first on equal load
+		}
+		return out[i].name < out[j].name
 	})
-	return out
-}
-
-// All lists the connected workers for the admin.
-func (p *Pool) All() []Seen {
-	var out []Seen
-	for _, m := range p.live() {
-		out = append(out, Seen{ID: m.name, Status: m.load(), ConnectedAt: m.since})
-	}
 	return out
 }
 

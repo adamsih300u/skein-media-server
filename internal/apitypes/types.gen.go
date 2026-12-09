@@ -2470,18 +2470,46 @@ type WatchHistory struct {
 // Worker defines model for Worker.
 type Worker struct {
 	// Active Videos the worker is converting now
-	Active      int       `json:"active"`
-	ConnectedAt time.Time `json:"connectedAt"`
-	Encoder     string    `json:"encoder"`
+	Active int `json:"active"`
 
-	// Id The name the worker gave
+	// ConnectedAt Absent when offline
+	ConnectedAt *time.Time `json:"connectedAt,omitempty"`
+
+	// Encoder Encoder the worker uses now; empty when offline
+	Encoder string `json:"encoder"`
+
+	// Id The ID the worker saved in its scratch folder
 	Id string `json:"id"`
+
+	// LastSeen When the worker last connected
+	LastSeen *time.Time `json:"lastSeen,omitempty"`
+
+	// Name The host name the worker gave
+	Name     string           `json:"name"`
+	Online   bool             `json:"online"`
+	Report   *TranscodeReport `json:"report,omitempty"`
+	Settings WorkerSettings   `json:"settings"`
 }
 
 // WorkerList defines model for WorkerList.
 type WorkerList struct {
 	Local   *LocalWorker `json:"local,omitempty"`
 	Workers []Worker     `json:"workers"`
+}
+
+// WorkerSettings defines model for WorkerSettings.
+type WorkerSettings struct {
+	// AheadSeconds Absent uses Admin > Transcode
+	AheadSeconds *int `json:"aheadSeconds,omitempty"`
+
+	// Enabled false gets no new videos
+	Enabled bool `json:"enabled"`
+
+	// Encoder auto, software or an encoder from the worker's report; absent uses Admin > Transcode
+	Encoder *string `json:"encoder,omitempty"`
+
+	// MaxSessions Most videos at once; absent means no limit
+	MaxSessions *int `json:"maxSessions,omitempty"`
 }
 
 // Wrapped defines model for Wrapped.
@@ -2864,6 +2892,9 @@ type SetBudgetJSONRequestBody = BudgetLimit
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody = PasswordReset
+
+// SetWorkerSettingsJSONRequestBody defines body for SetWorkerSettings for application/json ContentType.
+type SetWorkerSettingsJSONRequestBody = WorkerSettings
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -3290,6 +3321,12 @@ type ServerInterface interface {
 	// ListWorkers The transcode workers and how busy each is (admin)
 	// (GET /workers)
 	ListWorkers(w http.ResponseWriter, r *http.Request)
+	// ForgetWorker Forget a worker that is not connected (admin)
+	// (DELETE /workers/{workerId})
+	ForgetWorker(w http.ResponseWriter, r *http.Request, workerId string)
+	// SetWorkerSettings Change one worker's transcode settings (admin)
+	// (PUT /workers/{workerId})
+	SetWorkerSettings(w http.ResponseWriter, r *http.Request, workerId string)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -6999,6 +7036,58 @@ func (siw *ServerInterfaceWrapper) ListWorkers(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ForgetWorker operation middleware
+func (siw *ServerInterfaceWrapper) ForgetWorker(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workerId" -------------
+	var workerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workerId", r.PathValue("workerId"), &workerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ForgetWorker(w, r, workerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetWorkerSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetWorkerSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workerId" -------------
+	var workerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workerId", r.PathValue("workerId"), &workerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetWorkerSettings(w, r, workerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -7126,6 +7215,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transcode/settings", wrapper.GetTranscodeSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/transcode/settings", wrapper.SetTranscodeSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/workers", wrapper.ListWorkers)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/workers/{workerId}", wrapper.ForgetWorker)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/workers/{workerId}", wrapper.SetWorkerSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/network/settings", wrapper.GetNetworkSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/network/settings", wrapper.SetNetworkSettings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/hooks/scan", wrapper.ScanHook)
@@ -15040,6 +15131,157 @@ func (response ListWorkers403JSONResponse) VisitListWorkersResponse(w http.Respo
 	return err
 }
 
+type ForgetWorkerRequestObject struct {
+	WorkerId string `json:"workerId"`
+}
+
+type ForgetWorkerResponseObject interface {
+	VisitForgetWorkerResponse(w http.ResponseWriter) error
+}
+
+type ForgetWorker204Response struct {
+}
+
+func (response ForgetWorker204Response) VisitForgetWorkerResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ForgetWorker401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ForgetWorker401JSONResponse) VisitForgetWorkerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgetWorker403JSONResponse Error
+
+func (response ForgetWorker403JSONResponse) VisitForgetWorkerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgetWorker404JSONResponse Error
+
+func (response ForgetWorker404JSONResponse) VisitForgetWorkerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgetWorker409JSONResponse Error
+
+func (response ForgetWorker409JSONResponse) VisitForgetWorkerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetWorkerSettingsRequestObject struct {
+	WorkerId string `json:"workerId"`
+	Body     *SetWorkerSettingsJSONRequestBody
+}
+
+type SetWorkerSettingsResponseObject interface {
+	VisitSetWorkerSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetWorkerSettings200JSONResponse WorkerSettings
+
+func (response SetWorkerSettings200JSONResponse) VisitSetWorkerSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetWorkerSettings400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetWorkerSettings400JSONResponse) VisitSetWorkerSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetWorkerSettings401JSONResponse Error
+
+func (response SetWorkerSettings401JSONResponse) VisitSetWorkerSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetWorkerSettings403JSONResponse Error
+
+func (response SetWorkerSettings403JSONResponse) VisitSetWorkerSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetWorkerSettings404JSONResponse Error
+
+func (response SetWorkerSettings404JSONResponse) VisitSetWorkerSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetUserAppearance Your theme, library chooser, Home layout and subtitle look
@@ -15465,6 +15707,12 @@ type StrictServerInterface interface {
 	// ListWorkers The transcode workers and how busy each is (admin)
 	// (GET /workers)
 	ListWorkers(ctx context.Context, request ListWorkersRequestObject) (ListWorkersResponseObject, error)
+	// ForgetWorker Forget a worker that is not connected (admin)
+	// (DELETE /workers/{workerId})
+	ForgetWorker(ctx context.Context, request ForgetWorkerRequestObject) (ForgetWorkerResponseObject, error)
+	// SetWorkerSettings Change one worker's transcode settings (admin)
+	// (PUT /workers/{workerId})
+	SetWorkerSettings(ctx context.Context, request SetWorkerSettingsRequestObject) (SetWorkerSettingsResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -19427,6 +19675,65 @@ func (sh *strictHandler) ListWorkers(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListWorkersResponseObject); ok {
 		if err := validResponse.VisitListWorkersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ForgetWorker operation middleware
+func (sh *strictHandler) ForgetWorker(w http.ResponseWriter, r *http.Request, workerId string) {
+	var request ForgetWorkerRequestObject
+
+	request.WorkerId = workerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ForgetWorker(ctx, request.(ForgetWorkerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ForgetWorker")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ForgetWorkerResponseObject); ok {
+		if err := validResponse.VisitForgetWorkerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetWorkerSettings operation middleware
+func (sh *strictHandler) SetWorkerSettings(w http.ResponseWriter, r *http.Request, workerId string) {
+	var request SetWorkerSettingsRequestObject
+
+	request.WorkerId = workerId
+
+	var body SetWorkerSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetWorkerSettings(ctx, request.(SetWorkerSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetWorkerSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetWorkerSettingsResponseObject); ok {
+		if err := validResponse.VisitSetWorkerSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

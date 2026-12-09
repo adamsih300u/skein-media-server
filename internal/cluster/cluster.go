@@ -3,6 +3,9 @@
 // with an admin-made key and holds one WebSocket open. The api process sends
 // its requests back down that connection, so a worker needs no open port, no
 // database and no address the api process can reach.
+//
+// A worker has a stable ID, reports what its hardware can encode, and takes
+// per-worker overrides from the admin (ADR 0045).
 package cluster
 
 import (
@@ -18,9 +21,12 @@ const (
 	SessionsPath = "/cluster/v1/sessions"
 	StatusPath   = "/cluster/v1/status"
 	ConfigPath   = "/cluster/v1/config"
+	ReportPath   = "/cluster/v1/report"
 
 	// NameHeader carries the name a worker asks to be listed under.
 	NameHeader = "X-Skein-Worker"
+	// IDHeader carries the worker's stable ID.
+	IDHeader = "X-Skein-Worker-Id"
 
 	userHeader = "X-Skein-User"
 	itemHeader = "X-Skein-Item"
@@ -30,8 +36,16 @@ const (
 // worker that fails to answer is dropped.
 const PollEvery = 5 * time.Second
 
+// reportEvery is how often the api process asks a worker for its encoder
+// report. The worker caches its report, so a repeat is cheap.
+const reportEvery = 5 * time.Minute
+
+// reportWait is how long a worker gets to probe its encoders. The probe runs
+// real encodes.
+const reportWait = 2 * time.Minute
+
 // Config is what the api process tells a worker to run with. The admin's
-// transcode settings reach a worker this way.
+// transcode settings, with the worker's override on top, reach a worker this way.
 type Config struct {
 	AheadSeconds int    `json:"aheadSeconds"`
 	Encoder      string `json:"encoder"`
@@ -41,18 +55,6 @@ type Config struct {
 type Status struct {
 	Encoder string `json:"encoder"`
 	Active  int    `json:"active"` // sessions it holds now
-}
-
-// Seen is a connected worker as the admin sees it.
-type Seen struct {
-	ID          string
-	Status      Status
-	ConnectedAt time.Time
-}
-
-// Roster lists the connected workers.
-type Roster interface {
-	All() []Seen
 }
 
 // bearer returns the key in an Authorization header.

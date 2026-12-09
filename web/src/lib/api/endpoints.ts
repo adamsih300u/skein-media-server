@@ -34,6 +34,7 @@ import {
   type RecommendTargets,
   type Session,
   type TranscodeReport,
+  type WorkerSettings,
   type TranscodeSettings,
   type TranscodeSettingsView,
   type NetworkSettings,
@@ -56,6 +57,12 @@ export const setTranscodeSettings = async (body: TranscodeSettings): Promise<Tra
   unwrap(await api.PUT("/transcode/settings", { body }));
 
 export const listWorkers = async (): Promise<WorkerList> => unwrap(await api.GET("/workers"));
+
+export const setWorkerSettings = async (id: string, body: WorkerSettings): Promise<WorkerSettings> =>
+  unwrap(await api.PUT("/workers/{workerId}", { params: { path: { workerId: id } }, body }));
+
+export const forgetWorker = async (id: string): Promise<void> =>
+  ensureOk(await api.DELETE("/workers/{workerId}", { params: { path: { workerId: id } } }));
 
 export const getNetworkSettings = async (): Promise<NetworkSettingsView> =>
   unwrap(await api.GET("/network/settings"));

@@ -4,9 +4,11 @@ import (
 	"context"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
+	"github.com/adamsih300u/skein/internal/cluster"
 )
 
-// ListWorkers shows this server's transcoder and the workers connected now (admin).
+// ListWorkers shows this server's transcoder, the workers connected now and
+// the ones seen before (admin).
 func (s *Server) ListWorkers(ctx context.Context, _ apitypes.ListWorkersRequestObject) (apitypes.ListWorkersResponseObject, error) {
 	if !isAdmin(ctx) {
 		return apitypes.ListWorkers403JSONResponse(errBody(adminOnly)), nil
@@ -16,11 +18,47 @@ func (s *Server) ListWorkers(ctx context.Context, _ apitypes.ListWorkersRequestO
 		out.Local = &apitypes.LocalWorker{Encoder: m.Encoder(), Active: m.Active()}
 	}
 	if s.Workers != nil {
-		for _, w := range s.Workers.All() {
-			out.Workers = append(out.Workers, apitypes.Worker{
-				Id: w.ID, Encoder: w.Status.Encoder, Active: w.Status.Active, ConnectedAt: w.ConnectedAt,
-			})
+		list, err := s.Workers.List(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, w := range list {
+			out.Workers = append(out.Workers, workerBody(w))
 		}
 	}
 	return apitypes.ListWorkers200JSONResponse(out), nil
+}
+
+func workerBody(w cluster.Seen) apitypes.Worker {
+	out := apitypes.Worker{
+		Id: w.ID, Name: w.Name, Online: w.Online, Encoder: w.Status.Encoder, Active: w.Status.Active,
+		Settings: settingsBody(w.Override),
+	}
+	if w.Online {
+		t := w.ConnectedAt
+		out.ConnectedAt = &t
+	}
+	if !w.SeenAt.IsZero() {
+		t := w.SeenAt
+		out.LastSeen = &t
+	}
+	if w.Report != nil {
+		r := reportBody(*w.Report)
+		out.Report = &r
+	}
+	return out
+}
+
+func settingsBody(o cluster.Override) apitypes.WorkerSettings {
+	out := apitypes.WorkerSettings{Enabled: !o.Disabled}
+	if o.Encoder != "" {
+		out.Encoder = &o.Encoder
+	}
+	if o.AheadSeconds > 0 {
+		out.AheadSeconds = &o.AheadSeconds
+	}
+	if o.MaxSessions > 0 {
+		out.MaxSessions = &o.MaxSessions
+	}
+	return out
 }

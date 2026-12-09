@@ -1,10 +1,12 @@
 package cluster
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
 
+	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
@@ -27,9 +29,13 @@ type Load interface {
 	Encoder() string
 }
 
+// ReportFunc returns the worker's encoder report: what its ffmpeg can encode
+// and whether the hardware encoders work here.
+type ReportFunc func(context.Context) (hwenc.Report, error)
+
 // Handler is the worker side. It is served only over the connection to the
 // api process, which authenticated when it was opened.
-func Handler(e transcode.Engine, load Load, onConfig func(Config)) http.Handler {
+func Handler(e transcode.Engine, load Load, report ReportFunc, onConfig func(Config)) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+SessionsPath, func(w http.ResponseWriter, r *http.Request) {
 		var req beginRequest
@@ -51,6 +57,18 @@ func Handler(e transcode.Engine, load Load, onConfig func(Config)) http.Handler 
 	})
 	mux.HandleFunc("GET "+StatusPath, func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, Status{Encoder: load.Encoder(), Active: load.Active()})
+	})
+	mux.HandleFunc("GET "+ReportPath, func(w http.ResponseWriter, r *http.Request) {
+		if report == nil {
+			http.NotFound(w, r)
+			return
+		}
+		rep, err := report(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, rep)
 	})
 	mux.HandleFunc("PUT "+ConfigPath, func(w http.ResponseWriter, r *http.Request) {
 		var c Config

@@ -130,6 +130,7 @@ func run() error {
 				return cluster.Config{AheadSeconds: set.AheadSeconds, Encoder: set.Encoder}, err
 			},
 		)
+		workers.Overrides = cluster.NewStore(pool)
 		var local cluster.Local
 		if tc != nil {
 			local = tc

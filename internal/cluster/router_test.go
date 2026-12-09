@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -58,11 +59,11 @@ func join(t *testing.T, pool *Pool, srv *httptest.Server, name string, eng *fake
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	d := Dialer{APIURL: srv.URL, Key: testKey, Name: name, Handler: Handler(eng, eng, func(c Config) { got.Store(&c) })}
+	d := Dialer{APIURL: srv.URL, Key: testKey, Name: name, ID: name, Handler: Handler(eng, eng, nil, func(c Config) { got.Store(&c) })}
 	go d.Run(ctx)
 	waitFor(t, func() bool {
 		for _, w := range pool.All() {
-			if w.ID == name && w.Status.Encoder != "" {
+			if w.Name == name && w.Status.Encoder != "" {
 				return true
 			}
 		}
@@ -73,7 +74,7 @@ func join(t *testing.T, pool *Pool, srv *httptest.Server, name string, eng *fake
 
 func waitFor(t *testing.T, ok func() bool) {
 	t.Helper()
-	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+	for end := time.Now().Add(8 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
 		if ok() {
 			return
 		}
@@ -105,15 +106,15 @@ func TestWorkerJoinsAndRunsASession(t *testing.T) {
 func TestSameNameGetsANumber(t *testing.T) {
 	pool, srv := api(t)
 	var cfg atomic.Pointer[Config]
-	for range 2 {
+	for i := range 2 {
 		ctx, cancel := context.WithCancel(context.Background())
 		t.Cleanup(cancel)
-		d := Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", Handler: Handler(&fakeEngine{}, &fakeEngine{}, func(c Config) { cfg.Store(&c) })}
+		d := Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", ID: strconv.Itoa(i), Handler: Handler(&fakeEngine{}, &fakeEngine{}, nil, func(c Config) { cfg.Store(&c) })}
 		go d.Run(ctx)
 	}
 	waitFor(t, func() bool { return len(pool.All()) == 2 })
 	names := pool.All()
-	if names[0].ID != "pi" || names[1].ID != "pi-2" {
+	if names[0].Name != "pi" || names[1].Name != "pi-2" {
 		t.Fatalf("names: %+v", names)
 	}
 }

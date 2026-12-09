@@ -60,6 +60,7 @@ export type NetworkSettingsView = Schemas["NetworkSettingsView"];
 export type TranscodeSettingsView = Schemas["TranscodeSettingsView"];
 export type WorkerList = Schemas["WorkerList"];
 export type Worker = Schemas["Worker"];
+export type WorkerSettings = Schemas["WorkerSettings"];
 export type EncoderStatus = Schemas["EncoderStatus"];
 export type PlaybackCaps = Schemas["PlaybackCaps"];
 export type CodecProfile = Schemas["CodecProfile"];

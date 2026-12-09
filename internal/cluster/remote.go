@@ -19,6 +19,7 @@ var ErrKeyRefused = errors.New("the api process refused the worker key: create a
 type Dialer struct {
 	APIURL  string // base URL, for example https://skein.example.net
 	Key     string
+	ID      string       // the worker's stable ID, from LoadID
 	Name    string       // the name to be listed under; the api process makes it unique
 	Handler http.Handler // answers the api process's requests
 }
@@ -52,6 +53,7 @@ func (d Dialer) once(ctx context.Context) error {
 	h := http.Header{}
 	h.Set("Authorization", "Bearer "+d.Key)
 	h.Set(NameHeader, d.Name)
+	h.Set(IDHeader, d.ID)
 	c, resp, err := websocket.Dial(ctx, d.APIURL+ConnectPath, &websocket.DialOptions{HTTPHeader: h})
 	if err != nil {
 		if resp != nil && (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) {

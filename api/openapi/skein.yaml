@@ -112,8 +112,9 @@ paths:
       operationId: listWorkers
       summary: The transcode workers and how busy each is (admin)
       description: >
-        Lists this server's own transcoder and the workers connected now. A
-        worker that disconnects leaves the list and gets no new videos.
+        Lists this server's own transcoder, the workers connected now and
+        workers seen before. Each worker shows what its hardware can encode and
+        its own settings.
       responses:
         "200":
           description: OK
@@ -122,6 +123,42 @@ paths:
               schema: { $ref: "#/components/schemas/WorkerList" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /workers/{workerId}:
+    parameters:
+      - { name: workerId, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: setWorkerSettings
+      summary: Change one worker's transcode settings (admin)
+      description: >
+        Replaces the worker's overrides. A field left out uses the setting
+        from Admin > Transcode. A connected worker applies a change within
+        5 seconds. A disabled worker gets no new videos and finishes the
+        ones it has.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkerSettings" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkerSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: forgetWorker
+      summary: Forget a worker that is not connected (admin)
+      description: Deletes the worker's saved name and settings. A connected worker cannot be forgotten.
+      responses:
+        "204": { description: Forgotten }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /network/settings:
     get:
       operationId: getNetworkSettings
@@ -2752,12 +2789,25 @@ components:
         active: { type: integer, description: Videos this server is converting now }
     Worker:
       type: object
-      required: [id, encoder, active, connectedAt]
+      required: [id, name, online, encoder, active, settings]
       properties:
-        id: { type: string, description: The name the worker gave, made unique by the server }
-        encoder: { type: string }
+        id: { type: string, description: The ID the worker saved in its scratch folder }
+        name: { type: string, description: The host name the worker gave, made unique by the server }
+        online: { type: boolean }
+        encoder: { type: string, description: Encoder the worker uses now; empty when offline }
         active: { type: integer, description: Videos the worker is converting now }
-        connectedAt: { type: string, format: date-time }
+        connectedAt: { type: string, format: date-time, description: Absent when offline }
+        lastSeen: { type: string, format: date-time, description: When the worker last connected }
+        report: { $ref: "#/components/schemas/TranscodeReport" }
+        settings: { $ref: "#/components/schemas/WorkerSettings" }
+    WorkerSettings:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean, description: "false gets no new videos" }
+        encoder: { type: string, description: "auto, software or an encoder from the worker's report; absent uses Admin > Transcode" }
+        aheadSeconds: { type: integer, minimum: 30, maximum: 1800, description: Absent uses Admin > Transcode }
+        maxSessions: { type: integer, minimum: 1, maximum: 64, description: Most videos at once; absent means no limit }
     TranscodeScratch:
       type: object
       required: [sizeMb]

@@ -1,0 +1,21 @@
+-- Per-worker transcode overrides (ADR 0045). Run as the owning role:
+-- callers check admin rights first.
+
+-- name: TouchWorker :exec
+INSERT INTO worker_settings (worker_id, name) VALUES (@worker_id, @name)
+ON CONFLICT (worker_id) DO UPDATE SET name = EXCLUDED.name, seen_at = now();
+
+-- name: GetWorkerSettings :one
+SELECT * FROM worker_settings WHERE worker_id = @worker_id;
+
+-- name: ListWorkerSettings :many
+SELECT * FROM worker_settings ORDER BY name, worker_id;
+
+-- name: SaveWorkerSettings :execrows
+UPDATE worker_settings
+SET encoder = @encoder, ahead_seconds = @ahead_seconds,
+    max_sessions = @max_sessions, disabled = @disabled
+WHERE worker_id = @worker_id;
+
+-- name: DeleteWorkerSettings :execrows
+DELETE FROM worker_settings WHERE worker_id = @worker_id;

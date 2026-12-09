@@ -92,12 +92,38 @@ export interface paths {
         };
         /**
          * The transcode workers and how busy each is (admin)
-         * @description Lists this server's own transcoder and the workers connected now. A worker that disconnects leaves the list and gets no new videos.
+         * @description Lists this server's own transcoder, the workers connected now and workers seen before. Each worker shows what its hardware can encode and its own settings.
          */
         get: operations["listWorkers"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workers/{workerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workerId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change one worker's transcode settings (admin)
+         * @description Replaces the worker's overrides. A field left out uses the setting from Admin > Transcode. A connected worker applies a change within 5 seconds. A disabled worker gets no new videos and finishes the ones it has.
+         */
+        put: operations["setWorkerSettings"];
+        post?: never;
+        /**
+         * Forget a worker that is not connected (admin)
+         * @description Deletes the worker's saved name and settings. A connected worker cannot be forgotten.
+         */
+        delete: operations["forgetWorker"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2444,13 +2470,37 @@ export interface components {
             active: number;
         };
         Worker: {
-            /** @description The name the worker gave */
+            /** @description The ID the worker saved in its scratch folder */
             id: string;
+            /** @description The host name the worker gave */
+            name: string;
+            online: boolean;
+            /** @description Encoder the worker uses now; empty when offline */
             encoder: string;
             /** @description Videos the worker is converting now */
             active: number;
-            /** Format: date-time */
-            connectedAt: string;
+            /**
+             * Format: date-time
+             * @description Absent when offline
+             */
+            connectedAt?: string;
+            /**
+             * Format: date-time
+             * @description When the worker last connected
+             */
+            lastSeen?: string;
+            report?: components["schemas"]["TranscodeReport"];
+            settings: components["schemas"]["WorkerSettings"];
+        };
+        WorkerSettings: {
+            /** @description false gets no new videos */
+            enabled: boolean;
+            /** @description auto, software or an encoder from the worker's report; absent uses Admin > Transcode */
+            encoder?: string;
+            /** @description Absent uses Admin > Transcode */
+            aheadSeconds?: number;
+            /** @description Most videos at once; absent means no limit */
+            maxSessions?: number;
         };
         TranscodeScratch: {
             /** @description Size of the scratch filesystem */
@@ -3572,6 +3622,60 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+        };
+    };
+    setWorkerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkerSettings"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerSettings"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    forgetWorker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Forgotten */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
     getNetworkSettings: {

@@ -595,3 +595,13 @@ type WatchLog struct {
 	Minute  time.Time
 	Seconds int32
 }
+
+type WorkerSetting struct {
+	WorkerID     string
+	Name         string
+	Encoder      string
+	AheadSeconds int32
+	MaxSessions  int32
+	Disabled     bool
+	SeenAt       time.Time
+}
