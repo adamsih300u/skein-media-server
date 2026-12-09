@@ -10,7 +10,7 @@ const BACKGROUND: Record<CaptionStyle["background"], string> = {
   box: "background: rgb(0 0 0 / 0.78); text-shadow: none;",
 };
 
-export const defaultCaptions: CaptionStyle = { position: 10, size: "medium", background: "shadow", color: "white" };
+export const defaultCaptions: CaptionStyle = { position: 14, size: "medium", background: "shadow", color: "white" };
 
 /** The CSS for the text itself, without its size. */
 export function captionLook(c: CaptionStyle): string {

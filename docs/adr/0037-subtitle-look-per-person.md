@@ -1,6 +1,6 @@
 # 0037. Each person chooses how subtitles look
 
-- Status: Accepted
+- Status: Superseded by 0040 (default position only)
 - Date: 2026-12-09
 
 ## Context

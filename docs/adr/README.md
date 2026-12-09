@@ -38,8 +38,9 @@
 | 0034 | Each person chooses their look and Home layout | Accepted |
 | 0035 | Only admins make API keys | Accepted |
 | 0036 | Skein does not import from Audiobookshelf | Accepted |
-| 0037 | Each person chooses how subtitles look | Accepted |
+| 0037 | Each person chooses how subtitles look | Superseded by 0040 (default position only) |
 | 0038 | Subtitles blank the words the filter mutes | Accepted |
 | 0039 | The admin sets a subtitle delay per title | Accepted |
+| 0040 | Subtitles default to 14 percent above the bottom | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

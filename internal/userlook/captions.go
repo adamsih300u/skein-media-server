@@ -12,7 +12,7 @@ type Captions struct {
 }
 
 // DefaultCaptions sits above the picture's edge, where players and TVs crop.
-var DefaultCaptions = Captions{Position: 10, Size: "medium", Background: "shadow", Color: "white"}
+var DefaultCaptions = Captions{Position: 14, Size: "medium", Background: "shadow", Color: "white"}
 
 var (
 	captionSizes       = []string{"small", "medium", "large", "xlarge"}
