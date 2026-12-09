@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/libtile"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/userlook"
 )
 
 const adminOnly = "admin only"
@@ -15,12 +18,19 @@ const adminOnly = "admin only"
 // ListLibraries lists the caller's libraries with their latest scan. An admin
 // passing manage=true gets every library, for the admin screens.
 func (s *Server) ListLibraries(ctx context.Context, req apitypes.ListLibrariesRequestObject) (apitypes.ListLibrariesResponseObject, error) {
-	if req.Params.Manage != nil && *req.Params.Manage {
+	managing := req.Params.Manage != nil && *req.Params.Manage
+	if managing {
 		ctx = manage(ctx)
 	}
 	libs, err := s.Catalog.Libraries(ctx)
 	if err != nil {
 		return nil, err
+	}
+	var rows map[uuid.UUID]bool
+	if !managing {
+		if libs, rows, err = userlook.Visible(ctx, s.Auth, libs); err != nil {
+			return nil, err
+		}
 	}
 	tags, err := libtile.Maker{Art: s.Art, Appearance: s.Appearance}.Tags(ctx, libs)
 	if err != nil {
@@ -29,6 +39,9 @@ func (s *Server) ListLibraries(ctx context.Context, req apitypes.ListLibrariesRe
 	out := make(apitypes.ListLibraries200JSONResponse, len(libs))
 	for i, l := range libs {
 		out[i] = libraryBody(l, isAdmin(ctx), tags[l.ID])
+		if rows != nil {
+			out[i].HomeRow = rows[l.ID]
+		}
 	}
 	return out, nil
 }
@@ -67,7 +80,7 @@ func libraryBody(l catalog.Library, admin bool, imageTag string) apitypes.Librar
 	out := apitypes.Library{
 		Id: l.ID, Name: l.Name, Kind: apitypes.LibraryKind(l.Kind), ItemCount: l.ItemCount, Paths: []string{},
 		ImageTag: imageTag,
-		HomeRow:  l.Kind == media.Videos && l.Options.HomeRow,
+		HomeRow:  userlook.DefaultRow(l),
 	}
 	if admin {
 		out.Paths = l.Paths

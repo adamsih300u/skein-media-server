@@ -552,6 +552,7 @@ type User struct {
 	LanguageFilter        bool
 	LastSignInAt          *time.Time
 	LastActiveAt          *time.Time
+	Look                  []byte
 }
 
 type UserItemDatum struct {

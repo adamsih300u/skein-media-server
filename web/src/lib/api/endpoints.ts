@@ -29,6 +29,7 @@ import {
   type PlaybackCaps,
   type PlaybackPlan,
   type Preferences,
+  type UserAppearance,
   type Recommendation,
   type SeriesSummary,
   type RecommendTargets,
@@ -191,6 +192,11 @@ export const setBudget = async (id: string, body: BudgetLimit): Promise<BudgetLi
 
 export const clearBudget = async (id: string): Promise<void> =>
   ensureOk(await api.DELETE("/users/{id}/budget", { params: { path: { id } } }));
+
+export const getUserAppearance = async (): Promise<UserAppearance> => unwrap(await api.GET("/account/appearance"));
+
+export const setUserAppearance = async (body: UserAppearance): Promise<UserAppearance> =>
+  unwrap(await api.PUT("/account/appearance", { body }));
 
 export const getPreferences = async (): Promise<Preferences> => unwrap(await api.GET("/account/preferences"));
 

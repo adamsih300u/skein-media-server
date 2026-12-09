@@ -487,7 +487,7 @@ paths:
   /libraries:
     get:
       operationId: listLibraries
-      summary: Libraries the caller can see; an admin may pass manage=true for all
+      summary: Libraries the caller can see, in their order and without the ones they hide; an admin may pass manage=true for all
       parameters:
         - name: manage
           in: query
@@ -1971,6 +1971,36 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SubsonicAccess" }
         "401": { $ref: "#/components/responses/Error" }
+  /account/appearance:
+    get:
+      operationId: getUserAppearance
+      summary: Your theme, library chooser and Home layout
+      description: >
+        One look for each person, shared by every app they sign in to. The
+        layout lists every library you can see, in your order.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserAppearance" }
+        "401": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setUserAppearance
+      summary: Save your theme, library chooser and Home layout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserAppearance" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserAppearance" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
   /account/preferences:
     get:
       operationId: getPreferences
@@ -2862,7 +2892,7 @@ components:
           type: array
           items: { type: string }
         itemCount: { type: integer, format: int64 }
-        homeRow: { type: boolean, description: "Show a Recently added row for this library on Home (latestItems with its libraryId). Only videos libraries set it." }
+        homeRow: { type: boolean, description: "Show a Recently added row for this library on Home (latestItems with its libraryId). Set for the caller from their layout (ADR 0034)." }
         scan: { $ref: "#/components/schemas/ScanStatus" }
         art: { $ref: "#/components/schemas/ArtStatus" }
     NewLibrary:
@@ -3205,6 +3235,31 @@ components:
         usedMinutes: { type: integer, description: "Viewing inside the window, rounded up" }
         leftMinutes: { type: integer }
         nextAt: { type: string, format: date-time, description: When time frees up again; set only when none is left }
+    LibraryChooser:
+      type: string
+      enum: [tiles, chips]
+      description: >
+        How the library chooser looks. tiles shows the server's picture
+        (Library.imageTag). chips shows the name on the theme's panel color.
+    LibraryLayout:
+      type: object
+      required: [libraryId, hidden, homeRow]
+      properties:
+        libraryId: { type: string, format: uuid }
+        name: { type: string, description: The library's name. Ignored when you save. }
+        hidden: { type: boolean, description: Leave the library out of Home and the library chooser }
+        homeRow: { type: boolean, description: Show a Recently added row for the library on Home }
+    UserAppearance:
+      type: object
+      required: [theme, effectiveTheme, libraryChooser, libraries]
+      properties:
+        theme: { type: string, description: A theme id from Appearance.themes. Empty uses the server's theme. }
+        effectiveTheme: { type: string, description: The theme to show. Ignored when you save. }
+        libraryChooser: { $ref: "#/components/schemas/LibraryChooser" }
+        libraries:
+          type: array
+          description: Every library you can see, in your order. A library missing from a save goes last.
+          items: { $ref: "#/components/schemas/LibraryLayout" }
     Preferences:
       type: object
       required: [acceptRecommendations, wrapped]

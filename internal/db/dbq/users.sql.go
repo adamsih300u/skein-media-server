@@ -53,7 +53,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, name, password_hash, is_admin)
 VALUES ($1, $2, $3, $4)
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at, look
 `
 
 type CreateUserParams struct {
@@ -89,6 +89,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.LanguageFilter,
 		&i.LastSignInAt,
 		&i.LastActiveAt,
+		&i.Look,
 	)
 	return i, err
 }
@@ -165,7 +166,7 @@ func (q *Queries) GetSessionByToken(ctx context.Context, tokenHash []byte) (GetS
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at FROM users WHERE id = $1
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at, look FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
@@ -189,12 +190,13 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.LanguageFilter,
 		&i.LastSignInAt,
 		&i.LastActiveAt,
+		&i.Look,
 	)
 	return i, err
 }
 
 const getUserByName = `-- name: GetUserByName :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at FROM users WHERE lower(name) = lower($1::text)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at, look FROM users WHERE lower(name) = lower($1::text)
 `
 
 func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) {
@@ -218,12 +220,24 @@ func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) 
 		&i.LanguageFilter,
 		&i.LastSignInAt,
 		&i.LastActiveAt,
+		&i.Look,
 	)
 	return i, err
 }
 
+const getUserLook = `-- name: GetUserLook :one
+SELECT look FROM users WHERE id = $1::uuid
+`
+
+func (q *Queries) GetUserLook(ctx context.Context, id uuid.UUID) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getUserLook, id)
+	var look []byte
+	err := row.Scan(&look)
+	return look, err
+}
+
 const listUsers = `-- name: ListUsers :many
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at FROM users ORDER BY lower(name)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at, look FROM users ORDER BY lower(name)
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
@@ -253,6 +267,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.LanguageFilter,
 			&i.LastSignInAt,
 			&i.LastActiveAt,
+			&i.Look,
 		); err != nil {
 			return nil, err
 		}
@@ -287,6 +302,23 @@ type SetPreferencesParams struct {
 // Preferences, not access changes, so sessions stay valid.
 func (q *Queries) SetPreferences(ctx context.Context, arg SetPreferencesParams) (int64, error) {
 	result, err := q.db.Exec(ctx, setPreferences, arg.Accept, arg.Wrapped, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setUserLook = `-- name: SetUserLook :execrows
+UPDATE users SET look = $1::jsonb WHERE id = $2::uuid
+`
+
+type SetUserLookParams struct {
+	Look []byte
+	ID   uuid.UUID
+}
+
+func (q *Queries) SetUserLook(ctx context.Context, arg SetUserLookParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setUserLook, arg.Look, arg.ID)
 	if err != nil {
 		return 0, err
 	}

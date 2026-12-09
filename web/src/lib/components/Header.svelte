@@ -6,6 +6,7 @@
   import { liveTvAccess } from "../livetv/access.svelte";
   import { podcastAccess } from "../podcasts/access.svelte";
   import { preferences } from "../preferences.svelte";
+  import { userLook } from "../userLook.svelte";
   import { href, router } from "../router.svelte";
   import { wrappedLabel } from "../wrapped";
 
@@ -22,6 +23,7 @@
     void podcastAccess.refresh();
     void liveTvAccess.refresh();
     void preferences.refresh();
+    void userLook.refresh();
   });
 
   // "/" jumps to search from anywhere, like most media apps.

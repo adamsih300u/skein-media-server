@@ -53,3 +53,9 @@ DELETE FROM sessions WHERE user_id = $1 AND device_id = $2 AND device_id <> '';
 -- Preferences, not access changes, so sessions stay valid.
 UPDATE users SET accept_recommendations = @accept::boolean, wrapped_enabled = @wrapped::boolean
 WHERE id = @id::uuid;
+
+-- name: GetUserLook :one
+SELECT look FROM users WHERE id = @id::uuid;
+
+-- name: SetUserLook :execrows
+UPDATE users SET look = @look::jsonb WHERE id = @id::uuid;

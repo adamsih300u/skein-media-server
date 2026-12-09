@@ -62,8 +62,8 @@ sub onLibraries(event as object)
     m.found = {}
     rows = []
     for each entry in m.libraries
-        ' A videos library has a row only when an admin asks for it.
-        if entry.kind <> "videos" or entry.homeRow then rows.push(entry)
+        ' The server sets homeRow from your layout (ADR 0034).
+        if entry.homeRow then rows.push(entry)
     end for
     m.rowLibraries = rows
     m.waiting = rows.count() + 5

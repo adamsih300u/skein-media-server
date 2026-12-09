@@ -5,6 +5,11 @@ const BASE = "/web";
 export const adminTabs = ["playing", "libraries", "users", "language", "livetv", "keys", "appearance", "transcode", "network", "server"] as const;
 export type AdminTab = (typeof adminTabs)[number];
 
+export const accountTabs = ["login", "appearance"] as const;
+export type AccountTab = (typeof accountTabs)[number];
+
+const asAccountTab = (s: string | undefined): AccountTab => accountTabs.find((t) => t === s) ?? "login";
+
 const asTab = (s: string | undefined): AdminTab =>
   adminTabs.find((t) => t === s) ?? "libraries";
 
@@ -21,7 +26,7 @@ export type Route =
   | { name: "podcast"; id: string }
   | { name: "search"; q: string }
   | { name: "admin"; tab: AdminTab; user?: string | undefined }
-  | { name: "account" }
+  | { name: "account"; tab: AccountTab }
   | { name: "link"; code: string }
   | { name: "notFound" };
 
@@ -52,7 +57,7 @@ function parse(url: URL): Route {
     case "admin":
       return { name: "admin", tab: asTab(parts[1]), user: parts[1] === "users" ? parts[2] : undefined };
     case "account":
-      return { name: "account" };
+      return { name: "account", tab: asAccountTab(parts[1]) };
     case "link":
       return { name: "link", code: url.searchParams.get("code") ?? "" };
     default:

@@ -41,6 +41,25 @@ public struct SkeinService: Sendable {
         }
     }
 
+    /// The signed-in person's theme, library chooser and Home layout (ADR 0034).
+    public func userAppearance() async throws -> UserAppearance {
+        try await call {
+            switch try await client.getUserAppearance() {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
+    public func setUserAppearance(_ look: UserAppearance) async throws -> UserAppearance {
+        try await call {
+            switch try await client.setUserAppearance(body: .json(look)) {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("The server did not accept that. Check the choices and save again.")
+            }
+        }
+    }
+
     public func login(username: String, password: String, deviceID: String, deviceName: String) async throws -> Session {
         try await call {
             let body = Components.Schemas.Credentials(

@@ -9,6 +9,7 @@ struct UserSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                AppearanceSection()
                 LinkDeviceSection(account: account)
             }
             .navigationTitle("User settings")

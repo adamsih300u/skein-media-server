@@ -441,7 +441,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Libraries the caller can see; an admin may pass manage=true for all */
+        /** Libraries the caller can see, in their order and without the ones they hide; an admin may pass manage=true for all */
         get: operations["listLibraries"];
         put?: never;
         /** Add a library (admin) and queue its first scan */
@@ -1777,6 +1777,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your theme, library chooser and Home layout
+         * @description One look for each person, shared by every app they sign in to. The layout lists every library you can see, in your order.
+         */
+        get: operations["getUserAppearance"];
+        /** Save your theme, library chooser and Home layout */
+        put: operations["setUserAppearance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/preferences": {
         parameters: {
             query?: never;
@@ -2528,7 +2549,7 @@ export interface components {
             paths: string[];
             /** Format: int64 */
             itemCount: number;
-            /** @description Show a Recently added row for this library on Home (latestItems with its libraryId). Only videos libraries set it. */
+            /** @description Show a Recently added row for this library on Home (latestItems with its libraryId). Set for the caller from their layout (ADR 0034). */
             homeRow: boolean;
             scan?: components["schemas"]["ScanStatus"];
             art?: components["schemas"]["ArtStatus"];
@@ -2868,6 +2889,30 @@ export interface components {
              * @description When time frees up again; set only when none is left
              */
             nextAt?: string;
+        };
+        /**
+         * @description How the library chooser looks. tiles shows the server's picture (Library.imageTag). chips shows the name on the theme's panel color.
+         * @enum {string}
+         */
+        LibraryChooser: "tiles" | "chips";
+        LibraryLayout: {
+            /** Format: uuid */
+            libraryId: string;
+            /** @description The library's name. Ignored when you save. */
+            name?: string;
+            /** @description Leave the library out of Home and the library chooser */
+            hidden: boolean;
+            /** @description Show a Recently added row for the library on Home */
+            homeRow: boolean;
+        };
+        UserAppearance: {
+            /** @description A theme id from Appearance.themes. Empty uses the server's theme. */
+            theme: string;
+            /** @description The theme to show. Ignored when you save. */
+            effectiveTheme: string;
+            libraryChooser: components["schemas"]["LibraryChooser"];
+            /** @description Every library you can see, in your order. A library missing from a save goes last. */
+            libraries: components["schemas"]["LibraryLayout"][];
         };
         Preferences: {
             /** @description Let others recommend items to you */
@@ -6503,6 +6548,53 @@ export interface operations {
                     "application/json": components["schemas"]["SubsonicAccess"];
                 };
             };
+            401: components["responses"]["Error"];
+        };
+    };
+    getUserAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAppearance"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    setUserAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAppearance"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAppearance"];
+                };
+            };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
         };
     };

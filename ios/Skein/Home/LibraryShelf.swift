@@ -18,13 +18,27 @@ struct LibraryShelf: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(libraries, id: \.id) { library in
-                            NavigationLink(value: library) { tile(library) }.buttonStyle(.plain)
+                            NavigationLink(value: library) {
+                                if theme.chooser == .chips { chip(library) } else { tile(library) }
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal)
                 }
             }
         }
+    }
+
+    /// A chip is the name on the theme's panel colour; it carries no picture (ADR 0034).
+    private func chip(_ library: Library) -> some View {
+        Text(library.name)
+            .font(.subheadline.bold())
+            .foregroundStyle(theme.colors.text)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(theme.colors.panel, in: Capsule())
+            .accessibilityElement(children: .combine)
     }
 
     private func tile(_ library: Library) -> some View {

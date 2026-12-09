@@ -390,6 +390,24 @@ func (e LanguageTitleChangeAction) Valid() bool {
 	}
 }
 
+// Defines values for LibraryChooser.
+const (
+	Chips LibraryChooser = "chips"
+	Tiles LibraryChooser = "tiles"
+)
+
+// Valid indicates whether the value is a known member of the LibraryChooser enum.
+func (e LibraryChooser) Valid() bool {
+	switch e {
+	case Chips:
+		return true
+	case Tiles:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LibraryKind.
 const (
 	LibraryKindAudiobooks LibraryKind = "audiobooks"
@@ -1456,7 +1474,7 @@ type LanguageTitleChangeAction string
 type Library struct {
 	Art *ArtStatus `json:"art,omitempty"`
 
-	// HomeRow Show a Recently added row for this library on Home (latestItems with its libraryId). Only videos libraries set it.
+	// HomeRow Show a Recently added row for this library on Home (latestItems with its libraryId). Set for the caller from their layout (ADR 0034).
 	HomeRow bool               `json:"homeRow"`
 	Id      openapi_types.UUID `json:"id"`
 
@@ -1469,8 +1487,24 @@ type Library struct {
 	Scan      *ScanStatus `json:"scan,omitempty"`
 }
 
+// LibraryChooser How the library chooser looks. tiles shows the server's picture (Library.imageTag). chips shows the name on the theme's panel color.
+type LibraryChooser string
+
 // LibraryKind defines model for LibraryKind.
 type LibraryKind string
+
+// LibraryLayout defines model for LibraryLayout.
+type LibraryLayout struct {
+	// Hidden Leave the library out of Home and the library chooser
+	Hidden bool `json:"hidden"`
+
+	// HomeRow Show a Recently added row for the library on Home
+	HomeRow   bool               `json:"homeRow"`
+	LibraryId openapi_types.UUID `json:"libraryId"`
+
+	// Name The library's name. Ignored when you save.
+	Name *string `json:"name,omitempty"`
+}
 
 // LibraryOptions defines model for LibraryOptions.
 type LibraryOptions struct {
@@ -2317,6 +2351,21 @@ type User struct {
 	Name    string             `json:"name"`
 }
 
+// UserAppearance defines model for UserAppearance.
+type UserAppearance struct {
+	// EffectiveTheme The theme to show. Ignored when you save.
+	EffectiveTheme string `json:"effectiveTheme"`
+
+	// Libraries Every library you can see, in your order. A library missing from a save goes last.
+	Libraries []LibraryLayout `json:"libraries"`
+
+	// LibraryChooser How the library chooser looks. tiles shows the server's picture (Library.imageTag). chips shows the name on the theme's panel color.
+	LibraryChooser LibraryChooser `json:"libraryChooser"`
+
+	// Theme A theme id from Appearance.themes. Empty uses the server's theme.
+	Theme string `json:"theme"`
+}
+
 // UserData The caller's own state for an item; never another user's
 type UserData struct {
 	IsFavorite   bool       `json:"isFavorite"`
@@ -2590,6 +2639,9 @@ type GetWatchHistoryParams struct {
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// SetUserAppearanceJSONRequestBody defines body for SetUserAppearance for application/json ContentType.
+type SetUserAppearanceJSONRequestBody = UserAppearance
+
 // ImportAudiobookshelfJSONRequestBody defines body for ImportAudiobookshelf for application/json ContentType.
 type ImportAudiobookshelfJSONRequestBody = AbsImport
 
@@ -2730,6 +2782,12 @@ type ResetPasswordJSONRequestBody = PasswordReset
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetUserAppearance Your theme, library chooser and Home layout
+	// (GET /account/appearance)
+	GetUserAppearance(w http.ResponseWriter, r *http.Request)
+	// SetUserAppearance Save your theme, library chooser and Home layout
+	// (PUT /account/appearance)
+	SetUserAppearance(w http.ResponseWriter, r *http.Request)
 	// GetBudget How much of your viewing allowance is left
 	// (GET /account/budget)
 	GetBudget(w http.ResponseWriter, r *http.Request)
@@ -2913,7 +2971,7 @@ type ServerInterface interface {
 	// SetLanguageMute Undo or restore a mute, or mute a subtitle line (admin)
 	// (PUT /language-filter/titles/{id}/mutes)
 	SetLanguageMute(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
-	// ListLibraries Libraries the caller can see; an admin may pass manage=true for all
+	// ListLibraries Libraries the caller can see, in their order and without the ones they hide; an admin may pass manage=true for all
 	// (GET /libraries)
 	ListLibraries(w http.ResponseWriter, r *http.Request, params ListLibrariesParams)
 	// CreateLibrary Add a library (admin) and queue its first scan
@@ -3151,6 +3209,34 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetUserAppearance operation middleware
+func (siw *ServerInterfaceWrapper) GetUserAppearance(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUserAppearance(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetUserAppearance operation middleware
+func (siw *ServerInterfaceWrapper) SetUserAppearance(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetUserAppearance(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetBudget operation middleware
 func (siw *ServerInterfaceWrapper) GetBudget(w http.ResponseWriter, r *http.Request) {
@@ -7027,6 +7113,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/budget", wrapper.GetBudget)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/subsonic", wrapper.GetSubsonicAccess)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/subsonic", wrapper.ResetSubsonicAccess)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/appearance", wrapper.GetUserAppearance)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/appearance", wrapper.SetUserAppearance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/preferences", wrapper.GetPreferences)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/preferences", wrapper.SetPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images", wrapper.ListItemImages)
@@ -7048,6 +7136,91 @@ type ErrorJSONResponse Error
 type SessionJSONResponse Session
 
 type UserDataJSONResponse UserData
+
+type GetUserAppearanceRequestObject struct {
+}
+
+type GetUserAppearanceResponseObject interface {
+	VisitGetUserAppearanceResponse(w http.ResponseWriter) error
+}
+
+type GetUserAppearance200JSONResponse UserAppearance
+
+func (response GetUserAppearance200JSONResponse) VisitGetUserAppearanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetUserAppearance401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetUserAppearance401JSONResponse) VisitGetUserAppearanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserAppearanceRequestObject struct {
+	Body *SetUserAppearanceJSONRequestBody
+}
+
+type SetUserAppearanceResponseObject interface {
+	VisitSetUserAppearanceResponse(w http.ResponseWriter) error
+}
+
+type SetUserAppearance200JSONResponse UserAppearance
+
+func (response SetUserAppearance200JSONResponse) VisitSetUserAppearanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserAppearance400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetUserAppearance400JSONResponse) VisitSetUserAppearanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserAppearance401JSONResponse Error
+
+func (response SetUserAppearance401JSONResponse) VisitSetUserAppearanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type GetBudgetRequestObject struct {
 }
@@ -14634,6 +14807,12 @@ func (response ResetPassword404JSONResponse) VisitResetPasswordResponse(w http.R
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetUserAppearance Your theme, library chooser and Home layout
+	// (GET /account/appearance)
+	GetUserAppearance(ctx context.Context, request GetUserAppearanceRequestObject) (GetUserAppearanceResponseObject, error)
+	// SetUserAppearance Save your theme, library chooser and Home layout
+	// (PUT /account/appearance)
+	SetUserAppearance(ctx context.Context, request SetUserAppearanceRequestObject) (SetUserAppearanceResponseObject, error)
 	// GetBudget How much of your viewing allowance is left
 	// (GET /account/budget)
 	GetBudget(ctx context.Context, request GetBudgetRequestObject) (GetBudgetResponseObject, error)
@@ -14817,7 +14996,7 @@ type StrictServerInterface interface {
 	// SetLanguageMute Undo or restore a mute, or mute a subtitle line (admin)
 	// (PUT /language-filter/titles/{id}/mutes)
 	SetLanguageMute(ctx context.Context, request SetLanguageMuteRequestObject) (SetLanguageMuteResponseObject, error)
-	// ListLibraries Libraries the caller can see; an admin may pass manage=true for all
+	// ListLibraries Libraries the caller can see, in their order and without the ones they hide; an admin may pass manage=true for all
 	// (GET /libraries)
 	ListLibraries(ctx context.Context, request ListLibrariesRequestObject) (ListLibrariesResponseObject, error)
 	// CreateLibrary Add a library (admin) and queue its first scan
@@ -15087,6 +15266,61 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetUserAppearance operation middleware
+func (sh *strictHandler) GetUserAppearance(w http.ResponseWriter, r *http.Request) {
+	var request GetUserAppearanceRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetUserAppearance(ctx, request.(GetUserAppearanceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetUserAppearance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetUserAppearanceResponseObject); ok {
+		if err := validResponse.VisitGetUserAppearanceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetUserAppearance operation middleware
+func (sh *strictHandler) SetUserAppearance(w http.ResponseWriter, r *http.Request) {
+	var request SetUserAppearanceRequestObject
+
+	var body SetUserAppearanceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetUserAppearance(ctx, request.(SetUserAppearanceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetUserAppearance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetUserAppearanceResponseObject); ok {
+		if err := validResponse.VisitSetUserAppearanceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // GetBudget operation middleware

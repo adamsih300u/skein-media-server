@@ -53,12 +53,31 @@ extension Color {
 @Observable
 final class ThemeStore {
     private(set) var colors = AppColors.fallback
+    /// Every theme the server offers, for the settings picker.
+    private(set) var themes: [Theme] = []
+    /// The person's look: theme, chooser style and Home layout (ADR 0034).
+    private(set) var look: UserAppearance?
 
-    /// Applies the user's chosen theme. Failing quietly is right: the fallback
-    /// palette is already on screen.
+    var chooser: LibraryChooser { look?.libraryChooser ?? .tiles }
+
+    /// Applies the person's theme, or the server's when they chose none.
+    /// Failing quietly is right: the fallback palette is already on screen.
     func load(using service: SkeinService?) async {
         guard let service, let appearance = try? await service.appearance() else { return }
-        let chosen = appearance.themes.first { $0.id == appearance.settings.theme } ?? appearance.themes.first
+        themes = appearance.themes
+        look = try? await service.userAppearance()
+        wear(look?.effectiveTheme ?? appearance.settings.theme)
+    }
+
+    /// Saves the look and wears the answer.
+    func save(_ draft: UserAppearance, using service: SkeinService?) async throws {
+        guard let service else { return }
+        look = try await service.setUserAppearance(draft)
+        if let id = look?.effectiveTheme { wear(id) }
+    }
+
+    private func wear(_ id: String) {
+        let chosen = themes.first { $0.id == id } ?? themes.first
         if let chosen { colors = AppColors(palette: chosen.palette) }
     }
 }

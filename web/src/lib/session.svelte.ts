@@ -2,6 +2,7 @@
 // Earlier sign-ins on this browser are kept too, so "Switch user" is one tap.
 import { forget, othersThan, parseSaved, remember } from "./accounts";
 import { configureAuth, setToken, type Session, type User } from "./api/client";
+import { userLook } from "./userLook.svelte";
 import { home } from "./home.svelte";
 
 const KEY = "skein.session";
@@ -48,6 +49,7 @@ class SessionStore {
   park(): void {
     this.current = null;
     home.clear();
+    userLook.clear();
     setToken(null);
     localStorage.removeItem(KEY);
   }

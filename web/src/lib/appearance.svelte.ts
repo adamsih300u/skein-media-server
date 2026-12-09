@@ -6,6 +6,7 @@ import type { Appearance, Palette, Theme, TileStyle } from "./api/client";
 import { getAppearance, setAppearance } from "./api/endpoints";
 
 const KEY = "skein.appearance";
+const OWN_KEY = "skein.theme";
 
 /** Palette keys that become CSS custom properties; `tiles` is read directly. */
 const CSS_VARS: Record<Exclude<keyof Palette, "tiles">, string> = {
@@ -29,11 +30,21 @@ function cached(): Appearance | null {
 
 class AppearanceStore {
   current = $state<Appearance | null>(cached());
+  /** The signed-in person's theme (ADR 0034); empty means the server's. */
+  own = $state<string>(localStorage.getItem(OWN_KEY) ?? "");
 
   /** The active theme, if the server has answered at least once. */
   get theme(): Theme | undefined {
     const a = this.current;
-    return a?.themes.find((t) => t.id === a.settings.theme);
+    return a?.themes.find((t) => t.id === this.own) ?? a?.themes.find((t) => t.id === a.settings.theme);
+  }
+
+  /** Wear the person's own theme, or the server's when `id` is empty. */
+  wear(id: string): void {
+    this.own = id;
+    if (id) localStorage.setItem(OWN_KEY, id);
+    else localStorage.removeItem(OWN_KEY);
+    this.apply();
   }
 
   get tiles(): TileStyle {

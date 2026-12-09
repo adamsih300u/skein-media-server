@@ -1,12 +1,14 @@
 <script lang="ts">
   import { home } from "../lib/home.svelte";
   import Row from "../lib/components/Row.svelte";
+  import LibraryChip from "../lib/components/LibraryChip.svelte";
   import LibraryTile from "../lib/components/LibraryTile.svelte";
   import LiveTvTile from "../lib/components/livetv/LiveTvTile.svelte";
   import { liveTvAccess } from "../lib/livetv/access.svelte";
   import WrappedBanner from "../lib/components/WrappedBanner.svelte";
   import { href } from "../lib/router.svelte";
   import { session } from "../lib/session.svelte";
+  import { userLook } from "../lib/userLook.svelte";
 
   const refresh = (): Promise<void> => home.refresh();
   const recommendedItems = $derived(home.recommended.map((r) => r.item));
@@ -37,9 +39,13 @@
       {/if}
     </section>
   {:else}
-    <nav class="libraries">
+    <nav class="libraries" class:chips={userLook.chooser === "chips"}>
       {#each home.libraries as lib (lib.id)}
-        <LibraryTile {lib} admin={session.user?.isAdmin === true} onchange={() => void refresh()} />
+        {#if userLook.chooser === "chips"}
+          <LibraryChip {lib} />
+        {:else}
+          <LibraryTile {lib} admin={session.user?.isAdmin === true} onchange={() => void refresh()} />
+        {/if}
       {/each}
       {#if liveTvAccess.enabled}<LiveTvTile channels={liveTvAccess.channels} />{/if}
     </nav>
@@ -61,6 +67,9 @@
     gap: 1rem;
     flex-wrap: wrap;
     margin-bottom: 2rem;
+  }
+  .libraries.chips {
+    gap: 0.5rem;
   }
   .empty {
     max-width: 30rem;

@@ -8,6 +8,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built (User settings), awaiting check | built (User settings), awaiting TestFlight check | no (no app yet) | Roku: yes |
 | Browse libraries | yes | yes | no | Roku: movies, shows, videos, music and audiobooks built, awaiting check |
 | Library tiles: one 16:9 picture drawn by the server, name drawn by the client (ADR 0033; Jellyfin apps get it as the library image) | built, awaiting check | built, awaiting TestFlight check | no (no app yet) | Roku: built, awaiting check; Libraries row is 16:9 |
+| Your look: theme, library chooser (tiles or chips) and Home layout (order, shown or hidden, Recently added row) saved on the server (ADR 0034) | built, awaiting check | built, awaiting TestFlight check | no (no app yet) | Roku: order, hidden libraries and rows built, awaiting check. Theme and chips no: Roku draws one fixed palette and a picture row; planned |
 | Videos libraries (ADR 0029): folders, folder tags, edits saved to .nfo | built, awaiting check | flat list, awaiting TestFlight check; no folders or editing yet | no | Roku: folders built, awaiting check; editing is web only |
 | Admin edits item details and tags (ADR 0020, 0024, server enforced) | built, awaiting check | shows edits; editing is web only for now | no (shows edits via Jellyfin apps) | n/a (no admin on TV) |
 | Admin writes album and track tags into files (ADR 0021, 0024) | built, awaiting check | web only for now | no (admin task, web) | n/a (no admin on TV) |
@@ -32,7 +33,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Chapters and bookmarks | yes | no | no | Roku: built, awaiting check |
 | Account settings (password, preferences, viewing budget) | yes | no | no | Roku: no (passwords and preferences stay on web) |
 | Server administration | yes | no | no | no |
-| Videos kept out of movie rows, with an optional row per Videos library (ADR 0032, server enforced) | built, awaiting check | built, awaiting TestFlight check | no (server rule applies to Jellyfin apps) | Roku: built, awaiting check |
+| Videos kept out of movie rows, with an optional row per library you choose (ADR 0032, 0034; server enforced) | built, awaiting check | built, awaiting TestFlight check | no (server rule applies to Jellyfin apps) | Roku: built, awaiting check |
 | Watch history, last sign-in and last active per account (admin, ADR 0031) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Transcode settings (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Reports what it is playing to Now Playing (Jellyfin and Subsonic apps too, ADR 0014) | built, awaiting check | built, awaiting TestFlight check | no | Roku: built, awaiting check |

@@ -35,5 +35,6 @@
 | 0031 | Admins see each account's watch history | Accepted |
 | 0032 | Videos stay out of movie rows | Accepted |
 | 0033 | The server draws the library tile | Accepted |
+| 0034 | Each person chooses their look and Home layout | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

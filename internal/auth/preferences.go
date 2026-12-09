@@ -33,3 +33,21 @@ func (s *Service) SetPreferences(ctx context.Context, p Principal, pr Preference
 	}
 	return pr, err
 }
+
+// Look returns the caller's stored look as JSON (ADR 0034).
+func (s *Service) Look(ctx context.Context, p Principal) ([]byte, error) {
+	raw, err := s.q.GetUserLook(ctx, p.UserID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrUserNotFound
+	}
+	return raw, err
+}
+
+// SetLook saves the caller's look. It changes no access, so sessions stay valid.
+func (s *Service) SetLook(ctx context.Context, p Principal, raw []byte) error {
+	n, err := s.q.SetUserLook(ctx, dbq.SetUserLookParams{ID: p.UserID, Look: raw})
+	if err == nil && n == 0 {
+		err = ErrUserNotFound
+	}
+	return err
+}

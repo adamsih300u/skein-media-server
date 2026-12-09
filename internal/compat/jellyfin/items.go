@@ -14,6 +14,7 @@ import (
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/userlook"
 )
 
 const maxIDs = 100
@@ -21,6 +22,9 @@ const maxIDs = 100
 // userViews lists libraries as CollectionFolders.
 func (a *api) userViews(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	libs, err := a.Catalog.Libraries(r.Context())
+	if err == nil {
+		libs, _, err = userlook.Visible(r.Context(), a.Auth, libs)
+	}
 	if a.fail(w, r, err) {
 		return
 	}
