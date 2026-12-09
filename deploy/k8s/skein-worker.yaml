@@ -1,0 +1,65 @@
+# Skein transcode worker for the RK3588 nodes (ADR 0044).
+#
+# Before you apply it, create the worker key secret (make the key in Admin > Workers):
+#   kubectl -n media-handling create secret generic skein-worker-key --from-literal=key=<worker key>
+# Apply:
+#   kubectl apply -f deploy/k8s/skein-worker.yaml
+#
+# The worker listens on no port and opens no database. It dials the server.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: skein-worker
+  namespace: media-handling
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: skein-worker
+  template:
+    metadata:
+      labels:
+        app: skein-worker
+    spec:
+      nodeSelector:
+        gpu: mali
+      containers:
+        - name: worker
+          image: ghcr.io/adamsih300u/skein-media-server:rockchip
+          imagePullPolicy: Always
+          args: ["--target=transcode"]
+          env:
+            - name: SKEIN_API_URL
+              value: https://skein.pilbeams.net
+            - name: SKEIN_API_KEY
+              valueFrom:
+                secretKeyRef: { name: skein-worker-key, key: key }
+            - name: SKEIN_TRANSCODE_DIR
+              value: /transcode
+            - name: TZ
+              value: America/New_York
+          securityContext:
+            privileged: true # the node's MPP, RGA and DMA devices, as Emby uses them
+          volumeMounts:
+            - { name: transcode, mountPath: /transcode }
+            - { name: dmaheap, mountPath: /dev/dma_heap }
+            - { name: dri, mountPath: /dev/dri }
+            - { name: mppservice, mountPath: /dev/mpp_service }
+            - { name: rga, mountPath: /dev/rga }
+            - { name: movies, mountPath: /mnt/movies, readOnly: true }
+            - { name: tv, mountPath: /mnt/tv, readOnly: true }
+            - { name: music, mountPath: /mnt/music, readOnly: true }
+            - { name: media, mountPath: /mnt/media, readOnly: true }
+      volumes:
+        - name: transcode
+          emptyDir: { medium: Memory, sizeLimit: 4Gi }
+        - { name: dmaheap, hostPath: { path: /dev/dma_heap } }
+        - { name: dri, hostPath: { path: /dev/dri } }
+        - { name: mppservice, hostPath: { path: /dev/mpp_service } }
+        - { name: rga, hostPath: { path: /dev/rga } }
+        - { name: movies, nfs: { server: 192.168.80.104, path: /storage/Movies, readOnly: true } }
+        - { name: tv, nfs: { server: 192.168.80.104, path: /storage/TV, readOnly: true } }
+        - { name: music, nfs: { server: 192.168.80.104, path: /storage/Music, readOnly: true } }
+        - { name: media, nfs: { server: 192.168.80.104, path: /storage/Media, readOnly: true } }
