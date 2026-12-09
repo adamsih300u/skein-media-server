@@ -12,7 +12,6 @@ export type Session = Schemas["Session"];
 export type CodeRequest = Schemas["CodeRequest"];
 export type Library = Schemas["Library"];
 export type LibraryKind = Schemas["LibraryKind"];
-export type PosterRef = Schemas["PosterRef"];
 export type Appearance = Schemas["Appearance"];
 export type AppearanceSettings = Schemas["AppearanceSettings"];
 export type Palette = Schemas["Palette"];

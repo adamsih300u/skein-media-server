@@ -1,7 +1,7 @@
 // Image URLs for the native image endpoint. URLs carry the image tag, so the
 // server marks them immutable and the browser caches them for good; a
 // replaced image gets a new tag and a new URL.
-import type { ImageKind, PosterRef } from "./api/client";
+import type { ImageKind, Library } from "./api/client";
 
 interface HasImages {
   id: string;
@@ -23,9 +23,9 @@ export function imageUrl(item: HasImages, kind: ImageKind, maxWidth: number): st
   return tag ? taggedUrl(item.id, kind, tag, maxWidth) : undefined;
 }
 
-/** A library tile's poster, from the pick the library list carries. */
-export function posterUrl(ref: PosterRef, maxWidth: number): string {
-  return taggedUrl(ref.itemId, "primary", ref.tag, maxWidth);
+/** A library's tile picture. The server draws it; every client shows it as is. */
+export function libraryImageUrl(lib: Pick<Library, "imageTag">, maxWidth: number): string {
+  return `/api/v1/library-images/${lib.imageTag}?maxWidth=${maxWidth}`;
 }
 
 /** A srcset of the given widths, e.g. [180, 360] for 1x and 2x posters. */

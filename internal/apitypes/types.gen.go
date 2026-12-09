@@ -1457,16 +1457,16 @@ type Library struct {
 	Art *ArtStatus `json:"art,omitempty"`
 
 	// HomeRow Show a Recently added row for this library on Home (latestItems with its libraryId). Only videos libraries set it.
-	HomeRow   bool               `json:"homeRow"`
-	Id        openapi_types.UUID `json:"id"`
-	ItemCount int64              `json:"itemCount"`
-	Kind      LibraryKind        `json:"kind"`
-	Name      string             `json:"name"`
-	Paths     []string           `json:"paths"`
+	HomeRow bool               `json:"homeRow"`
+	Id      openapi_types.UUID `json:"id"`
 
-	// Posters A few posters from the library, reshuffled hourly
-	Posters []PosterRef `json:"posters"`
-	Scan    *ScanStatus `json:"scan,omitempty"`
+	// ImageTag Names the library's tile picture. Every client shows this picture (getLibraryImage) and draws the library name itself. The tag changes when the posters or the theme change.
+	ImageTag  string      `json:"imageTag"`
+	ItemCount int64       `json:"itemCount"`
+	Kind      LibraryKind `json:"kind"`
+	Name      string      `json:"name"`
+	Paths     []string    `json:"paths"`
+	Scan      *ScanStatus `json:"scan,omitempty"`
 }
 
 // LibraryKind defines model for LibraryKind.
@@ -2038,12 +2038,6 @@ type PodcastUpdate struct {
 	KeepLatest int `json:"keepLatest"`
 }
 
-// PosterRef A poster to show on a library tile; the image URL needs the tag.
-type PosterRef struct {
-	ItemId openapi_types.UUID `json:"itemId"`
-	Tag    string             `json:"tag"`
-}
-
 // Preferences defines model for Preferences.
 type Preferences struct {
 	// AcceptRecommendations Let others recommend items to you
@@ -2544,6 +2538,11 @@ type RefreshLibraryArtParams struct {
 	Force *bool `form:"force,omitempty" json:"force,omitempty"`
 }
 
+// GetLibraryImageParams defines parameters for GetLibraryImage.
+type GetLibraryImageParams struct {
+	MaxWidth *int `form:"maxWidth,omitempty" json:"maxWidth,omitempty"`
+}
+
 // GetLiveGuideParams defines parameters for GetLiveGuide.
 type GetLiveGuideParams struct {
 	From  *time.Time `form:"from,omitempty" json:"from,omitempty"`
@@ -2944,6 +2943,9 @@ type ServerInterface interface {
 	// ListBookSeries Series of an audiobook library, with the books you can see in each
 	// (GET /libraries/{id}/series)
 	ListBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetLibraryImage A library's tile picture, 16:9
+	// (GET /library-images/{tag})
+	GetLibraryImage(w http.ResponseWriter, r *http.Request, tag string, params GetLibraryImageParams)
 	// ListLiveChannels Every channel with its guide match (admin)
 	// (GET /livetv/channels)
 	ListLiveChannels(w http.ResponseWriter, r *http.Request)
@@ -5218,6 +5220,48 @@ func (siw *ServerInterfaceWrapper) ListBookSeries(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetLibraryImage operation middleware
+func (siw *ServerInterfaceWrapper) GetLibraryImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tag" -------------
+	var tag string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tag", r.PathValue("tag"), &tag, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLibraryImageParams
+
+	// ------------- Optional query parameter "maxWidth" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "maxWidth", r.URL.Query(), &params.MaxWidth, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "maxWidth"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "maxWidth", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLibraryImage(w, r, tag, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListLiveChannels operation middleware
 func (siw *ServerInterfaceWrapper) ListLiveChannels(w http.ResponseWriter, r *http.Request) {
 
@@ -6987,6 +7031,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/preferences", wrapper.SetPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images", wrapper.ListItemImages)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images/{kind}", wrapper.GetItemImage)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/library-images/{tag}", wrapper.GetLibraryImage)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/images/{kind}/lock", wrapper.SetItemImageLock)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/language-filter", wrapper.GetLanguageFilter)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/language-filter/settings", wrapper.SaveLanguageSettings)
@@ -10884,6 +10929,51 @@ func (response ListBookSeries401JSONResponse) VisitListBookSeriesResponse(w http
 	return err
 }
 
+type GetLibraryImageRequestObject struct {
+	Tag    string `json:"tag"`
+	Params GetLibraryImageParams
+}
+
+type GetLibraryImageResponseObject interface {
+	VisitGetLibraryImageResponse(w http.ResponseWriter) error
+}
+
+type GetLibraryImage200ImagejpegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetLibraryImage200ImagejpegResponse) VisitGetLibraryImageResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetLibraryImage304Response struct {
+}
+
+func (response GetLibraryImage304Response) VisitGetLibraryImageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetLibraryImage404Response struct {
+}
+
+func (response GetLibraryImage404Response) VisitGetLibraryImageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 type ListLiveChannelsRequestObject struct {
 }
 
@@ -14757,6 +14847,9 @@ type StrictServerInterface interface {
 	// ListBookSeries Series of an audiobook library, with the books you can see in each
 	// (GET /libraries/{id}/series)
 	ListBookSeries(ctx context.Context, request ListBookSeriesRequestObject) (ListBookSeriesResponseObject, error)
+	// GetLibraryImage A library's tile picture, 16:9
+	// (GET /library-images/{tag})
+	GetLibraryImage(ctx context.Context, request GetLibraryImageRequestObject) (GetLibraryImageResponseObject, error)
 	// ListLiveChannels Every channel with its guide match (admin)
 	// (GET /livetv/channels)
 	ListLiveChannels(ctx context.Context, request ListLiveChannelsRequestObject) (ListLiveChannelsResponseObject, error)
@@ -16970,6 +17063,33 @@ func (sh *strictHandler) ListBookSeries(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListBookSeriesResponseObject); ok {
 		if err := validResponse.VisitListBookSeriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLibraryImage operation middleware
+func (sh *strictHandler) GetLibraryImage(w http.ResponseWriter, r *http.Request, tag string, params GetLibraryImageParams) {
+	var request GetLibraryImageRequestObject
+
+	request.Tag = tag
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLibraryImage(ctx, request.(GetLibraryImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLibraryImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLibraryImageResponseObject); ok {
+		if err := validResponse.VisitGetLibraryImageResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

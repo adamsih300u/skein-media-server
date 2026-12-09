@@ -29,3 +29,4 @@ For all text people read: screens, errors, API descriptions and docs.
 - A feature is not done until its row is filled in for every client, either shipped or marked with a reason and an issue.
 - Behaviour lives on the server where possible (opt-outs, rules, ranking), so clients stay thin and agree by construction.
 - Clients use the generated API types and share design tokens; none hand-writes request or response shapes.
+- Library tiles are drawn by the server (ADR 0033). A client shows the picture from `Library.imageTag` and adds only the library name. No client draws, crops or colors a tile.

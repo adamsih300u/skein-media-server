@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/adamsih300u/skein/internal/artwork"
+	"github.com/adamsih300u/skein/internal/libtile"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
@@ -33,6 +34,12 @@ func (a *api) image(w http.ResponseWriter, r *http.Request) {
 	}
 	idx, _ := strconv.Atoi(r.PathValue("imageIndex"))
 	ps := readParams(r)
+	if tag := ps.str("Tag"); kind == media.ImagePrimary && tag != "" {
+		// A library's Primary image is the shared tile picture, named by its tag.
+		if a.Art.WriteTile(w, r, tag, first(ps.int("MaxWidth", 0), ps.int("Width", 0), ps.int("FillWidth", 0))) {
+			return
+		}
+	}
 	a.Art.Write(w, r, artwork.Request{
 		ItemID: id, Kind: kind, Index: idx,
 		MaxWidth:  first(ps.int("MaxWidth", 0), ps.int("Width", 0), ps.int("FillWidth", 0)),
@@ -40,6 +47,9 @@ func (a *api) image(w http.ResponseWriter, r *http.Request) {
 		Quality:   ps.int("Quality", 0), Tagged: ps.str("Tag") != "",
 	})
 }
+
+// tiles makes library tile tags, the same ones the native API hands out.
+func (a *api) tiles() libtile.Maker { return libtile.Maker{Art: a.Art, Appearance: a.Appearance} }
 
 func first(vals ...int) int {
 	for _, v := range vals {

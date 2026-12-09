@@ -55,13 +55,18 @@ func (a *api) accountDto(u auth.UserInfo) UserDto {
 	}
 }
 
-func (a *api) libraryDto(l catalog.Library) BaseItemDto {
+// libraryDto maps a library. Its Primary image is the shared tile picture.
+func (a *api) libraryDto(l catalog.Library, tileTag string) BaseItemDto {
 	id := formatID(l.ID)
+	tags := map[string]string{}
+	if tileTag != "" {
+		tags["Primary"] = tileTag
+	}
 	count := l.ItemCount
 	return BaseItemDto{
 		Name: l.Name, ServerID: a.serverID(), ID: id, Type: "CollectionFolder", IsFolder: true,
 		CollectionType: collectionTypes[l.Kind], MediaType: "Unknown", ChildCount: &count,
-		LocationType: "FileSystem", ImageTags: map[string]string{}, BackdropImageTags: []string{},
+		LocationType: "FileSystem", ImageTags: tags, BackdropImageTags: []string{},
 		UserData: UserItemData{Key: id, ItemID: id},
 	}
 }

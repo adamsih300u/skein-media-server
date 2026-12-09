@@ -80,33 +80,3 @@ private struct LibraryRow: Identifiable {
     let title: String
     let tiles: [Tile]
 }
-
-/// Library tiles: a fan of the library's own posters over the panel colour.
-private struct LibraryShelf: View {
-    let libraries: [Library]
-    let server: ServerAddress
-    @Environment(ThemeStore.self) private var theme
-
-    var body: some View {
-        if !libraries.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Libraries").font(.title3.bold()).padding(.horizontal)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 12) {
-                        ForEach(libraries, id: \.id) { library in
-                            NavigationLink(value: library) {
-                                Text(library.name)
-                                    .font(.headline)
-                                    .padding(.horizontal, 20)
-                                    .frame(height: 64)
-                                    .background(theme.colors.panel, in: RoundedRectangle(cornerRadius: 12))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            }
-        }
-    }
-}

@@ -31,9 +31,16 @@ namespace Tiles
     end function
 
     function library(server as string, entry as Api.Library) as object
-        poster = ""
-        if entry.posters.count() > 0 then poster = imageUrl(server, entry.posters[0].itemId, entry.posters[0].tag, 440)
-        return node(entry.name, "", poster, { kind: "library", id: entry.id, name: entry.name, libraryKind: entry.kind })
+        ' The server draws the tile picture (ADR 0033); this shows it as is.
+        poster = server + Api.getLibraryImage(entry.imageTag).path + "?maxWidth=480"
+        if entry.imageTag = "" then poster = ""
+        return wide(node(entry.name, "", poster, { kind: "library", id: entry.id, name: entry.name, libraryKind: entry.kind }))
+    end function
+
+    ' Marks a tile as sitting in the Libraries row, which is 16:9.
+    function wide(content as object) as object
+        content.addFields({ wide: true })
+        return content
     end function
 
     function grid(title as string, query as object) as object

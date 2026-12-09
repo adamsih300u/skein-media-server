@@ -34,5 +34,6 @@
 | 0030 | A TV switches between the accounts that approved it, with no PIN | Accepted |
 | 0031 | Admins see each account's watch history | Accepted |
 | 0032 | Videos stay out of movie rows | Accepted |
+| 0033 | The server draws the library tile | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

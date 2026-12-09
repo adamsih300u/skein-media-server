@@ -16,7 +16,7 @@ const TYPES = [
 const OPERATIONS = [
   "startCodeSignIn", "claimCodeSignIn", "logout", "getMe", "listLibraries", "listItems", "latestItems",
   "resumeItems", "getItem", "planPlayback", "reportProgress", "reportNowPlaying", "stopNowPlaying",
-  "getSubtitle", "getItemImage",
+  "getSubtitle", "getItemImage", "getLibraryImage",
   "listChapters", "followingEpisode", "nextUpItems", "listItemExtras", "markPlayed", "markUnplayed",
   "addFavorite", "removeFavorite", "getRecommendTargets", "recommendItem", "listRecommendations",
   "endRecommendation", "listFolders",

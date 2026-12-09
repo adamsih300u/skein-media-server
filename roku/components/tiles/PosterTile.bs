@@ -20,6 +20,7 @@ end sub
 sub onContent()
     content = m.top.itemContent
     if content = invalid then return
+    layout(content.doesExist("wide"))
     m.poster.uri = content.HDPosterUrl
     m.face.text = ""
     if content.HDPosterUrl = "" then m.face.text = content.title
@@ -38,4 +39,27 @@ sub onContent()
     m.badge.visible = played
     m.progress.visible = watched > 0
     m.progress.width = 220 * watched
+end sub
+
+' Tall posters for titles; 16:9 pictures for the Libraries row.
+sub layout(wide as boolean)
+    width = 220
+    height = 330
+    if wide
+        width = 400
+        height = 225
+    end if
+    for each id in ["back", "poster"]
+        node = m.top.findNode(id)
+        node.width = width
+        node.height = height
+    end for
+    m.poster.loadDisplayMode = "scaleToFill"
+    if not wide then m.poster.loadDisplayMode = "scaleToFit"
+    m.face.width = width - 20
+    m.face.height = height
+    m.title.width = width
+    m.line.width = width
+    m.title.translation = [0, height + 6]
+    m.line.translation = [0, height + 36]
 end sub

@@ -1830,6 +1830,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/library-images/{tag}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A library's tile picture, 16:9
+         * @description The picture every client shows for a library: a fan of its posters on a theme color, drawn by the server. The tag from Library.imageTag is the only credential, so <img> tags and TV posters work without a token. The response is cacheable forever.
+         */
+        get: operations["getLibraryImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/images/{kind}/lock": {
         parameters: {
             query?: never;
@@ -2498,15 +2518,9 @@ export interface components {
             settings: components["schemas"]["AppearanceSettings"];
             themes: components["schemas"]["Theme"][];
         };
-        /** @description A poster to show on a library tile; the image URL needs the tag. */
-        PosterRef: {
-            /** Format: uuid */
-            itemId: string;
-            tag: string;
-        };
         Library: {
-            /** @description A few posters from the library, reshuffled hourly */
-            posters: components["schemas"]["PosterRef"][];
+            /** @description Names the library's tile picture. Every client shows this picture (getLibraryImage) and draws the library name itself. The tag changes when the posters or the theme change. */
+            imageTag: string;
             /** Format: uuid */
             id: string;
             name: string;
@@ -6597,6 +6611,44 @@ export interface operations {
                 content?: never;
             };
             /** @description No such image */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getLibraryImage: {
+        parameters: {
+            query?: {
+                maxWidth?: number;
+            };
+            header?: never;
+            path: {
+                tag: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such picture; reload the library list for a new tag */
             404: {
                 headers: {
                     [name: string]: unknown;

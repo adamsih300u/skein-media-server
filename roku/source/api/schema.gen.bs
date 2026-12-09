@@ -165,7 +165,7 @@ namespace Api
         notFiltered = "notFiltered"
     end enum
     interface Library
-        posters as PosterRef[]
+        imageTag as string
         id as string
         name as string
         kind as string
@@ -348,10 +348,6 @@ namespace Api
         positionMs as longinteger
         optional played as boolean
     end interface
-    interface PosterRef
-        itemId as string
-        tag as string
-    end interface
     interface ProgressReport
         positionMs as longinteger
     end interface
@@ -480,6 +476,9 @@ namespace Api
     end function
     function getItemImage(id as string, kind as string) as Route
         return { method: "GET", path: "/api/v1/items/" + id + "/images/" + kind }
+    end function
+    function getLibraryImage(tag as string) as Route
+        return { method: "GET", path: "/api/v1/library-images/" + tag }
     end function
     function listChapters(id as string) as Route
         return { method: "GET", path: "/api/v1/items/" + id + "/chapters" }

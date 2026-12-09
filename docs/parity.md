@@ -7,6 +7,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Sign in, switch user | yes | yes (switching users not yet checked) | no | Roku: several accounts and switching built, awaiting check (ADR 0030) |
 | Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built (User settings), awaiting check | built (User settings), awaiting TestFlight check | no (no app yet) | Roku: yes |
 | Browse libraries | yes | yes | no | Roku: movies, shows, videos, music and audiobooks built, awaiting check |
+| Library tiles: one 16:9 picture drawn by the server, name drawn by the client (ADR 0033; Jellyfin apps get it as the library image) | built, awaiting check | built, awaiting TestFlight check | no (no app yet) | Roku: built, awaiting check; Libraries row is 16:9 |
 | Videos libraries (ADR 0029): folders, folder tags, edits saved to .nfo | built, awaiting check | flat list, awaiting TestFlight check; no folders or editing yet | no | Roku: folders built, awaiting check; editing is web only |
 | Admin edits item details and tags (ADR 0020, 0024, server enforced) | built, awaiting check | shows edits; editing is web only for now | no (shows edits via Jellyfin apps) | n/a (no admin on TV) |
 | Admin writes album and track tags into files (ADR 0021, 0024) | built, awaiting check | web only for now | no (admin task, web) | n/a (no admin on TV) |

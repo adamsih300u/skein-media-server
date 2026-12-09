@@ -40,15 +40,6 @@ class AppearanceStore {
     return this.current?.settings.libraryTiles ?? "posters";
   }
 
-  /** A stable tile color for a key (a library id), or undefined before the theme loads. */
-  tileColor(key: string): string | undefined {
-    const colors = this.theme?.palette.tiles;
-    if (!colors?.length) return undefined;
-    let h = 0;
-    for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return colors[h % colors.length];
-  }
-
   /** Apply what was cached, then fetch the server's current answer. */
   async init(): Promise<void> {
     this.apply();

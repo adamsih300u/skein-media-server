@@ -4,11 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/google/uuid"
-
 	"github.com/adamsih300u/skein/internal/apitypes"
-	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/libtile"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
@@ -24,13 +22,13 @@ func (s *Server) ListLibraries(ctx context.Context, req apitypes.ListLibrariesRe
 	if err != nil {
 		return nil, err
 	}
-	posters, err := s.posters(ctx, libs)
+	tags, err := libtile.Maker{Art: s.Art, Appearance: s.Appearance}.Tags(ctx, libs)
 	if err != nil {
 		return nil, err
 	}
 	out := make(apitypes.ListLibraries200JSONResponse, len(libs))
 	for i, l := range libs {
-		out[i] = libraryBody(l, isAdmin(ctx), posters[l.ID])
+		out[i] = libraryBody(l, isAdmin(ctx), tags[l.ID])
 	}
 	return out, nil
 }
@@ -47,7 +45,7 @@ func (s *Server) CreateLibrary(ctx context.Context, req apitypes.CreateLibraryRe
 	if err != nil {
 		return nil, err
 	}
-	return apitypes.CreateLibrary201JSONResponse(libraryBody(lib, true, nil)), nil
+	return apitypes.CreateLibrary201JSONResponse(libraryBody(lib, true, "")), nil
 }
 
 // ScanLibrary queues a scan.
@@ -65,26 +63,11 @@ func (s *Server) ScanLibrary(ctx context.Context, req apitypes.ScanLibraryReques
 	return apitypes.ScanLibrary202Response{}, nil
 }
 
-// posters picks tile posters for the libraries the caller can see.
-func (s *Server) posters(ctx context.Context, libs []catalog.Library) (map[uuid.UUID][]artwork.Poster, error) {
-	if s.Art == nil {
-		return nil, nil
-	}
-	ids := make([]uuid.UUID, len(libs))
-	for i, l := range libs {
-		ids[i] = l.ID
-	}
-	return s.Art.Posters(ctx, ids)
-}
-
-func libraryBody(l catalog.Library, admin bool, posters []artwork.Poster) apitypes.Library {
+func libraryBody(l catalog.Library, admin bool, imageTag string) apitypes.Library {
 	out := apitypes.Library{
 		Id: l.ID, Name: l.Name, Kind: apitypes.LibraryKind(l.Kind), ItemCount: l.ItemCount, Paths: []string{},
-		Posters: make([]apitypes.PosterRef, len(posters)),
-		HomeRow: l.Kind == media.Videos && l.Options.HomeRow,
-	}
-	for i, p := range posters {
-		out.Posters[i] = apitypes.PosterRef{ItemId: p.ItemID, Tag: p.Tag}
+		ImageTag: imageTag,
+		HomeRow:  l.Kind == media.Videos && l.Options.HomeRow,
 	}
 	if admin {
 		out.Paths = l.Paths

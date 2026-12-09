@@ -16,4 +16,13 @@ public enum ImageURL {
         ]
         return parts?.url
     }
+
+    /// A library's tile picture, 16:9, drawn by the server (ADR 0033). Every
+    /// client shows it as is and draws the library name itself.
+    public static func library(server: ServerAddress, tag: String, maxWidth: Int) -> URL? {
+        var parts = URLComponents(url: server.apiBase.appendingPathComponent("library-images/\(tag)"),
+                                  resolvingAgainstBaseURL: false)
+        parts?.queryItems = [URLQueryItem(name: "maxWidth", value: String(maxWidth))]
+        return parts?.url
+    }
 }

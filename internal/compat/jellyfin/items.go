@@ -24,9 +24,13 @@ func (a *api) userViews(w http.ResponseWriter, r *http.Request, _ auth.Principal
 	if a.fail(w, r, err) {
 		return
 	}
+	tags, err := a.tiles().Tags(r.Context(), libs)
+	if a.fail(w, r, err) {
+		return
+	}
 	out := make([]BaseItemDto, len(libs))
 	for i, l := range libs {
-		out[i] = a.libraryDto(l)
+		out[i] = a.libraryDto(l, tags[l.ID])
 	}
 	httpserver.WriteJSON(w, http.StatusOK, QueryResult[BaseItemDto]{Items: out, TotalRecordCount: len(out)})
 }
@@ -138,7 +142,11 @@ func (a *api) item(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 				lib = l
 			}
 		}
-		httpserver.WriteJSON(w, http.StatusOK, a.libraryDto(lib))
+		tags, err := a.tiles().Tags(r.Context(), []catalog.Library{lib})
+		if a.fail(w, r, err) {
+			return
+		}
+		httpserver.WriteJSON(w, http.StatusOK, a.libraryDto(lib, tags[lib.ID]))
 		return
 	}
 	it, err := a.Catalog.Item(r.Context(), id)
