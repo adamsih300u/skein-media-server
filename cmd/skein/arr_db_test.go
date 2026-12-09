@@ -10,7 +10,7 @@ type testCall func(method, path, body string, header ...string) (int, string)
 // checkArrConnection makes the requests the "Emby / Jellyfin" connection of
 // Sonarr, Radarr and Lidarr makes. queued describes and clearQueue empties the
 // scan queue.
-func checkArrConnection(t *testing.T, call testCall, queued func() string, clearQueue func(), scanKey, appKey string) {
+func checkArrConnection(t *testing.T, call testCall, queued func() string, clearQueue func(), scanKey, serverKey string) {
 	t.Helper()
 	as := func(app, key string) []string {
 		return []string{"User-Agent", app + "/4.0 (linux)", "X-MediaBrowser-Token", key,
@@ -24,8 +24,8 @@ func checkArrConnection(t *testing.T, call testCall, queued func() string, clear
 	if code, _ := call("GET", "/System/Configuration", "", as("Sonarr", "nonsense")...); code != 401 {
 		t.Errorf("connection test with a bad key: %d, want 401", code)
 	}
-	if code, _ := call("GET", "/System/Configuration", "", as("Sonarr", appKey)...); code != 403 {
-		t.Errorf("connection test with an app key: %d, want 403", code)
+	if code, _ := call("GET", "/System/Configuration", "", as("Sonarr", serverKey)...); code != 401 {
+		t.Errorf("connection test with a server key: %d, want 401", code)
 	}
 	// A scan key is shown no titles and no folders.
 	for _, path := range []string{"/Items?recursive=true&includeItemTypes=Movie&fields=Path,ProviderIds", "/Library/MediaFolders"} {
@@ -56,7 +56,7 @@ func checkArrConnection(t *testing.T, call testCall, queued func() string, clear
 		}
 	}
 	clearQueue()
-	if code, _ := call("POST", "/Library/Refresh", "", as("Sonarr", appKey)...); code != 403 || queued() != "" {
-		t.Errorf("refresh with an app key: %d, queued %q", code, queued())
+	if code, _ := call("POST", "/Library/Refresh", "", as("Sonarr", serverKey)...); code != 401 || queued() != "" {
+		t.Errorf("refresh with a server key: %d, queued %q", code, queued())
 	}
 }

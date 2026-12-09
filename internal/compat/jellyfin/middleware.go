@@ -23,7 +23,7 @@ func (a *api) requireUser(h authed) http.HandlerFunc { return a.userOr(h, unauth
 func (a *api) syncUser(h authed) http.HandlerFunc { return a.resolve(h, unauthorized, true) }
 
 // userOr is requireUser with a say in what happens to a token that is neither
-// a session nor an app key.
+// a session.
 func (a *api) userOr(h authed, otherwise http.HandlerFunc) http.HandlerFunc {
 	return a.resolve(h, otherwise, false)
 }
@@ -36,9 +36,6 @@ func (a *api) resolve(h authed, otherwise http.HandlerFunc, serverKeys bool) htt
 			return
 		}
 		p, err := a.Auth.Validate(r.Context(), ca.Token)
-		if errors.Is(err, auth.ErrUnauthorized) {
-			p, err = a.Auth.ValidateKey(r.Context(), ca.Token, auth.AppKey)
-		}
 		if errors.Is(err, auth.ErrUnauthorized) && serverKeys {
 			p, err = a.serverCaller(r, ca.Token)
 		}

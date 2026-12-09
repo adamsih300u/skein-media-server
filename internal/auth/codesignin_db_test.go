@@ -23,7 +23,7 @@ func TestCodeSignIn(t *testing.T) {
 	if _, err := s.ClaimCode(ctx, ticket.Secret); !errors.Is(err, ErrCodePending) {
 		t.Fatalf("claim before approval: %v", err)
 	}
-	if err := s.ApproveCode(ctx, Principal{UserID: u.ID, KeyScope: AppKey}, ticket.Code); !errors.Is(err, ErrUnauthorized) {
+	if err := s.ApproveCode(ctx, Principal{UserID: u.ID, KeyScope: ServerKey}, ticket.Code); !errors.Is(err, ErrUnauthorized) {
 		t.Fatalf("a key approved a code: %v", err)
 	}
 	req, err := s.LookupCode(ctx, me, ticket.Code[:3]+" "+ticket.Code[3:])

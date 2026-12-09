@@ -1,6 +1,6 @@
 # 0025. API keys can be copied again
 
-- Status: Accepted
+- Status: Superseded by 0035
 - Date: 2026-12-08
 - Supersedes: 0017
 

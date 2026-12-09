@@ -2,8 +2,6 @@
   import { changePassword, getBudget } from "../api/endpoints";
   import type { Preferences } from "../api/client";
   import { allowanceText } from "../budget";
-  import AppKeys from "./AppKeys.svelte";
-  import AbsImportPanel from "./AbsImportPanel.svelte";
   import LinkDevice from "./LinkDevice.svelte";
   import SubsonicPanel from "./SubsonicPanel.svelte";
   import { preferences } from "../preferences.svelte";
@@ -83,8 +81,6 @@
   </label>
   {#if prefError}<p class="error">{prefError}</p>{/if}
   <SubsonicPanel />
-  <AppKeys />
-  <AbsImportPanel />
   <h2>Change password</h2>
   <form onsubmit={submit}>
     <label>Current password <input type="password" bind:value={current} required autocomplete="current-password" /></label>

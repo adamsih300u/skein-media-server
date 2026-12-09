@@ -1520,27 +1520,6 @@ paths:
         "204": { description: Done }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
-  /account/import/audiobookshelf:
-    post:
-      operationId: importAudiobookshelf
-      summary: Add your Audiobookshelf progress and bookmarks to the books here
-      description: >
-        Books are matched by their folder under the library, so it works when
-        Skein reads the same folders as Audiobookshelf. Books you have already
-        started here are left alone, and importing twice adds nothing.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/AbsImport" }
-      responses:
-        "200":
-          description: What was imported
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AbsImportResult" }
-        "400": { $ref: "#/components/responses/Error" }
-        "401": { $ref: "#/components/responses/Error" }
   /podcasts:
     get:
       operationId: listPodcasts
@@ -2629,10 +2608,10 @@ components:
           items: { type: string }
     ApiKeyScope:
       type: string
-      enum: [app, scan, server]
+      enum: [scan, server]
       description: >
-        app acts as its owner on the Jellyfin API, without admin rights; scan
-        only asks for scans; server syncs any user's watched marks (admin)
+        scan only asks for scans; server syncs any user's watched marks.
+        Only admins make and use keys.
     NewApiKey:
       type: object
       required: [name, scope]
@@ -3286,45 +3265,6 @@ components:
       properties:
         positionMs: { type: integer, format: int64, minimum: 0 }
         title: { type: string, maxLength: 200 }
-    AbsImport:
-      type: object
-      description: The parts of an Audiobookshelf export the import uses
-      required: [paths]
-      properties:
-        paths:
-          type: object
-          description: Audiobookshelf item id to the book's path relative to its library folder (its relPath)
-          additionalProperties: { type: string }
-        progress:
-          type: array
-          items: { $ref: "#/components/schemas/AbsProgress" }
-        bookmarks:
-          type: array
-          items: { $ref: "#/components/schemas/AbsBookmark" }
-    AbsProgress:
-      type: object
-      required: [itemId, currentTime]
-      properties:
-        itemId: { type: string }
-        currentTime: { type: number, format: double, description: Seconds into the book }
-        isFinished: { type: boolean }
-        lastUpdate: { type: integer, format: int64, description: Milliseconds since 1970 }
-    AbsBookmark:
-      type: object
-      required: [itemId, time]
-      properties:
-        itemId: { type: string }
-        time: { type: number, format: double, description: Seconds into the book }
-        title: { type: string }
-    AbsImportResult:
-      type: object
-      required: [matched, unmatched, positions, kept, bookmarks]
-      properties:
-        matched: { type: integer, description: Books found here }
-        unmatched: { type: integer, description: Audiobookshelf books not found in a library you can see }
-        positions: { type: integer, description: Resume points and finished books added }
-        kept: { type: integer, description: "Books you had already started here, left as they were" }
-        bookmarks: { type: integer }
     Podcast:
       type: object
       required: [id, url, title, author, description, keepLatest, unplayed]

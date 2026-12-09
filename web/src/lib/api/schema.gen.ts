@@ -1324,26 +1324,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/account/import/audiobookshelf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add your Audiobookshelf progress and bookmarks to the books here
-         * @description Books are matched by their folder under the library, so it works when Skein reads the same folders as Audiobookshelf. Books you have already started here are left alone, and importing twice adds nothing.
-         */
-        post: operations["importAudiobookshelf"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/podcasts": {
         parameters: {
             query?: never;
@@ -2324,10 +2304,10 @@ export interface components {
             libraries: string[];
         };
         /**
-         * @description app acts as its owner on the Jellyfin API, without admin rights; scan only asks for scans; server syncs any user's watched marks (admin)
+         * @description scan only asks for scans; server syncs any user's watched marks. Only admins make and use keys.
          * @enum {string}
          */
-        ApiKeyScope: "app" | "scan" | "server";
+        ApiKeyScope: "scan" | "server";
         NewApiKey: {
             name: string;
             scope: components["schemas"]["ApiKeyScope"];
@@ -2943,49 +2923,6 @@ export interface components {
             /** Format: int64 */
             positionMs: number;
             title?: string;
-        };
-        /** @description The parts of an Audiobookshelf export the import uses */
-        AbsImport: {
-            /** @description Audiobookshelf item id to the book's path relative to its library folder (its relPath) */
-            paths: {
-                [key: string]: string;
-            };
-            progress?: components["schemas"]["AbsProgress"][];
-            bookmarks?: components["schemas"]["AbsBookmark"][];
-        };
-        AbsProgress: {
-            itemId: string;
-            /**
-             * Format: double
-             * @description Seconds into the book
-             */
-            currentTime: number;
-            isFinished?: boolean;
-            /**
-             * Format: int64
-             * @description Milliseconds since 1970
-             */
-            lastUpdate?: number;
-        };
-        AbsBookmark: {
-            itemId: string;
-            /**
-             * Format: double
-             * @description Seconds into the book
-             */
-            time: number;
-            title?: string;
-        };
-        AbsImportResult: {
-            /** @description Books found here */
-            matched: number;
-            /** @description Audiobookshelf books not found in a library you can see */
-            unmatched: number;
-            /** @description Resume points and finished books added */
-            positions: number;
-            /** @description Books you had already started here, left as they were */
-            kept: number;
-            bookmarks: number;
         };
         Podcast: {
             /** Format: uuid */
@@ -5817,32 +5754,6 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
-        };
-    };
-    importAudiobookshelf: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AbsImport"];
-            };
-        };
-        responses: {
-            /** @description What was imported */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AbsImportResult"];
-                };
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
         };
     };
     listPodcasts: {

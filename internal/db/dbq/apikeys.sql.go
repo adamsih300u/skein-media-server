@@ -53,19 +53,11 @@ func (q *Queries) CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) (Api
 }
 
 const deleteAPIKey = `-- name: DeleteAPIKey :one
-DELETE FROM api_keys
-WHERE id = $1 AND (user_id = $2 OR ($3::boolean AND scope <> 'app'))
-RETURNING key_hash
+DELETE FROM api_keys WHERE id = $1 RETURNING key_hash
 `
 
-type DeleteAPIKeyParams struct {
-	ID      uuid.UUID
-	UserID  uuid.UUID
-	IsAdmin bool
-}
-
-func (q *Queries) DeleteAPIKey(ctx context.Context, arg DeleteAPIKeyParams) ([]byte, error) {
-	row := q.db.QueryRow(ctx, deleteAPIKey, arg.ID, arg.UserID, arg.IsAdmin)
+func (q *Queries) DeleteAPIKey(ctx context.Context, id uuid.UUID) ([]byte, error) {
+	row := q.db.QueryRow(ctx, deleteAPIKey, id)
 	var key_hash []byte
 	err := row.Scan(&key_hash)
 	return key_hash, err
@@ -76,7 +68,7 @@ SELECT k.id AS key_id, k.name AS key_name, u.id AS user_id, u.name AS user_name,
        u.is_admin, u.all_libraries, u.allow_tags, u.block_tags
 FROM api_keys k JOIN users u ON u.id = k.user_id
 WHERE k.key_hash = $1 AND k.scope = $2 AND NOT u.disabled
-  AND (k.scope = 'app' OR u.is_admin)
+  AND u.is_admin
 `
 
 type GetAPIKeyUserParams struct {
@@ -95,8 +87,8 @@ type GetAPIKeyUserRow struct {
 	BlockTags    []string
 }
 
-// Keys of disabled users don't resolve, nor do the scan or server keys of
-// someone who is no longer an admin.
+// Keys of disabled users don't resolve, nor do the keys of someone who is no
+// longer an admin.
 func (q *Queries) GetAPIKeyUser(ctx context.Context, arg GetAPIKeyUserParams) (GetAPIKeyUserRow, error) {
 	row := q.db.QueryRow(ctx, getAPIKeyUser, arg.KeyHash, arg.Scope)
 	var i GetAPIKeyUserRow
@@ -114,18 +106,11 @@ func (q *Queries) GetAPIKeyUser(ctx context.Context, arg GetAPIKeyUserParams) (G
 }
 
 const getSealedAPIKey = `-- name: GetSealedAPIKey :one
-SELECT key_sealed FROM api_keys
-WHERE id = $1 AND (user_id = $2 OR ($3::boolean AND scope <> 'app'))
+SELECT key_sealed FROM api_keys WHERE id = $1
 `
 
-type GetSealedAPIKeyParams struct {
-	ID      uuid.UUID
-	UserID  uuid.UUID
-	IsAdmin bool
-}
-
-func (q *Queries) GetSealedAPIKey(ctx context.Context, arg GetSealedAPIKeyParams) ([]byte, error) {
-	row := q.db.QueryRow(ctx, getSealedAPIKey, arg.ID, arg.UserID, arg.IsAdmin)
+func (q *Queries) GetSealedAPIKey(ctx context.Context, id uuid.UUID) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getSealedAPIKey, id)
 	var key_sealed []byte
 	err := row.Scan(&key_sealed)
 	return key_sealed, err
@@ -135,14 +120,8 @@ const listAPIKeys = `-- name: ListAPIKeys :many
 SELECT k.id, k.name, k.scope, k.created_at, k.last_used_at, u.name AS user_name,
        (k.key_sealed IS NOT NULL)::boolean AS copyable
 FROM api_keys k JOIN users u ON u.id = k.user_id
-WHERE k.user_id = $1 OR ($2::boolean AND k.scope <> 'app')
 ORDER BY k.created_at
 `
-
-type ListAPIKeysParams struct {
-	UserID  uuid.UUID
-	IsAdmin bool
-}
 
 type ListAPIKeysRow struct {
 	ID         uuid.UUID
@@ -154,9 +133,8 @@ type ListAPIKeysRow struct {
 	Copyable   bool
 }
 
-// The caller's own keys; an admin also sees every scan and server key.
-func (q *Queries) ListAPIKeys(ctx context.Context, arg ListAPIKeysParams) ([]ListAPIKeysRow, error) {
-	rows, err := q.db.Query(ctx, listAPIKeys, arg.UserID, arg.IsAdmin)
+func (q *Queries) ListAPIKeys(ctx context.Context) ([]ListAPIKeysRow, error) {
+	rows, err := q.db.Query(ctx, listAPIKeys)
 	if err != nil {
 		return nil, err
 	}

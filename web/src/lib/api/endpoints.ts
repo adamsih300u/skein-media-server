@@ -19,8 +19,6 @@ import {
   type LibraryOptionsPatch,
   type LatestItemsQuery,
   type ListItemsQuery,
-  type AbsImport,
-  type AbsImportResult,
   type Account,
   type Bookmark,
   type Chapter,
@@ -157,9 +155,6 @@ export const addBookmark = async (id: string, positionMs: number, title: string)
 export const removeBookmark = async (id: string): Promise<void> =>
   ensureOk(await api.DELETE("/bookmarks/{id}", { params: { path: { id } } }));
 
-/** Adds your Audiobookshelf progress and bookmarks to the books here. */
-export const importAudiobookshelf = async (body: AbsImport): Promise<AbsImportResult> =>
-  unwrap(await api.POST("/account/import/audiobookshelf", { body }));
 
 /** Your unfinished movies and episodes, most recently watched first. */
 export const resumeItems = async (limit = 24): Promise<ItemPage> =>

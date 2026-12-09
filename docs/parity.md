@@ -46,7 +46,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Server keys: one admin key to sync every user (ADR 0017) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Timed scan per library and scan keys (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Copy API keys and the app password again (ADR 0025) | built, awaiting check | no (keys are managed on web) | no (same) | no (same) |
-| App keys for sync tools (account page, ADR 0015) | built, awaiting check | no (made once, on web) | no (same) | no (same) |
+| Server keys and scan keys (Admin, ADR 0035) | built | no (admin tool, made once on web) | no (same) | no (same) |
 | Language filter: mutes and the Not filtered mark (server side, ADR 0026) | built, awaiting check | built, awaiting TestFlight check | no (no app yet; Jellyfin apps get mutes, no mark) | Roku: built, awaiting check |
 | Language filter admin: queue, words, review, per user | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Live TV: guide and watching, granted like a library (ADR 0023) | built, awaiting check | no (web first; server ready) | no (no app yet) | Roku: built, awaiting check (no channels set up yet); list of now and next, no grid |

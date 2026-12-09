@@ -20,7 +20,6 @@ import (
 
 // Defines values for ApiKeyScope.
 const (
-	App    ApiKeyScope = "app"
 	Scan   ApiKeyScope = "scan"
 	Server ApiKeyScope = "server"
 )
@@ -28,8 +27,6 @@ const (
 // Valid indicates whether the value is a known member of the ApiKeyScope enum.
 func (e ApiKeyScope) Valid() bool {
 	switch e {
-	case App:
-		return true
 	case Scan:
 		return true
 	case Server:
@@ -822,52 +819,6 @@ func (e GetTrackAudioParamsCodec) Valid() bool {
 	}
 }
 
-// AbsBookmark defines model for AbsBookmark.
-type AbsBookmark struct {
-	ItemId string `json:"itemId"`
-
-	// Time Seconds into the book
-	Time  float64 `json:"time"`
-	Title *string `json:"title,omitempty"`
-}
-
-// AbsImport The parts of an Audiobookshelf export the import uses
-type AbsImport struct {
-	Bookmarks *[]AbsBookmark `json:"bookmarks,omitempty"`
-
-	// Paths Audiobookshelf item id to the book's path relative to its library folder (its relPath)
-	Paths    map[string]string `json:"paths"`
-	Progress *[]AbsProgress    `json:"progress,omitempty"`
-}
-
-// AbsImportResult defines model for AbsImportResult.
-type AbsImportResult struct {
-	Bookmarks int `json:"bookmarks"`
-
-	// Kept Books you had already started here, left as they were
-	Kept int `json:"kept"`
-
-	// Matched Books found here
-	Matched int `json:"matched"`
-
-	// Positions Resume points and finished books added
-	Positions int `json:"positions"`
-
-	// Unmatched Audiobookshelf books not found in a library you can see
-	Unmatched int `json:"unmatched"`
-}
-
-// AbsProgress defines model for AbsProgress.
-type AbsProgress struct {
-	// CurrentTime Seconds into the book
-	CurrentTime float64 `json:"currentTime"`
-	IsFinished  *bool   `json:"isFinished,omitempty"`
-	ItemId      string  `json:"itemId"`
-
-	// LastUpdate Milliseconds since 1970
-	LastUpdate *int64 `json:"lastUpdate,omitempty"`
-}
-
 // Account defines model for Account.
 type Account struct {
 	// AllLibraries Sees every library, including ones added later
@@ -955,12 +906,12 @@ type ApiKey struct {
 	LastUsedAt *time.Time         `json:"lastUsedAt,omitempty"`
 	Name       string             `json:"name"`
 
-	// Scope app acts as its owner on the Jellyfin API, without admin rights; scan only asks for scans; server syncs any user's watched marks (admin)
+	// Scope scan only asks for scans; server syncs any user's watched marks. Only admins make and use keys.
 	Scope    ApiKeyScope `json:"scope"`
 	UserName string      `json:"userName"`
 }
 
-// ApiKeyScope app acts as its owner on the Jellyfin API, without admin rights; scan only asks for scans; server syncs any user's watched marks (admin)
+// ApiKeyScope scan only asks for scans; server syncs any user's watched marks. Only admins make and use keys.
 type ApiKeyScope string
 
 // ApiKeySecret defines model for ApiKeySecret.
@@ -1777,7 +1728,7 @@ type NewAccount struct {
 type NewApiKey struct {
 	Name string `json:"name"`
 
-	// Scope app acts as its owner on the Jellyfin API, without admin rights; scan only asks for scans; server syncs any user's watched marks (admin)
+	// Scope scan only asks for scans; server syncs any user's watched marks. Only admins make and use keys.
 	Scope ApiKeyScope `json:"scope"`
 }
 
@@ -2642,9 +2593,6 @@ type GetWatchHistoryParams struct {
 // SetUserAppearanceJSONRequestBody defines body for SetUserAppearance for application/json ContentType.
 type SetUserAppearanceJSONRequestBody = UserAppearance
 
-// ImportAudiobookshelfJSONRequestBody defines body for ImportAudiobookshelf for application/json ContentType.
-type ImportAudiobookshelfJSONRequestBody = AbsImport
-
 // CreateApiKeyJSONRequestBody defines body for CreateApiKey for application/json ContentType.
 type CreateApiKeyJSONRequestBody = NewApiKey
 
@@ -2791,9 +2739,6 @@ type ServerInterface interface {
 	// GetBudget How much of your viewing allowance is left
 	// (GET /account/budget)
 	GetBudget(w http.ResponseWriter, r *http.Request)
-	// ImportAudiobookshelf Add your Audiobookshelf progress and bookmarks to the books here
-	// (POST /account/import/audiobookshelf)
-	ImportAudiobookshelf(w http.ResponseWriter, r *http.Request)
 	// ListApiKeys Your keys, and for an admin every scan and server key
 	// (GET /account/keys)
 	ListApiKeys(w http.ResponseWriter, r *http.Request)
@@ -3243,20 +3188,6 @@ func (siw *ServerInterfaceWrapper) GetBudget(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetBudget(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ImportAudiobookshelf operation middleware
-func (siw *ServerInterfaceWrapper) ImportAudiobookshelf(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ImportAudiobookshelf(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7083,7 +7014,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/bookmarks", wrapper.ListBookmarks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/bookmarks", wrapper.AddBookmark)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/bookmarks/{id}", wrapper.RemoveBookmark)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/import/audiobookshelf", wrapper.ImportAudiobookshelf)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/podcasts", wrapper.ListPodcasts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/podcasts", wrapper.FollowPodcast)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/parties", wrapper.CreateParty)
@@ -7249,56 +7179,6 @@ func (response GetBudget401JSONResponse) VisitGetBudgetResponse(w http.ResponseW
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ImportAudiobookshelfRequestObject struct {
-	Body *ImportAudiobookshelfJSONRequestBody
-}
-
-type ImportAudiobookshelfResponseObject interface {
-	VisitImportAudiobookshelfResponse(w http.ResponseWriter) error
-}
-
-type ImportAudiobookshelf200JSONResponse AbsImportResult
-
-func (response ImportAudiobookshelf200JSONResponse) VisitImportAudiobookshelfResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ImportAudiobookshelf400JSONResponse struct{ ErrorJSONResponse }
-
-func (response ImportAudiobookshelf400JSONResponse) VisitImportAudiobookshelfResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ImportAudiobookshelf401JSONResponse Error
-
-func (response ImportAudiobookshelf401JSONResponse) VisitImportAudiobookshelfResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -14816,9 +14696,6 @@ type StrictServerInterface interface {
 	// GetBudget How much of your viewing allowance is left
 	// (GET /account/budget)
 	GetBudget(ctx context.Context, request GetBudgetRequestObject) (GetBudgetResponseObject, error)
-	// ImportAudiobookshelf Add your Audiobookshelf progress and bookmarks to the books here
-	// (POST /account/import/audiobookshelf)
-	ImportAudiobookshelf(ctx context.Context, request ImportAudiobookshelfRequestObject) (ImportAudiobookshelfResponseObject, error)
 	// ListApiKeys Your keys, and for an admin every scan and server key
 	// (GET /account/keys)
 	ListApiKeys(ctx context.Context, request ListApiKeysRequestObject) (ListApiKeysResponseObject, error)
@@ -15340,37 +15217,6 @@ func (sh *strictHandler) GetBudget(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetBudgetResponseObject); ok {
 		if err := validResponse.VisitGetBudgetResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ImportAudiobookshelf operation middleware
-func (sh *strictHandler) ImportAudiobookshelf(w http.ResponseWriter, r *http.Request) {
-	var request ImportAudiobookshelfRequestObject
-
-	var body ImportAudiobookshelfJSONRequestBody
-	if err := runtime.BindJSONBody(r, &body); err != nil {
-		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
-		return
-	}
-	request.Body = &body
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.ImportAudiobookshelf(ctx, request.(ImportAudiobookshelfRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ImportAudiobookshelf")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ImportAudiobookshelfResponseObject); ok {
-		if err := validResponse.VisitImportAudiobookshelfResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

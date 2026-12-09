@@ -26,7 +26,7 @@
 | 0022 | Live TV is relayed and converted by the server | Superseded by 0023 |
 | 0023 | Live TV is granted like a library | Accepted |
 | 0024 | Music files own their names, years and genres | Accepted |
-| 0025 | API keys can be copied again | Accepted |
+| 0025 | API keys can be copied again | Superseded by 0035 |
 | 0026 | The language filter mutes during playback | Accepted |
 | 0027 | The speech engine is a separate service | Accepted |
 | 0028 | The Roku app is typed BrighterScript on the native API | Accepted |
@@ -36,5 +36,7 @@
 | 0032 | Videos stay out of movie rows | Accepted |
 | 0033 | The server draws the library tile | Accepted |
 | 0034 | Each person chooses their look and Home layout | Accepted |
+| 0035 | Only admins make API keys | Accepted |
+| 0036 | Skein does not import from Audiobookshelf | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

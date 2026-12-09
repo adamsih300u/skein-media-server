@@ -145,13 +145,13 @@ func providerIDs(it catalog.Item) map[string]string {
 }
 
 // forSync adjusts items for sync tools. Paths are given when asked for, to
-// admins and app or server keys only: they show how the server's disks are laid out.
+// admins and server keys only: they show how the server's disks are laid out.
 //
-// Those keys are also told the file's date as DateCreated, as Jellyfin does by
+// Server keys are also told the file's date as DateCreated, as Jellyfin does by
 // default. Sync tools take it as the age of "not watched": told when Skein
 // happened to scan the file, they would rank that above every older viewing.
 func forSync(r *http.Request, p auth.Principal, items []catalog.Item, out []BaseItemDto) {
-	app := p.KeyScope == auth.AppKey || p.KeyScope == auth.ServerKey
+	app := p.KeyScope == auth.ServerKey
 	paths := (app || p.IsAdmin) && (len(items) == 1 && r.PathValue("itemId") != "" ||
 		slices.ContainsFunc(readParams(r).list("Fields"), func(f string) bool { return strings.EqualFold(f, "Path") }))
 	for i, it := range items {

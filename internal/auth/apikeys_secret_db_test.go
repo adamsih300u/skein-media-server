@@ -9,7 +9,7 @@ import (
 )
 
 // TestKeyCanBeCopiedByItsOwnerOnly checks a key reads back as created, only
-// to those who may revoke it, and that its stored copy is not plain text.
+// to an admin, and that its stored copy is not plain text.
 func TestKeyCanBeCopiedByItsOwnerOnly(t *testing.T) {
 	pool := dbtest.Fresh(t, 2)
 	ctx := context.Background()
@@ -20,8 +20,8 @@ func TestKeyCanBeCopiedByItsOwnerOnly(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	other.IsAdmin = true // admins don't read other people's app keys
-	key, row, err := s.CreateKey(ctx, owner, "tool", AppKey)
+	owner.IsAdmin = true // only admins hold keys; a non-admin reads none
+	key, row, err := s.CreateKey(ctx, owner, "tool", ServerKey)
 	if err != nil {
 		t.Fatal(err)
 	}

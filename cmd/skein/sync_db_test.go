@@ -42,7 +42,7 @@ func TestKeysHooksAndSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	owner := auth.Principal{UserID: admin.ID, IsAdmin: true}
-	appKey, _, err := svc.CreateKey(ctx, owner, "WatchState", auth.AppKey)
+	serverKey, _, err := svc.CreateKey(ctx, owner, "WatchState", auth.ServerKey)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestKeysHooksAndSync(t *testing.T) {
 		h.ServeHTTP(w, r)
 		return w.Code, w.Body.String()
 	}
-	app := []string{"Authorization", `MediaBrowser Token="` + appKey + `"`}
+	app := []string{"Authorization", `MediaBrowser Token="` + serverKey + `"`}
 	uid := strings.ReplaceAll(admin.ID.String(), "-", "")
 	item := "/Users/" + uid + "/items/" + film.String()
 
@@ -85,16 +85,16 @@ func TestKeysHooksAndSync(t *testing.T) {
 		header     []string
 		want       int
 	}{
-		{"app key on native API", "/api/v1/users/me", []string{"Authorization", "Bearer " + appKey}, 401},
+		{"server key on native API", "/api/v1/users/me", []string{"Authorization", "Bearer " + serverKey}, 401},
 		{"scan key on Jellyfin API", "/Users/Me", []string{"X-Emby-Token", scanKey}, 401},
-		{"app key on Jellyfin API", "/Users/Me", app, 200},
+		{"server key on Jellyfin API", "/Users/Me", app, 200},
 	} {
 		if code, body := call("GET", c.path, "", c.header...); code != c.want {
 			t.Errorf("%s: %d, want %d: %s", c.name, code, c.want, body)
 		}
 	}
 	if _, body := call("GET", "/Users/Me", "", app...); strings.Contains(body, `"IsAdministrator":true`) {
-		t.Error("an app key carried admin rights")
+		t.Error("a server key carried admin rights")
 	}
 
 	// What WatchState reads.
@@ -159,7 +159,7 @@ func TestKeysHooksAndSync(t *testing.T) {
 		return s
 	}
 	sonarr := `{"eventType":"Download","series":{"path":"/tv/Bluey","title":"Bluey"},"episodes":[{"id":1}]}`
-	for _, header := range [][]string{nil, {"X-Api-Key", appKey}, {"X-Api-Key", "nonsense"}} {
+	for _, header := range [][]string{nil, {"X-Api-Key", serverKey}, {"X-Api-Key", "nonsense"}} {
 		if code, _ := call("POST", "/api/v1/hooks/scan", sonarr, header...); code != 401 {
 			t.Errorf("hook with %v: %d, want 401", header, code)
 		}
@@ -180,7 +180,7 @@ func TestKeysHooksAndSync(t *testing.T) {
 	}
 
 	checkServerKey(t, svc, owner, call, film)
-	checkArrConnection(t, call, queued, func() { exec(`DELETE FROM scan_jobs`) }, scanKey, appKey)
+	checkArrConnection(t, call, queued, func() { exec(`DELETE FROM scan_jobs`) }, scanKey, serverKey)
 	exec(`DELETE FROM scan_jobs`)
 	if code, _ := call("POST", "/api/v1/hooks/scan", "", "X-Api-Key", scanKey); code != 202 {
 		t.Fatalf("hook: %d", code)
@@ -217,7 +217,7 @@ func TestKeysHooksAndSync(t *testing.T) {
 	}
 	exec(`UPDATE users SET disabled = true`)
 	time.Sleep(10 * time.Millisecond)
-	if _, err := auth.NewService(pool, t.TempDir()).ValidateKey(ctx, appKey, auth.AppKey); err == nil {
+	if _, err := auth.NewService(pool, t.TempDir()).ValidateKey(ctx, serverKey, auth.ServerKey); err == nil {
 		t.Error("a disabled user's key still works")
 	}
 }

@@ -11,12 +11,10 @@ import (
 	"github.com/adamsih300u/skein/internal/db/dbq"
 )
 
-// KeyScope is all a long-lived key can do (ADR 0015).
+// KeyScope is all a long-lived key can do (ADR 0035).
 type KeyScope string
 
 const (
-	// AppKey acts as its owner on the Jellyfin API, never as an admin.
-	AppKey KeyScope = "app"
 	// ScanKey only asks for library scans, by webhook or as a "Jellyfin" server.
 	ScanKey KeyScope = "scan"
 	// ServerKey syncs any user's watched marks through the Jellyfin API.
@@ -26,8 +24,8 @@ const (
 const maxKeyName = 80
 
 var (
-	ErrKeyInput    = errors.New("a key needs a name of up to 80 characters and a scope of app, scan or server")
-	ErrKeyAdmin    = errors.New("only an admin can make a scan or server key")
+	ErrKeyInput    = errors.New("a key needs a name of up to 80 characters and a scope of scan or server")
+	ErrKeyAdmin    = errors.New("only an admin can use keys")
 	ErrKeyNotFound = errors.New("key not found")
 )
 
@@ -35,11 +33,11 @@ var (
 // lets it be copied again.
 func (s *Service) CreateKey(ctx context.Context, p Principal, name string, scope KeyScope) (string, dbq.ApiKey, error) {
 	name = strings.TrimSpace(name)
-	if name == "" || len(name) > maxKeyName || (scope != AppKey && scope != ScanKey && scope != ServerKey) {
-		return "", dbq.ApiKey{}, ErrKeyInput
-	}
-	if scope != AppKey && !p.IsAdmin {
+	if !p.IsAdmin {
 		return "", dbq.ApiKey{}, ErrKeyAdmin
+	}
+	if name == "" || len(name) > maxKeyName || (scope != ScanKey && scope != ServerKey) {
+		return "", dbq.ApiKey{}, ErrKeyInput
 	}
 	key, hash, err := newToken()
 	if err != nil {
@@ -57,14 +55,20 @@ func (s *Service) CreateKey(ctx context.Context, p Principal, name string, scope
 	return key, row, err
 }
 
-// Keys lists p's keys, and for an admin every scan and server key.
+// Keys lists every key, to an admin.
 func (s *Service) Keys(ctx context.Context, p Principal) ([]dbq.ListAPIKeysRow, error) {
-	return s.q.ListAPIKeys(ctx, dbq.ListAPIKeysParams{UserID: p.UserID, IsAdmin: p.IsAdmin})
+	if !p.IsAdmin {
+		return nil, ErrKeyAdmin
+	}
+	return s.q.ListAPIKeys(ctx)
 }
 
-// KeySecret returns a key again, to whoever may revoke it.
+// KeySecret returns a key again, to an admin.
 func (s *Service) KeySecret(ctx context.Context, p Principal, id uuid.UUID) (string, error) {
-	sealed, err := s.q.GetSealedAPIKey(ctx, dbq.GetSealedAPIKeyParams{ID: id, UserID: p.UserID, IsAdmin: p.IsAdmin})
+	if !p.IsAdmin {
+		return "", ErrKeyNotFound
+	}
+	sealed, err := s.q.GetSealedAPIKey(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && sealed == nil) {
 		return "", ErrKeyNotFound
 	}
@@ -84,7 +88,10 @@ func (s *Service) KeySecret(ctx context.Context, p Principal, id uuid.UUID) (str
 
 // DeleteKey revokes a key. Other pods notice within the cache TTL.
 func (s *Service) DeleteKey(ctx context.Context, p Principal, id uuid.UUID) error {
-	hash, err := s.q.DeleteAPIKey(ctx, dbq.DeleteAPIKeyParams{ID: id, UserID: p.UserID, IsAdmin: p.IsAdmin})
+	if !p.IsAdmin {
+		return ErrKeyNotFound
+	}
+	hash, err := s.q.DeleteAPIKey(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrKeyNotFound
 	}
@@ -96,7 +103,7 @@ func (s *Service) DeleteKey(ctx context.Context, p Principal, id uuid.UUID) erro
 }
 
 // ValidateKey resolves a key of the given scope. The principal never carries
-// admin rights, though an admin's app key still sees every library.
+// admin rights, though its owner's key still sees every library.
 func (s *Service) ValidateKey(ctx context.Context, key string, scope KeyScope) (Principal, error) {
 	if key == "" {
 		return Principal{}, ErrUnauthorized
