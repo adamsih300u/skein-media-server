@@ -3,11 +3,11 @@
 package config
 
 import (
-	"strings"
 	"flag"
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/adamsih300u/skein/internal/httpserver"

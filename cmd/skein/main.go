@@ -7,9 +7,9 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
-	"net/http"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -23,13 +23,13 @@ import (
 	"github.com/adamsih300u/skein/internal/config"
 	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/history"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/identity"
 	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/livetv"
 	"github.com/adamsih300u/skein/internal/netpolicy"
-	"github.com/adamsih300u/skein/internal/history"
 	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/podcast"
@@ -158,20 +158,19 @@ func run() error {
 	}
 	network := netpolicy.New(pool, cfg.TrustedProxies)
 	svc := services.Services{
-		Info:       httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
-		Auth:       auth.NewService(pool, cfg.DataDir),
-		Catalog:    catalog.NewStore(pool),
-		Art:        art,
-		Appearance: appearance.NewStore(pool),
-		Transcode:  tc,
-		Sessions:   sessions,
+		Info:          httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
+		Auth:          auth.NewService(pool, cfg.DataDir),
+		Catalog:       catalog.NewStore(pool),
+		Art:           art,
+		Appearance:    appearance.NewStore(pool),
+		Transcode:     tc,
+		Sessions:      sessions,
 		ClusterWorker: clusterWorker, ClusterRegistry: clusterRegistry, Workers: roster,
 		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
 		Network:    network,
 		NowPlaying: nowplaying.New(pool, network),
 		History:    history.New(pool),
-
 
 		TranscodeSettings: tcs,
 		Radio:             radio.NewProxy(func() bool { return cfg.RadioAllowPrivate }),

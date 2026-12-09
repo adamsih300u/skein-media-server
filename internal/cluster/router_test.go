@@ -20,7 +20,7 @@ type memDir struct {
 	bound   map[string]string
 }
 
-func (d *memDir) Report(context.Context, Worker) error { return nil }
+func (d *memDir) Report(context.Context, Worker) error   { return nil }
 func (d *memDir) Live(context.Context) ([]Worker, error) { return d.workers, nil }
 func (d *memDir) Bind(_ context.Context, s, w string) error {
 	d.mu.Lock()
