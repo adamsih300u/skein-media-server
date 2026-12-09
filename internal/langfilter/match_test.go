@@ -73,7 +73,7 @@ func TestSpansAndFilter(t *testing.T) {
 
 func TestWholeLineMuteRunsLongerAfterTheCue(t *testing.T) {
 	spans := Spans([]Mute{{StartMs: 10000, EndMs: 12000, WholeLine: true}})
-	if len(spans) != 1 || spans[0].Start != 9500*time.Millisecond || spans[0].End != 13000*time.Millisecond {
-		t.Fatalf("got %v, want 9.5s to 13s", spans)
+	if len(spans) != 1 || spans[0].Start != 9800*time.Millisecond || spans[0].End != 13000*time.Millisecond {
+		t.Fatalf("got %v, want 9.8s to 13s", spans)
 	}
 }
