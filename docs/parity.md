@@ -31,7 +31,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Playlists and play queue | yes | no | no | Roku: play, queue and add to a playlist built, awaiting check; playlists are made on web |
 | Recommendations between users | yes | no | no | Roku: built, awaiting check |
 | Chapters and bookmarks | yes | no | no | Roku: built, awaiting check |
-| Account settings (password, preferences, viewing budget) | yes | no | no | Roku: no (passwords and preferences stay on web) |
+| User settings, Account tab (viewing time, recommendations, Wrapped) and Login tab (password, music app password; sign in a TV is built on iPhone) | yes | no (the iPhone has the TV sign-in only; password and preferences stay on web) | no | Roku: no (passwords and preferences stay on web) |
 | Server administration | yes | no | no | no |
 | Videos kept out of movie rows, with an optional row per library you choose (ADR 0032, 0034; server enforced) | built, awaiting check | built, awaiting TestFlight check | no (server rule applies to Jellyfin apps) | Roku: built, awaiting check |
 | Watch history, last sign-in and last active per account (admin, ADR 0031) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |

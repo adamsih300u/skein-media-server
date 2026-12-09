@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AccountSettings from "../lib/components/AccountSettings.svelte";
   import AccountAppearance from "../lib/components/AccountAppearance.svelte";
   import AccountLogin from "../lib/components/AccountLogin.svelte";
   import TabBar, { type Tab } from "../lib/components/TabBar.svelte";
@@ -11,6 +12,7 @@
   const { tab }: Props = $props();
 
   const tabs: Tab[] = [
+    { id: "account", label: "Account", href: href("/account") },
     { id: "login", label: "Login", href: href("/account/login") },
     { id: "appearance", label: "Appearance", href: href("/account/appearance") },
   ];
@@ -21,8 +23,10 @@
   <TabBar {tabs} active={tab} label="User settings" />
   {#if tab === "appearance"}
     <AccountAppearance />
-  {:else}
+  {:else if tab === "login"}
     <AccountLogin />
+  {:else}
+    <AccountSettings />
   {/if}
 </main>
 

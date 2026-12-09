@@ -1,7 +1,7 @@
 import SkeinCore
 import SwiftUI
 
-/// The signed-in user's own settings. Section names match the web page.
+/// The signed-in user's own settings. Section names match the web page. Sign in a TV belongs to the web Login tab, Appearance to its Appearance tab; the web Account tab has no iPhone screen yet.
 struct UserSettingsView: View {
     let account: Account
     @Environment(\.dismiss) private var dismiss
@@ -9,8 +9,8 @@ struct UserSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                AppearanceSection()
                 LinkDeviceSection(account: account)
+                AppearanceSection()
             }
             .navigationTitle("User settings")
             .toolbar { Button("Done") { dismiss() } }

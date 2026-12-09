@@ -1,11 +1,7 @@
 <script lang="ts">
-  import { changePassword, getBudget } from "../api/endpoints";
-  import type { Preferences } from "../api/client";
-  import { allowanceText } from "../budget";
+  import { changePassword } from "../api/endpoints";
   import LinkDevice from "./LinkDevice.svelte";
   import SubsonicPanel from "./SubsonicPanel.svelte";
-  import { preferences } from "../preferences.svelte";
-  import { session } from "../session.svelte";
 
   let current = $state("");
   let next = $state("");
@@ -13,28 +9,6 @@
   let error = $state<string | null>(null);
   let done = $state(false);
   let busy = $state(false);
-
-  let allowance = $state<string | null>(null);
-  $effect(() => {
-    getBudget().then(
-      (b) => (allowance = allowanceText(b)),
-      () => {},
-    );
-  });
-
-  let prefError = $state<string | null>(null);
-  $effect(() => {
-    void preferences.refresh();
-  });
-
-  async function change(patch: Partial<Preferences>): Promise<void> {
-    prefError = null;
-    try {
-      await preferences.save(patch);
-    } catch (e) {
-      prefError = e instanceof Error ? e.message : String(e);
-    }
-  }
 
   async function submit(e: SubmitEvent): Promise<void> {
     e.preventDefault();
@@ -58,29 +32,6 @@
 </script>
 
 <div>
-  {#if allowance}
-    <h2>Viewing time</h2>
-    <p class="muted">{allowance}</p>
-  {/if}
-  <h2>Sign in a TV</h2>
-  <LinkDevice />
-  <h2>Recommendations</h2>
-  <label class="check">
-    <input
-      type="checkbox"
-      disabled={!preferences.current}
-      checked={preferences.current?.acceptRecommendations ?? false}
-      onchange={(e) => change({ acceptRecommendations: e.currentTarget.checked })}
-    />
-    Let others recommend things to me
-  </label>
-  <h2>Wrapped</h2>
-  <label class="check">
-    <input type="checkbox" disabled={!preferences.current} checked={preferences.wrapped} onchange={(e) => change({ wrapped: e.currentTarget.checked })} />
-    Show my Wrapped, the year-in-review story
-  </label>
-  {#if prefError}<p class="error">{prefError}</p>{/if}
-  <SubsonicPanel />
   <h2>Change password</h2>
   <form onsubmit={submit}>
     <label>Current password <input type="password" bind:value={current} required autocomplete="current-password" /></label>
@@ -90,6 +41,9 @@
     {#if done}<p class="muted">Password changed. Your other devices were signed out.</p>{/if}
     <button class="primary" disabled={busy}>Change password</button>
   </form>
+  <h2>Sign in a TV</h2>
+  <LinkDevice />
+  <SubsonicPanel />
 </div>
 
 <style>
@@ -105,12 +59,6 @@
     gap: 0.35rem;
     color: var(--muted);
     font-size: 0.9rem;
-  }
-  .check {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
   }
   .muted {
     color: var(--muted);

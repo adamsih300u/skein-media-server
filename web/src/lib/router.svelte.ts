@@ -5,10 +5,10 @@ const BASE = "/web";
 export const adminTabs = ["playing", "libraries", "users", "language", "livetv", "keys", "appearance", "transcode", "network", "server"] as const;
 export type AdminTab = (typeof adminTabs)[number];
 
-export const accountTabs = ["login", "appearance"] as const;
+export const accountTabs = ["account", "login", "appearance"] as const;
 export type AccountTab = (typeof accountTabs)[number];
 
-const asAccountTab = (s: string | undefined): AccountTab => accountTabs.find((t) => t === s) ?? "login";
+const asAccountTab = (s: string | undefined): AccountTab => accountTabs.find((t) => t === s) ?? "account";
 
 const asTab = (s: string | undefined): AdminTab =>
   adminTabs.find((t) => t === s) ?? "libraries";
