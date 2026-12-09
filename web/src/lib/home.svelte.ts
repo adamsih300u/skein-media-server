@@ -1,12 +1,14 @@
 // The home page's data, kept for the life of the tab. Returning to Home
 // shows the last result at once and refreshes it in the background.
 import type { Item, Library } from "./api/client";
-import { endRecommendation, latestItems, listLibraries, listRecommendations, resumeItems } from "./api/endpoints";
+import { continueItems, dismissContinue, endRecommendation, latestItems, listLibraries, listRecommendations } from "./api/endpoints";
 import { groupRecommendations, type RecommendedTitle } from "./recommendations";
 
 class HomeStore {
   libraries = $state<Library[]>([]);
+  /** Continue watching, in the server's order, with the line under each card. */
   resuming = $state<Item[]>([]);
+  resumingCaptions = $state<Record<string, string>>({});
   recommended = $state<RecommendedTitle[]>([]);
   recentMovies = $state<Item[]>([]);
   recentEpisodes = $state<Item[]>([]);
@@ -19,7 +21,7 @@ class HomeStore {
     const recent = (kind: "movie" | "episode") => latestItems({ kinds: [kind], limit: 24 }).then((p) => p.items);
     const [libraries, resuming, recs, movies, episodes] = await Promise.all([
       listLibraries(),
-      resumeItems().then((p) => p.items),
+      continueItems(),
       listRecommendations(),
       recent("movie"),
       recent("episode"),
@@ -35,7 +37,8 @@ class HomeStore {
     );
     this.libraries = libraries;
     this.libraryRows = rows;
-    this.resuming = resuming;
+    this.resuming = resuming.items;
+    this.resumingCaptions = resuming.captions;
     this.recommended = groupRecommendations(recs);
     this.recentMovies = movies;
     this.recentEpisodes = episodes;
@@ -50,10 +53,23 @@ class HomeStore {
     await Promise.all(card.ids.map(endRecommendation));
   }
 
+  /** Sets a title or show aside in Continue watching, and drops its card at once. */
+  async dismissResuming(itemId: string): Promise<void> {
+    const before = this.resuming;
+    this.resuming = before.filter((i) => i.id !== itemId);
+    try {
+      await dismissContinue(itemId);
+    } catch (e) {
+      this.resuming = before; // the server kept it, so the card stays
+      throw e;
+    }
+  }
+
   /** Forget everything, for sign-out: the next user must not see this one's rows. */
   clear(): void {
     this.libraries = [];
     this.resuming = [];
+    this.resumingCaptions = {};
     this.recommended = [];
     this.recentMovies = [];
     this.recentEpisodes = [];

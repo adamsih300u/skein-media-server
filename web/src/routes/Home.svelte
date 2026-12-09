@@ -13,6 +13,7 @@
   const refresh = (): Promise<void> => home.refresh();
   const recommendedItems = $derived(home.recommended.map((r) => r.item));
   const captions = $derived(new Map(home.recommended.map((r) => [r.item.id, r.caption])));
+  const resumingCaptions = $derived(new Map(Object.entries(home.resumingCaptions)));
 
   // Poll while any library is scanning so new items appear on their own.
   const scanning = $derived(home.libraries.some((l) => l.scan?.state === "queued" || l.scan?.state === "running"));
@@ -50,8 +51,20 @@
       {#if liveTvAccess.enabled}<LiveTvTile channels={liveTvAccess.channels} />{/if}
     </nav>
     <WrappedBanner />
-    <Row title="Continue watching" items={home.resuming} />
-    <Row title="Recommended for you" items={recommendedItems} {captions} ondismiss={(id) => void home.dismiss(id)} />
+    <Row
+      title="Continue watching"
+      items={home.resuming}
+      captions={resumingCaptions}
+      ondismiss={(id) => void home.dismissResuming(id)}
+      dismissLabel="Remove from Continue watching"
+    />
+    <Row
+      title="Recommended for you"
+      items={recommendedItems}
+      {captions}
+      ondismiss={(id) => void home.dismiss(id)}
+      dismissLabel="Not interested"
+    />
     <Row title="Recently added movies" items={home.recentMovies} />
     <Row title="New episodes" items={home.recentEpisodes} />
     {#each home.libraryRows as row (row.id)}<Row title={row.title} items={row.items} />{/each}

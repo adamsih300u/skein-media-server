@@ -1173,6 +1173,23 @@ type CodecProfile struct {
 	Video []string `json:"video"`
 }
 
+// ContinueDaysChoice defines model for ContinueDaysChoice.
+type ContinueDaysChoice struct {
+	// Days Days to look back. 0 means any time.
+	Days int `json:"days"`
+
+	// Name English label
+	Name string `json:"name"`
+}
+
+// ContinuePage defines model for ContinuePage.
+type ContinuePage struct {
+	// Captions The line to show under each card, by item id, such as "S2E4 · 23 min left" or "Next: S2E5".
+	Captions map[string]string `json:"captions"`
+	Items    []Item            `json:"items"`
+	Total    int               `json:"total"`
+}
+
 // CreatedApiKey defines model for CreatedApiKey.
 type CreatedApiKey struct {
 	Id  openapi_types.UUID `json:"id"`
@@ -2156,6 +2173,12 @@ type Preferences struct {
 	// AudioLanguageChoices The codes audioLanguage accepts, with names to show. Ignored when you save.
 	AudioLanguageChoices *[]AudioLanguageChoice `json:"audioLanguageChoices,omitempty"`
 
+	// ContinueDays How far back Continue watching looks, in days. 0 means any time. Leave it out of a save to keep the current value.
+	ContinueDays *int `json:"continueDays,omitempty"`
+
+	// ContinueDaysChoices The values continueDays accepts, with names to show. Ignored when you save.
+	ContinueDaysChoices *[]ContinueDaysChoice `json:"continueDaysChoices,omitempty"`
+
 	// Wrapped Wrapped (the year-in-review story) is on. When off, getWrapped answers 403 and clients hide it.
 	Wrapped bool `json:"wrapped"`
 }
@@ -2650,6 +2673,11 @@ type ListItemsParams struct {
 	Limit    *int       `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ContinueItemsParams defines parameters for ContinueItems.
+type ContinueItemsParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // LatestItemsParams defines parameters for LatestItems.
 type LatestItemsParams struct {
 	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
@@ -2999,6 +3027,9 @@ type ServerInterface interface {
 
 	// (GET /items)
 	ListItems(w http.ResponseWriter, r *http.Request, params ListItemsParams)
+	// ContinueItems Titles to keep watching, most recent first
+	// (GET /items/continue)
+	ContinueItems(w http.ResponseWriter, r *http.Request, params ContinueItemsParams)
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(w http.ResponseWriter, r *http.Request, params LatestItemsParams)
@@ -3029,6 +3060,9 @@ type ServerInterface interface {
 	// ListChapters The chapter marks of a movie, episode, extra or book
 	// (GET /items/{id}/chapters)
 	ListChapters(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// DismissContinue Set a movie or show aside in Continue watching
+	// (POST /items/{id}/continue/dismiss)
+	DismissContinue(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetItemEdit What an admin can change about an item, and what already is (admin)
 	// (GET /items/{id}/edit)
 	GetItemEdit(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -3965,6 +3999,39 @@ func (siw *ServerInterfaceWrapper) ListItems(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// ContinueItems operation middleware
+func (siw *ServerInterfaceWrapper) ContinueItems(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ContinueItemsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ContinueItems(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LatestItems operation middleware
 func (siw *ServerInterfaceWrapper) LatestItems(w http.ResponseWriter, r *http.Request) {
 
@@ -4331,6 +4398,32 @@ func (siw *ServerInterfaceWrapper) ListChapters(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListChapters(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DismissContinue operation middleware
+func (siw *ServerInterfaceWrapper) DismissContinue(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DismissContinue(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7344,6 +7437,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/resume", wrapper.ResumeItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/next-up", wrapper.NextUpItems)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/continue", wrapper.ContinueItems)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/items/{id}/continue/dismiss", wrapper.DismissContinue)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/next", wrapper.FollowingEpisode)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people/{id}", wrapper.GetPerson)
@@ -8561,6 +8656,42 @@ func (response ListItems401JSONResponse) VisitListItemsResponse(w http.ResponseW
 	return err
 }
 
+type ContinueItemsRequestObject struct {
+	Params ContinueItemsParams
+}
+
+type ContinueItemsResponseObject interface {
+	VisitContinueItemsResponse(w http.ResponseWriter) error
+}
+
+type ContinueItems200JSONResponse ContinuePage
+
+func (response ContinueItems200JSONResponse) VisitContinueItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContinueItems401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ContinueItems401JSONResponse) VisitContinueItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type LatestItemsRequestObject struct {
 	Params LatestItemsParams
 }
@@ -9095,6 +9226,50 @@ func (response ListChapters401JSONResponse) VisitListChaptersResponse(w http.Res
 type ListChapters404JSONResponse Error
 
 func (response ListChapters404JSONResponse) VisitListChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissContinueRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DismissContinueResponseObject interface {
+	VisitDismissContinueResponse(w http.ResponseWriter) error
+}
+
+type DismissContinue204Response struct {
+}
+
+func (response DismissContinue204Response) VisitDismissContinueResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DismissContinue401JSONResponse struct{ ErrorJSONResponse }
+
+func (response DismissContinue401JSONResponse) VisitDismissContinueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissContinue404JSONResponse Error
+
+func (response DismissContinue404JSONResponse) VisitDismissContinueResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -15492,6 +15667,9 @@ type StrictServerInterface interface {
 
 	// (GET /items)
 	ListItems(ctx context.Context, request ListItemsRequestObject) (ListItemsResponseObject, error)
+	// ContinueItems Titles to keep watching, most recent first
+	// (GET /items/continue)
+	ContinueItems(ctx context.Context, request ContinueItemsRequestObject) (ContinueItemsResponseObject, error)
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(ctx context.Context, request LatestItemsRequestObject) (LatestItemsResponseObject, error)
@@ -15522,6 +15700,9 @@ type StrictServerInterface interface {
 	// ListChapters The chapter marks of a movie, episode, extra or book
 	// (GET /items/{id}/chapters)
 	ListChapters(ctx context.Context, request ListChaptersRequestObject) (ListChaptersResponseObject, error)
+	// DismissContinue Set a movie or show aside in Continue watching
+	// (POST /items/{id}/continue/dismiss)
+	DismissContinue(ctx context.Context, request DismissContinueRequestObject) (DismissContinueResponseObject, error)
 	// GetItemEdit What an admin can change about an item, and what already is (admin)
 	// (GET /items/{id}/edit)
 	GetItemEdit(ctx context.Context, request GetItemEditRequestObject) (GetItemEditResponseObject, error)
@@ -16578,6 +16759,32 @@ func (sh *strictHandler) ListItems(w http.ResponseWriter, r *http.Request, param
 	}
 }
 
+// ContinueItems operation middleware
+func (sh *strictHandler) ContinueItems(w http.ResponseWriter, r *http.Request, params ContinueItemsParams) {
+	var request ContinueItemsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ContinueItems(ctx, request.(ContinueItemsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ContinueItems")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ContinueItemsResponseObject); ok {
+		if err := validResponse.VisitContinueItemsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // LatestItems operation middleware
 func (sh *strictHandler) LatestItems(w http.ResponseWriter, r *http.Request, params LatestItemsParams) {
 	var request LatestItemsRequestObject
@@ -16846,6 +17053,32 @@ func (sh *strictHandler) ListChapters(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListChaptersResponseObject); ok {
 		if err := validResponse.VisitListChaptersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DismissContinue operation middleware
+func (sh *strictHandler) DismissContinue(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DismissContinueRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DismissContinue(ctx, request.(DismissContinueRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DismissContinue")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DismissContinueResponseObject); ok {
+		if err := validResponse.VisitDismissContinueResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

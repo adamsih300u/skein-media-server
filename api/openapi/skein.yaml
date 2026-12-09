@@ -1085,6 +1085,37 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ItemPage" }
         "401": { $ref: "#/components/responses/Error" }
+  /items/continue:
+    get:
+      operationId: continueItems
+      summary: Titles to keep watching, most recent first
+      description: >
+        Your unfinished movies and episodes, plus the next episode of each show
+        you follow. A show appears once, as its unfinished episode when it has
+        one. Titles you last watched before your continueDays setting are left
+        out, and so are titles you dismissed.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContinuePage" }
+        "401": { $ref: "#/components/responses/Error" }
+  /items/{id}/continue/dismiss:
+    post:
+      operationId: dismissContinue
+      summary: Set a movie or show aside in Continue watching
+      description: >
+        Takes the movie, or the show an episode belongs to, out of
+        continueItems. It returns when you watch it again.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Dismissed }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items/{id}/next:
     get:
       operationId: followingEpisode
@@ -3304,6 +3335,24 @@ components:
           type: array
           items: { $ref: "#/components/schemas/Item" }
         total: { type: integer }
+    ContinuePage:
+      type: object
+      required: [items, total, captions]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        total: { type: integer }
+        captions:
+          type: object
+          description: 'The line to show under each card, by item id, such as "S2E4 · 23 min left" or "Next: S2E5".'
+          additionalProperties: { type: string }
+    ContinueDaysChoice:
+      type: object
+      required: [days, name]
+      properties:
+        days: { type: integer, description: Days to look back. 0 means any time. }
+        name: { type: string, description: English label }
     Recipient:
       type: object
       description: Another user as the recommend picker shows them; nothing more
@@ -3430,6 +3479,16 @@ components:
           readOnly: true
           description: The codes audioLanguage accepts, with names to show. Ignored when you save.
           items: { $ref: "#/components/schemas/AudioLanguageChoice" }
+        continueDays:
+          type: integer
+          description: >
+            How far back Continue watching looks, in days. 0 means any time.
+            Leave it out of a save to keep the current value.
+        continueDaysChoices:
+          type: array
+          readOnly: true
+          description: The values continueDays accepts, with names to show. Ignored when you save.
+          items: { $ref: "#/components/schemas/ContinueDaysChoice" }
     AudioLanguageChoice:
       type: object
       required: [code, name]

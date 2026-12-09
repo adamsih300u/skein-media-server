@@ -85,6 +85,12 @@ type BookSeriesLink struct {
 	SortSeq   *float64
 }
 
+type ContinueDismissal struct {
+	UserID      uuid.UUID
+	SubjectID   uuid.UUID
+	DismissedAt time.Time
+}
+
 type Extra struct {
 	ID         uuid.UUID
 	LibraryID  uuid.UUID
@@ -559,6 +565,7 @@ type User struct {
 	LastActiveAt          *time.Time
 	Look                  []byte
 	AudioLanguage         string
+	ContinueDays          int32
 }
 
 type UserItemDatum struct {

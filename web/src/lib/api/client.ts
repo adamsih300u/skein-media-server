@@ -27,6 +27,7 @@ export type FolderList = Schemas["FolderList"];
 export type MusicTagEdit = Schemas["MusicTagEdit"];
 export type MusicTagState = Schemas["MusicTagState"];
 export type ItemPage = Schemas["ItemPage"];
+export type ContinuePage = Schemas["ContinuePage"];
 export type Extra = Schemas["Extra"];
 export type ExtraKind = Schemas["ExtraKind"];
 export type SortField = Schemas["SortField"];

@@ -973,6 +973,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Titles to keep watching, most recent first
+         * @description Your unfinished movies and episodes, plus the next episode of each show you follow. A show appears once, as its unfinished episode when it has one. Titles you last watched before your continueDays setting are left out, and so are titles you dismissed.
+         */
+        get: operations["continueItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/continue/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a movie or show aside in Continue watching
+         * @description Takes the movie, or the show an episode belongs to, out of continueItems. It returns when you watch it again.
+         */
+        post: operations["dismissContinue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/next": {
         parameters: {
             query?: never;
@@ -2983,6 +3023,20 @@ export interface components {
             items: components["schemas"]["Item"][];
             total: number;
         };
+        ContinuePage: {
+            items: components["schemas"]["Item"][];
+            total: number;
+            /** @description The line to show under each card, by item id, such as "S2E4 · 23 min left" or "Next: S2E5". */
+            captions: {
+                [key: string]: string;
+            };
+        };
+        ContinueDaysChoice: {
+            /** @description Days to look back. 0 means any time. */
+            days: number;
+            /** @description English label */
+            name: string;
+        };
         /** @description Another user as the recommend picker shows them; nothing more */
         Recipient: {
             /** Format: uuid */
@@ -3096,6 +3150,10 @@ export interface components {
             audioLanguage?: string;
             /** @description The codes audioLanguage accepts, with names to show. Ignored when you save. */
             readonly audioLanguageChoices?: components["schemas"]["AudioLanguageChoice"][];
+            /** @description How far back Continue watching looks, in days. 0 means any time. Leave it out of a save to keep the current value. */
+            continueDays?: number;
+            /** @description The values continueDays accepts, with names to show. Ignored when you save. */
+            readonly continueDaysChoices?: components["schemas"]["ContinueDaysChoice"][];
         };
         AudioLanguageChoice: {
             /** @description Two-letter language code */
@@ -5226,6 +5284,51 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
+        };
+    };
+    continueItems: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContinuePage"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    dismissContinue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismissed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     followingEpisode: {

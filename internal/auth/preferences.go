@@ -16,6 +16,8 @@ type Preferences struct {
 	Wrapped               bool // may see Wrapped and its prompts
 	// AudioLanguage is a langcode two-letter code, or empty for the file's default (ADR 0047).
 	AudioLanguage string
+	// ContinueDays is how far back Continue watching looks; 0 is any time (ADR 0048).
+	ContinueDays int
 }
 
 // Preferences returns the caller's settings.
@@ -24,12 +26,12 @@ func (s *Service) Preferences(ctx context.Context, p Principal) (Preferences, er
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Preferences{}, ErrUserNotFound
 	}
-	return Preferences{AcceptRecommendations: u.AcceptRecommendations, Wrapped: u.WrappedEnabled, AudioLanguage: u.AudioLanguage}, err
+	return Preferences{AcceptRecommendations: u.AcceptRecommendations, Wrapped: u.WrappedEnabled, AudioLanguage: u.AudioLanguage, ContinueDays: int(u.ContinueDays)}, err
 }
 
 // SetPreferences saves the caller's settings and returns them.
 func (s *Service) SetPreferences(ctx context.Context, p Principal, pr Preferences) (Preferences, error) {
-	n, err := s.q.SetPreferences(ctx, dbq.SetPreferencesParams{ID: p.UserID, Accept: pr.AcceptRecommendations, Wrapped: pr.Wrapped, AudioLanguage: pr.AudioLanguage})
+	n, err := s.q.SetPreferences(ctx, dbq.SetPreferencesParams{ID: p.UserID, Accept: pr.AcceptRecommendations, Wrapped: pr.Wrapped, AudioLanguage: pr.AudioLanguage, ContinueDays: int32(pr.ContinueDays)})
 	if err == nil && n == 0 {
 		err = ErrUserNotFound
 	}

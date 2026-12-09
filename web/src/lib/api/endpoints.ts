@@ -13,6 +13,7 @@ import {
   type AppearanceSettings,
   type Extra,
   type ItemDetail,
+  type ContinuePage,
   type ItemPage,
   type PersonDetail,
   type Library,
@@ -171,9 +172,13 @@ export const removeBookmark = async (id: string): Promise<void> =>
   ensureOk(await api.DELETE("/bookmarks/{id}", { params: { path: { id } } }));
 
 
-/** Your unfinished movies and episodes, most recently watched first. */
-export const resumeItems = async (limit = 24): Promise<ItemPage> =>
-  unwrap(await api.GET("/items/resume", { params: { query: { limit } } }));
+/** Unfinished titles and the next episode of each show, as the server ranks them. */
+export const continueItems = async (limit = 24): Promise<ContinuePage> =>
+  unwrap(await api.GET("/items/continue", { params: { query: { limit } } }));
+
+/** Sets a movie, or the show an episode belongs to, aside until you watch it again. */
+export const dismissContinue = async (id: string): Promise<void> =>
+  ensureOk(await api.POST("/items/{id}/continue/dismiss", { params: { path: { id } } }));
 
 // Your own watch state and favorites. Each call returns the item's new data.
 export const setPlayed = async (id: string, played: boolean): Promise<UserData> =>

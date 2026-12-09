@@ -49,5 +49,6 @@
 | 0045 | Each worker reports its encoders and takes its own settings | Accepted (ID rule superseded by 0046) |
 | 0046 | A worker's ID comes from its name | Accepted |
 | 0047 | A preferred audio language, chosen by the server | Accepted |
+| 0048 | One Continue watching row, built by the server | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

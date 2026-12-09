@@ -110,14 +110,19 @@ func (s *Server) SetPreferences(ctx context.Context, req apitypes.SetPreferences
 	if lang := req.Body.AudioLanguage; lang != nil && *lang != "" && langcode.Canon(*lang) != *lang {
 		return apitypes.SetPreferences400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody("unknown audio language: choose one from audioLanguageChoices"))}, nil
 	}
+	if d := req.Body.ContinueDays; d != nil && !catalog.ValidContinueDays(*d) {
+		return apitypes.SetPreferences400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody("unknown continueDays: choose one from continueDaysChoices"))}, nil
+	}
+	cur, err := s.Auth.Preferences(ctx, p) // a field the client leaves out keeps what is stored
+	if err != nil {
+		return nil, err
+	}
+	next.AudioLanguage, next.ContinueDays = cur.AudioLanguage, cur.ContinueDays
 	if req.Body.AudioLanguage != nil {
 		next.AudioLanguage = *req.Body.AudioLanguage
-	} else { // an older client that doesn't know the field keeps what is stored
-		cur, err := s.Auth.Preferences(ctx, p)
-		if err != nil {
-			return nil, err
-		}
-		next.AudioLanguage = cur.AudioLanguage
+	}
+	if req.Body.ContinueDays != nil {
+		next.ContinueDays = *req.Body.ContinueDays
 	}
 	pr, err := s.Auth.SetPreferences(ctx, p, next)
 	if err != nil {
@@ -131,9 +136,14 @@ func preferencesBody(pr auth.Preferences) apitypes.Preferences {
 	for _, l := range langcode.Choices() {
 		choices = append(choices, apitypes.AudioLanguageChoice{Code: l.Code, Name: l.Name})
 	}
+	days := make([]apitypes.ContinueDaysChoice, 0, len(catalog.ContinueChoices()))
+	for _, c := range catalog.ContinueChoices() {
+		days = append(days, apitypes.ContinueDaysChoice{Days: c.Days, Name: c.Name})
+	}
 	return apitypes.Preferences{
 		AcceptRecommendations: pr.AcceptRecommendations, Wrapped: pr.Wrapped,
 		AudioLanguage: &pr.AudioLanguage, AudioLanguageChoices: &choices,
+		ContinueDays: &pr.ContinueDays, ContinueDaysChoices: &days,
 	}
 }
 

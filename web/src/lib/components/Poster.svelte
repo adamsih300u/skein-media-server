@@ -3,7 +3,7 @@
   import { subtitle, title } from "../format";
   import { imageSrcset, imageTag, imageUrl } from "../images";
   import { longpress } from "../longpress";
-  import { posterEntries } from "../posterMenu";
+  import { posterEntries, type RowAction } from "../posterMenu";
   import { href } from "../router.svelte";
   import { isSquare } from "../shape";
   import { isWatchable } from "../watchable";
@@ -14,8 +14,10 @@
     wide?: boolean;
     /** Show the release year beside an album's artist or a book's author. */
     withYear?: boolean;
+    /** The row's own menu entry, such as "Remove from Continue watching". */
+    action?: RowAction | undefined;
   }
-  const { item, wide = false, withYear = false }: Props = $props();
+  const { item, wide = false, withYear = false, action }: Props = $props();
 
   // Wide cards show an episode still, or a landscape thumb, else a backdrop,
   // else the primary image (a video's frame).
@@ -41,7 +43,7 @@
       problem = e instanceof Error ? e.message : String(e);
     }
   }
-  const entries = $derived(posterEntries(item, userData, apply));
+  const entries = $derived(posterEntries(item, userData, apply, action));
   function openAt(x: number, y: number): void {
     menu = { x, y };
   }
