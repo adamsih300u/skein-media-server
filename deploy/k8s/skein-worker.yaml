@@ -26,6 +26,10 @@ spec:
       labels:
         app: skein-worker
     spec:
+      securityContext:
+        # The devices are root:video (44) and root:render (110). The worker runs as a
+        # non-root user, so it needs both groups to open them.
+        supplementalGroups: [44, 110]
       nodeSelector:
         gpu: mali
       containers:
