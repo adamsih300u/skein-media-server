@@ -1,6 +1,7 @@
 # Skein transcode worker for the AMD64 node k8-amd64-gar-01 (ADR 0044).
 #
-# It uses the generic image and encodes with libx264 on the CPU. It needs no devices.
+# It uses the generic image. It encodes with VAAPI on the node's Intel iGPU (/dev/dri)
+# and falls back to libx264 on the CPU.
 # It uses the same key secret as the RK3588 workers (see skein-worker.yaml).
 # Apply:
 #   kubectl apply -f deploy/k8s/skein-worker-amd64.yaml
@@ -24,6 +25,10 @@ spec:
       labels:
         app: skein-worker-amd64
     spec:
+      securityContext:
+        # The render node is root:render (105 on this node) and card0 is root:video (44).
+        # The worker runs as a non-root user, so it needs both groups to open them.
+        supplementalGroups: [44, 105]
       nodeSelector:
         kubernetes.io/hostname: k8-amd64-gar-01
       containers:
@@ -44,8 +49,11 @@ spec:
               value: /transcode
             - name: TZ
               value: America/New_York
+          securityContext:
+            privileged: true # the iGPU render node, as Frigate uses it
           volumeMounts:
             - { name: transcode, mountPath: /transcode }
+            - { name: dri, mountPath: /dev/dri }
             - { name: movies, mountPath: /mnt/movies, readOnly: true }
             - { name: tv, mountPath: /mnt/tv, readOnly: true }
             - { name: music, mountPath: /mnt/music, readOnly: true }
@@ -53,6 +61,7 @@ spec:
       volumes:
         - name: transcode
           emptyDir: { medium: Memory, sizeLimit: 4Gi }
+        - { name: dri, hostPath: { path: /dev/dri } }
         - { name: movies, nfs: { server: 192.168.80.104, path: /storage/Movies, readOnly: true } }
         - { name: tv, nfs: { server: 192.168.80.104, path: /storage/TV, readOnly: true } }
         - { name: music, nfs: { server: 192.168.80.104, path: /storage/Music, readOnly: true } }

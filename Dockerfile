@@ -88,9 +88,14 @@ COPY --from=ff-rockchip /opt/ff/ /
 RUN ldconfig
 USER skein
 
-# Default image (last stage): CPU everywhere, VAAPI on amd64 GPUs.
+# Default image (last stage): CPU everywhere, VAAPI on amd64 Intel GPUs.
+# The Intel VA driver exists for amd64 only.
 FROM runtime AS default
 USER root
 COPY --from=ff-generic /opt/ff/ /
-RUN ldconfig
+RUN ldconfig \
+ && if [ "$(dpkg --print-architecture)" = amd64 ]; then \
+      apt-get update && apt-get install -y --no-install-recommends intel-media-va-driver vainfo \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
 USER skein

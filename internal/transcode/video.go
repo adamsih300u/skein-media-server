@@ -30,9 +30,14 @@ func videoArgs(j Job) ([]string, error) {
 	case playback.Encode:
 		args := append([]string{"-map", "0:" + strconv.Itoa(j.Video.Index)}, encoderFlags(j.Encoder)...)
 		args = append(args, rateFlags(j.Encoder, videoBudget(j))...)
+		filter := videoFilter(j)
+		if isVAAPI(j.Encoder) { // GPU frames: no -pix_fmt, upload after the CPU filters
+			filter += ",format=nv12,hwupload"
+		} else {
+			args = append(args, "-pix_fmt", "yuv420p")
+		}
 		return append(args,
-			"-pix_fmt", "yuv420p",
-			"-vf", videoFilter(j),
+			"-vf", filter,
 			"-sc_threshold", "0",
 			// A keyframe on every grid line crossed, wherever the run starts.
 			"-force_key_frames", fmt.Sprintf("expr:if(isnan(prev_forced_t),1,gt(floor((t+0.001)/%[1]d),floor((prev_forced_t+0.001)/%[1]d)))", SegmentSeconds),

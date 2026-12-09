@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/playback"
 )
@@ -56,6 +57,9 @@ func Args(j Job) ([]string, error) {
 			args = append(args, "-noaccurate_seek")
 		}
 		args = append(args, "-ss", strconv.FormatFloat(at, 'f', 3, 64))
+	}
+	if j.Plan.Video == playback.Encode && isVAAPI(j.Encoder) {
+		args = append(args, "-vaapi_device", hwenc.VAAPIDevice)
 	}
 	args = append(args, "-copyts", "-start_at_zero", "-i", j.Input)
 

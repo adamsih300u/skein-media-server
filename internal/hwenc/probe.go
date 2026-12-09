@@ -2,6 +2,7 @@ package hwenc
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -35,10 +36,36 @@ type Result struct {
 	Detail string
 }
 
-// probeable families take plain system-memory frames, so one generic test
-// encode is a fair check. VAAPI, QSV and Vulkan need device-bound frames and
-// are left untested rather than reported as broken.
-var probeable = map[Family]bool{Rockchip: true, NVENC: true, AMF: true, V4L2: true}
+// VAAPIDevice is the render node VAAPI encodes use, in the probe and in
+// transcode jobs.
+const VAAPIDevice = "/dev/dri/renderD128"
+
+// probeable families can be checked with one test encode. QSV and Vulkan need
+// device setup the probe doesn't do, so they are left untested rather than
+// reported as broken.
+var probeable = map[Family]bool{Rockchip: true, NVENC: true, AMF: true, V4L2: true, VAAPI: true}
+
+// hasDevice reports whether a device node exists; tests replace it.
+var hasDevice = func(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+// probeArgs is the test encode for e. VAAPI frames are uploaded to the GPU
+// first; the other families take plain system-memory frames.
+func probeArgs(e Encoder) []string {
+	args := []string{"-hide_banner", "-v", "error"}
+	src := "color=c=black:s=256x144:d=0.1,format=yuv420p"
+	var vf []string
+	if e.Family == VAAPI {
+		args = append(args, "-vaapi_device", VAAPIDevice)
+		src = "color=c=black:s=256x144:d=0.1,format=nv12"
+		vf = []string{"-vf", "format=nv12,hwupload"}
+	}
+	args = append(args, "-f", "lavfi", "-i", src)
+	args = append(args, vf...)
+	return append(args, "-frames:v", "1", "-c:v", e.Name, "-f", "null", "-")
+}
 
 const probeTimeout = 15 * time.Second
 
@@ -50,12 +77,12 @@ func Check(ctx context.Context, run Runner, e Encoder) Result {
 		return Result{Encoder: e, Status: Builtin}
 	case !probeable[e.Family]:
 		return Result{Encoder: e, Status: Untested}
+	case e.Family == VAAPI && !hasDevice(VAAPIDevice):
+		return Result{Encoder: e, Status: Untested} // no GPU mounted here
 	}
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
-	out, err := run(ctx, "-hide_banner", "-v", "error",
-		"-f", "lavfi", "-i", "color=c=black:s=256x144:d=0.1,format=yuv420p",
-		"-frames:v", "1", "-c:v", e.Name, "-f", "null", "-")
+	out, err := run(ctx, probeArgs(e)...)
 	if err != nil {
 		return Result{Encoder: e, Status: Failed, Detail: lastLine(out, err)}
 	}

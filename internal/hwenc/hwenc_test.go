@@ -3,6 +3,7 @@ package hwenc
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -57,6 +58,27 @@ func fakeRun(fail map[string]bool) Runner {
 	}
 }
 
+func TestCheckVAAPI(t *testing.T) {
+	defer func(f func(string) bool) { hasDevice = f }(hasDevice)
+	e := Encoder{Name: "h264_vaapi", Codec: "h264", Family: VAAPI}
+
+	hasDevice = func(string) bool { return false }
+	if r := Check(context.Background(), fakeRun(nil), e); r.Status != Untested {
+		t.Errorf("no render node: got %s", r.Status)
+	}
+	hasDevice = func(string) bool { return true }
+	if r := Check(context.Background(), fakeRun(nil), e); r.Status != Ready {
+		t.Errorf("working GPU: got %s", r.Status)
+	}
+	if r := Check(context.Background(), fakeRun(map[string]bool{"h264_vaapi": true}), e); r.Status != Failed {
+		t.Errorf("broken GPU: got %s", r.Status)
+	}
+	args := strings.Join(probeArgs(e), " ")
+	if !strings.Contains(args, "-vaapi_device "+VAAPIDevice) || !strings.Contains(args, "hwupload") {
+		t.Errorf("probe must open the device and upload frames: %s", args)
+	}
+}
+
 func TestCheck(t *testing.T) {
 	run := fakeRun(map[string]bool{"hevc_rkmpp": true})
 	cases := []struct {
@@ -67,7 +89,7 @@ func TestCheck(t *testing.T) {
 		{Encoder{Name: "libx264", Codec: "h264", Family: Software}, Builtin, ""},
 		{Encoder{Name: "h264_rkmpp", Codec: "h264", Family: Rockchip}, Ready, ""},
 		{Encoder{Name: "hevc_rkmpp", Codec: "hevc", Family: Rockchip}, Failed, "Cannot open device"},
-		{Encoder{Name: "h264_vaapi", Codec: "h264", Family: VAAPI}, Untested, ""},
+		{Encoder{Name: "h264_qsv", Codec: "h264", Family: QSV}, Untested, ""},
 	}
 	for _, c := range cases {
 		r := Check(context.Background(), run, c.enc)

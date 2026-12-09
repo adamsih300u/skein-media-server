@@ -96,8 +96,9 @@
     let live = true;
     plan = null;
     if (attempt === 0) problem = null;
+    const wanted = audioIndex; // read here: reads inside .then() are not tracked, so a new pick would not re-plan
     browserCapabilities()
-      .then((caps) => planPlayback(id, caps, audioIndex))
+      .then((caps) => planPlayback(id, caps, wanted))
       .then(
         (p) => {
           if (!live) return;
