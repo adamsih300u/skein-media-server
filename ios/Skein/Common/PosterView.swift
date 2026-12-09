@@ -8,6 +8,8 @@ struct PosterView: View {
     let tile: Tile
     let server: ServerAddress
     let width: CGFloat
+    /// Draws every kind in a 16:9 frame, so a row of mixed art keeps one height.
+    var landscape = false
     @Environment(\.displayScale) private var scale
     @Environment(ThemeStore.self) private var theme
 
@@ -18,7 +20,9 @@ struct PosterView: View {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         // Square tiles show a tall book jacket whole.
-                        image.resizable().aspectRatio(contentMode: aspect == 1 ? .fit : .fill)
+                        image.resizable()
+                            .aspectRatio(contentMode: aspect == 1 ? .fit : .fill)
+                            .frame(width: width, height: width / aspect, alignment: .top)
                     }
                 }
             } else {
@@ -41,7 +45,7 @@ struct PosterView: View {
         return ImageURL.make(server: server, itemID: tile.id, tag: tag, maxWidth: Int(width * scale))
     }
 
-    private var aspect: CGFloat { CGFloat(ItemShape.aspect(for: tile.kind)) }
+    private var aspect: CGFloat { landscape ? 16.0 / 9.0 : CGFloat(ItemShape.aspect(for: tile.kind)) }
 
     private var symbol: String {
         switch tile.kind {

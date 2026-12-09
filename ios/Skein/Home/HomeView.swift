@@ -33,7 +33,7 @@ struct HomeView: View {
                 if let message { Text(message).foregroundStyle(.red).padding(.horizontal) }
                 TileRow(
                     title: "Continue watching", tiles: resume, server: account.server,
-                    playsDirectly: true, canDismiss: true)
+                    playsDirectly: true, canDismiss: true, landscape: true)
                 LibraryShelf(libraries: libraries, server: account.server)
                 TileRow(title: "Recently added", tiles: latest, server: account.server)
                 ForEach(libraryRows) { row in

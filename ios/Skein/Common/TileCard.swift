@@ -11,6 +11,8 @@ struct TileCard: View {
     var playsDirectly = false
     /// Continue watching adds Remove to the long-press menu.
     var canDismiss = false
+    /// Draws the art 16:9 so a mixed row keeps one height.
+    var landscape = false
     @Environment(\.playAction) private var play
     @Environment(ThemeStore.self) private var theme
 
@@ -27,7 +29,7 @@ struct TileCard: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 4) {
-            PosterView(tile: tile, server: server, width: width)
+            PosterView(tile: tile, server: server, width: width, landscape: landscape)
             Text(tile.title).font(.caption.weight(.semibold)).lineLimit(1)
             if let subtitle = tile.subtitle {
                 Text(subtitle).font(.caption2).foregroundStyle(theme.colors.muted).lineLimit(1)
@@ -45,6 +47,7 @@ struct TileRow: View {
     let server: ServerAddress
     var playsDirectly = false
     var canDismiss = false
+    var landscape = false
 
     var body: some View {
         if !tiles.isEmpty {
@@ -52,7 +55,7 @@ struct TileRow: View {
                 Text(title).font(.title3.bold()).padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
-                        ForEach(tiles) { TileCard(tile: $0, server: server, playsDirectly: playsDirectly, canDismiss: canDismiss) }
+                        ForEach(tiles) { TileCard(tile: $0, server: server, playsDirectly: playsDirectly, canDismiss: canDismiss, landscape: landscape) }
                     }
                     .padding(.horizontal)
                 }
