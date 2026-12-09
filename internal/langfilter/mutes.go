@@ -34,6 +34,8 @@ const (
 	// unsure is the probability below which the engine's timing is not trusted,
 	// which is common under loud noise. The whole line is muted as well.
 	unsure = 0.5
+	// repeat is how close two lines with the same word are to be one repeated cry.
+	repeat = 4 * time.Second
 )
 
 // Review is the admin's changes to one title, by mute start time.
@@ -64,18 +66,33 @@ func Mutes(m *Matcher, heard []Heard, lines []Line, r Review) []Mute {
 	}
 	used := make([]bool, len(got))
 	whole := map[int64]bool{}
-	for _, want := range m.Find(written) {
-		i := unusedNear(got, used, want)
-		if i >= 0 {
-			used[i] = true
-			if got[i].Prob >= unsure {
-				continue
-			}
-		}
+	wholeLine := func(want Hit) {
 		if start := want.Start.Milliseconds(); !whole[start] {
 			whole[start] = true
 			out = append(out, Mute{StartMs: start, EndMs: want.End.Milliseconds(), Word: normalize(want.Text),
 				Line: lineAt(lines, want.Start), Category: want.Category, WholeLine: true, Review: true})
+		}
+	}
+	var matched, missed []Hit
+	for _, want := range m.Find(written) {
+		i := unusedNear(got, used, want)
+		if i < 0 || got[i].Prob < unsure {
+			missed = append(missed, want)
+		} else {
+			matched = append(matched, want)
+		}
+		if i >= 0 {
+			used[i] = true
+		}
+	}
+	for _, want := range missed {
+		wholeLine(want)
+	}
+	// The engine heard fewer of a word than the subtitles list, as when a crowd
+	// repeats it. It cannot say which line it heard, so every nearby line mutes.
+	for _, want := range matched {
+		if slices.ContainsFunc(missed, func(x Hit) bool { return sameWordNear(x, want) }) {
+			wholeLine(want)
 		}
 	}
 	for _, l := range lines {
@@ -108,4 +125,10 @@ func lineAt(lines []Line, t time.Duration) string {
 		}
 	}
 	return ""
+}
+
+// sameWordNear is whether two written hits are the same word, close together.
+func sameWordNear(a, b Hit) bool {
+	d := a.Start - b.Start
+	return normalize(a.Text) == normalize(b.Text) && d > -repeat && d < repeat
 }

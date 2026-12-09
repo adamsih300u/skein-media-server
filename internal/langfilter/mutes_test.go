@@ -29,3 +29,16 @@ func TestMutes(t *testing.T) {
 		t.Fatalf("unmute not applied: %+v", undone)
 	}
 }
+
+func TestRepeatedWordHeardOnceMutesBothLines(t *testing.T) {
+	m := New(Options{Categories: Categories})
+	heard := []Heard{{StartMs: 578260, EndMs: 578740, Text: "shit", Prob: 0.99}}
+	lines := []Line{
+		{StartMs: 575325, EndMs: 577792, Text: "HOLY SHIT, WE DID IT."},
+		{StartMs: 577860, EndMs: 580461, Text: "[TOGETHER] HOLY SHIT, WE DID IT."},
+	}
+	spans := Spans(Mutes(m, heard, lines, Review{}))
+	if len(spans) != 1 || spans[0].Start > ms(575325) || spans[0].End < ms(580461) {
+		t.Fatalf("both lines should be muted, got %v", spans)
+	}
+}
