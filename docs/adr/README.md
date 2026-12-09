@@ -43,6 +43,7 @@
 | 0039 | The admin sets a subtitle delay per title | Accepted |
 | 0040 | Subtitles default to 14 percent above the bottom | Accepted |
 | 0041 | Captions stay on, and the web player draws them | Accepted |
-| 0042 | Transcode workers share Postgres and the media; api forwards sessions | Accepted |
+| 0042 | Transcode workers share Postgres and the media; api forwards sessions | Superseded by 0043 (reporting only) |
+| 0043 | Workers report to the api over HTTP and hold no database connection | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

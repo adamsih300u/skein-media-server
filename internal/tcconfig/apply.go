@@ -13,7 +13,10 @@ import (
 // Applier puts the saved settings into force on this pod. Manager and
 // Reporter are nil on pods without the transcode role.
 type Applier struct {
-	Store    *Store
+	Store *Store
+	// Fetch replaces Store on a worker with no database: it returns the
+	// settings the api process sent last (ADR 0043).
+	Fetch    func(context.Context) (Settings, error)
 	Manager  *transcode.Manager
 	Reporter *hwenc.Reporter
 
@@ -40,7 +43,11 @@ func (a *Applier) Refresh(ctx context.Context) {
 	if a.Manager == nil {
 		return
 	}
-	s, err := a.Store.Get(ctx)
+	get := a.Fetch
+	if get == nil {
+		get = a.Store.Get
+	}
+	s, err := get(ctx)
 	if err != nil {
 		slog.Warn("transcode settings", "err", err)
 		return

@@ -6,6 +6,7 @@ import {
   ApiError,
   ensureOk,
   type BudgetLimit,
+  type WorkerList,
   type BudgetStatus,
   unwrap,
   type Appearance,
@@ -53,6 +54,11 @@ export const getTranscodeSettings = async (): Promise<TranscodeSettingsView> =>
 
 export const setTranscodeSettings = async (body: TranscodeSettings): Promise<TranscodeSettingsView> =>
   unwrap(await api.PUT("/transcode/settings", { body }));
+
+export const listWorkers = async (): Promise<WorkerList> => unwrap(await api.GET("/workers"));
+
+export const forgetWorker = async (id: string): Promise<void> =>
+  ensureOk(await api.DELETE("/workers/{id}", { params: { path: { id } } }));
 
 export const getNetworkSettings = async (): Promise<NetworkSettingsView> =>
   unwrap(await api.GET("/network/settings"));

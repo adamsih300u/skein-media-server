@@ -1,6 +1,6 @@
 # 0042. Transcode workers share Postgres and the media; api forwards sessions
 
-- Status: Accepted
+- Status: Superseded by 0043 (how workers report, and the Postgres access)
 - Date: 2026-12-09
 
 ## Context

@@ -1690,6 +1690,13 @@ type LiveSession struct {
 	SessionId string `json:"sessionId"`
 }
 
+// LocalWorker defines model for LocalWorker.
+type LocalWorker struct {
+	// Active Videos this server is converting now
+	Active  int    `json:"active"`
+	Encoder string `json:"encoder"`
+}
+
 // MediaStream defines model for MediaStream.
 type MediaStream struct {
 	BitDepth  *int            `json:"bitDepth,omitempty"`
@@ -2455,6 +2462,29 @@ type WatchHistory struct {
 
 	// NextOffset Left out on the last page
 	NextOffset *int `json:"nextOffset,omitempty"`
+}
+
+// Worker defines model for Worker.
+type Worker struct {
+	// Active Videos the worker is converting now
+	Active  int    `json:"active"`
+	Encoder string `json:"encoder"`
+	Id      string `json:"id"`
+	Live    bool   `json:"live"`
+
+	// SeenAt Its last report
+	SeenAt time.Time `json:"seenAt"`
+
+	// Url Where the server reaches the worker
+	Url string `json:"url"`
+}
+
+// WorkerList defines model for WorkerList.
+type WorkerList struct {
+	// Enabled The server has a cluster secret
+	Enabled bool         `json:"enabled"`
+	Local   *LocalWorker `json:"local,omitempty"`
+	Workers []Worker     `json:"workers"`
 }
 
 // Wrapped defines model for Wrapped.
@@ -3260,6 +3290,12 @@ type ServerInterface interface {
 	// ResetPassword Set an account's password (admin); all its sessions end
 	// (PUT /users/{id}/password)
 	ResetPassword(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ListWorkers The transcode workers and how busy each is (admin)
+	// (GET /workers)
+	ListWorkers(w http.ResponseWriter, r *http.Request)
+	// ForgetWorker Remove a worker from the list (admin)
+	// (DELETE /workers/{id})
+	ForgetWorker(w http.ResponseWriter, r *http.Request, id string)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -6955,6 +6991,46 @@ func (siw *ServerInterfaceWrapper) ResetPassword(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// ListWorkers operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkers(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkers(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ForgetWorker operation middleware
+func (siw *ServerInterfaceWrapper) ForgetWorker(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ForgetWorker(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -7081,6 +7157,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transcode", wrapper.GetTranscodeReport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/transcode/settings", wrapper.GetTranscodeSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/transcode/settings", wrapper.SetTranscodeSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/workers", wrapper.ListWorkers)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/workers/{id}", wrapper.ForgetWorker)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/network/settings", wrapper.GetNetworkSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/network/settings", wrapper.SetNetworkSettings)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/hooks/scan", wrapper.ScanHook)
@@ -14946,6 +15024,113 @@ func (response ResetPassword404JSONResponse) VisitResetPasswordResponse(w http.R
 	return err
 }
 
+type ListWorkersRequestObject struct {
+}
+
+type ListWorkersResponseObject interface {
+	VisitListWorkersResponse(w http.ResponseWriter) error
+}
+
+type ListWorkers200JSONResponse WorkerList
+
+func (response ListWorkers200JSONResponse) VisitListWorkersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWorkers401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListWorkers401JSONResponse) VisitListWorkersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWorkers403JSONResponse Error
+
+func (response ListWorkers403JSONResponse) VisitListWorkersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgetWorkerRequestObject struct {
+	Id string `json:"id"`
+}
+
+type ForgetWorkerResponseObject interface {
+	VisitForgetWorkerResponse(w http.ResponseWriter) error
+}
+
+type ForgetWorker204Response struct {
+}
+
+func (response ForgetWorker204Response) VisitForgetWorkerResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ForgetWorker401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ForgetWorker401JSONResponse) VisitForgetWorkerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgetWorker403JSONResponse Error
+
+func (response ForgetWorker403JSONResponse) VisitForgetWorkerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgetWorker404JSONResponse Error
+
+func (response ForgetWorker404JSONResponse) VisitForgetWorkerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetUserAppearance Your theme, library chooser, Home layout and subtitle look
@@ -15368,6 +15553,12 @@ type StrictServerInterface interface {
 	// ResetPassword Set an account's password (admin); all its sessions end
 	// (PUT /users/{id}/password)
 	ResetPassword(ctx context.Context, request ResetPasswordRequestObject) (ResetPasswordResponseObject, error)
+	// ListWorkers The transcode workers and how busy each is (admin)
+	// (GET /workers)
+	ListWorkers(ctx context.Context, request ListWorkersRequestObject) (ListWorkersResponseObject, error)
+	// ForgetWorker Remove a worker from the list (admin)
+	// (DELETE /workers/{id})
+	ForgetWorker(ctx context.Context, request ForgetWorkerRequestObject) (ForgetWorkerResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -19306,6 +19497,56 @@ func (sh *strictHandler) ResetPassword(w http.ResponseWriter, r *http.Request, i
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResetPasswordResponseObject); ok {
 		if err := validResponse.VisitResetPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListWorkers operation middleware
+func (sh *strictHandler) ListWorkers(w http.ResponseWriter, r *http.Request) {
+	var request ListWorkersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListWorkers(ctx, request.(ListWorkersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListWorkers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListWorkersResponseObject); ok {
+		if err := validResponse.VisitListWorkersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ForgetWorker operation middleware
+func (sh *strictHandler) ForgetWorker(w http.ResponseWriter, r *http.Request, id string) {
+	var request ForgetWorkerRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ForgetWorker(ctx, request.(ForgetWorkerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ForgetWorker")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ForgetWorkerResponseObject); ok {
+		if err := validResponse.VisitForgetWorkerResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

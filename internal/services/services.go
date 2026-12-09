@@ -9,6 +9,7 @@ import (
 	"github.com/adamsih300u/skein/internal/appearance"
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/cluster"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/history"
 	"github.com/adamsih300u/skein/internal/httpserver"
@@ -39,6 +40,12 @@ type Services struct {
 	// Sessions starts and serves HLS sessions, here or on a worker (ADR 0042);
 	// nil when no process can transcode.
 	Sessions transcode.Engine
+	// Workers lists the transcode workers for the admin; nil unless
+	// SKEIN_CLUSTER_SECRET is set.
+	Workers cluster.Roster
+	// ClusterRegistry takes worker heartbeats; nil unless this is an api
+	// process with SKEIN_CLUSTER_SECRET set.
+	ClusterRegistry http.Handler
 	// ClusterWorker answers other processes' session requests; nil unless
 	// this process is a transcode worker.
 	ClusterWorker http.Handler

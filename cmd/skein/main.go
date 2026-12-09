@@ -70,6 +70,9 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	if cfg.APIURL != "" {
+		return runWorker(ctx, cfg)
+	}
 	pool, err := db.Open(ctx, cfg.DatabaseURL, int32(cfg.DBMaxConns))
 	if err != nil {
 		return err
@@ -114,13 +117,19 @@ func run() error {
 	}
 
 	var sessions transcode.Engine
-	var clusterWorker http.Handler
+	var clusterWorker, clusterRegistry http.Handler
+	var roster cluster.Roster
 	if tc != nil {
 		sessions = tc
 	}
 	if cfg.ClusterSecret != "" {
 		dir := cluster.NewStore(pool)
 		if cfg.Roles.Has(roles.API) {
+			roster = dir
+			clusterRegistry = cluster.Registry(dir, cfg.ClusterSecret, func(ctx context.Context) (cluster.Config, error) {
+				set, err := tcs.Store.Get(ctx)
+				return cluster.Config{AheadSeconds: set.AheadSeconds, Encoder: set.Encoder}, err
+			})
 			var local cluster.Local
 			if tc != nil {
 				local = tc
@@ -130,7 +139,7 @@ func run() error {
 		if tc != nil && cfg.AdvertiseURL != "" {
 			clusterWorker = cluster.Handler(tc, cfg.ClusterSecret)
 			self := cluster.Worker{ID: cfg.ServerName, URL: strings.TrimRight(cfg.AdvertiseURL, "/")}
-			go cluster.Announce(ctx, dir, self, tc.Active, tc.Encoder)
+			go cluster.Announce(ctx, dir.Report, self, tc.Active, tc.Encoder)
 		}
 	}
 
@@ -156,7 +165,7 @@ func run() error {
 		Appearance: appearance.NewStore(pool),
 		Transcode:  tc,
 		Sessions:   sessions,
-		ClusterWorker: clusterWorker,
+		ClusterWorker: clusterWorker, ClusterRegistry: clusterRegistry, Workers: roster,
 		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
 		Network:    network,

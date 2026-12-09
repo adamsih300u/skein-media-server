@@ -57,11 +57,11 @@ func Handler(e transcode.Engine, secret string) http.Handler {
 	return mux
 }
 
-// Announce reports the worker's state until ctx ends.
-func Announce(ctx context.Context, dir Directory, self Worker, active func() int, encoder func() string) {
+// Announce reports the worker's state through send until ctx ends.
+func Announce(ctx context.Context, send func(context.Context, Worker) error, self Worker, active func() int, encoder func() string) {
 	report := func() {
 		self.Active, self.Encoder = active(), encoder()
-		if err := dir.Report(ctx, self); err != nil && ctx.Err() == nil {
+		if err := send(ctx, self); err != nil && ctx.Err() == nil {
 			slog.Warn("worker heartbeat failed", "err", err)
 		}
 	}

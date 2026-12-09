@@ -109,3 +109,47 @@ func TestDeadWorkerFallsBackToLocal(t *testing.T) {
 		t.Fatalf("id=%q err=%v", id, err)
 	}
 }
+
+// recDir records the reports it gets.
+type recDir struct {
+	memDir
+	got []Worker
+}
+
+func (d *recDir) Report(_ context.Context, w Worker) error { d.got = append(d.got, w); return nil }
+
+func TestWorkerReportsOverHTTP(t *testing.T) {
+	dir := &recDir{}
+	cfg := func(context.Context) (Config, error) { return Config{AheadSeconds: 90, Encoder: "software"}, nil }
+	srv := httptest.NewServer(Registry(dir, "s", cfg))
+	defer srv.Close()
+
+	var got Config
+	w := Worker{ID: "pi1", URL: "http://192.168.80.80:8096", Encoder: "h264_rkmpp", Active: 2}
+	if err := NewRemote(srv.URL, "s", func(c Config) { got = c }).Send(context.Background(), w); err != nil {
+		t.Fatal(err)
+	}
+	if len(dir.got) != 1 || dir.got[0] != w {
+		t.Fatalf("recorded %+v", dir.got)
+	}
+	if got != (Config{AheadSeconds: 90, Encoder: "software"}) {
+		t.Fatalf("worker got settings %+v", got)
+	}
+}
+
+func TestReportWithWrongSecretOrBadURLIsRefused(t *testing.T) {
+	dir := &recDir{}
+	cfg := func(context.Context) (Config, error) { return Config{}, nil }
+	srv := httptest.NewServer(Registry(dir, "s", cfg))
+	defer srv.Close()
+
+	if err := NewRemote(srv.URL, "nope", nil).Send(context.Background(), Worker{ID: "a", URL: "http://x:1"}); err == nil {
+		t.Fatal("a wrong secret was accepted")
+	}
+	if err := NewRemote(srv.URL, "s", nil).Send(context.Background(), Worker{ID: "a", URL: "file:///etc"}); err == nil {
+		t.Fatal("a non-http worker URL was accepted")
+	}
+	if len(dir.got) != 0 {
+		t.Fatalf("recorded %+v", dir.got)
+	}
+}

@@ -83,6 +83,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The transcode workers and how busy each is (admin)
+         * @description Lists this server's own transcoder and every worker that has reported. A worker that has not reported for 30 seconds is not live and gets no new videos.
+         */
+        get: operations["listWorkers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a worker from the list (admin)
+         * @description A worker that is still running appears again at its next report.
+         */
+        delete: operations["forgetWorker"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/network/settings": {
         parameters: {
             query?: never;
@@ -2414,6 +2454,31 @@ export interface components {
             activeEncoder?: string;
             scratch?: components["schemas"]["TranscodeScratch"];
         };
+        WorkerList: {
+            /** @description The server has a cluster secret */
+            enabled: boolean;
+            local?: components["schemas"]["LocalWorker"];
+            workers: components["schemas"]["Worker"][];
+        };
+        LocalWorker: {
+            encoder: string;
+            /** @description Videos this server is converting now */
+            active: number;
+        };
+        Worker: {
+            id: string;
+            /** @description Where the server reaches the worker */
+            url: string;
+            encoder: string;
+            /** @description Videos the worker is converting now */
+            active: number;
+            live: boolean;
+            /**
+             * Format: date-time
+             * @description Its last report
+             */
+            seenAt: string;
+        };
         TranscodeScratch: {
             /** @description Size of the scratch filesystem */
             sizeMb: number;
@@ -3512,6 +3577,51 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+        };
+    };
+    listWorkers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerList"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    forgetWorker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     getNetworkSettings: {

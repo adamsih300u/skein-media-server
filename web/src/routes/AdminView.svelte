@@ -10,6 +10,7 @@
   import NowPlaying from "../lib/components/NowPlaying.svelte";
   import KeysAdmin from "../lib/components/KeysAdmin.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
+  import WorkersAdmin from "../lib/components/WorkersAdmin.svelte";
   import TranscodeAdmin from "../lib/components/TranscodeAdmin.svelte";
   import TranscodeSettings from "../lib/components/TranscodeSettings.svelte";
   import TabBar, { type Tab } from "../lib/components/TabBar.svelte";
@@ -33,6 +34,7 @@
     keys: "API keys",
     appearance: "Appearance",
     transcode: "Transcode",
+    workers: "Workers",
     network: "Network",
     server: "Server",
   };
@@ -87,6 +89,8 @@
     {:else if tab === "transcode"}
       <TranscodeSettings />
       <TranscodeAdmin />
+    {:else if tab === "workers"}
+      <WorkersAdmin />
     {:else if tab === "network"}
       <NetworkSettings />
     {:else}

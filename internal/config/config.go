@@ -3,6 +3,7 @@
 package config
 
 import (
+	"strings"
 	"flag"
 	"fmt"
 	"os"
@@ -48,6 +49,9 @@ type Config struct {
 	ClusterSecret string
 	// AdvertiseURL is where api processes reach this process as a worker.
 	AdvertiseURL string
+	// APIURL, when set, makes this a worker with no database: it reports to
+	// the api process at this URL (ADR 0043).
+	APIURL string
 }
 
 // Load parses args (without the program name) over environment defaults.
@@ -72,6 +76,7 @@ func Load(args []string) (Config, error) {
 	speech := fs.String("speech-url", env("SKEIN_SPEECH_URL", ""), "speech engine for the language filter, e.g. http://speech:8000")
 	secret := fs.String("cluster-secret", env("SKEIN_CLUSTER_SECRET", ""), "shared secret between api and transcode worker processes (empty: no workers)")
 	advertise := fs.String("advertise-url", env("SKEIN_ADVERTISE_URL", ""), "URL api processes use to reach this transcode worker, e.g. http://192.168.80.80:8096")
+	apiURL := fs.String("api-url", env("SKEIN_API_URL", ""), "run as a transcode worker with no database, reporting to the api process at this URL")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
 	}
@@ -86,14 +91,17 @@ func Load(args []string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("--trusted-proxies: %w", err)
 	}
-	if *dbURL == "" {
+	if *apiURL != "" && (!set.Has(roles.Transcode) || *secret == "" || *advertise == "") {
+		return Config{}, fmt.Errorf("--api-url needs --target transcode, --cluster-secret and --advertise-url")
+	}
+	if *dbURL == "" && *apiURL == "" {
 		return Config{}, fmt.Errorf("--database-url (SKEIN_DATABASE_URL) is required")
 	}
 	return Config{
 		Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set,
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
 		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, TranscodeAhead: *tcAhead, VideoEncoder: *venc,
-		RadioAllowPrivate: *radioPrivate, SpeechURL: *speech, ClusterSecret: *secret, AdvertiseURL: *advertise,
+		RadioAllowPrivate: *radioPrivate, SpeechURL: *speech, ClusterSecret: *secret, AdvertiseURL: *advertise, APIURL: strings.TrimRight(*apiURL, "/"),
 	}, nil
 }
 

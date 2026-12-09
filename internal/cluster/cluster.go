@@ -1,7 +1,8 @@
 // Package cluster lets one Skein process hand HLS sessions to transcode
-// workers on other machines (ADR 0042). Workers share Postgres and the media
-// shares; the api process forwards session requests to the worker that owns
-// the session.
+// workers on other machines (ADR 0042). Workers share the media shares and
+// report to the api process over HTTP, so they need no database (ADR 0043).
+// The api process forwards session requests to the worker that owns the
+// session.
 package cluster
 
 import (

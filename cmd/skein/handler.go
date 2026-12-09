@@ -23,6 +23,9 @@ func newHandler(svc services.Services) http.Handler {
 		mux.Handle(cluster.SessionsPath, svc.ClusterWorker)
 		mux.Handle(cluster.SessionsPath+"/", svc.ClusterWorker)
 	}
+	if svc.ClusterRegistry != nil {
+		mux.Handle(cluster.WorkersPath, svc.ClusterRegistry)
+	}
 	if !svc.Info.Roles.Has(roles.API) {
 		return mux
 	}

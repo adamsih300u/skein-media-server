@@ -107,6 +107,34 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /workers:
+    get:
+      operationId: listWorkers
+      summary: The transcode workers and how busy each is (admin)
+      description: >
+        Lists this server's own transcoder and every worker that has
+        reported. A worker that has not reported for 30 seconds is not live
+        and gets no new videos.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkerList" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /workers/{id}:
+    delete:
+      operationId: forgetWorker
+      summary: Remove a worker from the list (admin)
+      description: A worker that is still running appears again at its next report.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /network/settings:
     get:
       operationId: getNetworkSettings
@@ -2720,6 +2748,31 @@ components:
           items: { type: string }
         activeEncoder: { type: string, description: Encoder new videos use; absent without a transcode role }
         scratch: { $ref: "#/components/schemas/TranscodeScratch" }
+    WorkerList:
+      type: object
+      required: [enabled, workers]
+      properties:
+        enabled: { type: boolean, description: The server has a cluster secret, so workers can join }
+        local: { $ref: "#/components/schemas/LocalWorker" }
+        workers:
+          type: array
+          items: { $ref: "#/components/schemas/Worker" }
+    LocalWorker:
+      type: object
+      required: [encoder, active]
+      properties:
+        encoder: { type: string }
+        active: { type: integer, description: Videos this server is converting now }
+    Worker:
+      type: object
+      required: [id, url, encoder, active, live, seenAt]
+      properties:
+        id: { type: string }
+        url: { type: string, description: Where the server reaches the worker }
+        encoder: { type: string }
+        active: { type: integer, description: Videos the worker is converting now }
+        live: { type: boolean }
+        seenAt: { type: string, format: date-time, description: Its last report }
     TranscodeScratch:
       type: object
       required: [sizeMb]

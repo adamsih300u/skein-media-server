@@ -2,7 +2,7 @@
 // the Go server returns index.html for every /web/* path.
 const BASE = "/web";
 
-export const adminTabs = ["playing", "libraries", "users", "language", "livetv", "keys", "appearance", "transcode", "network", "server"] as const;
+export const adminTabs = ["playing", "libraries", "users", "language", "livetv", "keys", "appearance", "transcode", "workers", "network", "server"] as const;
 export type AdminTab = (typeof adminTabs)[number];
 
 export const accountTabs = ["account", "login", "appearance"] as const;
