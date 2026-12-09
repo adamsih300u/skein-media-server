@@ -9,15 +9,20 @@ struct TileCard: View {
     var width: CGFloat = 130
     /// Rows such as Continue skip the page and resume at once.
     var playsDirectly = false
+    /// Continue watching adds Remove to the long-press menu.
+    var canDismiss = false
     @Environment(\.playAction) private var play
     @Environment(ThemeStore.self) private var theme
 
     var body: some View {
-        if tile.hasChildren || (tile.opensPage && !playsDirectly) {
-            NavigationLink(value: tile) { card }.buttonStyle(.plain)
-        } else {
-            Button { play(tile) } label: { card }.buttonStyle(.plain)
+        Group {
+            if tile.hasChildren || (tile.opensPage && !playsDirectly) {
+                NavigationLink(value: tile) { card }.buttonStyle(.plain)
+            } else {
+                Button { play(tile) } label: { card }.buttonStyle(.plain)
+            }
         }
+        .tileMenu(tile, canDismiss: canDismiss)
     }
 
     private var card: some View {
@@ -39,6 +44,7 @@ struct TileRow: View {
     let tiles: [Tile]
     let server: ServerAddress
     var playsDirectly = false
+    var canDismiss = false
 
     var body: some View {
         if !tiles.isEmpty {
@@ -46,7 +52,7 @@ struct TileRow: View {
                 Text(title).font(.title3.bold()).padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
-                        ForEach(tiles) { TileCard(tile: $0, server: server, playsDirectly: playsDirectly) }
+                        ForEach(tiles) { TileCard(tile: $0, server: server, playsDirectly: playsDirectly, canDismiss: canDismiss) }
                     }
                     .padding(.horizontal)
                 }

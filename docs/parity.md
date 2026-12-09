@@ -17,11 +17,11 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Video playback, direct play and transcode | yes | yes | no | Roku: converted playback yes; direct play awaiting check |
 | Scrub and resume anywhere in converted video (server side, ADR 0008) | built, awaiting check | built, awaiting check | no | Roku: built, awaiting check |
 | Subtitles, audio track choice | yes | subtitles yes; audio choice awaiting check | no | Roku: subtitles yes; audio choice built, awaiting check |
-| Preferred audio language (ADR 0047): the server starts every title in it; a track you pick in the player wins for that viewing | built (User settings > Playback), awaiting check | no: no setting yet; plans already start in the language, issue to add the picker | no (no app yet) | Roku and Jellyfin apps: plans start in the language; no picker, set it on the web |
+| Preferred audio language (ADR 0047): the server starts every title in it; a track you pick in the player wins for that viewing | built (User settings > Playback), awaiting check | built (User settings > Playback), awaiting TestFlight check; the player has no audio picker yet, issue to add it | no (no app yet) | Roku and Jellyfin apps: plans start in the language; no picker, set it on the web |
 | Admin More menu on an item page: Edit details, Filter language, Edit file tags in one place, so the button row stays fixed | built, awaiting check | no: admin editing is web only, issue to decide whether iOS gets it | no (no app yet) | n/a: admin editing is web only |
 | Cast opens a person page: that person's movies and shows you can see, newest first (`GET /people/{id}`, `listItems` with `personId`) | built, awaiting check | no: cast is plain text, issue to link it | no (no app yet) | no: Roku shows no cast, issue to add it |
-| Right-click or long-press a title to mark it Watched or Unwatched, or add it to favorites; a show or season marks every episode (server fans out) | built, awaiting check | no: needs a long-press menu on tiles, issue to add it | no (no app yet) | no: needs an options-key menu, issue to add it |
-| Continue watching (ADR 0048): one row of unfinished titles and the next episode of each show, with a caption per card; a look-back from 2 weeks to any time (User settings > Home); dismiss from the title's menu (`GET /items/continue`, `POST /items/{id}/continue/dismiss`) | built, awaiting check | no: Home still lists unfinished titles only, issue to switch to the server row and add a dismiss action | no (no app yet) | no: Roku uses `/items/resume`, issue to switch rows and add the options-key dismiss; Jellyfin apps keep `/items/resume` and `/items/next-up` |
+| Right-click or long-press a title to mark it Watched or Unwatched, or add it to favorites; a show or season marks every episode (server fans out) | built, awaiting check | built (long-press menu on every poster), awaiting TestFlight check | no (no app yet) | no: needs an options-key menu, issue to add it |
+| Continue watching (ADR 0048): one row of unfinished titles and the next episode of each show, with a caption per card; a look-back from 2 weeks to any time (User settings > Home); dismiss from the title's menu (`GET /items/continue`, `POST /items/{id}/continue/dismiss`) | built, awaiting check | built (Home row, User settings > Home, long-press Remove), awaiting TestFlight check | no (no app yet) | no: Roku uses `/items/resume`, issue to switch rows and add the options-key dismiss; Jellyfin apps keep `/items/resume` and `/items/next-up` |
 | Music, Mixes, radio | yes | no | no | Roku: built, awaiting check; no gapless playback or volume leveling |
 | Audiobooks, podcasts | yes | no | no | Roku: built, awaiting check; no playback speed |
 | Watch-together | yes | no | no | Roku: no (needs the live event stream; not built) |
@@ -32,7 +32,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Lock screen and headphone controls | no | built, awaiting TestFlight check | no | no |
 | Playback statistics | yes | built, awaiting TestFlight check | no | no |
 | Title pages (synopsis, cast, extras) | yes | built, awaiting TestFlight check | no | Roku: synopsis, cast and extras built, awaiting check |
-| Favorites and watched marks | yes | no | no | Roku: built, awaiting check |
+| Favorites and watched marks | yes | built (long-press menu on posters), awaiting TestFlight check | no | Roku: built, awaiting check |
 | Playlists and play queue | yes | no | no | Roku: play, queue and add to a playlist built, awaiting check; playlists are made on web |
 | Recommendations between users | yes | no | no | Roku: built, awaiting check |
 | Chapters and bookmarks | yes | no | no | Roku: built, awaiting check |

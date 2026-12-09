@@ -31,7 +31,9 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if let message { Text(message).foregroundStyle(.red).padding(.horizontal) }
-                TileRow(title: "Continue", tiles: resume, server: account.server, playsDirectly: true)
+                TileRow(
+                    title: "Continue watching", tiles: resume, server: account.server,
+                    playsDirectly: true, canDismiss: true)
                 LibraryShelf(libraries: libraries, server: account.server)
                 TileRow(title: "Recently added", tiles: latest, server: account.server)
                 ForEach(libraryRows) { row in
@@ -42,6 +44,7 @@ struct HomeView: View {
         }
         // SwiftUI cancels the refresh task when state changes under it.
         .refreshable { await Task { await load() }.value }
+        .environment(\.tileChanged, TileChanged { Task { await load() } })
         .task(id: playbackCount) { await load() }
     }
 
@@ -50,11 +53,11 @@ struct HomeView: View {
         message = nil
         do {
             async let libs = service.libraries()
-            async let resumed = service.resume()
+            async let resumed = service.continueWatching()
             async let added = service.latest()
             let (l, r, a) = try await (libs, resumed, added)
             libraries = l
-            resume = r.items.map(Tile.init(item:))
+            resume = r
             latest = a.items.map(Tile.init(item:))
             var rows: [LibraryRow] = []
             for library in l where library.homeRow {

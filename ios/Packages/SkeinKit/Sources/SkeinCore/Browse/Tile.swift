@@ -8,12 +8,13 @@ public struct Tile: Identifiable, Hashable, Sendable {
     public let id: String
     public let kind: ItemKind
     public let title: String
-    public let subtitle: String?
+    public private(set) var subtitle: String?
     /// Image tag for the primary image, nil when the item has none.
     public let imageTag: String?
     /// 0 to 1 when partly watched, else nil.
     public let progress: Double?
     public let played: Bool
+    public let favorite: Bool
     /// Items with children hold other items.
     public let hasChildren: Bool
     /// Video titles have a page; music and books go straight to list or player.
@@ -28,9 +29,16 @@ public struct Tile: Identifiable, Hashable, Sendable {
         subtitle = Self.subtitle(for: item)
         imageTag = item.imageTags?.additionalProperties["primary"]
         played = item.userData?.played ?? false
+        favorite = item.userData?.isFavorite ?? false
         progress = Self.progress(position: item.userData?.positionMs, duration: item.durationMs)
         hasChildren = Self.containers.contains(item.kind)
         opensPage = Self.titled.contains(item.kind)
+    }
+
+    /// A tile whose caption the server wrote, such as "S2E4 · 23 min left" on Continue watching.
+    public init(item: Item, caption: String?) {
+        self.init(item: item)
+        if let caption, !caption.isEmpty { subtitle = caption }
     }
 
     /// A movie's bonus video: playable, with no page or saved state of its own.
@@ -41,6 +49,7 @@ public struct Tile: Identifiable, Hashable, Sendable {
         subtitle = extra.durationMs.flatMap(TitlePage.runtime)
         imageTag = nil
         played = false
+        favorite = false
         progress = nil
         hasChildren = false
         opensPage = false
