@@ -95,6 +95,11 @@ public final class SessionManager {
         return try PlaybackSource.make(plan: plan, server: account.server, token: token)
     }
 
+    /// Tells the server whether you keep captions on, so every title starts the same way.
+    public func setCaptionsOn(_ on: Bool) async {
+        try? await service?.setCaptionsOn(on)
+    }
+
     /// Loads subtitle tracks for one item with the signed-in user's token.
     public func subtitleLoader(itemID: String) -> SubtitleLoader? {
         guard case .signedIn(let account) = state, let token = tokens.token(for: account.id) else { return nil }

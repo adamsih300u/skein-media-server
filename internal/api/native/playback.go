@@ -65,6 +65,9 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 		mark := apitypes.LanguageMark(heard.Mark)
 		body.LanguageFilter = &mark
 	}
+	if err := s.startCaptions(ctx, &body); err != nil {
+		return nil, err
+	}
 	return apitypes.PlanPlayback200JSONResponse(body), nil
 }
 

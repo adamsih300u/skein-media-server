@@ -32,6 +32,10 @@ func (s *Server) SetUserAppearance(ctx context.Context, req apitypes.SetUserAppe
 		Position: b.Captions.Position, Size: string(b.Captions.Size),
 		Background: string(b.Captions.Background), Color: string(b.Captions.Color),
 	}
+	p, _ := auth.FromContext(ctx)
+	if raw, err := s.Auth.Look(ctx, p); err == nil {
+		look.CaptionsOn = userlook.Parse(raw).CaptionsOn
+	}
 	themeOK := func(id string) bool { _, ok := appearance.ThemeByID(id); return ok }
 	if err := look.Validate(themeOK); err != nil {
 		return apitypes.SetUserAppearance400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
@@ -40,7 +44,6 @@ func (s *Server) SetUserAppearance(ctx context.Context, req apitypes.SetUserAppe
 	if err != nil {
 		return nil, err
 	}
-	p, _ := auth.FromContext(ctx)
 	if err := s.Auth.SetLook(ctx, p, raw); err != nil {
 		return nil, err
 	}

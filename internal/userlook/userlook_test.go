@@ -84,3 +84,16 @@ func TestValidate(t *testing.T) {
 		}
 	}
 }
+
+func TestCaptionsOnSurvivesStorage(t *testing.T) {
+	raw, err := Look{CaptionsOn: true}.JSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !Parse(raw).CaptionsOn {
+		t.Error("captionsOn was lost")
+	}
+	if Parse([]byte(`{}`)).CaptionsOn {
+		t.Error("captions must start off")
+	}
+}

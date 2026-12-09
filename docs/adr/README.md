@@ -42,5 +42,6 @@
 | 0038 | Subtitles blank the words the filter mutes | Accepted |
 | 0039 | The admin sets a subtitle delay per title | Accepted |
 | 0040 | Subtitles default to 14 percent above the bottom | Accepted |
+| 0041 | Captions stay on, and the web player draws them | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

@@ -36,6 +36,8 @@ type Look struct {
 	Libraries []Entry `json:"libraries"`
 	// Captions is nil until the person chooses, so the defaults apply (ADR 0037).
 	Captions *Captions `json:"captions,omitempty"`
+	// CaptionsOn keeps subtitles on from one title to the next (ADR 0041).
+	CaptionsOn bool `json:"captionsOn,omitempty"`
 }
 
 // CaptionStyle is the person's subtitle look, or the defaults.

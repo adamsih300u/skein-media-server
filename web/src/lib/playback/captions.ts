@@ -21,31 +21,3 @@ export function captionLook(c: CaptionStyle): string {
 export function captionScale(c: CaptionStyle): number {
   return SCALE[c.size];
 }
-
-const STYLE_ID = "skein-captions";
-
-/** Makes every video's cues wear `c`. */
-export function wearCaptions(c: CaptionStyle): void {
-  let el = document.getElementById(STYLE_ID);
-  if (!el) {
-    el = document.createElement("style");
-    el.id = STYLE_ID;
-    document.head.append(el);
-  }
-  el.textContent = `video::cue { ${captionLook(c)} font-size: ${Math.round(captionScale(c) * 100)}%; }`;
-}
-
-/** Lifts each cue so its bottom edge sits `position` percent above the picture's bottom. */
-export function placeCues(track: TextTrack, c: CaptionStyle): void {
-  for (const cue of Array.from(track.cues ?? [])) {
-    if (!(cue instanceof VTTCue)) continue;
-    cue.snapToLines = false;
-    cue.lineAlign = "end";
-    cue.line = 100 - c.position;
-  }
-}
-
-/** Places the cues of every subtitle track on `video`. */
-export function placeAll(video: HTMLVideoElement, c: CaptionStyle): void {
-  for (const t of Array.from(video.textTracks)) placeCues(t, c);
-}

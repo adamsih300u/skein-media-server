@@ -193,6 +193,10 @@ export const getUserAppearance = async (): Promise<UserAppearance> => unwrap(awa
 export const setUserAppearance = async (body: UserAppearance): Promise<UserAppearance> =>
   unwrap(await api.PUT("/account/appearance", { body }));
 
+/** Keeps captions on or off for every title (ADR 0041). */
+export const setCaptionsPreference = async (on: boolean): Promise<void> =>
+  ensureOk(await api.PUT("/account/captions", { body: { on } }));
+
 export const getPreferences = async (): Promise<Preferences> => unwrap(await api.GET("/account/preferences"));
 
 export const setPreferences = async (body: Preferences): Promise<Preferences> =>

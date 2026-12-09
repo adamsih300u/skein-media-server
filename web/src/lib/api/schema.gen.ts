@@ -1800,6 +1800,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/captions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep captions on or off for every title
+         * @description Call it when you turn captions on or off in a player. Playback plans then start with the right track.
+         */
+        put: operations["setCaptionsPreference"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/preferences": {
         parameters: {
             query?: never;
@@ -2675,6 +2695,8 @@ export interface components {
             resumeMs?: number;
             /** @description Stream index of the audio the player starts with */
             audioIndex?: number;
+            /** @description Stream index of the subtitle track to show at the start. Absent when you keep captions off or the title has none. */
+            subtitleIndex?: number;
             videoStream?: components["schemas"]["MediaStream"];
             audioTracks?: components["schemas"]["MediaStream"][];
             /** @description Text subtitles only; each can be fetched from /items/{id}/subtitles/{index} */
@@ -2942,6 +2964,10 @@ export interface components {
             captions: components["schemas"]["CaptionStyle"];
             /** @description Every library you can see, in your order. A library missing from a save goes last. */
             libraries: components["schemas"]["LibraryLayout"][];
+        };
+        CaptionsPreference: {
+            /** @description Show captions when a title starts */
+            on: boolean;
         };
         Preferences: {
             /** @description Let others recommend items to you */
@@ -6583,6 +6609,29 @@ export interface operations {
                 };
             };
             400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+        };
+    };
+    setCaptionsPreference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptionsPreference"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             401: components["responses"]["Error"];
         };
     };

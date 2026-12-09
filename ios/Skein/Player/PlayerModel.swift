@@ -23,6 +23,8 @@ final class PlayerModel {
     private(set) var subtitleTracks: [TrackOption] = []
     private(set) var audioIndex: Int?
     private(set) var subtitleIndex: Int?
+    /// Set once you pick a track; the server's starting track then no longer applies.
+    private var captionsChosen = false
     private(set) var cueText: String?
     /// Says that subtitles are still loading, or that they failed.
     private(set) var subtitleNotice: String?
@@ -113,7 +115,14 @@ final class PlayerModel {
         Task { await load(audioIndex: index, resumeAt: at) }
     }
 
+    /// Your choice in the menu. The server remembers it for the next title.
     func selectSubtitle(_ index: Int?) {
+        captionsChosen = true
+        Task { await session.setCaptionsOn(index != nil) }
+        showSubtitle(index)
+    }
+
+    private func showSubtitle(_ index: Int?) {
         subtitleIndex = index
         timeline = .empty
         cueText = nil
@@ -168,6 +177,7 @@ final class PlayerModel {
         audioIndex = source.plan.audioIndex
         duration = Double(source.plan.durationMs ?? 0) / 1000
         plan = source.plan
+        if !captionsChosen, let first = source.plan.subtitleIndex { showSubtitle(first) }
         let start = resumeAt ?? source.resumeSeconds
         if start > 1 {
             await player.seek(to: CMTime(seconds: start, preferredTimescale: 600))

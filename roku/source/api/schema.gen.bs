@@ -284,6 +284,7 @@ namespace Api
         optional durationMs as longinteger
         optional resumeMs as longinteger
         optional audioIndex as integer
+        optional subtitleIndex as integer
         optional videoStream as MediaStream
         optional audioTracks as MediaStream[]
         optional subtitleTracks as MediaStream[]

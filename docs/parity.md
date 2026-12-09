@@ -54,3 +54,5 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Subtitle delay per title, set by the admin (server side, ADR 0039) | yes | yes | n/a (no app yet; Jellyfin apps get shifted tracks from the native subtitle endpoint) | yes |
 | Live TV: guide and watching, granted like a library (ADR 0023) | built, awaiting check | no (web first; server ready) | no (no app yet) | Roku: built, awaiting check (no channels set up yet); list of now and next, no grid |
 | Live TV sources and channels (admin, ADR 0022) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
+| Captions stay on from title to title (server side, ADR 0041) | yes | yes, not compiled yet | n/a (no app yet) | Roku: no, its own caption menu does not report the choice; issue to file |
+| Captions drawn by the app, last line on the saved position | yes | yes (the iPhone player already draws its own) | n/a (no app yet) | Roku: no, its player draws them |

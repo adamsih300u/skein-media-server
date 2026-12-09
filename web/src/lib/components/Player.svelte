@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ApiError, withStreamToken, type Chapter, type PlaybackPlan } from "../api/client";
-  import { getSubtitle, listChapters, planPlayback } from "../api/endpoints";
+  import { getSubtitle, listChapters, planPlayback, setCaptionsPreference } from "../api/endpoints";
   import { browserCapabilities } from "../playback/capabilities";
   import { PlayerController } from "../playback/controller.svelte";
   import { explain } from "../playback/explain";
@@ -12,8 +12,9 @@
   import { handleKey } from "../playback/keys";
   import { reportWhilePlaying } from "../playback/progress";
   import { showSubtitle } from "../playback/tracks";
-  import { defaultCaptions, placeAll } from "../playback/captions";
+  import { defaultCaptions } from "../playback/captions";
   import { userLook } from "../userLook.svelte";
+  import CaptionLayer from "./CaptionLayer.svelte";
   import ControlBar from "./ControlBar.svelte";
   import GestureLayer from "./GestureLayer.svelte";
   import StatsOverlay from "./StatsOverlay.svelte";
@@ -47,6 +48,8 @@
   // position over; subtitles are text laid over whichever plan is playing.
   let audioIndex = $state<number | undefined>();
   let subIndex = $state<number | null>(null);
+  let cueText = $state("");
+  let subChosen = false; // once you pick, the server's starting track no longer applies
   let startAt = $state<number | null>(null);
   let showStats = $state(false);
   let hls = $state<HlsSession | null>(null);
@@ -99,6 +102,7 @@
         (p) => {
           if (!live) return;
           plan = p;
+          if (!subChosen && p.subtitleIndex !== undefined) subIndex = p.subtitleIndex;
           if (p.mode !== "direct" && !p.hlsUrl) problem = explain(p);
         },
         (e: unknown) => {
@@ -184,7 +188,7 @@
     let remove = (): void => {};
     getSubtitle(id, track.index).then(
       (vtt) => {
-        if (live) remove = showSubtitle(el, vtt, track, userLook.current?.captions ?? defaultCaptions);
+        if (live) remove = showSubtitle(el, vtt, track, (t) => (cueText = t));
       },
       (e: unknown) => {
         if (live) problem = `Couldn't load subtitles: ${e instanceof Error ? e.message : String(e)}`;
@@ -196,11 +200,11 @@
     };
   });
 
-  // A changed caption look moves the cues already on screen.
-  $effect(() => {
-    const look = userLook.current?.captions;
-    if (video && look) placeAll(video, look);
-  });
+  function chooseSubtitle(index: number | null): void {
+    subChosen = true;
+    subIndex = index;
+    setCaptionsPreference(index !== null).catch(() => {}); // the choice still applies to this title
+  }
 
   function chooseAudio(index: number): void {
     if (index === (audioIndex ?? plan?.audioIndex)) return;
@@ -244,6 +248,7 @@
   {:else if !problem}
     <p class="note">Preparing playback&hellip;</p>
   {/if}
+  <CaptionLayer text={cueText} look={userLook.current?.captions ?? defaultCaptions} />
   <GestureLayer {ctl} ontap={idle.toggle} onwake={idle.wake} />
   <ControlBar
     {ctl}
@@ -258,7 +263,7 @@
     {chapters}
     awake={idle.awake || ctl.paused}
     onaudio={chooseAudio}
-    onsub={(i) => (subIndex = i)}
+    onsub={chooseSubtitle}
     onstats={() => (showStats = !showStats)}
     onclose={() => dialog?.close()}
   />

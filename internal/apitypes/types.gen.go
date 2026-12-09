@@ -1086,6 +1086,12 @@ type CaptionStyleColor string
 // CaptionStyleSize defines model for CaptionStyle.Size.
 type CaptionStyleSize string
 
+// CaptionsPreference defines model for CaptionsPreference.
+type CaptionsPreference struct {
+	// On Show captions when a title starts
+	On bool `json:"on"`
+}
+
 // Chapter defines model for Chapter.
 type Chapter struct {
 	StartMs int64 `json:"startMs"`
@@ -1958,6 +1964,9 @@ type PlaybackPlan struct {
 	// StreamUrl Direct play only; relative to the server root
 	StreamUrl *string `json:"streamUrl,omitempty"`
 
+	// SubtitleIndex Stream index of the subtitle track to show at the start. Absent when you keep captions off or the title has none.
+	SubtitleIndex *int `json:"subtitleIndex,omitempty"`
+
 	// SubtitleTracks Text subtitles only; each can be fetched from /items/{id}/subtitles/{index}
 	SubtitleTracks *[]MediaStream `json:"subtitleTracks,omitempty"`
 
@@ -2688,6 +2697,9 @@ type GetWatchHistoryParams struct {
 // SetUserAppearanceJSONRequestBody defines body for SetUserAppearance for application/json ContentType.
 type SetUserAppearanceJSONRequestBody = UserAppearance
 
+// SetCaptionsPreferenceJSONRequestBody defines body for SetCaptionsPreference for application/json ContentType.
+type SetCaptionsPreferenceJSONRequestBody = CaptionsPreference
+
 // CreateApiKeyJSONRequestBody defines body for CreateApiKey for application/json ContentType.
 type CreateApiKeyJSONRequestBody = NewApiKey
 
@@ -2837,6 +2849,9 @@ type ServerInterface interface {
 	// GetBudget How much of your viewing allowance is left
 	// (GET /account/budget)
 	GetBudget(w http.ResponseWriter, r *http.Request)
+	// SetCaptionsPreference Keep captions on or off for every title
+	// (PUT /account/captions)
+	SetCaptionsPreference(w http.ResponseWriter, r *http.Request)
 	// ListApiKeys Your keys, and for an admin every scan and server key
 	// (GET /account/keys)
 	ListApiKeys(w http.ResponseWriter, r *http.Request)
@@ -3289,6 +3304,20 @@ func (siw *ServerInterfaceWrapper) GetBudget(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetBudget(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetCaptionsPreference operation middleware
+func (siw *ServerInterfaceWrapper) SetCaptionsPreference(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetCaptionsPreference(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7173,6 +7202,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/account/subsonic", wrapper.ResetSubsonicAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/appearance", wrapper.GetUserAppearance)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/appearance", wrapper.SetUserAppearance)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/captions", wrapper.SetCaptionsPreference)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/account/preferences", wrapper.GetPreferences)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/account/preferences", wrapper.SetPreferences)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images", wrapper.ListItemImages)
@@ -7304,6 +7334,36 @@ func (response GetBudget200JSONResponse) VisitGetBudgetResponse(w http.ResponseW
 type GetBudget401JSONResponse struct{ ErrorJSONResponse }
 
 func (response GetBudget401JSONResponse) VisitGetBudgetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetCaptionsPreferenceRequestObject struct {
+	Body *SetCaptionsPreferenceJSONRequestBody
+}
+
+type SetCaptionsPreferenceResponseObject interface {
+	VisitSetCaptionsPreferenceResponse(w http.ResponseWriter) error
+}
+
+type SetCaptionsPreference204Response struct {
+}
+
+func (response SetCaptionsPreference204Response) VisitSetCaptionsPreferenceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetCaptionsPreference401JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetCaptionsPreference401JSONResponse) VisitSetCaptionsPreferenceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
@@ -14897,6 +14957,9 @@ type StrictServerInterface interface {
 	// GetBudget How much of your viewing allowance is left
 	// (GET /account/budget)
 	GetBudget(ctx context.Context, request GetBudgetRequestObject) (GetBudgetResponseObject, error)
+	// SetCaptionsPreference Keep captions on or off for every title
+	// (PUT /account/captions)
+	SetCaptionsPreference(ctx context.Context, request SetCaptionsPreferenceRequestObject) (SetCaptionsPreferenceResponseObject, error)
 	// ListApiKeys Your keys, and for an admin every scan and server key
 	// (GET /account/keys)
 	ListApiKeys(ctx context.Context, request ListApiKeysRequestObject) (ListApiKeysResponseObject, error)
@@ -15421,6 +15484,37 @@ func (sh *strictHandler) GetBudget(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetBudgetResponseObject); ok {
 		if err := validResponse.VisitGetBudgetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetCaptionsPreference operation middleware
+func (sh *strictHandler) SetCaptionsPreference(w http.ResponseWriter, r *http.Request) {
+	var request SetCaptionsPreferenceRequestObject
+
+	var body SetCaptionsPreferenceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetCaptionsPreference(ctx, request.(SetCaptionsPreferenceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetCaptionsPreference")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetCaptionsPreferenceResponseObject); ok {
+		if err := validResponse.VisitSetCaptionsPreferenceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -2001,6 +2001,21 @@ paths:
               schema: { $ref: "#/components/schemas/UserAppearance" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
+  /account/captions:
+    put:
+      operationId: setCaptionsPreference
+      summary: Keep captions on or off for every title
+      description: >
+        Call it when you turn captions on or off in a player. Playback plans
+        then start with the right track.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CaptionsPreference" }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Error" }
   /account/preferences:
     get:
       operationId: getPreferences
@@ -3006,6 +3021,7 @@ components:
         durationMs: { type: integer, format: int64 }
         resumeMs: { type: integer, format: int64, description: Where you left off; 0 starts at the beginning }
         audioIndex: { type: integer, description: Stream index of the audio the player starts with }
+        subtitleIndex: { type: integer, description: "Stream index of the subtitle track to show at the start. Absent when you keep captions off or the title has none." }
         videoStream: { $ref: "#/components/schemas/MediaStream" }
         audioTracks:
           type: array
@@ -3281,6 +3297,11 @@ components:
           type: array
           description: Every library you can see, in your order. A library missing from a save goes last.
           items: { $ref: "#/components/schemas/LibraryLayout" }
+    CaptionsPreference:
+      type: object
+      required: [on]
+      properties:
+        on: { type: boolean, description: Show captions when a title starts }
     Preferences:
       type: object
       required: [acceptRecommendations, wrapped]

@@ -60,6 +60,16 @@ public struct SkeinService: Sendable {
         }
     }
 
+    /// Keeps captions on or off for every title (ADR 0041).
+    public func setCaptionsOn(_ on: Bool) async throws {
+        try await call {
+            switch try await client.setCaptionsPreference(body: .json(.init(on: on))) {
+            case .noContent: return
+            default: throw SkeinError.server("The server did not save that. Try the captions menu again.")
+            }
+        }
+    }
+
     public func login(username: String, password: String, deviceID: String, deviceName: String) async throws -> Session {
         try await call {
             let body = Components.Schemas.Credentials(

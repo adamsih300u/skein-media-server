@@ -3,7 +3,6 @@
 import type { UserAppearance } from "./api/client";
 import { getUserAppearance, setUserAppearance } from "./api/endpoints";
 import { appearance } from "./appearance.svelte";
-import { defaultCaptions, wearCaptions } from "./playback/captions";
 
 class UserLookStore {
   current = $state<UserAppearance | null>(null);
@@ -27,13 +26,11 @@ class UserLookStore {
   clear(): void {
     this.current = null;
     appearance.wear("");
-    wearCaptions(defaultCaptions);
   }
 
   private take(look: UserAppearance): void {
     this.current = look;
     appearance.wear(look.theme);
-    wearCaptions(look.captions);
   }
 }
 
