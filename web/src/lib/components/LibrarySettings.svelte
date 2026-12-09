@@ -1,14 +1,15 @@
 <script lang="ts">
-  import type { ArtProvider, ArtStatus, LibraryOptions, MetadataSource } from "../api/client";
+  import type { ArtProvider, ArtStatus, LibraryKind, LibraryOptions, MetadataSource } from "../api/client";
   import { href } from "../router.svelte";
   import { getLibraryOptions, refreshLibraryArt, rescanLibraryMetadata, updateLibraryOptions } from "../api/endpoints";
 
   interface Props {
     libraryId: string;
+    kind: LibraryKind;
     art: ArtStatus | undefined;
     onchange: () => void;
   }
-  const { libraryId, art, onchange }: Props = $props();
+  const { libraryId, kind, art, onchange }: Props = $props();
 
   // Provider order choices; the API takes an ordered list.
   const orders: { label: string; value: ArtProvider[] }[] = [
@@ -77,6 +78,7 @@
         readNfo: o.readNfo,
         metadataSource: o.metadataSource,
         scanIntervalMinutes: o.scanIntervalMinutes,
+        homeRow: o.homeRow,
       });
     });
   }
@@ -84,6 +86,9 @@
 
 {#if opts}
   <form class="options" onsubmit={save}>
+    {#if kind === "videos"}
+      <label class="check"><input type="checkbox" bind:checked={opts.homeRow} /> Show a Recently added row on Home</label>
+    {/if}
     <label>
       Timed scan
       <select bind:value={opts.scanIntervalMinutes}>

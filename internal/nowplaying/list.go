@@ -2,9 +2,6 @@ package nowplaying
 
 import (
 	"context"
-	"fmt"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -102,36 +99,12 @@ func describe(r dbq.ListNowPlayingRow) (title, subtitle string, art *uuid.UUID) 
 	case r.ItemName == nil:
 		return "", "", nil
 	}
-	id := r.MediaID
-	switch media.ItemKind(r.ItemKind) {
-	case media.Episode:
-		code := ""
-		if r.ParentIndexNumber != nil {
-			code = "S" + strconv.Itoa(int(*r.ParentIndexNumber))
-		}
-		if r.IndexNumber != nil {
-			code += "E" + strconv.Itoa(int(*r.IndexNumber))
-		}
-		return text(r.SeriesName), join(code, *r.ItemName), r.SeriesID
-	case media.Track: // parent is the album, its parent the artist
-		return *r.ItemName, join(text(r.GrandName), text(r.ParentName)), r.ParentID
-	case media.Part: // parent is the book, its parent the author
-		return text(r.ParentName), text(r.GrandName), r.ParentID
-	}
-	if r.Year != nil {
-		subtitle = fmt.Sprint(*r.Year)
-	}
-	return *r.ItemName, subtitle, &id
-}
-
-func join(parts ...string) string {
-	kept := parts[:0]
-	for _, p := range parts {
-		if p != "" {
-			kept = append(kept, p)
-		}
-	}
-	return strings.Join(kept, " · ")
+	return media.Describe(media.Facts{
+		Kind: media.ItemKind(r.ItemKind), ID: r.MediaID, Name: *r.ItemName,
+		Year: r.Year, Index: r.IndexNumber, ParentIndex: r.ParentIndexNumber,
+		SeriesID: r.SeriesID, ParentID: r.ParentID,
+		SeriesName: text(r.SeriesName), ParentName: text(r.ParentName), GrandName: text(r.GrandName),
+	})
 }
 
 func text(p *string) string {

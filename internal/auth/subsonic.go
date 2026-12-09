@@ -86,6 +86,7 @@ func (s *Service) SubsonicLogin(ctx context.Context, c SubsonicCreds) (Principal
 	if user.Disabled {
 		return Principal{}, ErrDisabled
 	}
+	_ = s.q.TouchUser(ctx, user.ID)
 	return s.principalFor(ctx, user, dev)
 }
 

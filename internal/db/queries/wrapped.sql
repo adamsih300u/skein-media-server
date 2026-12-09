@@ -3,11 +3,15 @@
 -- Periods are [since, until).
 
 -- name: WrappedTotals :many
-SELECT kind, count(*)::bigint AS plays, count(DISTINCT item_id)::bigint AS items,
-       coalesce(sum(duration_ms), 0)::bigint AS total_ms
-FROM play_events
-WHERE user_id = skein_user_id() AND played_at >= @since::timestamptz AND played_at < @until::timestamptz
-GROUP BY kind;
+-- A Videos library's items are stored as movies and counted as videos.
+SELECT (CASE WHEN l.kind = 'videos' THEN 'video' ELSE e.kind END)::text AS kind,
+       count(*)::bigint AS plays, count(DISTINCT e.item_id)::bigint AS items,
+       coalesce(sum(e.duration_ms), 0)::bigint AS total_ms
+FROM play_events e
+JOIN items i ON i.id = e.item_id
+JOIN libraries l ON l.id = i.library_id
+WHERE e.user_id = skein_user_id() AND e.played_at >= @since::timestamptz AND e.played_at < @until::timestamptz
+GROUP BY 1;
 
 -- name: WrappedTopTracks :many
 SELECT t.id, t.name, coalesce(t.parent_id, t.id)::uuid AS art_id, coalesce(m.artist, '')::text AS detail,
@@ -58,6 +62,7 @@ SELECT r.id, r.name, r.id AS art_id, r.kind::text AS detail, count(*)::bigint AS
 FROM play_events e
 JOIN items i ON i.id = e.item_id AND i.kind IN ('movie', 'episode')
 JOIN items r ON r.id = CASE WHEN i.kind = 'episode' THEN i.series_id ELSE i.id END
+JOIN libraries l ON l.id = r.library_id AND l.kind <> 'videos'
 WHERE e.user_id = skein_user_id() AND e.played_at >= @since::timestamptz AND e.played_at < @until::timestamptz
 GROUP BY r.id, r.name, r.kind
 ORDER BY plays DESC, r.name

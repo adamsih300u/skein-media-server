@@ -9,6 +9,7 @@ struct HomeView: View {
     @State private var libraries: [Library] = []
     @State private var resume: [Tile] = []
     @State private var latest: [Tile] = []
+    @State private var libraryRows: [LibraryRow] = []
     @State private var message: String?
     @State private var query = ""
     @Environment(\.playbackCount) private var playbackCount
@@ -33,6 +34,9 @@ struct HomeView: View {
                 TileRow(title: "Continue", tiles: resume, server: account.server, playsDirectly: true)
                 LibraryShelf(libraries: libraries, server: account.server)
                 TileRow(title: "Recently added", tiles: latest, server: account.server)
+                ForEach(libraryRows) { row in
+                    TileRow(title: row.title, tiles: row.tiles, server: account.server)
+                }
             }
             .padding(.vertical)
         }
@@ -52,6 +56,14 @@ struct HomeView: View {
             libraries = l
             resume = r.items.map(Tile.init(item:))
             latest = a.items.map(Tile.init(item:))
+            var rows: [LibraryRow] = []
+            for library in l where library.homeRow {
+                let page = try await service.latest(libraryID: library.id)
+                rows.append(LibraryRow(
+                    id: library.id, title: "Recently added in \(library.name)",
+                    tiles: page.items.map(Tile.init(item:))))
+            }
+            libraryRows = rows
         } catch is CancellationError {
             // The view moved on; the next appearance loads again.
         } catch let error as SkeinError {
@@ -60,6 +72,13 @@ struct HomeView: View {
             message = error.localizedDescription
         }
     }
+}
+
+/// A library's own Recently added row.
+private struct LibraryRow: Identifiable {
+    let id: String
+    let title: String
+    let tiles: [Tile]
 }
 
 /// Library tiles: a fan of the library's own posters over the panel colour.

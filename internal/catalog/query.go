@@ -35,6 +35,7 @@ type Query struct {
 	SeriesID     *uuid.UUID
 	BookSeriesID *uuid.UUID // audiobooks in this series
 	TopLevel     bool       // only items with no parent (library root)
+	noVideos     bool       // leave out videos libraries (ADR 0032)
 	Dirs         []string   // videos directly inside one of these folders
 	Kinds        []media.ItemKind
 	Search       string // name, plot, genres, tags or cast; with no Sort, best match first
@@ -135,6 +136,9 @@ func (q Query) where() (string, []any, int) {
 	}
 	if q.LibraryID != nil {
 		add("library_id = $%d", *q.LibraryID)
+	}
+	if q.noVideos {
+		conds = append(conds, "library_id NOT IN (SELECT id FROM libraries WHERE kind = 'videos')")
 	}
 	if q.ParentID != nil {
 		add("parent_id = $%d", *q.ParentID)

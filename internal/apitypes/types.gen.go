@@ -120,6 +120,30 @@ func (e ExtraKind) Valid() bool {
 	}
 }
 
+// Defines values for HistoryGroup.
+const (
+	HistoryGroupAudiobooks HistoryGroup = "audiobooks"
+	HistoryGroupMovies     HistoryGroup = "movies"
+	HistoryGroupMusic      HistoryGroup = "music"
+	HistoryGroupVideos     HistoryGroup = "videos"
+)
+
+// Valid indicates whether the value is a known member of the HistoryGroup enum.
+func (e HistoryGroup) Valid() bool {
+	switch e {
+	case HistoryGroupAudiobooks:
+		return true
+	case HistoryGroupMovies:
+		return true
+	case HistoryGroupMusic:
+		return true
+	case HistoryGroupVideos:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImageKind.
 const (
 	Art      ImageKind = "art"
@@ -368,25 +392,25 @@ func (e LanguageTitleChangeAction) Valid() bool {
 
 // Defines values for LibraryKind.
 const (
-	Audiobooks LibraryKind = "audiobooks"
-	Movies     LibraryKind = "movies"
-	Music      LibraryKind = "music"
-	Shows      LibraryKind = "shows"
-	Videos     LibraryKind = "videos"
+	LibraryKindAudiobooks LibraryKind = "audiobooks"
+	LibraryKindMovies     LibraryKind = "movies"
+	LibraryKindMusic      LibraryKind = "music"
+	LibraryKindShows      LibraryKind = "shows"
+	LibraryKindVideos     LibraryKind = "videos"
 )
 
 // Valid indicates whether the value is a known member of the LibraryKind enum.
 func (e LibraryKind) Valid() bool {
 	switch e {
-	case Audiobooks:
+	case LibraryKindAudiobooks:
 		return true
-	case Movies:
+	case LibraryKindMovies:
 		return true
-	case Music:
+	case LibraryKindMusic:
 		return true
-	case Shows:
+	case LibraryKindShows:
 		return true
-	case Videos:
+	case LibraryKindVideos:
 		return true
 	default:
 		return false
@@ -845,6 +869,12 @@ type Account struct {
 	// LanguageFilter Hears swearing muted in analysed titles
 	LanguageFilter bool `json:"languageFilter"`
 
+	// LastActiveAt The last request from one of the account's apps. API keys do not count.
+	LastActiveAt *time.Time `json:"lastActiveAt,omitempty"`
+
+	// LastSignInAt Left out when no sign-in is recorded
+	LastSignInAt *time.Time `json:"lastSignInAt,omitempty"`
+
 	// Libraries Libraries this account sees when allLibraries is false
 	Libraries []openapi_types.UUID `json:"libraries"`
 
@@ -1157,6 +1187,9 @@ type FolderList struct {
 	Tags *[]string `json:"tags,omitempty"`
 }
 
+// HistoryGroup defines model for HistoryGroup.
+type HistoryGroup string
+
 // ImageKind defines model for ImageKind.
 type ImageKind string
 
@@ -1421,7 +1454,10 @@ type LanguageTitleChangeAction string
 
 // Library defines model for Library.
 type Library struct {
-	Art       *ArtStatus         `json:"art,omitempty"`
+	Art *ArtStatus `json:"art,omitempty"`
+
+	// HomeRow Show a Recently added row for this library on Home (latestItems with its libraryId). Only videos libraries set it.
+	HomeRow   bool               `json:"homeRow"`
 	Id        openapi_types.UUID `json:"id"`
 	ItemCount int64              `json:"itemCount"`
 	Kind      LibraryKind        `json:"kind"`
@@ -1439,8 +1475,11 @@ type LibraryKind string
 // LibraryOptions defines model for LibraryOptions.
 type LibraryOptions struct {
 	// FetchMissingArt Fill gaps from online providers
-	FetchMissingArt bool       `json:"fetchMissingArt"`
-	ImageStore      ImageStore `json:"imageStore"`
+	FetchMissingArt bool `json:"fetchMissingArt"`
+
+	// HomeRow Videos libraries: show a Recently added row on Home
+	HomeRow    bool       `json:"homeRow"`
+	ImageStore ImageStore `json:"imageStore"`
 
 	// Language ISO 639-1, e.g. en or en-US
 	Language string `json:"language"`
@@ -1464,6 +1503,7 @@ type LibraryOptions struct {
 // LibraryOptionsPatch defines model for LibraryOptionsPatch.
 type LibraryOptionsPatch struct {
 	FetchMissingArt *bool       `json:"fetchMissingArt,omitempty"`
+	HomeRow         *bool       `json:"homeRow,omitempty"`
 	ImageStore      *ImageStore `json:"imageStore,omitempty"`
 	Language        *string     `json:"language,omitempty"`
 
@@ -2297,6 +2337,28 @@ type UserData struct {
 	UnplayedCount *int64 `json:"unplayedCount,omitempty"`
 }
 
+// WatchEntry defines model for WatchEntry.
+type WatchEntry struct {
+	ArtItemId  *openapi_types.UUID `json:"artItemId,omitempty"`
+	At         time.Time           `json:"at"`
+	DurationMs int64               `json:"durationMs"`
+	Finished   bool                `json:"finished"`
+	ItemId     openapi_types.UUID  `json:"itemId"`
+
+	// PositionMs Where it stopped. 0 when finished.
+	PositionMs int64  `json:"positionMs"`
+	Subtitle   string `json:"subtitle"`
+	Title      string `json:"title"`
+}
+
+// WatchHistory defines model for WatchHistory.
+type WatchHistory struct {
+	Entries []WatchEntry `json:"entries"`
+
+	// NextOffset Left out on the last page
+	NextOffset *int `json:"nextOffset,omitempty"`
+}
+
 // Wrapped defines model for Wrapped.
 type Wrapped struct {
 	ActiveDays int            `json:"activeDays"`
@@ -2378,7 +2440,7 @@ type WrappedKind struct {
 	// Items Different items played
 	Items int64 `json:"items"`
 
-	// Kind track, movie, episode or book
+	// Kind track, movie, episode, book or video
 	Kind    string `json:"kind"`
 	Minutes int64  `json:"minutes"`
 	Plays   int64  `json:"plays"`
@@ -2519,6 +2581,14 @@ type ListPodcastEpisodesParams struct {
 // ListRecommendationsParams defines parameters for ListRecommendations.
 type ListRecommendationsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetWatchHistoryParams defines parameters for GetWatchHistory.
+type GetWatchHistoryParams struct {
+	Group HistoryGroup `form:"group" json:"group"`
+
+	// Offset Pass nextOffset from the last page
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
 // ImportAudiobookshelfJSONRequestBody defines body for ImportAudiobookshelf for application/json ContentType.
@@ -3063,6 +3133,9 @@ type ServerInterface interface {
 	// SetBudget Limit an account's viewing time (admin)
 	// (PUT /users/{id}/budget)
 	SetBudget(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetWatchHistory What an account has played, newest first (admin)
+	// (GET /users/{id}/history)
+	GetWatchHistory(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetWatchHistoryParams)
 	// ResetPassword Set an account's password (admin); all its sessions end
 	// (PUT /users/{id}/password)
 	ResetPassword(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -6584,6 +6657,61 @@ func (siw *ServerInterfaceWrapper) SetBudget(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// GetWatchHistory operation middleware
+func (siw *ServerInterfaceWrapper) GetWatchHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWatchHistoryParams
+
+	// ------------- Required query parameter "group" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "group", r.URL.Query(), &params.Group, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWatchHistory(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ResetPassword operation middleware
 func (siw *ServerInterfaceWrapper) ResetPassword(w http.ResponseWriter, r *http.Request) {
 
@@ -6757,6 +6885,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/users", wrapper.CreateUser)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/users/{id}", wrapper.DeleteUser)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/users/{id}", wrapper.UpdateUser)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/users/{id}/history", wrapper.GetWatchHistory)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/{id}/password", wrapper.ResetPassword)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/users/{id}/budget", wrapper.ClearBudget)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/{id}/budget", wrapper.SetBudget)
@@ -14275,6 +14404,71 @@ func (response SetBudget404JSONResponse) VisitSetBudgetResponse(w http.ResponseW
 	return err
 }
 
+type GetWatchHistoryRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params GetWatchHistoryParams
+}
+
+type GetWatchHistoryResponseObject interface {
+	VisitGetWatchHistoryResponse(w http.ResponseWriter) error
+}
+
+type GetWatchHistory200JSONResponse WatchHistory
+
+func (response GetWatchHistory200JSONResponse) VisitGetWatchHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWatchHistory401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetWatchHistory401JSONResponse) VisitGetWatchHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWatchHistory403JSONResponse Error
+
+func (response GetWatchHistory403JSONResponse) VisitGetWatchHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWatchHistory404JSONResponse Error
+
+func (response GetWatchHistory404JSONResponse) VisitGetWatchHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ResetPasswordRequestObject struct {
 	Id   openapi_types.UUID `json:"id"`
 	Body *ResetPasswordJSONRequestBody
@@ -14752,6 +14946,9 @@ type StrictServerInterface interface {
 	// SetBudget Limit an account's viewing time (admin)
 	// (PUT /users/{id}/budget)
 	SetBudget(ctx context.Context, request SetBudgetRequestObject) (SetBudgetResponseObject, error)
+	// GetWatchHistory What an account has played, newest first (admin)
+	// (GET /users/{id}/history)
+	GetWatchHistory(ctx context.Context, request GetWatchHistoryRequestObject) (GetWatchHistoryResponseObject, error)
 	// ResetPassword Set an account's password (admin); all its sessions end
 	// (PUT /users/{id}/password)
 	ResetPassword(ctx context.Context, request ResetPasswordRequestObject) (ResetPasswordResponseObject, error)
@@ -18518,6 +18715,33 @@ func (sh *strictHandler) SetBudget(w http.ResponseWriter, r *http.Request, id op
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetBudgetResponseObject); ok {
 		if err := validResponse.VisitSetBudgetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetWatchHistory operation middleware
+func (sh *strictHandler) GetWatchHistory(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetWatchHistoryParams) {
+	var request GetWatchHistoryRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetWatchHistory(ctx, request.(GetWatchHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetWatchHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetWatchHistoryResponseObject); ok {
+		if err := validResponse.VisitGetWatchHistoryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

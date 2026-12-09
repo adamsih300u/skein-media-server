@@ -55,7 +55,7 @@
       </tr>
       {#if open === lib.id}
         <tr>
-          <td colspan="5"><LibrarySettings libraryId={lib.id} art={lib.art} onchange={refresh} /></td>
+          <td colspan="5"><LibrarySettings libraryId={lib.id} kind={lib.kind} art={lib.art} onchange={refresh} /></td>
         </tr>
       {/if}
     {/each}

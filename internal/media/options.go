@@ -37,6 +37,8 @@ type LibraryOptions struct {
 	MetadataSource  MetadataSource `json:"metadata_source"`
 	// ScanIntervalMinutes is the time between timed scans; 0 turns them off.
 	ScanIntervalMinutes int `json:"scan_interval_minutes"`
+	// HomeRow gives a videos library its own Recently added row on Home.
+	HomeRow bool `json:"home_row"`
 }
 
 // ResolveMetadata picks what to show from an item's .nfo and fetched layers.
@@ -98,14 +100,15 @@ func (o LibraryOptions) Validate() error {
 
 // OptionsPatch changes some options; nil fields are left alone.
 type OptionsPatch struct {
-	PreferLocalArt  *bool           `json:"preferLocalArt"`
-	FetchMissingArt *bool           `json:"fetchMissingArt"`
-	ImageStore      *ImageStore     `json:"imageStore"`
-	Providers       *[]ImageSource  `json:"providers"`
-	Language        *string         `json:"language"`
-	ReadNFO         *bool           `json:"readNfo"`
-	MetadataSource  *MetadataSource `json:"metadataSource"`
-	ScanIntervalMinutes *int `json:"scanIntervalMinutes"`
+	PreferLocalArt      *bool           `json:"preferLocalArt"`
+	FetchMissingArt     *bool           `json:"fetchMissingArt"`
+	ImageStore          *ImageStore     `json:"imageStore"`
+	Providers           *[]ImageSource  `json:"providers"`
+	Language            *string         `json:"language"`
+	ReadNFO             *bool           `json:"readNfo"`
+	MetadataSource      *MetadataSource `json:"metadataSource"`
+	ScanIntervalMinutes *int            `json:"scanIntervalMinutes"`
+	HomeRow             *bool           `json:"homeRow"`
 }
 
 // DecodeOptionsPatch parses a patch body, rejecting unknown keys.
@@ -128,6 +131,7 @@ func (p OptionsPatch) Apply(o LibraryOptions) LibraryOptions {
 	set(&o.ReadNFO, p.ReadNFO)
 	set(&o.MetadataSource, p.MetadataSource)
 	set(&o.ScanIntervalMinutes, p.ScanIntervalMinutes)
+	set(&o.HomeRow, p.HomeRow)
 	if p.Providers != nil {
 		o.Providers = slices.Clone(*p.Providers)
 	}

@@ -10,6 +10,8 @@ class HomeStore {
   recommended = $state<RecommendedTitle[]>([]);
   recentMovies = $state<Item[]>([]);
   recentEpisodes = $state<Item[]>([]);
+  /** One row for each library that asks for its own. */
+  libraryRows = $state<{ id: string; title: string; items: Item[] }[]>([]);
   /** False until the first load finishes; later visits start true. */
   loaded = $state(false);
 
@@ -22,7 +24,17 @@ class HomeStore {
       recent("movie"),
       recent("episode"),
     ]);
+    const rows = await Promise.all(
+      libraries
+        .filter((l) => l.homeRow)
+        .map(async (l) => ({
+          id: l.id,
+          title: `Recently added in ${l.name}`,
+          items: (await latestItems({ libraryId: l.id, limit: 24 })).items,
+        })),
+    );
     this.libraries = libraries;
+    this.libraryRows = rows;
     this.resuming = resuming;
     this.recommended = groupRecommendations(recs);
     this.recentMovies = movies;
@@ -45,6 +57,7 @@ class HomeStore {
     this.recommended = [];
     this.recentMovies = [];
     this.recentEpisodes = [];
+    this.libraryRows = [];
     this.loaded = false;
   }
 }

@@ -255,6 +255,7 @@ SELECT r.id, r.name, r.id AS art_id, r.kind::text AS detail, count(*)::bigint AS
 FROM play_events e
 JOIN items i ON i.id = e.item_id AND i.kind IN ('movie', 'episode')
 JOIN items r ON r.id = CASE WHEN i.kind = 'episode' THEN i.series_id ELSE i.id END
+JOIN libraries l ON l.id = r.library_id AND l.kind <> 'videos'
 WHERE e.user_id = skein_user_id() AND e.played_at >= $1::timestamptz AND e.played_at < $2::timestamptz
 GROUP BY r.id, r.name, r.kind
 ORDER BY plays DESC, r.name
@@ -356,11 +357,14 @@ func (q *Queries) WrappedTopTracks(ctx context.Context, arg WrappedTopTracksPara
 
 const wrappedTotals = `-- name: WrappedTotals :many
 
-SELECT kind, count(*)::bigint AS plays, count(DISTINCT item_id)::bigint AS items,
-       coalesce(sum(duration_ms), 0)::bigint AS total_ms
-FROM play_events
-WHERE user_id = skein_user_id() AND played_at >= $1::timestamptz AND played_at < $2::timestamptz
-GROUP BY kind
+SELECT (CASE WHEN l.kind = 'videos' THEN 'video' ELSE e.kind END)::text AS kind,
+       count(*)::bigint AS plays, count(DISTINCT e.item_id)::bigint AS items,
+       coalesce(sum(e.duration_ms), 0)::bigint AS total_ms
+FROM play_events e
+JOIN items i ON i.id = e.item_id
+JOIN libraries l ON l.id = i.library_id
+WHERE e.user_id = skein_user_id() AND e.played_at >= $1::timestamptz AND e.played_at < $2::timestamptz
+GROUP BY 1
 `
 
 type WrappedTotalsParams struct {
@@ -378,6 +382,7 @@ type WrappedTotalsRow struct {
 // Wrapped: what the caller played in a period. Every query runs as skein_user,
 // so play_events is the caller's own and items they cannot see drop out.
 // Periods are [since, until).
+// A Videos library's items are stored as movies and counted as videos.
 func (q *Queries) WrappedTotals(ctx context.Context, arg WrappedTotalsParams) ([]WrappedTotalsRow, error) {
 	rows, err := q.db.Query(ctx, wrappedTotals, arg.Since, arg.Until)
 	if err != nil {

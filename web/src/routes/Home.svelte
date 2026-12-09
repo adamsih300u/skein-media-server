@@ -48,6 +48,7 @@
     <Row title="Recommended for you" items={recommendedItems} {captions} ondismiss={(id) => void home.dismiss(id)} />
     <Row title="Recently added movies" items={home.recentMovies} />
     <Row title="New episodes" items={home.recentEpisodes} />
+    {#each home.libraryRows as row (row.id)}<Row title={row.title} items={row.items} />{/each}
   {/if}
 </main>
 

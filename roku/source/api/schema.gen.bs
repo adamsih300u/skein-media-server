@@ -171,6 +171,7 @@ namespace Api
         kind as string
         paths as string[]
         itemCount as longinteger
+        homeRow as boolean
         optional scan as ScanStatus
         optional art as ArtStatus
     end interface

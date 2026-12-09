@@ -81,6 +81,7 @@ func libraryBody(l catalog.Library, admin bool, posters []artwork.Poster) apityp
 	out := apitypes.Library{
 		Id: l.ID, Name: l.Name, Kind: apitypes.LibraryKind(l.Kind), ItemCount: l.ItemCount, Paths: []string{},
 		Posters: make([]apitypes.PosterRef, len(posters)),
+		HomeRow: l.Kind == media.Videos && l.Options.HomeRow,
 	}
 	for i, p := range posters {
 		out.Posters[i] = apitypes.PosterRef{ItemId: p.ItemID, Tag: p.Tag}

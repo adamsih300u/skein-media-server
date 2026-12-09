@@ -126,6 +126,7 @@ func accountBody(u auth.UserInfo) apitypes.Account {
 		Id: u.ID, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled,
 		AllLibraries: u.AllLibraries, Libraries: u.Libraries, AllowTags: u.AllowTags, BlockTags: u.BlockTags,
 		Podcasts: u.Podcasts, LiveTv: u.LiveTV, LanguageFilter: u.Filtered, Budget: budgetBody(u.Budget), CreatedAt: u.CreatedAt,
+		LastSignInAt: u.LastSignInAt, LastActiveAt: u.LastActiveAt,
 	}
 }
 

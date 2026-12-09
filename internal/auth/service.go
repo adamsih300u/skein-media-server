@@ -112,10 +112,13 @@ func (s *Service) openSession(ctx context.Context, user dbq.User, dev Device) (P
 		if err := q.DeleteDeviceSessions(ctx, dbq.DeleteDeviceSessionsParams{UserID: user.ID, DeviceID: dev.ID}); err != nil {
 			return err
 		}
-		return q.CreateSession(ctx, dbq.CreateSessionParams{
+		if err := q.CreateSession(ctx, dbq.CreateSessionParams{
 			ID: p.SessionID, UserID: user.ID, TokenHash: hash,
 			DeviceID: dev.ID, DeviceName: dev.Name, Client: dev.Client, ClientVersion: dev.Version,
-		})
+		}); err != nil {
+			return err
+		}
+		return q.RecordSignIn(ctx, user.ID)
 	})
 	return p, err
 }

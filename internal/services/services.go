@@ -8,6 +8,7 @@ import (
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/history"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/langjobs"
@@ -56,6 +57,8 @@ type Services struct {
 	Parties *party.Hub
 	// NowPlaying is who is playing what; a nil one records nothing.
 	NowPlaying *nowplaying.Store
+	// History is accounts' watch history, for admins.
+	History *history.Store
 	// Language is the language filter; a nil one filters nobody.
 	Language *langjobs.Service
 }

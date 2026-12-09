@@ -13,13 +13,16 @@
   import TranscodeAdmin from "../lib/components/TranscodeAdmin.svelte";
   import TranscodeSettings from "../lib/components/TranscodeSettings.svelte";
   import TabBar, { type Tab } from "../lib/components/TabBar.svelte";
+  import UserHistory from "../lib/components/UserHistory.svelte";
   import UsersAdmin from "../lib/components/UsersAdmin.svelte";
   import { type AdminTab, href } from "../lib/router.svelte";
 
   interface Props {
     tab: AdminTab;
+    /** Users tab: the account whose watch history is open. */
+    user?: string | undefined;
   }
-  const { tab }: Props = $props();
+  const { tab, user }: Props = $props();
 
   const labels: Record<AdminTab, string> = {
     playing: "Now Playing",
@@ -69,6 +72,8 @@
       <NowPlaying />
     {:else if tab === "libraries"}
       <LibrariesAdmin {libraries} {refresh} />
+    {:else if tab === "users" && user}
+      {#key user}<UserHistory id={user} />{/key}
     {:else if tab === "users"}
       <UsersAdmin {libraries} />
     {:else if tab === "language"}

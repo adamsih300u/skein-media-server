@@ -54,7 +54,7 @@
   {:else if route.name === "search"}
     <SearchView q={route.q} />
   {:else if route.name === "admin"}
-    <AdminView tab={route.tab} />
+    <AdminView tab={route.tab} user={route.user} />
   {:else if route.name === "account"}
     <AccountView />
   {:else if route.name === "link"}

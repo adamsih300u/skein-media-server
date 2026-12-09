@@ -41,6 +41,8 @@ type UserInfo struct {
 	Filtered     bool          // hears the language filter
 	Budget       *budget.Limit // nil: no viewing limit
 	CreatedAt    time.Time
+	LastSignInAt *time.Time // nil: none recorded
+	LastActiveAt *time.Time
 }
 
 // NewUser is an admin's request to create an account.
@@ -278,7 +280,8 @@ func info(u dbq.User, libs []uuid.UUID) UserInfo {
 	}
 	return UserInfo{ID: u.ID, Name: u.Name, IsAdmin: u.IsAdmin, Disabled: u.Disabled,
 		AllLibraries: u.AllLibraries, Libraries: libs, AllowTags: nonNil(u.AllowTags), BlockTags: nonNil(u.BlockTags),
-		Podcasts: u.PodcastsEnabled, LiveTV: u.LiveTvEnabled, Filtered: u.LanguageFilter, CreatedAt: u.CreatedAt}
+		Podcasts: u.PodcastsEnabled, LiveTV: u.LiveTvEnabled, Filtered: u.LanguageFilter, CreatedAt: u.CreatedAt,
+		LastSignInAt: u.LastSignInAt, LastActiveAt: u.LastActiveAt}
 }
 
 func nonNil(s []string) []string {

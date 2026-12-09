@@ -550,6 +550,8 @@ type User struct {
 	WrappedEnabled        bool
 	LiveTvEnabled         bool
 	LanguageFilter        bool
+	LastSignInAt          *time.Time
+	LastActiveAt          *time.Time
 }
 
 type UserItemDatum struct {

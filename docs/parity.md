@@ -31,6 +31,8 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Chapters and bookmarks | yes | no | no | Roku: built, awaiting check |
 | Account settings (password, preferences, viewing budget) | yes | no | no | Roku: no (passwords and preferences stay on web) |
 | Server administration | yes | no | no | no |
+| Videos kept out of movie rows, with an optional row per Videos library (ADR 0032, server enforced) | built, awaiting check | built, awaiting TestFlight check | no (server rule applies to Jellyfin apps) | Roku: built, awaiting check |
+| Watch history, last sign-in and last active per account (admin, ADR 0031) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Transcode settings (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Reports what it is playing to Now Playing (Jellyfin and Subsonic apps too, ADR 0014) | built, awaiting check | built, awaiting TestFlight check | no | Roku: built, awaiting check |
 | Now Playing list (admin) | built, awaiting check | built, awaiting TestFlight check | no | no |

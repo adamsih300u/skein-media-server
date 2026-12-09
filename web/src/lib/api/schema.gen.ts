@@ -375,6 +375,25 @@ export interface paths {
         patch: operations["updateUser"];
         trace?: never;
     };
+    "/users/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** What an account has played, newest first (admin) */
+        get: operations["getWatchHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{id}/password": {
         parameters: {
             query?: never;
@@ -2122,6 +2141,8 @@ export interface components {
             metadataSource: components["schemas"]["MetadataSource"];
             /** @description Minutes between timed scans, 15 to 10080; 0 turns them off */
             scanIntervalMinutes: number;
+            /** @description Videos libraries: show a Recently added row on Home */
+            homeRow: boolean;
         };
         /**
          * @description Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
@@ -2131,6 +2152,7 @@ export interface components {
         LibraryOptionsPatch: {
             preferLocalArt?: boolean;
             fetchMissingArt?: boolean;
+            homeRow?: boolean;
             imageStore?: components["schemas"]["ImageStore"];
             providers?: components["schemas"]["ArtProvider"][];
             language?: string;
@@ -2344,6 +2366,41 @@ export interface components {
             budget?: components["schemas"]["BudgetLimit"];
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description Left out when no sign-in is recorded
+             */
+            lastSignInAt?: string;
+            /**
+             * Format: date-time
+             * @description The last request from one of the account's apps. API keys do not count.
+             */
+            lastActiveAt?: string;
+        };
+        /** @enum {string} */
+        HistoryGroup: "movies" | "videos" | "music" | "audiobooks";
+        WatchHistory: {
+            entries: components["schemas"]["WatchEntry"][];
+            /** @description Left out on the last page */
+            nextOffset?: number;
+        };
+        WatchEntry: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            artItemId?: string;
+            title: string;
+            subtitle: string;
+            /** Format: date-time */
+            at: string;
+            finished: boolean;
+            /**
+             * Format: int64
+             * @description Where it stopped. 0 when finished.
+             */
+            positionMs: number;
+            /** Format: int64 */
+            durationMs: number;
         };
         NewAccount: {
             name: string;
@@ -2457,6 +2514,8 @@ export interface components {
             paths: string[];
             /** Format: int64 */
             itemCount: number;
+            /** @description Show a Recently added row for this library on Home (latestItems with its libraryId). Only videos libraries set it. */
+            homeRow: boolean;
             scan?: components["schemas"]["ScanStatus"];
             art?: components["schemas"]["ArtStatus"];
         };
@@ -2949,7 +3008,7 @@ export interface components {
             plays: number;
         };
         WrappedKind: {
-            /** @description track, movie, episode or book */
+            /** @description track, movie, episode, book or video */
             kind: string;
             /** Format: int64 */
             plays: number;
@@ -3887,6 +3946,35 @@ export interface operations {
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+        };
+    };
+    getWatchHistory: {
+        parameters: {
+            query: {
+                group: components["schemas"]["HistoryGroup"];
+                /** @description Pass nextOffset from the last page */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchHistory"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     resetPassword: {

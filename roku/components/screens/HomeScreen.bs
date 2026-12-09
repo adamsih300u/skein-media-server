@@ -60,13 +60,19 @@ sub onLibraries(event as object)
     end if
     m.libraries = result.body
     m.found = {}
-    m.waiting = m.libraries.count() + 5
+    rows = []
+    for each entry in m.libraries
+        ' A videos library has a row only when an admin asks for it.
+        if entry.kind <> "videos" or entry.homeRow then rows.push(entry)
+    end for
+    m.rowLibraries = rows
+    m.waiting = rows.count() + 5
     send(Api.getLiveGuide(), "onGuide", invalid, { "hours": 1 })
     send(Api.listPodcasts(), "onPodcasts")
     send(Api.resumeItems(), "onRow", invalid, { "limit": 20 }, "resume")
     send(Api.nextUpItems(), "onRow", invalid, { "limit": 20 }, "next")
     send(Api.listRecommendations(), "onRow", invalid, { "limit": 20 }, "recommended")
-    for each entry in m.libraries
+    for each entry in m.rowLibraries
         send(Api.latestItems(), "onRow", invalid, { "libraryId": entry.id, "limit": 20 }, entry.id)
     end for
 end sub
@@ -126,8 +132,8 @@ sub render()
     browse.push(Tiles.node("Favorites", "", "", { kind: "favorites" }))
     addRow(root, "Libraries", browse)
 
-    for each entry in m.libraries
-        addRow(root, "New in " + entry.name, itemTiles(m.found[entry.id]))
+    for each entry in m.rowLibraries
+        addRow(root, "Recently added in " + entry.name, itemTiles(m.found[entry.id]))
     end for
 
     m.status.text = ""

@@ -31,7 +31,16 @@ FROM sessions s JOIN users u ON u.id = s.user_id
 WHERE s.token_hash = $1 AND NOT u.disabled;
 
 -- name: TouchSession :exec
-UPDATE sessions SET last_seen = now() WHERE id = $1;
+WITH s AS (UPDATE sessions SET last_seen = now() WHERE sessions.id = $1 RETURNING user_id)
+UPDATE users SET last_active_at = now() FROM s WHERE users.id = s.user_id;
+
+-- name: RecordSignIn :exec
+UPDATE users SET last_sign_in_at = now(), last_active_at = now() WHERE id = $1;
+
+-- name: TouchUser :exec
+-- For apps that hold no session (Subsonic). At most one write a minute.
+UPDATE users SET last_active_at = now()
+WHERE id = $1 AND (last_active_at IS NULL OR last_active_at < now() - interval '1 minute');
 
 -- name: DeleteSessionByToken :exec
 DELETE FROM sessions WHERE token_hash = $1;

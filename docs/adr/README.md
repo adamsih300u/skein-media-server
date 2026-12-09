@@ -32,5 +32,7 @@
 | 0028 | The Roku app is typed BrighterScript on the native API | Accepted |
 | 0029 | Videos libraries show folders and save edits to .nfo files | Accepted |
 | 0030 | A TV switches between the accounts that approved it, with no PIN | Accepted |
+| 0031 | Admins see each account's watch history | Accepted |
+| 0032 | Videos stay out of movie rows | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

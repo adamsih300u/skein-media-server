@@ -59,6 +59,7 @@ func (g latestGroup) target() uuid.UUID {
 // Plex, Jellyfin and Emby group them: several new episodes of one show are
 // one tile. Items are in newest-first order; Page.NewCount holds how many
 // new items each tile stands for. Only q's filters and Limit are used.
+// Videos libraries appear only when q names one (ADR 0032).
 func (s *Store) Latest(ctx context.Context, q Query) (Page, error) {
 	var page Page
 	err := s.read(ctx, func(dq *dbq.Queries, tx pgx.Tx) (err error) {
@@ -76,6 +77,7 @@ func latest(ctx context.Context, dq *dbq.Queries, tx pgx.Tx, q Query) (Page, err
 	if limit <= 0 || limit > MaxLimit {
 		limit = DefaultLatest
 	}
+	q.noVideos = q.LibraryID == nil
 	where, args, _ := q.where()
 	rows, err := tx.Query(ctx, fmt.Sprintf(latestSQL, where, latestWindow, limit), args...)
 	if err != nil {

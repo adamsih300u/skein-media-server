@@ -20,7 +20,7 @@ export type Route =
   | { name: "party"; id: string }
   | { name: "podcast"; id: string }
   | { name: "search"; q: string }
-  | { name: "admin"; tab: AdminTab }
+  | { name: "admin"; tab: AdminTab; user?: string | undefined }
   | { name: "account" }
   | { name: "link"; code: string }
   | { name: "notFound" };
@@ -50,7 +50,7 @@ function parse(url: URL): Route {
     case "search":
       return { name: "search", q: url.searchParams.get("q") ?? "" };
     case "admin":
-      return { name: "admin", tab: asTab(parts[1]) };
+      return { name: "admin", tab: asTab(parts[1]), user: parts[1] === "users" ? parts[2] : undefined };
     case "account":
       return { name: "account" };
     case "link":

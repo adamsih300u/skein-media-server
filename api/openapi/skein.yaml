@@ -419,6 +419,24 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /users/{id}/history:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getWatchHistory
+      summary: What an account has played, newest first (admin)
+      parameters:
+        - { name: group, in: query, required: true, schema: { $ref: "#/components/schemas/HistoryGroup" } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 }, description: Pass nextOffset from the last page }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchHistory" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /users/{id}/password:
     put:
       operationId: resetPassword
@@ -2370,7 +2388,7 @@ components:
       enum: [central, media]
     LibraryOptions:
       type: object
-      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo, metadataSource, scanIntervalMinutes]
+      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo, metadataSource, scanIntervalMinutes, homeRow]
       properties:
         preferLocalArt: { type: boolean, description: Sidecar art (poster.jpg...) wins over provider art }
         fetchMissingArt: { type: boolean, description: Fill gaps from online providers }
@@ -2385,6 +2403,7 @@ components:
         scanIntervalMinutes:
           type: integer
           description: Minutes between timed scans, 15 to 10080; 0 turns them off
+        homeRow: { type: boolean, description: "Videos libraries: show a Recently added row on Home" }
     MetadataSource:
       type: string
       description: >
@@ -2398,6 +2417,7 @@ components:
       properties:
         preferLocalArt: { type: boolean }
         fetchMissingArt: { type: boolean }
+        homeRow: { type: boolean }
         imageStore: { $ref: "#/components/schemas/ImageStore" }
         providers:
           type: array
@@ -2654,6 +2674,31 @@ components:
         languageFilter: { type: boolean, description: Hears swearing muted in analysed titles }
         budget: { $ref: "#/components/schemas/BudgetLimit" }
         createdAt: { type: string, format: date-time }
+        lastSignInAt: { type: string, format: date-time, description: Left out when no sign-in is recorded }
+        lastActiveAt: { type: string, format: date-time, description: "The last request from one of the account's apps. API keys do not count." }
+    HistoryGroup:
+      type: string
+      enum: [movies, videos, music, audiobooks]
+    WatchHistory:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/WatchEntry" }
+        nextOffset: { type: integer, description: Left out on the last page }
+    WatchEntry:
+      type: object
+      required: [itemId, title, subtitle, at, finished, positionMs, durationMs]
+      properties:
+        itemId: { type: string, format: uuid }
+        artItemId: { type: string, format: uuid }
+        title: { type: string }
+        subtitle: { type: string }
+        at: { type: string, format: date-time }
+        finished: { type: boolean }
+        positionMs: { type: integer, format: int64, description: Where it stopped. 0 when finished. }
+        durationMs: { type: integer, format: int64 }
     NewAccount:
       type: object
       required: [name, password]
@@ -2788,7 +2833,7 @@ components:
         tag: { type: string }
     Library:
       type: object
-      required: [id, name, kind, paths, itemCount, posters]
+      required: [id, name, kind, paths, itemCount, posters, homeRow]
       properties:
         posters:
           type: array
@@ -2801,6 +2846,7 @@ components:
           type: array
           items: { type: string }
         itemCount: { type: integer, format: int64 }
+        homeRow: { type: boolean, description: "Show a Recently added row for this library on Home (latestItems with its libraryId). Only videos libraries set it." }
         scan: { $ref: "#/components/schemas/ScanStatus" }
         art: { $ref: "#/components/schemas/ArtStatus" }
     NewLibrary:
@@ -3278,7 +3324,7 @@ components:
       type: object
       required: [kind, plays, items, minutes]
       properties:
-        kind: { type: string, description: "track, movie, episode or book" }
+        kind: { type: string, description: "track, movie, episode, book or video" }
         plays: { type: integer, format: int64 }
         items: { type: integer, format: int64, description: Different items played }
         minutes: { type: integer, format: int64 }

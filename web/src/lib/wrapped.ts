@@ -17,7 +17,7 @@ export function listened(minutes: number): string {
 /** A square picture for an item, without needing its image tag. */
 export const artUrl = (id: string, width = 240): string => `/api/v1/items/${id}/images/primary?maxWidth=${width}`;
 
-const KIND_LABEL: Record<string, string> = { track: "Songs", movie: "Movies", episode: "Episodes", book: "Books finished" };
+const KIND_LABEL: Record<string, string> = { track: "Songs", movie: "Movies", episode: "Episodes", book: "Books finished", video: "Videos" };
 
 /** The heading for one kind of play. */
 export const kindLabel = (kind: string): string => KIND_LABEL[kind] ?? kind;

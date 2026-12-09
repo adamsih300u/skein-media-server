@@ -43,6 +43,9 @@
 
 <h2>Users</h2>
 <table>
+  <thead>
+    <tr><th>Name</th><th>Role</th><th>Access</th><th>Last active</th><th></th></tr>
+  </thead>
   <tbody>
     {#each users as u (u.id)}
       <UserRow user={u} {libraries} self={u.id === session.user?.id} onchange={refresh} />
@@ -63,6 +66,12 @@
     width: 100%;
     border-collapse: collapse;
     margin-bottom: 1rem;
+  }
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
   }
   form {
     display: flex;

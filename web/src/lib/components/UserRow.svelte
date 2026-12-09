@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Account, AccountPatch, Library } from "../api/client";
   import { clearBudget, deleteUser, resetPassword, setBudget, updateUser } from "../api/endpoints";
+  import { href } from "../router.svelte";
+  import { ago } from "../when";
   import BudgetEditor from "./BudgetEditor.svelte";
   import TagListEditor from "./TagListEditor.svelte";
 
@@ -66,11 +68,18 @@
       ? "All libraries"
       : access.join(", ") || "No libraries"}{user.allowTags.length + user.blockTags.length > 0 ? " · tag rules" : ""}{user.languageFilter ? " · language filter" : ""}{user.budget ? ` · ${user.budget.maxMinutes} min per ${user.budget.windowHours} h` : ""}
   </td>
-  <td><button onclick={() => (open = !open)}>{open ? "Close" : "Edit"}</button></td>
+  <td class="seen">
+    <div>{user.lastActiveAt ? ago(user.lastActiveAt) : "No record"}</div>
+    {#if user.lastSignInAt}<div class="muted">Signed in {ago(user.lastSignInAt).replace(/^(Just|Yesterday)/, (w) => w.toLowerCase())}</div>{/if}
+  </td>
+  <td class="actions">
+    <a href={href(`/admin/users/${user.id}`)}>History</a>
+    <button onclick={() => (open = !open)}>{open ? "Close" : "Edit"}</button>
+  </td>
 </tr>
 {#if open}
   <tr>
-    <td colspan="4">
+    <td colspan="5">
       <div class="edit">
         <label class="check">
           <input type="checkbox" checked={user.isAdmin} disabled={busy} onchange={(e) => patch({ isAdmin: e.currentTarget.checked })} />
@@ -147,6 +156,13 @@
     padding: 0.6rem 0.75rem 0.6rem 0;
     border-bottom: 1px solid var(--line);
     vertical-align: middle;
+  }
+  .seen,
+  .actions {
+    white-space: nowrap;
+  }
+  .actions a {
+    margin-right: 0.75rem;
   }
   .disabled td {
     opacity: 0.6;

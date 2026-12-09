@@ -53,7 +53,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, name, password_hash, is_admin)
 VALUES ($1, $2, $3, $4)
-RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter
+RETURNING id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at
 `
 
 type CreateUserParams struct {
@@ -87,6 +87,8 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.WrappedEnabled,
 		&i.LiveTvEnabled,
 		&i.LanguageFilter,
+		&i.LastSignInAt,
+		&i.LastActiveAt,
 	)
 	return i, err
 }
@@ -163,7 +165,7 @@ func (q *Queries) GetSessionByToken(ctx context.Context, tokenHash []byte) (GetS
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter FROM users WHERE id = $1
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
@@ -185,12 +187,14 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.WrappedEnabled,
 		&i.LiveTvEnabled,
 		&i.LanguageFilter,
+		&i.LastSignInAt,
+		&i.LastActiveAt,
 	)
 	return i, err
 }
 
 const getUserByName = `-- name: GetUserByName :one
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter FROM users WHERE lower(name) = lower($1::text)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at FROM users WHERE lower(name) = lower($1::text)
 `
 
 func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) {
@@ -212,12 +216,14 @@ func (q *Queries) GetUserByName(ctx context.Context, name string) (User, error) 
 		&i.WrappedEnabled,
 		&i.LiveTvEnabled,
 		&i.LanguageFilter,
+		&i.LastSignInAt,
+		&i.LastActiveAt,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter FROM users ORDER BY lower(name)
+SELECT id, name, password_hash, is_admin, created_at, disabled, all_libraries, auth_version, allow_tags, block_tags, accept_recommendations, podcasts_enabled, wrapped_enabled, live_tv_enabled, language_filter, last_sign_in_at, last_active_at FROM users ORDER BY lower(name)
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
@@ -245,6 +251,8 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.WrappedEnabled,
 			&i.LiveTvEnabled,
 			&i.LanguageFilter,
+			&i.LastSignInAt,
+			&i.LastActiveAt,
 		); err != nil {
 			return nil, err
 		}
@@ -254,6 +262,15 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const recordSignIn = `-- name: RecordSignIn :exec
+UPDATE users SET last_sign_in_at = now(), last_active_at = now() WHERE id = $1
+`
+
+func (q *Queries) RecordSignIn(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, recordSignIn, id)
+	return err
 }
 
 const setPreferences = `-- name: SetPreferences :execrows
@@ -277,10 +294,22 @@ func (q *Queries) SetPreferences(ctx context.Context, arg SetPreferencesParams) 
 }
 
 const touchSession = `-- name: TouchSession :exec
-UPDATE sessions SET last_seen = now() WHERE id = $1
+WITH s AS (UPDATE sessions SET last_seen = now() WHERE sessions.id = $1 RETURNING user_id)
+UPDATE users SET last_active_at = now() FROM s WHERE users.id = s.user_id
 `
 
 func (q *Queries) TouchSession(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, touchSession, id)
+	return err
+}
+
+const touchUser = `-- name: TouchUser :exec
+UPDATE users SET last_active_at = now()
+WHERE id = $1 AND (last_active_at IS NULL OR last_active_at < now() - interval '1 minute')
+`
+
+// For apps that hold no session (Subsonic). At most one write a minute.
+func (q *Queries) TouchUser(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, touchUser, id)
 	return err
 }

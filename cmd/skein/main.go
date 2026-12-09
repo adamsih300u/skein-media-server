@@ -26,6 +26,7 @@ import (
 	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/livetv"
 	"github.com/adamsih300u/skein/internal/netpolicy"
+	"github.com/adamsih300u/skein/internal/history"
 	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/podcast"
@@ -134,6 +135,7 @@ func run() error {
 		Proxies:    cfg.TrustedProxies,
 		Network:    network,
 		NowPlaying: nowplaying.New(pool, network),
+		History:    history.New(pool),
 
 
 		TranscodeSettings: tcs,
