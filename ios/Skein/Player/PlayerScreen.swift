@@ -70,14 +70,16 @@ struct PlayerContent: View {
     private var portraitVideo: some View {
         VStack(spacing: 16) {
             PlayerTopBar(model: model, close: dismiss.callAsFunction).padding(.horizontal)
+            Spacer(minLength: 0)
             video.aspectRatio(16.0 / 9.0, contentMode: .fit)
+            Spacer(minLength: 0)
             VStack(spacing: 20) {
                 ScrubberBar(model: model)
                 TransportRow(model: model)
                 StatsPanel(model: model)
             }
             .padding(.horizontal)
-            Spacer()
+            .padding(.bottom)
         }
     }
 
