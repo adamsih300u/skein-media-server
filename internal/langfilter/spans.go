@@ -13,8 +13,10 @@ type Span struct{ Start, End time.Duration }
 
 const (
 	pad = 200 * time.Millisecond // covers a clipped first or last sound
-	// linePad is wider for a whole line, whose cue times are loose.
-	linePad = 500 * time.Millisecond
+	// A whole line's cue times are loose, and a crowd's last word often runs
+	// past the cue, so the tail is wider than the lead.
+	linePad     = 500 * time.Millisecond
+	lineTailPad = 1000 * time.Millisecond
 	gap     = 120 * time.Millisecond // closer spans join, to avoid a blip between them
 	// perFilter bounds one ffmpeg expression; long films chain several.
 	perFilter = 40
@@ -28,11 +30,11 @@ func Spans(mutes []Mute) []Span {
 		if m.Unmuted {
 			continue
 		}
-		p := pad
+		lead, tail := pad, pad
 		if m.WholeLine {
-			p = linePad
+			lead, tail = linePad, lineTailPad
 		}
-		s := Span{Start: max(0, ms(m.StartMs)-p), End: ms(m.EndMs) + p}
+		s := Span{Start: max(0, ms(m.StartMs)-lead), End: ms(m.EndMs) + tail}
 		if n := len(out); n > 0 && s.Start-out[n-1].End <= gap {
 			out[n-1].End = max(out[n-1].End, s.End)
 			continue
