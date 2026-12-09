@@ -83,9 +83,9 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 	plan := playback.Decide(src, req.DeviceProfile.capsFor(f.Streams, f.Container))
 
 	session, hls := uuid.NewString(), ""
-	if plan.Mode != playback.Direct && a.Transcode != nil && plan.Video != playback.None {
+	if plan.Mode != playback.Direct && a.Sessions != nil && plan.Video != playback.None {
 		file := transcode.Source{Path: f.Path, Streams: f.Streams, DurationMs: f.DurationMs}
-		sid, err := a.Transcode.Begin(r.Context(), transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, file, plan, req.startSec())
+		sid, err := a.Sessions.Begin(r.Context(), transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, file, plan, req.startSec())
 		if a.fail(w, r, err) {
 			return
 		}
@@ -112,7 +112,7 @@ func hlsPath(item uuid.UUID, session, token, reasons string) string {
 // hlsFile serves one file of an HLS session started by playbackInfo.
 func (a *api) hlsFile(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id, err := parseID(r.PathValue("itemId"))
-	if err != nil || a.Transcode == nil {
+	if err != nil || a.Sessions == nil {
 		http.NotFound(w, r)
 		return
 	}
@@ -123,7 +123,7 @@ func (a *api) hlsFile(w http.ResponseWriter, r *http.Request, p auth.Principal) 
 		return
 	}
 	name := strings.ToLower(r.PathValue("name"))
-	a.Transcode.Serve(w, r, transcode.Owner{User: p.UserID.String(), Item: id.String()}, r.PathValue("session"), name)
+	a.Sessions.Serve(w, r, transcode.Owner{User: p.UserID.String(), Item: id.String()}, r.PathValue("session"), name)
 }
 
 // videoStream is /Videos/{id}/stream[.ext]: the file as it is, for direct

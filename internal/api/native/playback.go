@@ -54,7 +54,7 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	src.AudioFilter = heard.AudioFilter
 	plan := playback.Decide(src, capsFrom(req.Body.Capabilities))
 	var hls string
-	if plan.Mode != playback.Direct && s.Transcode != nil && plan.Video != playback.None {
+	if plan.Mode != playback.Direct && s.Sessions != nil && plan.Video != playback.None {
 		if hls, err = s.startHLS(ctx, f, plan); err != nil {
 			return nil, err
 		}

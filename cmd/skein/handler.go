@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/adamsih300u/skein/internal/api/native"
+	"github.com/adamsih300u/skein/internal/cluster"
 	"github.com/adamsih300u/skein/internal/compat/jellyfin"
 	"github.com/adamsih300u/skein/internal/compat/subsonic"
 	"github.com/adamsih300u/skein/internal/httpserver"
@@ -18,6 +19,10 @@ func newHandler(svc services.Services) http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		httpserver.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	if svc.ClusterWorker != nil {
+		mux.Handle(cluster.SessionsPath, svc.ClusterWorker)
+		mux.Handle(cluster.SessionsPath+"/", svc.ClusterWorker)
+	}
 	if !svc.Info.Roles.Has(roles.API) {
 		return mux
 	}

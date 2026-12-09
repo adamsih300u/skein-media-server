@@ -9,7 +9,9 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"net/http"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -17,6 +19,7 @@ import (
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/cluster"
 	"github.com/adamsih300u/skein/internal/config"
 	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/db/dbq"
@@ -110,6 +113,27 @@ func run() error {
 		go tcs.Start(ctx)
 	}
 
+	var sessions transcode.Engine
+	var clusterWorker http.Handler
+	if tc != nil {
+		sessions = tc
+	}
+	if cfg.ClusterSecret != "" {
+		dir := cluster.NewStore(pool)
+		if cfg.Roles.Has(roles.API) {
+			var local cluster.Local
+			if tc != nil {
+				local = tc
+			}
+			sessions = cluster.NewRouter(dir, local, cfg.ClusterSecret)
+		}
+		if tc != nil && cfg.AdvertiseURL != "" {
+			clusterWorker = cluster.Handler(tc, cfg.ClusterSecret)
+			self := cluster.Worker{ID: cfg.ServerName, URL: strings.TrimRight(cfg.AdvertiseURL, "/")}
+			go cluster.Announce(ctx, dir, self, tc.Active, tc.Encoder)
+		}
+	}
+
 	tv := livetv.New(pool)
 	if cfg.Roles.Has(roles.Catalog) {
 		go tv.Run(ctx)
@@ -131,6 +155,8 @@ func run() error {
 		Art:        art,
 		Appearance: appearance.NewStore(pool),
 		Transcode:  tc,
+		Sessions:   sessions,
+		ClusterWorker: clusterWorker,
 		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
 		Network:    network,

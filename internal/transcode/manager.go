@@ -2,10 +2,12 @@ package transcode
 
 import (
 	"context"
+	"net/http"
 	"os/exec"
 	"sync"
 	"time"
 
+	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/readahead"
 )
 
@@ -127,4 +129,18 @@ func (m *Manager) closeAll() {
 	for _, s := range all {
 		s.Close()
 	}
+}
+
+// Active is how many sessions this pod holds.
+func (m *Manager) Active() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.sessions)
+}
+
+// Engine plans HLS sessions and serves their files, on this pod or on a
+// worker (ADR 0042). Manager is the local one.
+type Engine interface {
+	Begin(ctx context.Context, o Owner, src Source, plan playback.Plan, startSec float64) (string, error)
+	Serve(w http.ResponseWriter, r *http.Request, o Owner, id, name string)
 }

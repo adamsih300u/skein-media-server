@@ -56,3 +56,4 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Live TV sources and channels (admin, ADR 0022) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Captions stay on from title to title (server side, ADR 0041) | yes | yes, not compiled yet | n/a (no app yet) | Roku: no, its own caption menu does not report the choice; issue to file |
 | Captions drawn by the app, last line on the saved position | yes | yes (the iPhone player already draws its own) | n/a (no app yet) | Roku: no, its player draws them |
+| Transcode runs on worker machines (server side, ADR 0042) | yes (no client change) | yes (no client change) | n/a (no app yet) | Roku and Jellyfin apps: yes, they only see the server's HLS URL; not tested |
