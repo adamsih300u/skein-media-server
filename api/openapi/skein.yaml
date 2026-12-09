@@ -1006,6 +1006,7 @@ paths:
         - { name: parentId, in: query, schema: { type: string, format: uuid } }
         - { name: seriesId, in: query, schema: { type: string, format: uuid } }
         - { name: bookSeriesId, in: query, description: Only books in this audiobook series, schema: { type: string, format: uuid } }
+        - { name: personId, in: query, description: Only titles this person is credited in, schema: { type: string, format: uuid } }
         - name: kinds
           in: query
           style: form
@@ -1112,6 +1113,21 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ItemDetail" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /people/{id}:
+    get:
+      operationId: getPerson
+      summary: One credited person
+      description: 404 when none of the person's titles are visible to you. List their titles with listItems and personId.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonDetail" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
   /items/{id}/extras:
@@ -2560,8 +2576,15 @@ components:
       type: object
       required: [name]
       properties:
+        id: { type: string, format: uuid, description: Open this person's titles with listItems and personId; absent when the person is not linked yet }
         name: { type: string }
         role: { type: string }
+    PersonDetail:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
     ItemMetadata:
       type: object
       description: Descriptive text, resolved from the library's metadata source. Every field may be absent.

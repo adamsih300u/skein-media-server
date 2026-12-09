@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { Person } from "../api/client";
+  import { href } from "../router.svelte";
 
-  // Credited cast as a wrapping list of name and role.
+  // Credited cast as a wrapping list of name and role. A name opens that
+  // person's titles.
   interface Props {
     cast: Person[];
   }
@@ -13,7 +15,11 @@
   <ul>
     {#each cast as p, i (i)}
       <li>
-        <strong>{p.name}</strong>
+        {#if p.id}
+          <a class="name" href={href(`/person/${p.id}`)}>{p.name}</a>
+        {:else}
+          <strong>{p.name}</strong>
+        {/if}
         {#if p.role}<span>{p.role}</span>{/if}
       </li>
     {/each}
@@ -36,9 +42,19 @@
     display: grid;
     min-width: 0;
   }
-  strong {
+  strong,
+  .name {
     font-size: 0.9rem;
     font-weight: 600;
+  }
+  .name {
+    color: inherit;
+    text-decoration: none;
+  }
+  .name:hover,
+  .name:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
   }
   span {
     color: var(--muted);

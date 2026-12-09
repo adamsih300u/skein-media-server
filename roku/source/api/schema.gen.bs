@@ -260,6 +260,7 @@ namespace Api
         optional client as string
     end interface
     interface Person
+        optional id as string
         name as string
         optional role as string
     end interface

@@ -40,6 +40,7 @@ export type ArtStatus = Schemas["ArtStatus"];
 export type ProviderStatus = Schemas["ProviderStatus"];
 export type ItemMetadata = Schemas["ItemMetadata"];
 export type Person = Schemas["Person"];
+export type PersonDetail = Schemas["PersonDetail"];
 export type MetadataSource = Schemas["MetadataSource"];
 export type LibraryOptions = Schemas["LibraryOptions"];
 export type LibraryOptionsPatch = Schemas["LibraryOptionsPatch"];

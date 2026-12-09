@@ -4,7 +4,8 @@
   import "../dialog.css";
   import { EDIT_FIELDS, toDraft, toEdit, type Draft, type EditField } from "../itemEdit";
 
-  // Admin editing of one item's details and visibility tags.
+  // Admin editing of one item's details and visibility tags. The page's
+  // More menu calls show(); the dialog has no button of its own.
   interface Props {
     itemId: string;
     onsaved: () => void;
@@ -36,7 +37,7 @@
     }
   }
 
-  async function show(): Promise<void> {
+  export async function show(): Promise<void> {
     editor = draft = undefined;
     reset = [];
     dialog.showModal();
@@ -71,8 +72,6 @@
     });
   }
 </script>
-
-<button type="button" onclick={show}>Edit details</button>
 
 <dialog class="editor" bind:this={dialog} aria-label="Edit details">
   <form onsubmit={save}>

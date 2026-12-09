@@ -11,6 +11,7 @@
   import Home from "./routes/Home.svelte";
   import ItemView from "./routes/ItemView.svelte";
   import PartyView from "./routes/PartyView.svelte";
+  import PersonView from "./routes/PersonView.svelte";
   import PodcastsView from "./routes/PodcastsView.svelte";
   import PodcastView from "./routes/PodcastView.svelte";
   import SeriesView from "./routes/SeriesView.svelte";
@@ -39,6 +40,8 @@
     {#key route.id}<ItemView id={route.id} />{/key}
   {:else if route.name === "series"}
     {#key route.id}<SeriesView id={route.id} />{/key}
+  {:else if route.name === "person"}
+    {#key route.id}<PersonView id={route.id} />{/key}
   {:else if route.name === "podcasts"}
     <PodcastsView />
   {:else if route.name === "live"}

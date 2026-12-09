@@ -1009,6 +1009,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/people/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One credited person
+         * @description 404 when none of the person's titles are visible to you. List their titles with listItems and personId.
+         */
+        get: operations["getPerson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/extras": {
         parameters: {
             query?: never;
@@ -2282,8 +2302,18 @@ export interface components {
             scanIntervalMinutes?: number;
         };
         Person: {
+            /**
+             * Format: uuid
+             * @description Open this person's titles with listItems and personId; absent when the person is not linked yet
+             */
+            id?: string;
             name: string;
             role?: string;
+        };
+        PersonDetail: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         /** @description Descriptive text, resolved from the library's metadata source. Every field may be absent. */
         ItemMetadata: {
@@ -5090,6 +5120,8 @@ export interface operations {
                 seriesId?: string;
                 /** @description Only books in this audiobook series */
                 bookSeriesId?: string;
+                /** @description Only titles this person is credited in */
+                personId?: string;
                 kinds?: components["schemas"]["ItemKind"][];
                 search?: string;
                 /** @description Videos library only, with libraryId. The videos directly inside this folder; empty is the top. */
@@ -5238,6 +5270,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemDetail"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetail"];
                 };
             };
             401: components["responses"]["Error"];

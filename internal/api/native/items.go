@@ -13,7 +13,7 @@ import (
 // library's top level (movies, or series).
 func (s *Server) ListItems(ctx context.Context, req apitypes.ListItemsRequestObject) (apitypes.ListItemsResponseObject, error) {
 	p := req.Params
-	q := catalog.Query{LibraryID: p.LibraryId, ParentID: p.ParentId, SeriesID: p.SeriesId, BookSeriesID: p.BookSeriesId}
+	q := catalog.Query{LibraryID: p.LibraryId, ParentID: p.ParentId, SeriesID: p.SeriesId, BookSeriesID: p.BookSeriesId, PersonID: p.PersonId}
 	if p.Kinds != nil {
 		for _, k := range *p.Kinds {
 			q.Kinds = append(q.Kinds, media.ItemKind(k))
@@ -89,6 +89,9 @@ func (s *Server) GetItem(ctx context.Context, req apitypes.GetItemRequestObject)
 		return nil, err
 	}
 	d := detailBody(it, tags[it.ID], ud[it.ID], meta[it.ID], isAdmin(ctx))
+	if err := s.linkCast(ctx, d.Metadata); err != nil {
+		return nil, err
+	}
 	mi, ok := music[it.ID]
 	d.Music = musicBody(mi, ok)
 	books, err := s.Catalog.BookDetails(ctx, []catalog.Item{it})

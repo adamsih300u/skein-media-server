@@ -1944,8 +1944,16 @@ type PasswordReset struct {
 
 // Person defines model for Person.
 type Person struct {
-	Name string  `json:"name"`
-	Role *string `json:"role,omitempty"`
+	// Id Open this person's titles with listItems and personId; absent when the person is not linked yet
+	Id   *openapi_types.UUID `json:"id,omitempty"`
+	Name string              `json:"name"`
+	Role *string             `json:"role,omitempty"`
+}
+
+// PersonDetail defines model for PersonDetail.
+type PersonDetail struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
 }
 
 // PlaybackCaps defines model for PlaybackCaps.
@@ -2622,8 +2630,11 @@ type ListItemsParams struct {
 
 	// BookSeriesId Only books in this audiobook series
 	BookSeriesId *openapi_types.UUID `form:"bookSeriesId,omitempty" json:"bookSeriesId,omitempty"`
-	Kinds        *[]ItemKind         `form:"kinds,omitempty" json:"kinds,omitempty"`
-	Search       *string             `form:"search,omitempty" json:"search,omitempty"`
+
+	// PersonId Only titles this person is credited in
+	PersonId *openapi_types.UUID `form:"personId,omitempty" json:"personId,omitempty"`
+	Kinds    *[]ItemKind         `form:"kinds,omitempty" json:"kinds,omitempty"`
+	Search   *string             `form:"search,omitempty" json:"search,omitempty"`
 
 	// Folder Videos library only, with libraryId. The videos directly inside this folder; empty is the top.
 	Folder *string `form:"folder,omitempty" json:"folder,omitempty"`
@@ -3210,6 +3221,9 @@ type ServerInterface interface {
 	// StreamParty Join a room and follow its state
 	// (GET /parties/{id}/events)
 	StreamParty(w http.ResponseWriter, r *http.Request, id string)
+	// GetPerson One credited person
+	// (GET /people/{id})
+	GetPerson(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(w http.ResponseWriter, r *http.Request)
@@ -3806,6 +3820,19 @@ func (siw *ServerInterfaceWrapper) ListItems(w http.ResponseWriter, r *http.Requ
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bookSeriesId"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bookSeriesId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "personId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "personId", r.URL.Query(), &params.PersonId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "personId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "personId", Err: err})
 		}
 		return
 	}
@@ -6077,6 +6104,32 @@ func (siw *ServerInterfaceWrapper) StreamParty(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// GetPerson operation middleware
+func (siw *ServerInterfaceWrapper) GetPerson(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPerson(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPlaylists operation middleware
 func (siw *ServerInterfaceWrapper) ListPlaylists(w http.ResponseWriter, r *http.Request) {
 
@@ -7293,6 +7346,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/next-up", wrapper.NextUpItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/next", wrapper.FollowingEpisode)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people/{id}", wrapper.GetPerson)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/extras", wrapper.ListItemExtras)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/me/now-playing", wrapper.StopNowPlaying)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/me/now-playing", wrapper.ReportNowPlaying)
@@ -12641,6 +12695,56 @@ func (response StreamParty409JSONResponse) VisitStreamPartyResponse(w http.Respo
 	return err
 }
 
+type GetPersonRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetPersonResponseObject interface {
+	VisitGetPersonResponse(w http.ResponseWriter) error
+}
+
+type GetPerson200JSONResponse PersonDetail
+
+func (response GetPerson200JSONResponse) VisitGetPersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPerson401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetPerson401JSONResponse) VisitGetPersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPerson404JSONResponse Error
+
+func (response GetPerson404JSONResponse) VisitGetPersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPlaylistsRequestObject struct {
 }
 
@@ -15610,6 +15714,9 @@ type StrictServerInterface interface {
 	// StreamParty Join a room and follow its state
 	// (GET /parties/{id}/events)
 	StreamParty(ctx context.Context, request StreamPartyRequestObject) (StreamPartyResponseObject, error)
+	// GetPerson One credited person
+	// (GET /people/{id})
+	GetPerson(ctx context.Context, request GetPersonRequestObject) (GetPersonResponseObject, error)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(ctx context.Context, request ListPlaylistsRequestObject) (ListPlaylistsResponseObject, error)
@@ -18529,6 +18636,32 @@ func (sh *strictHandler) StreamParty(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StreamPartyResponseObject); ok {
 		if err := validResponse.VisitStreamPartyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPerson operation middleware
+func (sh *strictHandler) GetPerson(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetPersonRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPerson(ctx, request.(GetPersonRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPerson")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPersonResponseObject); ok {
+		if err := validResponse.VisitGetPersonResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

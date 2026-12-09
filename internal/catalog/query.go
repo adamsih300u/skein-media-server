@@ -34,6 +34,7 @@ type Query struct {
 	ParentID     *uuid.UUID
 	SeriesID     *uuid.UUID
 	BookSeriesID *uuid.UUID // audiobooks in this series
+	PersonID     *uuid.UUID // titles this person is credited in
 	TopLevel     bool       // only items with no parent (library root)
 	noVideos     bool       // leave out videos libraries (ADR 0032)
 	Dirs         []string   // videos directly inside one of these folders
@@ -148,6 +149,9 @@ func (q Query) where() (string, []any, int) {
 	}
 	if q.BookSeriesID != nil {
 		add("EXISTS (SELECT 1 FROM book_series_links l WHERE l.book_id = items.id AND l.series_id = $%d)", *q.BookSeriesID)
+	}
+	if q.PersonID != nil {
+		add("EXISTS (SELECT 1 FROM item_credits c WHERE c.item_id = items.id AND c.person_id = $%d)", *q.PersonID)
 	}
 	if q.Dirs != nil {
 		add("EXISTS (SELECT 1 FROM unnest($%[1]d::text[]) d WHERE starts_with(path, d || '/') AND strpos(substr(path, length(d) + 2), '/') = 0)", q.Dirs)

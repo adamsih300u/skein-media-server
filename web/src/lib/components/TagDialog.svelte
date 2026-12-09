@@ -4,7 +4,8 @@
   import "../dialog.css";
   import { TAG_FIELDS, tagChanges, tagDraft, type TagDraft } from "../musicTags";
 
-  // Admin editing of the tags inside music files.
+  // Admin editing of the tags inside music files. The page's More menu
+  // calls show(); the dialog has no button of its own.
   interface Props {
     itemId: string;
     album: boolean;
@@ -23,7 +24,7 @@
 
   const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-  async function show(): Promise<void> {
+  export async function show(): Promise<void> {
     state_ = draft = undefined;
     error = null;
     busy = false;
@@ -65,8 +66,6 @@
     }
   }
 </script>
-
-<button type="button" onclick={show}>Edit file tags</button>
 
 <dialog class="editor" bind:this={dialog} aria-label="Edit file tags">
   <form onsubmit={save}>

@@ -18,6 +18,8 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Scrub and resume anywhere in converted video (server side, ADR 0008) | built, awaiting check | built, awaiting check | no | Roku: built, awaiting check |
 | Subtitles, audio track choice | yes | subtitles yes; audio choice awaiting check | no | Roku: subtitles yes; audio choice built, awaiting check |
 | Preferred audio language (ADR 0047): the server starts every title in it; a track you pick in the player wins for that viewing | built (User settings > Playback), awaiting check | no: no setting yet; plans already start in the language, issue to add the picker | no (no app yet) | Roku and Jellyfin apps: plans start in the language; no picker, set it on the web |
+| Admin More menu on an item page: Edit details, Filter language, Edit file tags in one place, so the button row stays fixed | built, awaiting check | no: admin editing is web only, issue to decide whether iOS gets it | no (no app yet) | n/a: admin editing is web only |
+| Cast opens a person page: that person's movies and shows you can see, newest first (`GET /people/{id}`, `listItems` with `personId`) | built, awaiting check | no: cast is plain text, issue to link it | no (no app yet) | no: Roku shows no cast, issue to add it |
 | Music, Mixes, radio | yes | no | no | Roku: built, awaiting check; no gapless playback or volume leveling |
 | Audiobooks, podcasts | yes | no | no | Roku: built, awaiting check; no playback speed |
 | Watch-together | yes | no | no | Roku: no (needs the live event stream; not built) |

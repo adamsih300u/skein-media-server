@@ -14,6 +14,7 @@ import {
   type Extra,
   type ItemDetail,
   type ItemPage,
+  type PersonDetail,
   type Library,
   type LibraryKind,
   type LibraryOptions,
@@ -128,6 +129,10 @@ export const latestItems = async (query: LatestItemsQuery = {}): Promise<ItemPag
 
 export const getItem = async (id: string): Promise<ItemDetail> =>
   unwrap(await api.GET("/items/{id}", { params: { path: { id } } }));
+
+/** A credited person. 404 when none of their titles are visible to you. */
+export const getPerson = async (id: string): Promise<PersonDetail> =>
+  unwrap(await api.GET("/people/{id}", { params: { path: { id } } }));
 
 /** A movie's trailers and other bonus videos, trailers first. */
 export const listItemExtras = async (id: string): Promise<Extra[]> =>
