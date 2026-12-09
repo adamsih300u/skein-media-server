@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
+	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/subtitles"
@@ -42,33 +43,48 @@ func (s *Server) GetSubtitle(ctx context.Context, req apitypes.GetSubtitleReques
 	if err != nil {
 		return nil, err
 	}
-	if p := req.Params.Format; p != nil && *p == apitypes.Srt {
-		return subtitleFile{body: subtitles.SRT(vtt), srt: true}, nil
+	private := false
+	if who, ok := auth.FromContext(ctx); ok {
+		if vtt, private, err = s.Language.BlankSubtitles(ctx, who.UserID, vtt); err != nil {
+			return nil, err
+		}
 	}
-	return subtitleFile{body: vtt}, nil
+	if p := req.Params.Format; p != nil && *p == apitypes.Srt {
+		return subtitleFile{body: subtitles.SRT(vtt), srt: true, filtered: private}, nil
+	}
+	return subtitleFile{body: vtt, filtered: private}, nil
 }
 
 // subtitleFile is a track the browser may cache: it doesn't change while its
-// file doesn't.
+// file doesn't. A filtered track also changes with the word list, so the
+// browser asks again each time.
 type subtitleFile struct {
-	body []byte
-	srt  bool
+	body     []byte
+	srt      bool
+	filtered bool
 }
 
 func (v subtitleFile) VisitGetSubtitleResponse(w http.ResponseWriter) error {
 	body, size := bytes.NewReader(v.body), int64(len(v.body))
 	if v.srt {
 		return apitypes.GetSubtitle200ApplicationxSubripResponse{Body: body, ContentLength: size}.
-			VisitGetSubtitleResponse(cachedWriter{w})
+			VisitGetSubtitleResponse(cachedWriter{w, v.filtered})
 	}
 	return apitypes.GetSubtitle200TextvttResponse{Body: body, ContentLength: size}.
-		VisitGetSubtitleResponse(cachedWriter{w})
+		VisitGetSubtitleResponse(cachedWriter{w, v.filtered})
 }
 
 // cachedWriter adds the cache header just before the status line is sent.
-type cachedWriter struct{ http.ResponseWriter }
+type cachedWriter struct {
+	http.ResponseWriter
+	filtered bool
+}
 
 func (c cachedWriter) WriteHeader(code int) {
-	c.Header().Set("Cache-Control", "private, max-age=3600")
+	if c.filtered {
+		c.Header().Set("Cache-Control", "private, no-cache")
+	} else {
+		c.Header().Set("Cache-Control", "private, max-age=3600")
+	}
 	c.ResponseWriter.WriteHeader(code)
 }

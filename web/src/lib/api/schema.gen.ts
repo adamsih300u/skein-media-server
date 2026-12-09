@@ -1256,7 +1256,7 @@ export interface paths {
         };
         /**
          * One text subtitle track
-         * @description `index` is the stream index from the plan's subtitleTracks. Bitmap subtitles (PGS, VobSub) are not offered. Reading a track means reading the file, so the first request can take a while; the result is cacheable.
+         * @description `index` is the stream index from the plan's subtitleTracks. Bitmap subtitles (PGS, VobSub) are not offered. Reading a track means reading the file, so the first request can take a while; the result is cacheable. When the language filter is on for you, listed words are replaced with asterisks and the result is not cached.
          */
         get: operations["getSubtitle"];
         put?: never;

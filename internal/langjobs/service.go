@@ -170,3 +170,20 @@ func one(n int64, err error) error {
 	}
 	return err
 }
+
+// BlankSubtitles blanks the listed words in a subtitle track for user, and
+// says whether it did. It changes nothing for a user who is not filtered.
+func (s *Service) BlankSubtitles(ctx context.Context, user uuid.UUID, track []byte) ([]byte, bool, error) {
+	if s == nil {
+		return track, false, nil
+	}
+	on, err := s.q.UserLanguageFilter(ctx, user)
+	if err != nil || !on {
+		return track, false, err
+	}
+	set, err := s.Settings(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	return langfilter.Blank(set.matcher(), track), true, nil
+}

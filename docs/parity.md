@@ -50,5 +50,6 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Server keys and scan keys (Admin, ADR 0035) | built | no (admin tool, made once on web) | no (same) | no (same) |
 | Language filter: mutes and the Not filtered mark (server side, ADR 0026) | built, awaiting check | built, awaiting TestFlight check | no (no app yet; Jellyfin apps get mutes, no mark) | Roku: built, awaiting check |
 | Language filter admin: queue, words, review, per user | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
+| Listed words blanked in subtitles (server side, ADR 0038) | yes | yes | n/a (no app yet; Jellyfin apps get blanked tracks only where they use the native subtitle endpoint) | yes |
 | Live TV: guide and watching, granted like a library (ADR 0023) | built, awaiting check | no (web first; server ready) | no (no app yet) | Roku: built, awaiting check (no channels set up yet); list of now and next, no grid |
 | Live TV sources and channels (admin, ADR 0022) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
