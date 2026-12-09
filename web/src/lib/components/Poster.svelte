@@ -1,10 +1,13 @@
 <script lang="ts">
-  import type { ImageKind, Item } from "../api/client";
+  import type { ImageKind, Item, UserData } from "../api/client";
   import { subtitle, title } from "../format";
   import { imageSrcset, imageTag, imageUrl } from "../images";
+  import { longpress } from "../longpress";
+  import { posterEntries } from "../posterMenu";
   import { href } from "../router.svelte";
   import { isSquare } from "../shape";
   import { isWatchable } from "../watchable";
+  import ContextMenu from "./ContextMenu.svelte";
 
   interface Props {
     item: Item;
@@ -24,6 +27,25 @@
   const srcset = $derived(imageSrcset(item, kind, widths));
   let failed = $state(false);
 
+  // Your own state after a change from the menu; until then the item's.
+  let changed = $state<UserData | undefined>(undefined);
+  const userData = $derived(changed ?? item.userData);
+  let menu = $state<{ x: number; y: number } | null>(null);
+  let problem = $state<string | null>(null);
+
+  async function apply(change: Promise<UserData>): Promise<void> {
+    problem = null;
+    try {
+      changed = await change;
+    } catch (e) {
+      problem = e instanceof Error ? e.message : String(e);
+    }
+  }
+  const entries = $derived(posterEntries(item, userData, apply));
+  function openAt(x: number, y: number): void {
+    menu = { x, y };
+  }
+
   // Without art, a stable colour per title keeps grids scannable.
   function hue(s: string): number {
     let h = 0;
@@ -32,14 +54,25 @@
   }
   // How far into an unfinished movie or episode the viewer is, as a percentage.
   const progress = $derived(
-    item.userData?.positionMs && item.durationMs ? Math.min(100, (item.userData.positionMs / item.durationMs) * 100) : 0,
+    userData?.positionMs && item.durationMs ? Math.min(100, (userData.positionMs / item.durationMs) * 100) : 0,
   );
   const label = $derived(title(item));
   const playedWord = $derived(isWatchable(item.kind) ? "Watched" : "Played");
   const h = $derived(hue(label));
 </script>
 
-<a class="poster" class:wide class:square={!wide && isSquare(item.kind)} href={href(`/item/${item.id}`)} title={label}>
+<a
+  class="poster"
+  class:wide
+  class:square={!wide && isSquare(item.kind)}
+  href={href(`/item/${item.id}`)}
+  title={label}
+  oncontextmenu={(e) => {
+    e.preventDefault();
+    openAt(e.clientX, e.clientY);
+  }}
+  use:longpress={{ onlongpress: openAt }}
+>
   <div class="art" style:--h={h}>
     {#if src && !failed}
       <img
@@ -56,22 +89,24 @@
     {/if}
     {#if item.newCount && item.newCount > 1}
       <b class="badge" title="New episodes">{item.newCount}</b>
-    {:else if item.userData?.played}
+    {:else if userData?.played}
       <b class="badge" title={playedWord} aria-label={playedWord}>&#10003;</b>
-    {:else if item.userData?.unplayedCount}
-      <b class="badge" title="Unwatched episodes">{item.userData.unplayedCount}</b>
+    {:else if userData?.unplayedCount}
+      <b class="badge" title="Unwatched episodes">{userData.unplayedCount}</b>
     {/if}
     {#if progress > 0}<i class="progress" style:width="{progress}%"></i>{/if}
   </div>
   <div class="name">{label}</div>
-  <div class="sub">{subtitle(item, withYear)}</div>
+  <div class="sub">{problem ?? subtitle(item, withYear)}</div>
 </a>
+{#if menu}<ContextMenu x={menu.x} y={menu.y} items={entries} onclose={() => (menu = null)} />{/if}
 
 <style>
   .poster {
     display: block;
     color: inherit;
     text-decoration: none;
+    -webkit-touch-callout: none; /* keep Safari's link preview off the long-press menu */
     content-visibility: auto;
     contain-intrinsic-size: 10rem 18rem;
   }
