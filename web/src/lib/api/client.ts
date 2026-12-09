@@ -177,6 +177,7 @@ export type RecommendTargets = Schemas["RecommendTargets"];
 export type Recommendation = Schemas["Recommendation"];
 export type Preferences = Schemas["Preferences"];
 export type UserAppearance = Schemas["UserAppearance"];
+export type CaptionStyle = Schemas["CaptionStyle"];
 export type LibraryLayout = Schemas["LibraryLayout"];
 export type LibraryChooser = Schemas["LibraryChooser"];
 export type BudgetLimit = Schemas["BudgetLimit"];

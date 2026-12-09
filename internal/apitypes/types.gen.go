@@ -54,6 +54,69 @@ func (e ArtProvider) Valid() bool {
 	}
 }
 
+// Defines values for CaptionStyleBackground.
+const (
+	CaptionStyleBackgroundBox    CaptionStyleBackground = "box"
+	CaptionStyleBackgroundNone   CaptionStyleBackground = "none"
+	CaptionStyleBackgroundShadow CaptionStyleBackground = "shadow"
+)
+
+// Valid indicates whether the value is a known member of the CaptionStyleBackground enum.
+func (e CaptionStyleBackground) Valid() bool {
+	switch e {
+	case CaptionStyleBackgroundBox:
+		return true
+	case CaptionStyleBackgroundNone:
+		return true
+	case CaptionStyleBackgroundShadow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CaptionStyleColor.
+const (
+	White  CaptionStyleColor = "white"
+	Yellow CaptionStyleColor = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the CaptionStyleColor enum.
+func (e CaptionStyleColor) Valid() bool {
+	switch e {
+	case White:
+		return true
+	case Yellow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CaptionStyleSize.
+const (
+	Large  CaptionStyleSize = "large"
+	Medium CaptionStyleSize = "medium"
+	Small  CaptionStyleSize = "small"
+	Xlarge CaptionStyleSize = "xlarge"
+)
+
+// Valid indicates whether the value is a known member of the CaptionStyleSize enum.
+func (e CaptionStyleSize) Valid() bool {
+	switch e {
+	case Large:
+		return true
+	case Medium:
+		return true
+	case Small:
+		return true
+	case Xlarge:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EncoderStatusStatus.
 const (
 	EncoderStatusStatusBuiltin  EncoderStatusStatus = "builtin"
@@ -1002,6 +1065,26 @@ type BudgetStatus struct {
 	UsedMinutes *int `json:"usedMinutes,omitempty"`
 	WindowHours *int `json:"windowHours,omitempty"`
 }
+
+// CaptionStyle How subtitles look in every player. Clients draw them from these values only.
+type CaptionStyle struct {
+	// Background none draws bare text. shadow adds an outline. box fills a dark panel behind the text.
+	Background CaptionStyleBackground `json:"background"`
+	Color      CaptionStyleColor      `json:"color"`
+
+	// Position Distance from the bottom of the picture
+	Position int              `json:"position"`
+	Size     CaptionStyleSize `json:"size"`
+}
+
+// CaptionStyleBackground none draws bare text. shadow adds an outline. box fills a dark panel behind the text.
+type CaptionStyleBackground string
+
+// CaptionStyleColor defines model for CaptionStyle.Color.
+type CaptionStyleColor string
+
+// CaptionStyleSize defines model for CaptionStyle.Size.
+type CaptionStyleSize string
 
 // Chapter defines model for Chapter.
 type Chapter struct {
@@ -2304,6 +2387,9 @@ type User struct {
 
 // UserAppearance defines model for UserAppearance.
 type UserAppearance struct {
+	// Captions How subtitles look in every player. Clients draw them from these values only.
+	Captions CaptionStyle `json:"captions"`
+
 	// EffectiveTheme The theme to show. Ignored when you save.
 	EffectiveTheme string `json:"effectiveTheme"`
 
@@ -2730,7 +2816,7 @@ type ResetPasswordJSONRequestBody = PasswordReset
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// GetUserAppearance Your theme, library chooser and Home layout
+	// GetUserAppearance Your theme, library chooser, Home layout and subtitle look
 	// (GET /account/appearance)
 	GetUserAppearance(w http.ResponseWriter, r *http.Request)
 	// SetUserAppearance Save your theme, library chooser and Home layout
@@ -14687,7 +14773,7 @@ func (response ResetPassword404JSONResponse) VisitResetPasswordResponse(w http.R
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
-	// GetUserAppearance Your theme, library chooser and Home layout
+	// GetUserAppearance Your theme, library chooser, Home layout and subtitle look
 	// (GET /account/appearance)
 	GetUserAppearance(ctx context.Context, request GetUserAppearanceRequestObject) (GetUserAppearanceResponseObject, error)
 	// SetUserAppearance Save your theme, library chooser and Home layout

@@ -28,6 +28,10 @@ func (s *Server) SetUserAppearance(ctx context.Context, req apitypes.SetUserAppe
 		row := e.HomeRow
 		look.Libraries = append(look.Libraries, userlook.Entry{LibraryID: e.LibraryId, Hidden: e.Hidden, HomeRow: &row})
 	}
+	look.Captions = &userlook.Captions{
+		Position: b.Captions.Position, Size: string(b.Captions.Size),
+		Background: string(b.Captions.Background), Color: string(b.Captions.Color),
+	}
 	themeOK := func(id string) bool { _, ok := appearance.ThemeByID(id); return ok }
 	if err := look.Validate(themeOK); err != nil {
 		return apitypes.SetUserAppearance400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
@@ -71,6 +75,11 @@ func (s *Server) userAppearanceBody(ctx context.Context) (apitypes.UserAppearanc
 	out := apitypes.UserAppearance{
 		Theme: look.Theme, EffectiveTheme: effective, LibraryChooser: apitypes.LibraryChooser(look.Chooser),
 		Libraries: make([]apitypes.LibraryLayout, len(slots)),
+	}
+	c := look.CaptionStyle()
+	out.Captions = apitypes.CaptionStyle{
+		Position: c.Position, Size: apitypes.CaptionStyleSize(c.Size),
+		Background: apitypes.CaptionStyleBackground(c.Background), Color: apitypes.CaptionStyleColor(c.Color),
 	}
 	for i, sl := range slots {
 		name := names[sl.LibraryID]

@@ -38,5 +38,6 @@
 | 0034 | Each person chooses their look and Home layout | Accepted |
 | 0035 | Only admins make API keys | Accepted |
 | 0036 | Skein does not import from Audiobookshelf | Accepted |
+| 0037 | Each person chooses how subtitles look | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

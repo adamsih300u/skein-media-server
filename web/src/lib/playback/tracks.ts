@@ -1,4 +1,5 @@
-import type { MediaStream } from "../api/client";
+import type { CaptionStyle, MediaStream } from "../api/client";
+import { placeCues } from "./captions";
 
 const languages = (() => {
   try {
@@ -38,13 +39,14 @@ export function trackLabel(s: MediaStream): string {
  * The text is fetched with the session header and handed over as a blob,
  * so subtitles don't need a token in the URL.
  */
-export function showSubtitle(video: HTMLVideoElement, vtt: string, s: MediaStream): () => void {
+export function showSubtitle(video: HTMLVideoElement, vtt: string, s: MediaStream, look: CaptionStyle): () => void {
   const url = URL.createObjectURL(new Blob([vtt], { type: "text/vtt" }));
   const el = document.createElement("track");
   el.kind = "subtitles";
   el.label = trackLabel(s);
   el.srclang = s.language && s.language.length === 2 ? s.language : "und";
   el.src = url;
+  el.addEventListener("load", () => placeCues(el.track, look));
   video.append(el);
   el.track.mode = "showing";
   return () => {

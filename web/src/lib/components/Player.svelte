@@ -12,6 +12,8 @@
   import { handleKey } from "../playback/keys";
   import { reportWhilePlaying } from "../playback/progress";
   import { showSubtitle } from "../playback/tracks";
+  import { defaultCaptions, placeAll } from "../playback/captions";
+  import { userLook } from "../userLook.svelte";
   import ControlBar from "./ControlBar.svelte";
   import GestureLayer from "./GestureLayer.svelte";
   import StatsOverlay from "./StatsOverlay.svelte";
@@ -182,7 +184,7 @@
     let remove = (): void => {};
     getSubtitle(id, track.index).then(
       (vtt) => {
-        if (live) remove = showSubtitle(el, vtt, track);
+        if (live) remove = showSubtitle(el, vtt, track, userLook.current?.captions ?? defaultCaptions);
       },
       (e: unknown) => {
         if (live) problem = `Couldn't load subtitles: ${e instanceof Error ? e.message : String(e)}`;
@@ -192,6 +194,12 @@
       live = false;
       remove();
     };
+  });
+
+  // A changed caption look moves the cues already on screen.
+  $effect(() => {
+    const look = userLook.current?.captions;
+    if (video && look) placeAll(video, look);
   });
 
   function chooseAudio(index: number): void {

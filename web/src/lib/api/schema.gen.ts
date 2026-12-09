@@ -1765,7 +1765,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Your theme, library chooser and Home layout
+         * Your theme, library chooser, Home layout and subtitle look
          * @description One look for each person, shared by every app they sign in to. The layout lists every library you can see, in your order.
          */
         get: operations["getUserAppearance"];
@@ -2885,12 +2885,27 @@ export interface components {
             /** @description Show a Recently added row for the library on Home */
             homeRow: boolean;
         };
+        /** @description How subtitles look in every player. Clients draw them from these values only. */
+        CaptionStyle: {
+            /** @description Distance from the bottom of the picture */
+            position: number;
+            /** @enum {string} */
+            size: "small" | "medium" | "large" | "xlarge";
+            /**
+             * @description none draws bare text. shadow adds an outline. box fills a dark panel behind the text.
+             * @enum {string}
+             */
+            background: "none" | "shadow" | "box";
+            /** @enum {string} */
+            color: "white" | "yellow";
+        };
         UserAppearance: {
             /** @description A theme id from Appearance.themes. Empty uses the server's theme. */
             theme: string;
             /** @description The theme to show. Ignored when you save. */
             effectiveTheme: string;
             libraryChooser: components["schemas"]["LibraryChooser"];
+            captions: components["schemas"]["CaptionStyle"];
             /** @description Every library you can see, in your order. A library missing from a save goes last. */
             libraries: components["schemas"]["LibraryLayout"][];
         };

@@ -1953,7 +1953,7 @@ paths:
   /account/appearance:
     get:
       operationId: getUserAppearance
-      summary: Your theme, library chooser and Home layout
+      summary: Your theme, library chooser, Home layout and subtitle look
       description: >
         One look for each person, shared by every app they sign in to. The
         layout lists every library you can see, in your order.
@@ -3228,13 +3228,23 @@ components:
         name: { type: string, description: The library's name. Ignored when you save. }
         hidden: { type: boolean, description: Leave the library out of Home and the library chooser }
         homeRow: { type: boolean, description: Show a Recently added row for the library on Home }
+    CaptionStyle:
+      type: object
+      required: [position, size, background, color]
+      description: How subtitles look in every player. Clients draw them from these values only.
+      properties:
+        position: { type: integer, minimum: 0, maximum: 40, description: Distance from the bottom of the picture, in percent of its height }
+        size: { type: string, enum: [small, medium, large, xlarge] }
+        background: { type: string, enum: [none, shadow, box], description: none draws bare text. shadow adds an outline. box fills a dark panel behind the text. }
+        color: { type: string, enum: [white, yellow] }
     UserAppearance:
       type: object
-      required: [theme, effectiveTheme, libraryChooser, libraries]
+      required: [theme, effectiveTheme, libraryChooser, libraries, captions]
       properties:
         theme: { type: string, description: A theme id from Appearance.themes. Empty uses the server's theme. }
         effectiveTheme: { type: string, description: The theme to show. Ignored when you save. }
         libraryChooser: { $ref: "#/components/schemas/LibraryChooser" }
+        captions: { $ref: "#/components/schemas/CaptionStyle" }
         libraries:
           type: array
           description: Every library you can see, in your order. A library missing from a save goes last.

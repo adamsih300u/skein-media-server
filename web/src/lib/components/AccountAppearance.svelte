@@ -1,7 +1,9 @@
 <script lang="ts">
-  import type { LibraryChooser, LibraryLayout } from "../api/client";
+  import type { CaptionStyle, LibraryChooser, LibraryLayout } from "../api/client";
+  import { defaultCaptions } from "../playback/captions";
   import { appearance } from "../appearance.svelte";
   import { userLook } from "../userLook.svelte";
+  import CaptionEditor from "./CaptionEditor.svelte";
   import LayoutEditor from "./LayoutEditor.svelte";
 
   const choosers: { label: string; value: LibraryChooser }[] = [
@@ -12,6 +14,7 @@
   let theme = $state("");
   let chooser = $state<LibraryChooser>("tiles");
   let layout = $state<LibraryLayout[]>([]);
+  let captions = $state<CaptionStyle>(defaultCaptions);
   let busy = $state(false);
   let saved = $state(false);
   let error = $state<string | null>(null);
@@ -26,6 +29,7 @@
     theme = look.theme;
     chooser = look.libraryChooser;
     layout = look.libraries;
+    captions = look.captions;
   });
 
   const themes = $derived(appearance.current?.themes ?? []);
@@ -39,7 +43,7 @@
     saved = false;
     error = null;
     try {
-      await userLook.save({ ...look, theme, libraryChooser: chooser, libraries: layout });
+      await userLook.save({ ...look, theme, libraryChooser: chooser, libraries: layout, captions });
       saved = true;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
@@ -66,6 +70,8 @@
     </label>
     <h2>Libraries on Home</h2>
     <LayoutEditor entries={layout} onchange={(next) => (layout = next)} />
+    <h2>Subtitles</h2>
+    <CaptionEditor value={captions} onchange={(next) => (captions = next)} />
     {#if error}<p class="error">{error}</p>{/if}
     <div class="row">
       <button class="primary" disabled={busy}>Save</button>

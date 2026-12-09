@@ -34,6 +34,16 @@ type Look struct {
 	Theme     string  `json:"theme"`
 	Chooser   Chooser `json:"chooser"`
 	Libraries []Entry `json:"libraries"`
+	// Captions is nil until the person chooses, so the defaults apply (ADR 0037).
+	Captions *Captions `json:"captions,omitempty"`
+}
+
+// CaptionStyle is the person's subtitle look, or the defaults.
+func (l Look) CaptionStyle() Captions {
+	if l.Captions == nil {
+		return DefaultCaptions
+	}
+	return l.Captions.filled()
 }
 
 // Parse reads stored JSON. Anything unreadable gives the defaults.
@@ -61,6 +71,11 @@ func (l Look) Validate(themeOK func(string) bool) error {
 	}
 	if l.Theme != "" && !themeOK(l.Theme) {
 		return fmt.Errorf("unknown theme %q", l.Theme)
+	}
+	if l.Captions != nil {
+		if err := l.Captions.Validate(); err != nil {
+			return err
+		}
 	}
 	seen := map[uuid.UUID]bool{}
 	for _, e := range l.Libraries {
