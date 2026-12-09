@@ -1,0 +1,59 @@
+# Skein transcode worker for the AMD64 node k8-amd64-gar-01 (ADR 0044).
+#
+# It uses the generic image and encodes with libx264 on the CPU. It needs no devices.
+# It uses the same key secret as the RK3588 workers (see skein-worker.yaml).
+# Apply:
+#   kubectl apply -f deploy/k8s/skein-worker-amd64.yaml
+#
+# The worker listens on no port, opens no database and keeps no files. It dials the server.
+# Its name and ID come from the node name. To use another node, change the hostname selector.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: skein-worker-amd64
+  namespace: media-handling
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: skein-worker-amd64
+  template:
+    metadata:
+      labels:
+        app: skein-worker-amd64
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k8-amd64-gar-01
+      containers:
+        - name: worker
+          image: ghcr.io/adamsih300u/skein-media-server:latest
+          imagePullPolicy: Always
+          args: ["--target=transcode"]
+          env:
+            - name: SKEIN_API_URL
+              value: https://skein.pilbeams.net
+            - name: SKEIN_API_KEY
+              valueFrom:
+                secretKeyRef: { name: skein-worker-key, key: key }
+            - name: SKEIN_SERVER_NAME
+              valueFrom:
+                fieldRef: { fieldPath: spec.nodeName }
+            - name: SKEIN_TRANSCODE_DIR
+              value: /transcode
+            - name: TZ
+              value: America/New_York
+          volumeMounts:
+            - { name: transcode, mountPath: /transcode }
+            - { name: movies, mountPath: /mnt/movies, readOnly: true }
+            - { name: tv, mountPath: /mnt/tv, readOnly: true }
+            - { name: music, mountPath: /mnt/music, readOnly: true }
+            - { name: media, mountPath: /mnt/media, readOnly: true }
+      volumes:
+        - name: transcode
+          emptyDir: { medium: Memory, sizeLimit: 4Gi }
+        - { name: movies, nfs: { server: 192.168.80.104, path: /storage/Movies, readOnly: true } }
+        - { name: tv, nfs: { server: 192.168.80.104, path: /storage/TV, readOnly: true } }
+        - { name: music, nfs: { server: 192.168.80.104, path: /storage/Music, readOnly: true } }
+        - { name: media, nfs: { server: 192.168.80.104, path: /storage/Media, readOnly: true } }
