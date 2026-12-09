@@ -111,3 +111,7 @@ Data providers and artwork
   Published images may carry the Skein project's own TMDB and fanart.tv
   keys; anyone can replace them with their own at runtime. Each person
   running Skein is bound by the terms of those services.
+
+  The word "Skein" in design/skein-icon.svg is drawn from outlines of
+  DejaVu Sans Bold (Bitstream Vera and DejaVu fonts licence, free to
+  use and redistribute).
