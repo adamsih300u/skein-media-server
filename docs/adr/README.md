@@ -46,6 +46,7 @@
 | 0042 | Transcode workers share Postgres and the media; api forwards sessions | Superseded by 0044 (transport, reporting and naming) |
 | 0043 | Workers report to the api over HTTP and hold no database connection | Superseded by 0044 |
 | 0044 | Workers dial in with an admin key and hold one connection | Accepted |
-| 0045 | Each worker reports its encoders and takes its own settings | Accepted |
+| 0045 | Each worker reports its encoders and takes its own settings | Accepted (ID rule superseded by 0046) |
+| 0046 | A worker's ID comes from its name | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

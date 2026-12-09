@@ -1,6 +1,6 @@
 # 0045. Each worker reports its encoders and takes its own settings
 
-- Status: Accepted
+- Status: Accepted; first decision bullet superseded by 0046
 - Date: 2026-12-09
 
 ## Context

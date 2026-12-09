@@ -5,16 +5,19 @@
 # Apply:
 #   kubectl apply -f deploy/k8s/skein-worker.yaml
 #
-# The worker listens on no port and opens no database. It dials the server.
+# The worker listens on no port, opens no database and keeps no files. It dials the server.
+# One worker runs on each node labeled gpu=mali. Its name and ID come from the node name,
+# so a restart keeps the worker's settings. Label a new node to add a worker.
 apiVersion: apps/v1
-kind: Deployment
+kind: DaemonSet
 metadata:
   name: skein-worker
   namespace: media-handling
 spec:
-  replicas: 1
-  strategy:
-    type: Recreate
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: skein-worker
@@ -36,6 +39,9 @@ spec:
             - name: SKEIN_API_KEY
               valueFrom:
                 secretKeyRef: { name: skein-worker-key, key: key }
+            - name: SKEIN_SERVER_NAME
+              valueFrom:
+                fieldRef: { fieldPath: spec.nodeName }
             - name: SKEIN_TRANSCODE_DIR
               value: /transcode
             - name: TZ

@@ -1,30 +1,20 @@
 package cluster
 
 import (
-	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
-	"os"
-	"path/filepath"
+	"errors"
 	"strings"
 )
 
-// LoadID returns the worker's stable ID, creating it in dir the first time.
-// The ID survives a restart and a rename, so the admin's overrides stay with
-// the machine. A worker whose scratch volume is wiped becomes a new worker.
-func LoadID(dir string) (string, error) {
-	path := filepath.Join(dir, "worker-id")
-	if b, err := os.ReadFile(path); err == nil {
-		if id := strings.TrimSpace(string(b)); id != "" {
-			return id, nil
-		}
+// DeriveID returns the worker's stable ID. It is a hash of the worker's name,
+// so a restart, a reschedule or a new image keeps the ID and the admin's
+// overrides. The worker keeps no file. Two workers with one name share an ID.
+func DeriveID(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", errors.New("the worker has no name")
 	}
-	raw := make([]byte, 8)
-	if _, err := rand.Read(raw); err != nil {
-		return "", err
-	}
-	id := hex.EncodeToString(raw)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", err
-	}
-	return id, os.WriteFile(path, []byte(id+"\n"), 0o644)
+	sum := sha256.Sum256([]byte("skein-worker:" + name))
+	return hex.EncodeToString(sum[:8]), nil
 }

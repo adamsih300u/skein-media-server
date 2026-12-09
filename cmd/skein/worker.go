@@ -42,9 +42,9 @@ func runWorker(ctx context.Context, cfg config.Config) error {
 		latest.Store(&next)
 		tcs.Refresh(ctx)
 	}
-	id, err := cluster.LoadID(cfg.TranscodeDir)
+	id, err := cluster.DeriveID(cfg.ServerName)
 	if err != nil {
-		return fmt.Errorf("save the worker ID in the scratch folder %s: %w", cfg.TranscodeDir, err)
+		return fmt.Errorf("set SKEIN_SERVER_NAME to a name for this worker: %w", err)
 	}
 	cluster.Dialer{
 		APIURL: cfg.APIURL, Key: cfg.APIKey, Name: cfg.ServerName, ID: id,

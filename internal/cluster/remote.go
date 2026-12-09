@@ -19,7 +19,7 @@ var ErrKeyRefused = errors.New("the api process refused the worker key: create a
 type Dialer struct {
 	APIURL  string // base URL, for example https://skein.example.net
 	Key     string
-	ID      string       // the worker's stable ID, from LoadID
+	ID      string       // the worker's stable ID, from DeriveID
 	Name    string       // the name to be listed under; the api process makes it unique
 	Handler http.Handler // answers the api process's requests
 }
