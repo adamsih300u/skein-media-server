@@ -52,3 +52,25 @@ func TestIdleSessionFreesDiskButCanResume(t *testing.T) {
 		t.Errorf("playlist: %v", err)
 	}
 }
+
+func TestParkedSessionIsNotCounted(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	m := NewManager(ctx, t.TempDir(), FFmpeg("false"), time.Hour)
+	plan := playback.Plan{Mode: playback.Transcode, Video: playback.Encode, Audio: playback.None}
+	id, err := m.Begin(ctx, Owner{User: "u", Item: "i"}, Source{Path: "/m/in.avi", DurationMs: 60_000}, plan, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := m.Active(); n != 1 {
+		t.Fatalf("new session: Active = %d, want 1", n)
+	}
+	s, _ := m.Get(id)
+	s.Park()
+	if n := m.Active(); n != 0 {
+		t.Errorf("parked session: Active = %d, want 0", n)
+	}
+	if _, ok := m.Get(id); !ok || m.Active() != 1 {
+		t.Errorf("a request must resume the session and count it again")
+	}
+}

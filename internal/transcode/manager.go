@@ -131,11 +131,18 @@ func (m *Manager) closeAll() {
 	}
 }
 
-// Active is how many sessions this pod holds.
+// Active is how many sessions this pod is converting now. Parked sessions
+// stay resumable but do not count: they hold no ffmpeg and no disk.
 func (m *Manager) Active() int {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return len(m.sessions)
+	n := 0
+	for _, s := range m.sessions {
+		if s.Live() {
+			n++
+		}
+	}
+	return n
 }
 
 // Engine plans HLS sessions and serves their files, on this pod or on a

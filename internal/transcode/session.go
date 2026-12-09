@@ -43,6 +43,7 @@ type Session struct {
 	playhead int           // last segment asked for
 	hasInit  bool
 	closed   bool
+	parked   bool // ffmpeg stopped and segments freed; the plan stays for a resume
 	last     time.Time
 }
 
@@ -64,6 +65,15 @@ func (s *Session) Touch() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.last = time.Now()
+	s.parked = false
+}
+
+// Live reports whether the session holds a conversion: it is neither parked
+// nor closed. A parked session costs no CPU and does not count as load.
+func (s *Session) Live() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.parked && !s.closed
 }
 
 // Idle is how long since the last request.
@@ -99,6 +109,7 @@ func (s *Session) Park() {
 }
 
 func (s *Session) park() {
+	s.parked = true
 	if s.run != nil {
 		s.run.stop()
 		s.run = nil
