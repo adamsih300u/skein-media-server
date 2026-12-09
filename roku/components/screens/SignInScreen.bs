@@ -1,6 +1,7 @@
 import "pkg:/source/api/schema.gen.bs"
 import "pkg:/source/lib/net.bs"
 import "pkg:/source/lib/store.bs"
+import "pkg:/source/lib/accounts.bs"
 import "pkg:/source/lib/device.bs"
 import "pkg:/source/lib/theme.gen.bs"
 
@@ -23,12 +24,22 @@ end sub
 
 sub onShown()
     m.top.setFocus(true)
+    if adding()
+        m.top.findNode("title").text = "Add an account"
+        m.top.findNode("step").text = "2. Sign in as that person and type this code:"
+        m.top.findNode("hint").text = "Press OK for a new code. Press Back to cancel."
+    end if
     if m.global.server = ""
         askServer()
     else
         requestCode()
     end if
 end sub
+
+' Another account is being added beside the ones already here.
+function adding() as boolean
+    return m.top.params.adding = true
+end function
 
 sub onClosing()
     m.poll.control = "stop"
@@ -106,8 +117,9 @@ sub onClaim(event as object)
         m.secret = ""
         m.poll.control = "stop"
         session = result.body as Api.Session
-        m.global.token = session.token
-        Store.write("token", session.token)
+        m.global.audio.command = { name: "stop" }
+        Accounts.remember(session.user, session.token)
+        useSession(session.token)
         Store.write("server", m.global.server)
         m.top.go = { reset: "HomeScreen" }
     else if result.status = 404
@@ -120,7 +132,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    if key = "options"
+    if key = "options" and not adding()
         askServer()
         return true
     end if

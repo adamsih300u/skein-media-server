@@ -444,6 +444,9 @@ namespace Api
     function logout() as Route
         return { method: "POST", path: "/api/v1/auth/logout" }
     end function
+    function getMe() as Route
+        return { method: "GET", path: "/api/v1/users/me" }
+    end function
     function listLibraries() as Route
         return { method: "GET", path: "/api/v1/libraries" }
     end function

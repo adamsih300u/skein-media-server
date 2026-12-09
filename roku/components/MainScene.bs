@@ -1,4 +1,5 @@
 import "pkg:/source/lib/store.bs"
+import "pkg:/source/lib/accounts.bs"
 import "pkg:/source/lib/theme.gen.bs"
 
 ' Owns the screen stack and the signed-in state every screen reads.
@@ -20,10 +21,12 @@ sub init()
     m.top.appendChild(audio)
 
     m.screens = m.top.findNode("screens")
-    if m.global.token = ""
-        reset("SignInScreen")
-    else
+    if m.global.token <> ""
         reset("HomeScreen")
+    else if Accounts.list().count() > 0
+        reset("AccountsScreen")
+    else
+        reset("SignInScreen")
     end if
 end sub
 
@@ -77,12 +80,10 @@ sub onGo(event as object)
     end if
 end sub
 
-sub onUnauthorized()
-    if m.global.token = "" then return
-    m.global.audio.command = { name: "stop" }
-    m.global.token = ""
-    Store.write("token", "")
-    reset("SignInScreen")
+' A late reply for an account you have left must not sign out the current one.
+sub onUnauthorized(event as object)
+    if m.global.token = "" or event.getData() <> m.global.token then return
+    reset(leaveAccount())
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

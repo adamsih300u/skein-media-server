@@ -14,7 +14,7 @@ const TYPES = [
   "Podcast", "PodcastEpisode", "PodcastProgress", "LiveGuide", "LiveSession",
 ];
 const OPERATIONS = [
-  "startCodeSignIn", "claimCodeSignIn", "logout", "listLibraries", "listItems", "latestItems",
+  "startCodeSignIn", "claimCodeSignIn", "logout", "getMe", "listLibraries", "listItems", "latestItems",
   "resumeItems", "getItem", "planPlayback", "reportProgress", "reportNowPlaying", "stopNowPlaying",
   "getSubtitle", "getItemImage",
   "listChapters", "followingEpisode", "nextUpItems", "listItemExtras", "markPlayed", "markUnplayed",

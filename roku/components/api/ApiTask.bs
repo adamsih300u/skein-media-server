@@ -57,6 +57,6 @@ sub finish(msg as object, pending as object)
     body = invalid
     text = msg.GetString()
     if text <> "" then body = ParseJson(text)
-    if status = 401 and entry.job.token <> "" then m.top.unauthorized = true
+    if status = 401 and entry.job.token <> "" then m.top.unauthorized = entry.job.token
     entry.job.reply.result = { status: status, body: body }
 end sub

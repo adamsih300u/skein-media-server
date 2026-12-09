@@ -1,6 +1,6 @@
 import "pkg:/source/api/schema.gen.bs"
 import "pkg:/source/lib/net.bs"
-import "pkg:/source/lib/store.bs"
+import "pkg:/source/lib/accounts.bs"
 import "pkg:/source/lib/tiles.bs"
 import "pkg:/source/lib/theme.gen.bs"
 
@@ -9,7 +9,8 @@ import "pkg:/source/lib/theme.gen.bs"
 sub init()
     colors = Theme.colors()
     m.top.findNode("brand").color = colors.accent
-    m.top.findNode("hint").color = colors.muted
+    m.hint = m.top.findNode("hint")
+    m.hint.color = colors.muted
     m.rows = m.top.findNode("rows")
     m.rows.observeField("rowItemSelected", "onSelected")
     m.status = m.top.findNode("status")
@@ -27,6 +28,24 @@ sub onShown()
         focusRows()
     end if
     send(Api.listLibraries(), "onLibraries")
+    showAccount()
+end sub
+
+' A Roku signed in by an earlier version has a session but no account yet.
+sub showAccount()
+    account = Accounts.find(m.global.token)
+    if account = invalid
+        send(Api.getMe(), "onMe", invalid, {}, m.global.token)
+    else
+        m.hint.text = "Signed in as " + account.name + ". Press * for the menu."
+    end if
+end sub
+
+sub onMe(event as object)
+    result = event.getData()
+    if result.status <> 200 or event.getRoSGNode().id <> m.global.token then return
+    Accounts.remember(result.body, m.global.token)
+    showAccount()
 end sub
 
 sub focusRows()
@@ -160,6 +179,10 @@ sub onPick(event as object)
         confirmSignOut()
         return
     end if
+    if action = "switchAccount"
+        m.top.go = { screen: "AccountsScreen", params: {} }
+        return
+    end if
     focusRows()
     m.top.go = Tiles.target({ kind: action })
 end sub
@@ -167,7 +190,7 @@ end sub
 sub confirmSignOut()
     dialog = CreateObject("roSGNode", "StandardMessageDialog")
     dialog.title = "Sign out"
-    dialog.message = ["Sign this Roku out of Skein?"]
+    dialog.message = ["Sign this account out of this Roku?"]
     dialog.buttons = ["Sign out", "Cancel"]
     dialog.observeField("buttonSelected", "onSignOutButton")
     dialog.observeField("wasClosed", "focusRows")
@@ -181,9 +204,7 @@ sub onSignOutButton()
     if choice <> 0 then return
     m.global.audio.command = { name: "stop" }
     send(Api.logout())
-    m.global.token = ""
-    Store.write("token", "")
-    m.top.go = { reset: "SignInScreen" }
+    m.top.go = { reset: leaveAccount() }
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
@@ -191,6 +212,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         choices = [
             { label: "Search", action: "search" }
             { label: "Favorites", action: "favorites" }
+            { label: "Switch account", action: "switchAccount" }
             { label: "Sign out", action: "signOut" }
         ]
         m.menu.content = { title: "Menu", choices: choices }

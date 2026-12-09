@@ -1,0 +1,61 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/store.bs"
+
+' The accounts that have approved this Roku, each with its own session
+' (ADR 0030). One of them, or none, is in use.
+namespace Accounts
+    interface Account
+        userId as string
+        name as string
+        token as string
+    end interface
+
+    function list() as object
+        saved = Store.read("accounts")
+        if saved = "" then return []
+        accounts = ParseJson(saved)
+        if accounts = invalid then return []
+        return accounts
+    end function
+
+    ' The account that holds this session, or invalid.
+    function find(token as string) as object
+        for each account in list()
+            if account.token = token then return account
+        end for
+        return invalid
+    end function
+
+    ' Adds the account, or replaces its older session.
+    sub remember(user as Api.User, token as string)
+        kept = []
+        for each account in list()
+            if account.userId <> user.id then kept.push(account)
+        end for
+        kept.push({ userId: user.id, name: user.name, token: token })
+        Store.write("accounts", FormatJson(kept))
+    end sub
+
+    sub forget(token as string)
+        kept = []
+        for each account in list()
+            if account.token <> token then kept.push(account)
+        end for
+        Store.write("accounts", FormatJson(kept))
+    end sub
+end namespace
+
+' Requests made from now on use this session. "" means nobody.
+sub useSession(token as string)
+    m.global.token = token
+    Store.write("token", token)
+end sub
+
+' Drops the session in use and names the screen to show next.
+function leaveAccount() as string
+    m.global.audio.command = { name: "stop" }
+    Accounts.forget(m.global.token)
+    useSession("")
+    if Accounts.list().count() = 0 then return "SignInScreen"
+    return "AccountsScreen"
+end function

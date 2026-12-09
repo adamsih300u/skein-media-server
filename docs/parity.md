@@ -4,7 +4,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 
 | Feature | Web | iOS | Android | TV |
 |---------|-----|-----|---------|----|
-| Sign in, switch user | yes | yes (switching users not yet checked) | no | Roku: yes (one account at a time) |
+| Sign in, switch user | yes | yes (switching users not yet checked) | no | Roku: several accounts and switching built, awaiting check (ADR 0030) |
 | Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built (User settings), awaiting check | built (User settings), awaiting TestFlight check | no (no app yet) | Roku: yes |
 | Browse libraries | yes | yes | no | Roku: movies, shows, videos, music and audiobooks built, awaiting check |
 | Videos libraries (ADR 0029): folders, folder tags, edits saved to .nfo | built, awaiting check | flat list, awaiting TestFlight check; no folders or editing yet | no | Roku: folders built, awaiting check; editing is web only |

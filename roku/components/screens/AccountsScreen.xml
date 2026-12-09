@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="AccountsScreen" extends="BaseScreen">
+    <children>
+        <Label translation="[0, 140]" width="1920" horizAlign="center" font="font:LargeBoldSystemFont" text="Who's watching?" />
+        <LabelList id="list" translation="[560, 280]" itemSize="[800, 80]" numRows="8" />
+    </children>
+</component>

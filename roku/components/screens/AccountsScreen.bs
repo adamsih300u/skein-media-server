@@ -1,0 +1,39 @@
+import "pkg:/source/lib/accounts.bs"
+
+' Picks which of this Roku's accounts to use, or adds one.
+sub init()
+    m.list = m.top.findNode("list")
+    m.list.observeField("itemSelected", "onSelected")
+    m.top.observeField("shown", "onShown")
+end sub
+
+sub onShown()
+    m.accounts = Accounts.list()
+    content = CreateObject("roSGNode", "ContentNode")
+    current = 0
+    for i = 0 to m.accounts.count() - 1
+        content.createChild("ContentNode").title = m.accounts[i].name
+        if m.accounts[i].token = m.global.token then current = i
+    end for
+    content.createChild("ContentNode").title = "Add account"
+    m.list.content = content
+    m.list.jumpToItem = current
+    m.list.setFocus(true)
+end sub
+
+sub onSelected()
+    at = m.list.itemSelected
+    if at = m.accounts.count()
+        m.top.go = { screen: "SignInScreen", params: { adding: true } }
+        return
+    end if
+    token = m.accounts[at].token
+    if token = m.global.token
+        m.top.go = { back: true }
+        return
+    end if
+    ' The music stops first, so its last report goes to whoever was playing it.
+    m.global.audio.command = { name: "stop" }
+    useSession(token)
+    m.top.go = { reset: "HomeScreen" }
+end sub
