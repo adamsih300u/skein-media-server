@@ -1,6 +1,9 @@
 package langfilter
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestMutes(t *testing.T) {
 	m := New(Options{Categories: Categories})
@@ -40,5 +43,15 @@ func TestRepeatedWordHeardOnceMutesBothLines(t *testing.T) {
 	spans := Spans(Mutes(m, heard, lines, Review{}))
 	if len(spans) != 1 || spans[0].Start > ms(575325) || spans[0].End < ms(580461) {
 		t.Fatalf("both lines should be muted, got %v", spans)
+	}
+}
+
+func TestShift(t *testing.T) {
+	in := []Line{{StartMs: 1000, EndMs: 2000, Text: "a"}}
+	if got := Shift(in, 2*time.Second); got[0].StartMs != 3000 || got[0].EndMs != 4000 || in[0].StartMs != 1000 {
+		t.Errorf("Shift = %+v, input %+v", got, in)
+	}
+	if got := Shift(in, -5*time.Second); got[0].StartMs != 0 || got[0].EndMs != 0 {
+		t.Errorf("Shift past zero = %+v", got)
 	}
 }

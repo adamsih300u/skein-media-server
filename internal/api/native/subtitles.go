@@ -43,11 +43,18 @@ func (s *Server) GetSubtitle(ctx context.Context, req apitypes.GetSubtitleReques
 	if err != nil {
 		return nil, err
 	}
-	private := false
+	delay, err := s.Language.Delay(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	vtt = subtitles.Shift(vtt, delay)
+	private := delay != 0
 	if who, ok := auth.FromContext(ctx); ok {
-		if vtt, private, err = s.Language.BlankSubtitles(ctx, who.UserID, vtt); err != nil {
+		blanked, filtered, err := s.Language.BlankSubtitles(ctx, who.UserID, vtt)
+		if err != nil {
 			return nil, err
 		}
+		vtt, private = blanked, private || filtered
 	}
 	if p := req.Params.Format; p != nil && *p == apitypes.Srt {
 		return subtitleFile{body: subtitles.SRT(vtt), srt: true, filtered: private}, nil
@@ -56,8 +63,8 @@ func (s *Server) GetSubtitle(ctx context.Context, req apitypes.GetSubtitleReques
 }
 
 // subtitleFile is a track the browser may cache: it doesn't change while its
-// file doesn't. A filtered track also changes with the word list, so the
-// browser asks again each time.
+// file doesn't. A filtered or delayed track also changes with the word list or
+// the delay, so the browser asks again each time.
 type subtitleFile struct {
 	body     []byte
 	srt      bool

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -72,6 +73,8 @@ func (s *Service) ForPlayback(ctx context.Context, user, item uuid.UUID) (Playba
 type Analysis struct {
 	Mutes []langfilter.Mute
 	Lines []langfilter.Line
+	// Delay is the subtitle delay already applied to Lines and the mutes.
+	Delay time.Duration
 }
 
 // Mutes works out the mutes of an analysed title from the current word list.
@@ -84,8 +87,13 @@ func (s *Service) Mutes(ctx context.Context, item uuid.UUID) (Analysis, error) {
 	if err != nil {
 		return Analysis{}, err
 	}
+	delay, err := s.Delay(ctx, item)
+	if err != nil {
+		return Analysis{}, err
+	}
+	lines = langfilter.Shift(lines, delay)
 	review := langfilter.Review{Unmuted: job.Unmuted, MutedLines: job.MutedLines}
-	return Analysis{Mutes: langfilter.Mutes(set.matcher(), heard, lines, review), Lines: lines}, nil
+	return Analysis{Mutes: langfilter.Mutes(set.matcher(), heard, lines, review), Lines: lines, Delay: delay}, nil
 }
 
 func (s *Service) analysed(ctx context.Context, item uuid.UUID) (dbq.GetLanguageJobRow, []langfilter.Heard, []langfilter.Line, error) {

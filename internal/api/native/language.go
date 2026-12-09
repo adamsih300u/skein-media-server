@@ -138,6 +138,7 @@ func (s *Server) GetLanguageMutes(ctx context.Context, req apitypes.GetLanguageM
 	}
 	out := apitypes.GetLanguageMutes200JSONResponse{
 		Mutes: make([]apitypes.LanguageMute, len(a.Mutes)), Lines: make([]apitypes.LanguageLine, len(a.Lines)),
+		SubtitleDelayMs: int32(a.Delay.Milliseconds()),
 	}
 	for i, m := range a.Mutes {
 		out.Mutes[i] = apitypes.LanguageMute{StartMs: m.StartMs, EndMs: m.EndMs, Word: m.Word, Line: m.Line,

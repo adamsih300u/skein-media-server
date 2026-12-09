@@ -1415,6 +1415,9 @@ type ItemPage struct {
 type LanguageAnalysis struct {
 	Lines []LanguageLine `json:"lines"`
 	Mutes []LanguageMute `json:"mutes"`
+
+	// SubtitleDelayMs The delay already applied to the lines and mutes
+	SubtitleDelayMs int32 `json:"subtitleDelayMs"`
 }
 
 // LanguageCategory defines model for LanguageCategory.
@@ -2313,6 +2316,12 @@ type SubsonicAccess struct {
 	Username    string `json:"username"`
 }
 
+// SubtitleDelay defines model for SubtitleDelay.
+type SubtitleDelay struct {
+	// DelayMs Positive shows the subtitles later. Negative shows them earlier.
+	DelayMs int32 `json:"delayMs"`
+}
+
 // SubtitleFormat WebVTT (vtt) or SubRip (srt)
 type SubtitleFormat string
 
@@ -2727,6 +2736,9 @@ type ReportProgressJSONRequestBody = ProgressReport
 // RecommendItemJSONRequestBody defines body for RecommendItem for application/json ContentType.
 type RecommendItemJSONRequestBody = RecommendRequest
 
+// SetSubtitleDelayJSONRequestBody defines body for SetSubtitleDelay for application/json ContentType.
+type SetSubtitleDelayJSONRequestBody = SubtitleDelay
+
 // SaveLanguageSettingsJSONRequestBody defines body for SaveLanguageSettings for application/json ContentType.
 type SaveLanguageSettingsJSONRequestBody = LanguageSettings
 
@@ -2981,6 +2993,9 @@ type ServerInterface interface {
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// SetSubtitleDelay Show a title's subtitles later or earlier (admin)
+	// (PUT /items/{id}/subtitle-delay)
+	SetSubtitleDelay(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetSubtitle One text subtitle track
 	// (GET /items/{id}/subtitles/{index})
 	GetSubtitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, index int, params GetSubtitleParams)
@@ -4828,6 +4843,32 @@ func (siw *ServerInterfaceWrapper) GetItemStream(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetItemStream(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSubtitleDelay operation middleware
+func (siw *ServerInterfaceWrapper) SetSubtitleDelay(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSubtitleDelay(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7049,6 +7090,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/libraries/{id}/folders", wrapper.SetFolderTags)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/edit", wrapper.GetItemEdit)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/edit", wrapper.SetItemEdit)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/subtitle-delay", wrapper.SetSubtitleDelay)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/music-tags", wrapper.GetMusicTags)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/music-tags", wrapper.WriteMusicTags)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/admin-tags", wrapper.GetAdminTags)
@@ -10016,6 +10058,79 @@ type GetItemStream416Response struct {
 func (response GetItemStream416Response) VisitGetItemStreamResponse(w http.ResponseWriter) error {
 	w.WriteHeader(416)
 	return nil
+}
+
+type SetSubtitleDelayRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *SetSubtitleDelayJSONRequestBody
+}
+
+type SetSubtitleDelayResponseObject interface {
+	VisitSetSubtitleDelayResponse(w http.ResponseWriter) error
+}
+
+type SetSubtitleDelay204Response struct {
+}
+
+func (response SetSubtitleDelay204Response) VisitSetSubtitleDelayResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetSubtitleDelay400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetSubtitleDelay400JSONResponse) VisitSetSubtitleDelayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSubtitleDelay401JSONResponse Error
+
+func (response SetSubtitleDelay401JSONResponse) VisitSetSubtitleDelayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSubtitleDelay403JSONResponse Error
+
+func (response SetSubtitleDelay403JSONResponse) VisitSetSubtitleDelayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSubtitleDelay404JSONResponse Error
+
+func (response SetSubtitleDelay404JSONResponse) VisitSetSubtitleDelayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type GetSubtitleRequestObject struct {
@@ -14938,6 +15053,9 @@ type StrictServerInterface interface {
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
 	GetItemStream(ctx context.Context, request GetItemStreamRequestObject) (GetItemStreamResponseObject, error)
+	// SetSubtitleDelay Show a title's subtitles later or earlier (admin)
+	// (PUT /items/{id}/subtitle-delay)
+	SetSubtitleDelay(ctx context.Context, request SetSubtitleDelayRequestObject) (SetSubtitleDelayResponseObject, error)
 	// GetSubtitle One text subtitle track
 	// (GET /items/{id}/subtitles/{index})
 	GetSubtitle(ctx context.Context, request GetSubtitleRequestObject) (GetSubtitleResponseObject, error)
@@ -16746,6 +16864,39 @@ func (sh *strictHandler) GetItemStream(w http.ResponseWriter, r *http.Request, i
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetItemStreamResponseObject); ok {
 		if err := validResponse.VisitGetItemStreamResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetSubtitleDelay operation middleware
+func (sh *strictHandler) SetSubtitleDelay(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request SetSubtitleDelayRequestObject
+
+	request.Id = id
+
+	var body SetSubtitleDelayJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetSubtitleDelay(ctx, request.(SetSubtitleDelayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSubtitleDelay")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSubtitleDelayResponseObject); ok {
+		if err := validResponse.VisitSetSubtitleDelayResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

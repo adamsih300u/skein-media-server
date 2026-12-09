@@ -519,6 +519,11 @@ type SubsonicSecret struct {
 	CreatedAt time.Time
 }
 
+type SubtitleDelay struct {
+	ItemID  uuid.UUID
+	DelayMs int32
+}
+
 type TagJob struct {
 	ID          int64
 	ItemID      uuid.UUID

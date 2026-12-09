@@ -56,3 +56,17 @@ func ms(n int64) time.Duration { return time.Duration(n) * time.Millisecond }
 func split(text string) []string {
 	return strings.FieldsFunc(text, func(r rune) bool { return r == ' ' || r == '-' || r == '—' || r == '\n' })
 }
+
+// Shift returns lines moved later by d, or earlier when d is negative. A line
+// never starts before zero.
+func Shift(lines []Line, d time.Duration) []Line {
+	if d == 0 {
+		return lines
+	}
+	out := make([]Line, len(lines))
+	for i, l := range lines {
+		l.StartMs, l.EndMs = max(0, l.StartMs+d.Milliseconds()), max(0, l.EndMs+d.Milliseconds())
+		out[i] = l
+	}
+	return out
+}

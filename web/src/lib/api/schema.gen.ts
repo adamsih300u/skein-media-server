@@ -615,6 +615,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/subtitle-delay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Show a title's subtitles later or earlier (admin)
+         * @description The server moves every cue by this much, in the subtitle track and in the language filter's line mutes. Zero removes the delay. Set it before you review mutes, because it moves the line mutes.
+         */
+        put: operations["setSubtitleDelay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/music-tags": {
         parameters: {
             query?: never;
@@ -2010,7 +2032,19 @@ export interface components {
             startMs: number;
             text: string;
         };
+        SubtitleDelay: {
+            /**
+             * Format: int32
+             * @description Positive shows the subtitles later. Negative shows them earlier.
+             */
+            delayMs: number;
+        };
         LanguageAnalysis: {
+            /**
+             * Format: int32
+             * @description The delay already applied to the lines and mutes
+             */
+            subtitleDelayMs: number;
             mutes: components["schemas"]["LanguageMute"][];
             lines: components["schemas"]["LanguageLine"][];
         };
@@ -4403,6 +4437,34 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ItemEditor"];
                 };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    setSubtitleDelay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubtitleDelay"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];

@@ -702,6 +702,27 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/subtitle-delay:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: setSubtitleDelay
+      summary: Show a title's subtitles later or earlier (admin)
+      description: >
+        The server moves every cue by this much, in the subtitle track and in
+        the language filter's line mutes. Zero removes the delay. Set it before
+        you review mutes, because it moves the line mutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubtitleDelay" }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items/{id}/music-tags:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -2260,10 +2281,21 @@ components:
       properties:
         startMs: { type: integer, format: int64 }
         text: { type: string }
+    SubtitleDelay:
+      type: object
+      required: [delayMs]
+      properties:
+        delayMs:
+          type: integer
+          format: int32
+          minimum: -60000
+          maximum: 60000
+          description: Positive shows the subtitles later. Negative shows them earlier.
     LanguageAnalysis:
       type: object
-      required: [mutes, lines]
+      required: [mutes, lines, subtitleDelayMs]
       properties:
+        subtitleDelayMs: { type: integer, format: int32, description: The delay already applied to the lines and mutes }
         mutes: { type: array, items: { $ref: "#/components/schemas/LanguageMute" } }
         lines: { type: array, items: { $ref: "#/components/schemas/LanguageLine" } }
     LanguageMuteChange:

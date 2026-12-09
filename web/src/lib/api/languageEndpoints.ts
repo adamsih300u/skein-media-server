@@ -18,3 +18,7 @@ export const getLanguageMutes = async (id: string): Promise<LanguageAnalysis> =>
 
 export const setLanguageMute = async (id: string, body: LanguageMuteChange): Promise<void> =>
   ensureOk(await api.PUT("/language-filter/titles/{id}/mutes", { params: { path: { id } }, body }));
+
+/** Positive shows the subtitles later. The server moves every cue and line mute. */
+export const setSubtitleDelay = async (id: string, delayMs: number): Promise<void> =>
+  ensureOk(await api.PUT("/items/{id}/subtitle-delay", { params: { path: { id } }, body: { delayMs } }));
