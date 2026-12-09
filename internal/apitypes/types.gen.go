@@ -1012,6 +1012,15 @@ type ArtStatus struct {
 	State       ScanState  `json:"state"`
 }
 
+// AudioLanguageChoice defines model for AudioLanguageChoice.
+type AudioLanguageChoice struct {
+	// Code Two-letter language code
+	Code string `json:"code"`
+
+	// Name English name
+	Name string `json:"name"`
+}
+
 // BookInfo What metadata says about a book. Absent fields are empty.
 type BookInfo struct {
 	Description string          `json:"description"`
@@ -2132,6 +2141,12 @@ type PodcastUpdate struct {
 type Preferences struct {
 	// AcceptRecommendations Let others recommend items to you
 	AcceptRecommendations bool `json:"acceptRecommendations"`
+
+	// AudioLanguage Language code of the audio you want, such as en or fr. Empty plays the file's default track. Leave it out of a save to keep the current value.
+	AudioLanguage *string `json:"audioLanguage,omitempty"`
+
+	// AudioLanguageChoices The codes audioLanguage accepts, with names to show. Ignored when you save.
+	AudioLanguageChoices *[]AudioLanguageChoice `json:"audioLanguageChoices,omitempty"`
 
 	// Wrapped Wrapped (the year-in-review story) is on. When off, getWrapped answers 403 and clients hide it.
 	Wrapped bool `json:"wrapped"`
@@ -7819,12 +7834,26 @@ func (response SetPreferences200JSONResponse) VisitSetPreferencesResponse(w http
 	return err
 }
 
-type SetPreferences401JSONResponse struct{ ErrorJSONResponse }
+type SetPreferences400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetPreferences400JSONResponse) VisitSetPreferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetPreferences401JSONResponse Error
 
 func (response SetPreferences401JSONResponse) VisitSetPreferencesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")

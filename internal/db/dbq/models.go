@@ -558,6 +558,7 @@ type User struct {
 	LastSignInAt          *time.Time
 	LastActiveAt          *time.Time
 	Look                  []byte
+	AudioLanguage         string
 }
 
 type UserItemDatum struct {

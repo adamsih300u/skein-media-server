@@ -2091,6 +2091,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Preferences" }
+        "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
   /items/{id}/images:
     get:
@@ -3396,6 +3397,22 @@ components:
       properties:
         acceptRecommendations: { type: boolean, description: Let others recommend items to you }
         wrapped: { type: boolean, description: "Wrapped (the year-in-review story) is on. When off, getWrapped answers 403 and clients hide it." }
+        audioLanguage:
+          type: string
+          description: >
+            Language code of the audio you want, such as en or fr. Empty plays the
+            file's default track. Leave it out of a save to keep the current value.
+        audioLanguageChoices:
+          type: array
+          readOnly: true
+          description: The codes audioLanguage accepts, with names to show. Ignored when you save.
+          items: { $ref: "#/components/schemas/AudioLanguageChoice" }
+    AudioLanguageChoice:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, description: Two-letter language code }
+        name: { type: string, description: English name }
     Chapter:
       type: object
       required: [startMs, title]

@@ -3062,6 +3062,16 @@ export interface components {
             acceptRecommendations: boolean;
             /** @description Wrapped (the year-in-review story) is on. When off, getWrapped answers 403 and clients hide it. */
             wrapped: boolean;
+            /** @description Language code of the audio you want, such as en or fr. Empty plays the file's default track. Leave it out of a save to keep the current value. */
+            audioLanguage?: string;
+            /** @description The codes audioLanguage accepts, with names to show. Ignored when you save. */
+            readonly audioLanguageChoices?: components["schemas"]["AudioLanguageChoice"][];
+        };
+        AudioLanguageChoice: {
+            /** @description Two-letter language code */
+            code: string;
+            /** @description English name */
+            name: string;
         };
         Chapter: {
             /** Format: int64 */
@@ -6842,6 +6852,7 @@ export interface operations {
                     "application/json": components["schemas"]["Preferences"];
                 };
             };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
         };
     };

@@ -17,6 +17,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Video playback, direct play and transcode | yes | yes | no | Roku: converted playback yes; direct play awaiting check |
 | Scrub and resume anywhere in converted video (server side, ADR 0008) | built, awaiting check | built, awaiting check | no | Roku: built, awaiting check |
 | Subtitles, audio track choice | yes | subtitles yes; audio choice awaiting check | no | Roku: subtitles yes; audio choice built, awaiting check |
+| Preferred audio language (ADR 0047): the server starts every title in it; a track you pick in the player wins for that viewing | built (User settings > Playback), awaiting check | no: no setting yet; plans already start in the language, issue to add the picker | no (no app yet) | Roku and Jellyfin apps: plans start in the language; no picker, set it on the web |
 | Music, Mixes, radio | yes | no | no | Roku: built, awaiting check; no gapless playback or volume leveling |
 | Audiobooks, podcasts | yes | no | no | Roku: built, awaiting check; no playback speed |
 | Watch-together | yes | no | no | Roku: no (needs the live event stream; not built) |

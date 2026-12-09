@@ -7,6 +7,7 @@ import (
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/langcode"
 )
 
 // GetRecommendTargets lists who the caller may recommend an item to.
@@ -105,7 +106,20 @@ func (s *Server) GetPreferences(ctx context.Context, _ apitypes.GetPreferencesRe
 // SetPreferences saves the caller's settings.
 func (s *Server) SetPreferences(ctx context.Context, req apitypes.SetPreferencesRequestObject) (apitypes.SetPreferencesResponseObject, error) {
 	p, _ := auth.FromContext(ctx)
-	pr, err := s.Auth.SetPreferences(ctx, p, auth.Preferences{AcceptRecommendations: req.Body.AcceptRecommendations, Wrapped: req.Body.Wrapped})
+	next := auth.Preferences{AcceptRecommendations: req.Body.AcceptRecommendations, Wrapped: req.Body.Wrapped}
+	if lang := req.Body.AudioLanguage; lang != nil && *lang != "" && langcode.Canon(*lang) != *lang {
+		return apitypes.SetPreferences400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody("unknown audio language: choose one from audioLanguageChoices"))}, nil
+	}
+	if req.Body.AudioLanguage != nil {
+		next.AudioLanguage = *req.Body.AudioLanguage
+	} else { // an older client that doesn't know the field keeps what is stored
+		cur, err := s.Auth.Preferences(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+		next.AudioLanguage = cur.AudioLanguage
+	}
+	pr, err := s.Auth.SetPreferences(ctx, p, next)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +127,14 @@ func (s *Server) SetPreferences(ctx context.Context, req apitypes.SetPreferences
 }
 
 func preferencesBody(pr auth.Preferences) apitypes.Preferences {
-	return apitypes.Preferences{AcceptRecommendations: pr.AcceptRecommendations, Wrapped: pr.Wrapped}
+	choices := make([]apitypes.AudioLanguageChoice, 0, len(langcode.Choices()))
+	for _, l := range langcode.Choices() {
+		choices = append(choices, apitypes.AudioLanguageChoice{Code: l.Code, Name: l.Name})
+	}
+	return apitypes.Preferences{
+		AcceptRecommendations: pr.AcceptRecommendations, Wrapped: pr.Wrapped,
+		AudioLanguage: &pr.AudioLanguage, AudioLanguageChoices: &choices,
+	}
 }
 
 func recipientBody(r catalog.Recipient) apitypes.Recipient {

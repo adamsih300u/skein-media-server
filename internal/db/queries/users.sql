@@ -51,7 +51,8 @@ DELETE FROM sessions WHERE user_id = $1 AND device_id = $2 AND device_id <> '';
 
 -- name: SetPreferences :execrows
 -- Preferences, not access changes, so sessions stay valid.
-UPDATE users SET accept_recommendations = @accept::boolean, wrapped_enabled = @wrapped::boolean
+UPDATE users SET accept_recommendations = @accept::boolean, wrapped_enabled = @wrapped::boolean,
+                 audio_language = @audio_language::text
 WHERE id = @id::uuid;
 
 -- name: GetUserLook :one

@@ -2,6 +2,7 @@
   import AccountSettings from "../lib/components/AccountSettings.svelte";
   import AccountAppearance from "../lib/components/AccountAppearance.svelte";
   import AccountLogin from "../lib/components/AccountLogin.svelte";
+  import AccountPlayback from "../lib/components/AccountPlayback.svelte";
   import TabBar, { type Tab } from "../lib/components/TabBar.svelte";
   import { type AccountTab, href } from "../lib/router.svelte";
   import { session } from "../lib/session.svelte";
@@ -14,6 +15,7 @@
   const tabs: Tab[] = [
     { id: "account", label: "Account", href: href("/account") },
     { id: "login", label: "Login", href: href("/account/login") },
+    { id: "playback", label: "Playback", href: href("/account/playback") },
     { id: "appearance", label: "Appearance", href: href("/account/appearance") },
   ];
 </script>
@@ -23,6 +25,8 @@
   <TabBar {tabs} active={tab} label="User settings" />
   {#if tab === "appearance"}
     <AccountAppearance />
+  {:else if tab === "playback"}
+    <AccountPlayback />
   {:else if tab === "login"}
     <AccountLogin />
   {:else}
