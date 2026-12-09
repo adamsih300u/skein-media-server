@@ -47,7 +47,7 @@ FROM debian:bookworm-slim AS ff-base
 ARG FFMPEG_REF=9f4b3ed30399f2fb84579c4597482940638e0442
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential git ca-certificates pkg-config nasm \
-    libx264-dev libmp3lame-dev libzimg-dev libva-dev \
+    libx264-dev libmp3lame-dev libzimg-dev libva-dev libdav1d-dev \
  && rm -rf /var/lib/apt/lists/*
 COPY docker/build-ffmpeg.sh /usr/local/bin/
 
@@ -69,7 +69,7 @@ FROM debian:bookworm-slim AS runtime
 LABEL org.opencontainers.image.source="https://github.com/adamsih300u/skein-media-server" \
       org.opencontainers.image.licenses="AGPL-3.0"
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates tzdata wget libx264-164 libmp3lame0 libzimg2 libva2 libva-drm2 libdrm2 \
+    ca-certificates tzdata wget libx264-164 libmp3lame0 libzimg2 libdav1d6 libva2 libva-drm2 libdrm2 \
  && rm -rf /var/lib/apt/lists/* \
  && useradd -M -u 1000 skein \
  && mkdir -p /config && chown skein /config
