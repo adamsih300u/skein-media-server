@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"time"
 
@@ -116,31 +115,28 @@ func run() error {
 		go tcs.Start(ctx)
 	}
 
+	authSvc := auth.NewService(pool, cfg.DataDir)
 	var sessions transcode.Engine
-	var clusterWorker, clusterRegistry http.Handler
+	var clusterConnect http.Handler
 	var roster cluster.Roster
-	if tc != nil {
-		sessions = tc
-	}
-	if cfg.ClusterSecret != "" {
-		dir := cluster.NewStore(pool)
-		if cfg.Roles.Has(roles.API) {
-			roster = dir
-			clusterRegistry = cluster.Registry(dir, cfg.ClusterSecret, func(ctx context.Context) (cluster.Config, error) {
+	if cfg.Roles.Has(roles.API) {
+		workers := cluster.NewPool(
+			func(ctx context.Context, key string) error {
+				_, err := authSvc.ValidateKey(ctx, key, auth.WorkerKey)
+				return err
+			},
+			func(ctx context.Context) (cluster.Config, error) {
 				set, err := tcs.Store.Get(ctx)
 				return cluster.Config{AheadSeconds: set.AheadSeconds, Encoder: set.Encoder}, err
-			})
-			var local cluster.Local
-			if tc != nil {
-				local = tc
-			}
-			sessions = cluster.NewRouter(dir, local, cfg.ClusterSecret)
+			},
+		)
+		var local cluster.Local
+		if tc != nil {
+			local = tc
 		}
-		if tc != nil && cfg.AdvertiseURL != "" {
-			clusterWorker = cluster.Handler(tc, cfg.ClusterSecret)
-			self := cluster.Worker{ID: cfg.ServerName, URL: strings.TrimRight(cfg.AdvertiseURL, "/")}
-			go cluster.Announce(ctx, dir.Report, self, tc.Active, tc.Encoder)
-		}
+		sessions, clusterConnect, roster = cluster.NewRouter(workers, local), workers, workers
+	} else if tc != nil {
+		sessions = tc
 	}
 
 	tv := livetv.New(pool)
@@ -158,14 +154,14 @@ func run() error {
 	}
 	network := netpolicy.New(pool, cfg.TrustedProxies)
 	svc := services.Services{
-		Info:          httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
-		Auth:          auth.NewService(pool, cfg.DataDir),
-		Catalog:       catalog.NewStore(pool),
-		Art:           art,
-		Appearance:    appearance.NewStore(pool),
-		Transcode:     tc,
-		Sessions:      sessions,
-		ClusterWorker: clusterWorker, ClusterRegistry: clusterRegistry, Workers: roster,
+		Info:           httpserver.ServerInfo{ID: id, Name: cfg.ServerName, Roles: cfg.Roles, Providers: ks.Statuses()},
+		Auth:           authSvc,
+		Catalog:        catalog.NewStore(pool),
+		Art:            art,
+		Appearance:     appearance.NewStore(pool),
+		Transcode:      tc,
+		Sessions:       sessions,
+		ClusterConnect: clusterConnect, Workers: roster,
 		Encoders:   enc,
 		Proxies:    cfg.TrustedProxies,
 		Network:    network,

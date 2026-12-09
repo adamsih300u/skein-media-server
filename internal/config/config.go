@@ -44,14 +44,10 @@ type Config struct {
 	RadioAllowPrivate bool
 	// SpeechURL is the language filter's speech engine, or "" for none.
 	SpeechURL string
-	// ClusterSecret lets api and transcode processes trust each other (ADR 0042).
-	// Empty turns workers off.
-	ClusterSecret string
-	// AdvertiseURL is where api processes reach this process as a worker.
-	AdvertiseURL string
-	// APIURL, when set, makes this a worker with no database: it reports to
-	// the api process at this URL (ADR 0043).
+	// APIURL, when set, makes this a transcode worker: it dials this
+	// server and needs no database (ADR 0044). APIKey is its worker key.
 	APIURL string
+	APIKey string
 }
 
 // Load parses args (without the program name) over environment defaults.
@@ -74,9 +70,8 @@ func Load(args []string) (Config, error) {
 	proxies := fs.String("trusted-proxies", env("SKEIN_TRUSTED_PROXIES", ""), "reverse proxies whose X-Forwarded-For is trusted (IPs/CIDRs, comma-separated)")
 	radioPrivate := fs.Bool("radio-allow-private", env("SKEIN_RADIO_ALLOW_PRIVATE", "") == "true", "let radio stations reach private network addresses")
 	speech := fs.String("speech-url", env("SKEIN_SPEECH_URL", ""), "speech engine for the language filter, e.g. http://speech:8000")
-	secret := fs.String("cluster-secret", env("SKEIN_CLUSTER_SECRET", ""), "shared secret between api and transcode worker processes (empty: no workers)")
-	advertise := fs.String("advertise-url", env("SKEIN_ADVERTISE_URL", ""), "URL api processes use to reach this transcode worker, e.g. http://192.168.80.80:8096")
-	apiURL := fs.String("api-url", env("SKEIN_API_URL", ""), "run as a transcode worker with no database, reporting to the api process at this URL")
+	apiURL := fs.String("api-url", env("SKEIN_API_URL", ""), "run as a transcode worker: connect to the server at this URL")
+	apiKey := fs.String("api-key", env("SKEIN_API_KEY", ""), "worker key made in Admin > Workers")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
 	}
@@ -91,8 +86,8 @@ func Load(args []string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("--trusted-proxies: %w", err)
 	}
-	if *apiURL != "" && (!set.Has(roles.Transcode) || *secret == "" || *advertise == "") {
-		return Config{}, fmt.Errorf("--api-url needs --target transcode, --cluster-secret and --advertise-url")
+	if *apiURL != "" && *apiKey == "" {
+		return Config{}, fmt.Errorf("--api-url needs --api-key (SKEIN_API_KEY): create a worker key in Admin > Workers")
 	}
 	if *dbURL == "" && *apiURL == "" {
 		return Config{}, fmt.Errorf("--database-url (SKEIN_DATABASE_URL) is required")
@@ -101,7 +96,7 @@ func Load(args []string) (Config, error) {
 		Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set,
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
 		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, TranscodeAhead: *tcAhead, VideoEncoder: *venc,
-		RadioAllowPrivate: *radioPrivate, SpeechURL: *speech, ClusterSecret: *secret, AdvertiseURL: *advertise, APIURL: strings.TrimRight(*apiURL, "/"),
+		RadioAllowPrivate: *radioPrivate, SpeechURL: *speech, APIURL: strings.TrimRight(*apiURL, "/"), APIKey: *apiKey,
 	}, nil
 }
 

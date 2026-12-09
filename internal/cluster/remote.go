@@ -1,57 +1,72 @@
 package cluster
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"fmt"
-	"io"
+	"errors"
+	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/coder/websocket"
+	"golang.org/x/net/http2"
 )
 
-// Remote is the worker side of a heartbeat: it reports over HTTP to the api
-// process, so a worker holds no database connection (ADR 0043).
-type Remote struct {
-	APIURL string // base URL of an api process, no trailing slash
-	Secret string
-	Client *http.Client
-	// OnConfig receives the settings the api process answers with.
-	OnConfig func(Config)
+// ErrKeyRefused means the api process turned the worker key down.
+var ErrKeyRefused = errors.New("the api process refused the worker key: create a worker key in Admin > Workers and set it on this worker")
+
+// Dialer is the worker side of the connection. It needs only where the api
+// process is and a worker key.
+type Dialer struct {
+	APIURL  string // base URL, for example https://skein.example.net
+	Key     string
+	Name    string       // the name to be listed under; the api process makes it unique
+	Handler http.Handler // answers the api process's requests
 }
 
-// NewRemote returns a Remote with a short request timeout.
-func NewRemote(apiURL, secret string, onConfig func(Config)) *Remote {
-	return &Remote{APIURL: apiURL, Secret: secret, Client: &http.Client{Timeout: 10 * time.Second}, OnConfig: onConfig}
+// Run connects and reconnects until ctx ends, backing off from 1 to 30 seconds.
+func (d Dialer) Run(ctx context.Context) {
+	wait := time.Second
+	for ctx.Err() == nil {
+		started := time.Now()
+		err := d.once(ctx)
+		if ctx.Err() != nil {
+			return
+		}
+		if time.Since(started) > time.Minute {
+			wait = time.Second
+		}
+		slog.Warn("worker connection ended", "err", err, "retry_in", wait)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		wait = min(wait*2, 30*time.Second)
+	}
 }
 
-// Send reports w and applies the settings in the answer.
-func (r *Remote) Send(ctx context.Context, w Worker) error {
-	body, err := json.Marshal(w)
+// once holds one connection until it drops.
+func (d Dialer) once(ctx context.Context) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	h := http.Header{}
+	h.Set("Authorization", "Bearer "+d.Key)
+	h.Set(NameHeader, d.Name)
+	c, resp, err := websocket.Dial(ctx, d.APIURL+ConnectPath, &websocket.DialOptions{HTTPHeader: h})
 	if err != nil {
+		if resp != nil && (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) {
+			return ErrKeyRefused
+		}
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.APIURL+WorkersPath, bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Authorization", "Bearer "+r.Secret)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := r.Client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
-		return fmt.Errorf("api answered %d: %s", resp.StatusCode, bytes.TrimSpace(msg))
-	}
-	var cfg Config
-	if err := json.NewDecoder(resp.Body).Decode(&cfg); err != nil {
-		return fmt.Errorf("api sent no settings: %w", err)
-	}
-	if r.OnConfig != nil {
-		r.OnConfig(cfg)
-	}
-	return nil
+	defer c.CloseNow()
+	c.SetReadLimit(-1)
+	go func() { // a cancelled context ends the connection
+		<-ctx.Done()
+		_ = c.CloseNow()
+	}()
+	slog.Info("worker connected", "api", d.APIURL)
+	(&http2.Server{}).ServeConn(websocket.NetConn(ctx, c, websocket.MessageBinary),
+		&http2.ServeConnOpts{Context: ctx, Handler: d.Handler})
+	return errors.New("the api process closed the connection")
 }

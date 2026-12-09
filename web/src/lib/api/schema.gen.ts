@@ -92,32 +92,12 @@ export interface paths {
         };
         /**
          * The transcode workers and how busy each is (admin)
-         * @description Lists this server's own transcoder and every worker that has reported. A worker that has not reported for 30 seconds is not live and gets no new videos.
+         * @description Lists this server's own transcoder and the workers connected now. A worker that disconnects leaves the list and gets no new videos.
          */
         get: operations["listWorkers"];
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/workers/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a worker from the list (admin)
-         * @description A worker that is still running appears again at its next report.
-         */
-        delete: operations["forgetWorker"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2398,10 +2378,10 @@ export interface components {
             libraries: string[];
         };
         /**
-         * @description scan only asks for scans; server syncs any user's watched marks. Only admins make and use keys.
+         * @description scan only asks for scans; server syncs any user's watched marks; worker lets a transcode worker connect. Only admins make and use keys.
          * @enum {string}
          */
-        ApiKeyScope: "scan" | "server";
+        ApiKeyScope: "scan" | "server" | "worker";
         NewApiKey: {
             name: string;
             scope: components["schemas"]["ApiKeyScope"];
@@ -2455,8 +2435,6 @@ export interface components {
             scratch?: components["schemas"]["TranscodeScratch"];
         };
         WorkerList: {
-            /** @description The server has a cluster secret */
-            enabled: boolean;
             local?: components["schemas"]["LocalWorker"];
             workers: components["schemas"]["Worker"][];
         };
@@ -2466,18 +2444,13 @@ export interface components {
             active: number;
         };
         Worker: {
+            /** @description The name the worker gave */
             id: string;
-            /** @description Where the server reaches the worker */
-            url: string;
             encoder: string;
             /** @description Videos the worker is converting now */
             active: number;
-            live: boolean;
-            /**
-             * Format: date-time
-             * @description Its last report
-             */
-            seenAt: string;
+            /** Format: date-time */
+            connectedAt: string;
         };
         TranscodeScratch: {
             /** @description Size of the scratch filesystem */
@@ -3599,29 +3572,6 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
-        };
-    };
-    forgetWorker: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Removed */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
         };
     };
     getNetworkSettings: {

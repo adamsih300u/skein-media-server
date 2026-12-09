@@ -57,9 +57,6 @@ export const setTranscodeSettings = async (body: TranscodeSettings): Promise<Tra
 
 export const listWorkers = async (): Promise<WorkerList> => unwrap(await api.GET("/workers"));
 
-export const forgetWorker = async (id: string): Promise<void> =>
-  ensureOk(await api.DELETE("/workers/{id}", { params: { path: { id } } }));
-
 export const getNetworkSettings = async (): Promise<NetworkSettingsView> =>
   unwrap(await api.GET("/network/settings"));
 

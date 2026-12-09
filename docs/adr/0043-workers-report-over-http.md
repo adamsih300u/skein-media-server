@@ -1,6 +1,6 @@
 # 0043. Workers report to the api over HTTP and hold no database connection
 
-- Status: Accepted
+- Status: Superseded by 0044
 - Date: 2026-12-09
 
 ## Context

@@ -112,9 +112,8 @@ paths:
       operationId: listWorkers
       summary: The transcode workers and how busy each is (admin)
       description: >
-        Lists this server's own transcoder and every worker that has
-        reported. A worker that has not reported for 30 seconds is not live
-        and gets no new videos.
+        Lists this server's own transcoder and the workers connected now. A
+        worker that disconnects leaves the list and gets no new videos.
       responses:
         "200":
           description: OK
@@ -123,18 +122,6 @@ paths:
               schema: { $ref: "#/components/schemas/WorkerList" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
-  /workers/{id}:
-    delete:
-      operationId: forgetWorker
-      summary: Remove a worker from the list (admin)
-      description: A worker that is still running appears again at its next report.
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: string } }
-      responses:
-        "204": { description: Removed }
-        "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
-        "404": { $ref: "#/components/responses/Error" }
   /network/settings:
     get:
       operationId: getNetworkSettings
@@ -2683,9 +2670,10 @@ components:
           items: { type: string }
     ApiKeyScope:
       type: string
-      enum: [scan, server]
+      enum: [scan, server, worker]
       description: >
-        scan only asks for scans; server syncs any user's watched marks.
+        scan only asks for scans; server syncs any user's watched marks;
+        worker lets a transcode worker connect.
         Only admins make and use keys.
     NewApiKey:
       type: object
@@ -2750,9 +2738,8 @@ components:
         scratch: { $ref: "#/components/schemas/TranscodeScratch" }
     WorkerList:
       type: object
-      required: [enabled, workers]
+      required: [workers]
       properties:
-        enabled: { type: boolean, description: The server has a cluster secret, so workers can join }
         local: { $ref: "#/components/schemas/LocalWorker" }
         workers:
           type: array
@@ -2765,14 +2752,12 @@ components:
         active: { type: integer, description: Videos this server is converting now }
     Worker:
       type: object
-      required: [id, url, encoder, active, live, seenAt]
+      required: [id, encoder, active, connectedAt]
       properties:
-        id: { type: string }
-        url: { type: string, description: Where the server reaches the worker }
+        id: { type: string, description: The name the worker gave, made unique by the server }
         encoder: { type: string }
         active: { type: integer, description: Videos the worker is converting now }
-        live: { type: boolean }
-        seenAt: { type: string, format: date-time, description: Its last report }
+        connectedAt: { type: string, format: date-time }
     TranscodeScratch:
       type: object
       required: [sizeMb]

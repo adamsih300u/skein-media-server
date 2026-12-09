@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { WorkerList } from "../api/client";
-  import { forgetWorker, listWorkers } from "../api/endpoints";
+  import { listWorkers } from "../api/endpoints";
+  import ApiKeysPanel from "./ApiKeysPanel.svelte";
   import { ago } from "../when";
 
   let list = $state<WorkerList | null>(null);
@@ -12,15 +13,6 @@
     try {
       list = await listWorkers();
       error = null;
-    } catch (err) {
-      error = message(err);
-    }
-  }
-
-  async function forget(id: string): Promise<void> {
-    try {
-      await forgetWorker(id);
-      await refresh();
     } catch (err) {
       error = message(err);
     }
@@ -38,32 +30,28 @@
   <p class="error">{error}</p>
 {/if}
 {#if list}
-  {#if !list.enabled}
-    <p class="muted">Workers are off. Set <code>SKEIN_CLUSTER_SECRET</code> on this server and restart it.</p>
-  {/if}
   <ul>
     {#if list.local}
       <li>
         <strong>This server</strong>
-        <span class="badge live">Live</span>
         <span class="muted">{list.local.encoder} · {list.local.active} converting</span>
       </li>
     {/if}
     {#each list.workers as w (w.id)}
       <li>
         <strong>{w.id}</strong>
-        <span class="badge" class:live={w.live}>{w.live ? "Live" : "Not answering"}</span>
-        <span class="muted">{w.encoder} · {w.active} converting · {w.url} · seen {ago(w.seenAt)}</span>
-        {#if !w.live}
-          <button type="button" onclick={() => void forget(w.id)}>Remove</button>
-        {/if}
+        <span class="muted">{w.encoder} · {w.active} converting · connected {ago(w.connectedAt)}</span>
       </li>
     {/each}
   </ul>
-  {#if list.enabled && list.workers.length === 0}
-    <p class="muted">No worker has reported. Start one with <code>SKEIN_API_URL</code> set to this server.</p>
+  {#if list.workers.length === 0}
+    <p class="muted">No worker is connected.</p>
   {/if}
 {/if}
+
+<h3>Worker keys</h3>
+<p class="muted">Set <code>SKEIN_API_URL</code> to this server's address and <code>SKEIN_API_KEY</code> to a key below. Revoke a key to disconnect its workers.</p>
+<ApiKeysPanel scope="worker" suggest="Worker" />
 
 <style>
   ul {
@@ -82,17 +70,6 @@
   .muted {
     color: var(--muted);
     font-size: 0.85rem;
-  }
-  .badge {
-    font-size: 0.75rem;
-    padding: 0.05rem 0.5rem;
-    border-radius: 1rem;
-    border: 1px solid var(--error);
-    color: var(--error);
-  }
-  .badge.live {
-    color: #4caf7d;
-    border-color: #4caf7d;
   }
   .error {
     color: var(--error);

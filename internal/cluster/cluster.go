@@ -1,53 +1,61 @@
 // Package cluster lets one Skein process hand HLS sessions to transcode
-// workers on other machines (ADR 0042). Workers share the media shares and
-// report to the api process over HTTP, so they need no database (ADR 0043).
-// The api process forwards session requests to the worker that owns the
-// session.
+// workers on other machines (ADR 0044). A worker dials out to the api process
+// with an admin-made key and holds one WebSocket open. The api process sends
+// its requests back down that connection, so a worker needs no open port, no
+// database and no address the api process can reach.
 package cluster
 
 import (
-	"context"
-	"crypto/subtle"
 	"net/http"
 	"strings"
 	"time"
 )
 
-// Paths of the worker's internal API.
+// Paths. ConnectPath is on the api process; the rest are served by a worker
+// over its connection and are not reachable any other way.
 const (
+	ConnectPath  = "/cluster/v1/connect"
 	SessionsPath = "/cluster/v1/sessions"
-	userHeader   = "X-Skein-User"
-	itemHeader   = "X-Skein-Item"
+	StatusPath   = "/cluster/v1/status"
+	ConfigPath   = "/cluster/v1/config"
+
+	// NameHeader carries the name a worker asks to be listed under.
+	NameHeader = "X-Skein-Worker"
+
+	userHeader = "X-Skein-User"
+	itemHeader = "X-Skein-Item"
 )
 
-// LiveFor is how long a worker stays eligible after its last heartbeat.
-const LiveFor = 30 * time.Second
+// PollEvery is how often the api process asks a worker for its load. A
+// worker that fails to answer is dropped.
+const PollEvery = 5 * time.Second
 
-// HeartbeatEvery is how often a worker reports in.
-const HeartbeatEvery = 10 * time.Second
+// Config is what the api process tells a worker to run with. The admin's
+// transcode settings reach a worker this way.
+type Config struct {
+	AheadSeconds int    `json:"aheadSeconds"`
+	Encoder      string `json:"encoder"`
+}
 
-// Worker is one transcode process that api processes may use.
-type Worker struct {
-	ID      string `json:"id"`
-	URL     string `json:"url"`
+// Status is a worker's load.
+type Status struct {
 	Encoder string `json:"encoder"`
 	Active  int    `json:"active"` // sessions it holds now
 }
 
-// Directory records workers and which worker holds which session.
-type Directory interface {
-	// Report upserts the worker's heartbeat.
-	Report(ctx context.Context, w Worker) error
-	// Live lists workers that reported within LiveFor.
-	Live(ctx context.Context) ([]Worker, error)
-	// Bind records that worker holds session id.
-	Bind(ctx context.Context, session, worker string) error
-	// Holder returns the worker that holds session id, if any.
-	Holder(ctx context.Context, session string) (Worker, bool, error)
+// Seen is a connected worker as the admin sees it.
+type Seen struct {
+	ID          string
+	Status      Status
+	ConnectedAt time.Time
 }
 
-// authorized reports whether r carries the cluster secret.
-func authorized(r *http.Request, secret string) bool {
-	got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	return secret != "" && subtle.ConstantTimeCompare([]byte(got), []byte(secret)) == 1
+// Roster lists the connected workers.
+type Roster interface {
+	All() []Seen
+}
+
+// bearer returns the key in an Authorization header.
+func bearer(r *http.Request) string {
+	return strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 }

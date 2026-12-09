@@ -40,15 +40,10 @@ type Services struct {
 	// Sessions starts and serves HLS sessions, here or on a worker (ADR 0042);
 	// nil when no process can transcode.
 	Sessions transcode.Engine
-	// Workers lists the transcode workers for the admin; nil unless
-	// SKEIN_CLUSTER_SECRET is set.
+	// Workers lists the connected transcode workers; nil without the api role.
 	Workers cluster.Roster
-	// ClusterRegistry takes worker heartbeats; nil unless this is an api
-	// process with SKEIN_CLUSTER_SECRET set.
-	ClusterRegistry http.Handler
-	// ClusterWorker answers other processes' session requests; nil unless
-	// this process is a transcode worker.
-	ClusterWorker http.Handler
+	// ClusterConnect takes worker connections (ADR 0044); nil without the api role.
+	ClusterConnect http.Handler
 	// Encoders reports the video encoders this server's ffmpeg has; nil
 	// without the transcode role.
 	Encoders *hwenc.Reporter

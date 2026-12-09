@@ -1,11 +1,9 @@
 package cluster
 
 import (
-	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -23,15 +21,17 @@ type beginResponse struct {
 	ID string `json:"id"`
 }
 
-// Handler is the worker side: it runs sessions for api processes that hold
-// the cluster secret.
-func Handler(e transcode.Engine, secret string) http.Handler {
+// Load reports how busy a worker is.
+type Load interface {
+	Active() int
+	Encoder() string
+}
+
+// Handler is the worker side. It is served only over the connection to the
+// api process, which authenticated when it was opened.
+func Handler(e transcode.Engine, load Load, onConfig func(Config)) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+SessionsPath, func(w http.ResponseWriter, r *http.Request) {
-		if !authorized(r, secret) {
-			http.Error(w, "cluster secret missing or wrong", http.StatusUnauthorized)
-			return
-		}
 		var req beginRequest
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
 			http.Error(w, "bad session request", http.StatusBadRequest)
@@ -43,37 +43,28 @@ func Handler(e transcode.Engine, secret string) http.Handler {
 			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(beginResponse{ID: id})
+		writeJSON(w, beginResponse{ID: id})
 	})
 	mux.HandleFunc("GET "+SessionsPath+"/{id}/{name}", func(w http.ResponseWriter, r *http.Request) {
-		if !authorized(r, secret) {
-			http.Error(w, "cluster secret missing or wrong", http.StatusUnauthorized)
-			return
-		}
 		o := transcode.Owner{User: r.Header.Get(userHeader), Item: r.Header.Get(itemHeader)}
 		e.Serve(w, r, o, r.PathValue("id"), r.PathValue("name"))
+	})
+	mux.HandleFunc("GET "+StatusPath, func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, Status{Encoder: load.Encoder(), Active: load.Active()})
+	})
+	mux.HandleFunc("PUT "+ConfigPath, func(w http.ResponseWriter, r *http.Request) {
+		var c Config
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&c); err != nil {
+			http.Error(w, "bad settings", http.StatusBadRequest)
+			return
+		}
+		onConfig(c)
+		w.WriteHeader(http.StatusNoContent)
 	})
 	return mux
 }
 
-// Announce reports the worker's state through send until ctx ends.
-func Announce(ctx context.Context, send func(context.Context, Worker) error, self Worker, active func() int, encoder func() string) {
-	report := func() {
-		self.Active, self.Encoder = active(), encoder()
-		if err := send(ctx, self); err != nil && ctx.Err() == nil {
-			slog.Warn("worker heartbeat failed", "err", err)
-		}
-	}
-	report()
-	t := time.NewTicker(HeartbeatEvery)
-	defer t.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-			report()
-		}
-	}
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
 }

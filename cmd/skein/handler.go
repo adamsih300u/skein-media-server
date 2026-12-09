@@ -19,12 +19,8 @@ func newHandler(svc services.Services) http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		httpserver.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	if svc.ClusterWorker != nil {
-		mux.Handle(cluster.SessionsPath, svc.ClusterWorker)
-		mux.Handle(cluster.SessionsPath+"/", svc.ClusterWorker)
-	}
-	if svc.ClusterRegistry != nil {
-		mux.Handle(cluster.WorkersPath, svc.ClusterRegistry)
+	if svc.ClusterConnect != nil {
+		mux.Handle(cluster.ConnectPath, svc.ClusterConnect)
 	}
 	if !svc.Info.Roles.Has(roles.API) {
 		return mux
