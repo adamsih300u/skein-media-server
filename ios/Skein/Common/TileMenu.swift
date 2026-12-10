@@ -26,11 +26,9 @@ private struct TileMenu: ViewModifier {
     let canDismiss: Bool
     @Environment(SessionManager.self) private var session
     @Environment(\.tileChanged) private var changed
-    @State private var played: Bool?
     @State private var favorite: Bool?
     @State private var failure: String?
 
-    private var isPlayed: Bool { played ?? tile.played }
     private var isFavorite: Bool { favorite ?? tile.favorite }
 
     func body(content: Content) -> some View {
@@ -48,13 +46,20 @@ private struct TileMenu: ViewModifier {
     }
 
     @ViewBuilder private var entries: some View {
+        // Both entries are always listed: unwatched also clears the resume point of a half-watched title.
         Button {
             run { service in
-                let data = try await service.setWatched(id: tile.id, watched: !isPlayed)
-                played = data.played
+                _ = try await service.setWatched(id: tile.id, watched: true)
             }
         } label: {
-            Label(isPlayed ? "Mark unwatched" : "Mark watched", systemImage: isPlayed ? "eye.slash" : "eye")
+            Label("Mark watched", systemImage: "eye")
+        }
+        Button {
+            run { service in
+                _ = try await service.setWatched(id: tile.id, watched: false)
+            }
+        } label: {
+            Label("Mark unwatched", systemImage: "eye.slash")
         }
         Button {
             run { service in

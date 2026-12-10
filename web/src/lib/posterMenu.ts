@@ -24,9 +24,10 @@ export function posterEntries(
 ): MenuItem[] {
   const entries: MenuItem[] = [];
   if (isWatchable(item.kind)) {
-    const played = data?.played ?? false;
-    const label = played ? "Mark unwatched" : FOLDERS.has(item.kind) ? "Mark all watched" : "Mark watched";
-    entries.push({ label, run: () => apply(setPlayed(item.id, !played)) });
+    // Both entries are always listed: unwatched also clears the resume point of a half-watched title.
+    const all = FOLDERS.has(item.kind) ? "all " : "";
+    entries.push({ label: `Mark ${all}watched`, run: () => apply(setPlayed(item.id, true)) });
+    entries.push({ label: `Mark ${all}unwatched`, run: () => apply(setPlayed(item.id, false)) });
   }
   const favorite = data?.isFavorite ?? false;
   entries.push({ label: favorite ? "Remove from favorites" : "Add to favorites", run: () => apply(setFavorite(item.id, !favorite)) });
