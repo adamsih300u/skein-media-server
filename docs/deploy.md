@@ -1,0 +1,91 @@
+# Deploy Skein
+
+Skein ships as one server plus optional workers. Pick the layout that fits your hardware.
+
+## Images
+
+All images come from `ghcr.io/adamsih300u/skein-media-server`.
+
+| Tag | CPU | Contents | Use for |
+| --- | --- | --- | --- |
+| `latest` | AMD64, ARM64 | Server, FFmpeg | The server. Transcode workers on any board. |
+| `rockchip` | ARM64 | Server, FFmpeg with RK3588 hardware encoding | Transcode workers on RK3588 boards. |
+| `speech` | AMD64 | `latest` plus the speech engine | Workers that transcode and analyse speech. |
+
+Pin a `sha-<commit>`, `rockchip-sha-<commit>` or `speech-sha-<commit>` tag to stay on one build.
+
+## Pick a layout
+
+| Layout | Transcodes on | Language analysis on | You deploy |
+| --- | --- | --- | --- |
+| Server only | Server | Not available | `latest` |
+| Server with the speech engine | Server | Server | `latest` and the `language-filter` Compose profile |
+| Server and transcode workers | Workers, then server | Not available | `latest`, then `rockchip` or `latest` workers |
+| Server and speech workers | Workers, then server | Speech workers | `latest`, then `speech` workers |
+
+You can combine the last two. Transcode workers without speech add capacity. Speech workers do both jobs.
+
+## Server
+
+1. Copy `compose.yaml` and `.env.example` to your host.
+2. Set the media folders in `.env`.
+3. Run `docker compose up -d`.
+4. Open port `8096` and create the first account.
+
+## Add transcode workers
+
+A worker dials the server. It opens no port, no database and keeps no files.
+
+Settings:
+
+- `SKEIN_API_URL`: the address of the server.
+- `SKEIN_API_KEY`: a worker key.
+
+Steps:
+
+1. Open **Admin > Workers**. Under **Worker keys**, enter a name and select **Create key**.
+2. Store the key as a secret in your cluster.
+3. Apply `deploy/k8s/skein-worker.yaml` for RK3588 nodes, or `deploy/k8s/skein-worker-amd64.yaml` for an AMD64 node.
+4. Mount your media at the same paths the server uses.
+
+The worker appears in **Admin > Workers** with its CPU and hardware encoders. A node name sets the worker ID, so a restart keeps the worker's settings.
+
+## Add speech to a worker
+
+Use the `speech` image with the AMD64 worker manifest. The image starts the speech engine beside the worker.
+
+1. Apply `deploy/k8s/skein-worker-amd64.yaml`. It uses the `speech` tag.
+2. Open **Admin > Workers**.
+3. Check that the worker shows the **Speech** badge.
+
+Details:
+
+- The badge shows while the engine answers. The server sends language analysis only to workers that show it.
+- The engine sizes its threads from the CPUs the pod may use. Set `SPEECH_THREADS` to override the count.
+- The model downloads when the pod starts. Allow about 1.5 GB of space and a few minutes.
+- Speech stops when a video starts on the same worker. It resumes from the last saved word.
+- Only AMD64 runs the speech engine.
+
+## Run speech on the server
+
+Use this layout when you have no speech worker. Language analysis runs on the server.
+
+1. Run `docker compose --profile language-filter up -d`.
+2. Open **Admin > Language filter** and mark titles to analyse.
+
+The server uses its own engine only while no speech worker is connected. Analysis on the server slows playback on a shared host. Set `SPEECH_THREADS` in `.env` to cap it. The default is 4.
+
+## Where each job runs
+
+| Job | First choice | Then | Last |
+| --- | --- | --- | --- |
+| Transcode | Least busy worker | Other workers | Server |
+| Language analysis | AMD64 speech worker | Other speech workers | Server engine |
+
+**Admin > Language filter** shows the node that runs each title.
+
+## Check your layout
+
+1. Open **Admin > Workers**. Each worker shows its CPU, encoders and Speech badge.
+2. Start a transcode. The worker's card shows it under converting.
+3. Start an analysis in **Admin > Language filter**. The job shows its node.
