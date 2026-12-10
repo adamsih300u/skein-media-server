@@ -72,6 +72,9 @@ func (s *Service) RegisterTile(spec TileSpec) (string, error) {
 			return "", err
 		}
 	}
+	if s.tileMissing(tag) {
+		go s.prewarmTile(tag, spec)
+	}
 	pruneMu.Lock()
 	due := now.Sub(prunedAt) > tilePruneEvery
 	if due {
