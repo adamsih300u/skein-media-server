@@ -4,7 +4,7 @@
   import { clock } from "../format";
   import { trackEntry } from "../music/entries";
   import type { QueueEntry } from "../music/queue";
-  import AddToPlaylist from "./AddToPlaylist.svelte";
+  import TrackMenu from "./TrackMenu.svelte";
 
   interface Props {
     tracks: Item[];
@@ -18,6 +18,21 @@
   }
   const { tracks, line, art, lines, onremove }: Props = $props();
 
+  let note = $state("");
+  let clear: ReturnType<typeof setTimeout> | undefined;
+  let menus: (TrackMenu | undefined)[] = [];
+
+  function announce(text: string): void {
+    note = text;
+    clearTimeout(clear);
+    clear = setTimeout(() => (note = ""), 3000);
+  }
+
+  function rightClick(e: MouseEvent, i: number): void {
+    e.preventDefault();
+    menus[i]?.openAt(e.clientX, e.clientY);
+  }
+
   const entries = $derived(tracks.map((t) => trackEntry(t, lines ? lines(t) : line, art)));
   const multiDisc = $derived(tracks.some((t) => (t.parentIndexNumber ?? 1) > 1));
   const playing = (id: string): boolean => music.entry?.id === id && !music.paused;
@@ -27,19 +42,17 @@
 
 <ol>
   {#each tracks as t, i (t.id)}
-    <li class:now={music.entry?.id === t.id}>
+    <li class:now={music.entry?.id === t.id} oncontextmenu={(e) => rightClick(e, i)}>
       <button class="row" onclick={() => music.play(entries, i)}>
         <span class="n">{playing(t.id) ? "♪" : num(t, i)}</span>
         <span class="t">{t.name}</span>
         <span class="d">{clock(t.durationMs ?? 0)}</span>
       </button>
-      <button class="link q" title="Play next" aria-label="Play next" onclick={() => entries[i] && music.playNext([entries[i]])}>⤵</button>
-      <button class="link q" title="Add to end of queue" aria-label="Add to queue" onclick={() => entries[i] && music.enqueue([entries[i]])}>＋</button>
-      <AddToPlaylist itemIds={[t.id]} />
-      {#if onremove}<button class="link q" aria-label="Remove from playlist" onclick={() => onremove(i)}>✕</button>{/if}
+      <TrackMenu bind:this={menus[i]} trackId={t.id} entry={entries[i]} onremove={onremove ? () => onremove(i) : undefined} onnote={announce} />
     </li>
   {/each}
 </ol>
+<p class="note" role="status">{note}</p>
 
 <style>
   ol {
@@ -78,7 +91,14 @@
   .now .t {
     color: var(--accent);
   }
-  .q {
+  li:hover :global(.more),
+  li:focus-within :global(.more) {
+    opacity: 1;
+  }
+  .note {
+    min-height: 1.2rem;
+    margin: 0.5rem 0 0;
     color: var(--muted);
+    font-size: 0.85rem;
   }
 </style>

@@ -37,6 +37,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Title pages (synopsis, cast, extras) | yes | built, awaiting TestFlight check | no | Roku: synopsis, cast and extras built, awaiting check |
 | Favorites and watched marks | yes | built (long-press menu on posters), awaiting TestFlight check | no | Roku: built, awaiting check |
 | Playlists and play queue | yes | no | no | Roku: play, queue and add to a playlist built, awaiting check; playlists are made on web |
+| Track menu: one More button per track (also right click) with Play next, Add to queue, Add to playlist, Remove from playlist | built, awaiting check | no (iPhone has no queue yet) | no (no app yet) | Roku: play, queue and add to a playlist built, awaiting check |
 | Recommendations between users | yes | no | no | Roku: built, awaiting check |
 | Chapters and bookmarks | yes | no | no | Roku: built, awaiting check |
 | User settings, Account tab (viewing time, recommendations, Wrapped) and Login tab (password, music app password; sign in a TV is built on iPhone) | yes | no (the iPhone has the TV sign-in only; password and preferences stay on web) | no | Roku: no (passwords and preferences stay on web) |
