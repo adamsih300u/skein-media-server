@@ -47,7 +47,7 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	}
 	src := f.Source(limit)
 	src.AudioPick = s.audioPick(ctx, req.Body.AudioIndex, src.Streams)
-	heard, err := s.filtering(ctx, f)
+	heard, err := s.filtering(ctx, f, req.Body.LanguageFilter)
 	if err != nil {
 		return nil, err
 	}
@@ -61,6 +61,11 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	}
 	s.delivering(ctx, f.ID, plan)
 	body := planBody(f, plan, hls)
+	if body.StreamUrl != nil && req.Body.LanguageFilter != nil && !*req.Body.LanguageFilter {
+		// The stream endpoint filters by the account setting unless told otherwise.
+		url := *body.StreamUrl + "?languageFilter=false"
+		body.StreamUrl = &url
+	}
 	if heard.Mark != langjobs.Off {
 		mark := apitypes.LanguageMark(heard.Mark)
 		body.LanguageFilter = &mark
@@ -72,13 +77,14 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 }
 
 // filtering is what the language filter does with f for the caller. Extras are
-// never filtered and carry no mark.
-func (s *Server) filtering(ctx context.Context, f catalog.File) (langjobs.Playback, error) {
+// never filtered and carry no mark. want is the caller's choice for this
+// playback; nil follows the account setting.
+func (s *Server) filtering(ctx context.Context, f catalog.File, want *bool) (langjobs.Playback, error) {
 	p, ok := auth.FromContext(ctx)
 	if !ok || f.Extra || f.Kind.IsAudio() {
 		return langjobs.Playback{}, nil
 	}
-	return s.Language.ForPlayback(ctx, p.UserID, f.ID)
+	return s.Language.ForPlaybackAs(ctx, p.UserID, f.ID, want)
 }
 
 func planBody(f catalog.File, plan playback.Plan, hls string) apitypes.PlaybackPlan {

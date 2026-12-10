@@ -31,6 +31,15 @@ final class PlayerModel {
     /// How the server is delivering this item, for the statistics panel.
     private(set) var plan: PlaybackPlan?
     var showsStats = false
+    /// Your filter choice for this playback; nil follows the account setting.
+    private var filterChoice: Bool?
+
+    /// Whether the language filter is on, for titles it covers; nil hides the switch.
+    /// Once you turn it off here, the switch stays so you can turn it back on.
+    var languageFilter: Bool? {
+        guard let mark = plan?.languageFilter else { return nil }
+        return mark == .filtered || filterChoice != nil ? mark == .filtered : nil
+    }
 
     var isAudioOnly: Bool { tile.kind == .track || tile.kind == .part }
 
@@ -64,6 +73,13 @@ final class PlayerModel {
         power.onChange = { [weak self] _ in self?.retune() }
         setUpRemoteCommands()
         await load(audioIndex: nil, resumeAt: tile.fromStart ? 0 : nil)
+    }
+
+    /// Switching the filter asks the server for a new plan and keeps the position.
+    func selectLanguageFilter(_ on: Bool) {
+        filterChoice = on
+        let at = position
+        Task { await load(audioIndex: audioIndex, resumeAt: at) }
     }
 
     func close() {
@@ -154,7 +170,8 @@ final class PlayerModel {
         phase = .loading
         do {
             let source = try await session.playbackSource(
-                itemID: tile.id, audioIndex: audioIndex, maxHeight: tuning.maxVideoHeight)
+                itemID: tile.id, audioIndex: audioIndex, languageFilter: filterChoice,
+                maxHeight: tuning.maxVideoHeight)
             await open(source, resumeAt: resumeAt)
         } catch is CancellationError {
             // The player closed while loading.

@@ -300,6 +300,7 @@ namespace Api
     interface PlaybackRequest
         capabilities as PlaybackCaps
         optional audioIndex as integer
+        optional languageFilter as boolean
     end interface
     interface Playlist
         id as string

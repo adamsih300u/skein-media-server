@@ -1259,6 +1259,11 @@ paths:
         - apiKeyQuery: []
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: languageFilter
+          in: query
+          required: false
+          description: Send the value you gave to the playback plan, so the file is served the way the plan says
+          schema: { type: boolean }
       responses:
         "200":
           description: The whole file
@@ -3152,6 +3157,9 @@ components:
           type: integer
           minimum: 0
           description: Stream index of the audio track to play; the file's default when omitted
+        languageFilter:
+          type: boolean
+          description: Turns the language filter on or off for this playback only; your account setting when omitted
     SubtitleFormat:
       type: string
       enum: [vtt, srt]

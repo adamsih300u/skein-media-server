@@ -47,6 +47,8 @@
   // The viewer's choices. A new audio track needs a new plan, and carries the
   // position over; subtitles are text laid over whichever plan is playing.
   let audioIndex = $state<number | undefined>();
+  // The filter for this playback only; undefined follows the account setting.
+  let filterChoice = $state<boolean | undefined>();
   let subIndex = $state<number | null>(null);
   let cueText = $state("");
   let subChosen = false; // once you pick, the server's starting track no longer applies
@@ -97,8 +99,9 @@
     plan = null;
     if (attempt === 0) problem = null;
     const wanted = audioIndex; // read here: reads inside .then() are not tracked, so a new pick would not re-plan
+    const filter = filterChoice;
     browserCapabilities()
-      .then((caps) => planPlayback(id, caps, wanted))
+      .then((caps) => planPlayback(id, caps, wanted, filter))
       .then(
         (p) => {
           if (!live) return;
@@ -213,6 +216,19 @@
     audioIndex = index;
   }
 
+  // The audio menu offers the switch for a title the filter covers, and keeps
+  // it once you have turned the filter off. Undefined hides the row.
+  const filterRow = $derived.by((): boolean | undefined => {
+    const mark = plan?.languageFilter;
+    if (!mark) return undefined;
+    return mark === "filtered" || filterChoice !== undefined ? mark === "filtered" : undefined;
+  });
+
+  function chooseFilter(on: boolean): void {
+    startAt = video?.currentTime ?? null;
+    filterChoice = on;
+  }
+
   function start(): void {
     if (!video || room) return;
     if (resumeSec) video.currentTime = resumeSec;
@@ -259,11 +275,13 @@
     audio={plan?.audioTracks ?? []}
     subtitles={plan?.subtitleTracks ?? []}
     audioIndex={plan?.audioIndex}
+    languageFilter={filterRow}
     {subIndex}
     stats={showStats}
     {chapters}
     awake={idle.awake || ctl.paused}
     onaudio={chooseAudio}
+    onfilter={chooseFilter}
     onsub={chooseSubtitle}
     onstats={() => (showStats = !showStats)}
     onclose={() => dialog?.close()}

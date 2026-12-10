@@ -54,6 +54,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Copy API keys and the app password again (ADR 0025) | built, awaiting check | no (keys are managed on web) | no (same) | no (same) |
 | Server keys and scan keys (Admin, ADR 0035) | built | no (admin tool, made once on web) | no (same) | no (same) |
 | Language filter: mutes and the Not filtered mark (server side, ADR 0026) | built, awaiting check | built, awaiting TestFlight check | no (no app yet; Jellyfin apps get mutes, no mark) | Roku: built, awaiting check |
+| Language filter switch in the audio menu: turn it off or on for one playback; your account setting stays the default (server side, `languageFilter` on the playback request) | built, awaiting check | built, awaiting TestFlight check | no (no app yet) | no: Roku has no audio menu row for it yet, issue to add it; Jellyfin apps keep your account setting |
 | Language filter admin: queue, words, review, per user | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Listed words blanked in subtitles (server side, ADR 0038) | yes | yes | n/a (no app yet; Jellyfin apps get blanked tracks only where they use the native subtitle endpoint) | yes |
 | Subtitle delay per title, set by the admin (server side, ADR 0039) | yes | yes | n/a (no app yet; Jellyfin apps get shifted tracks from the native subtitle endpoint) | yes |

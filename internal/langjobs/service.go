@@ -68,12 +68,22 @@ type Playback struct {
 // ForPlayback decides how user hears item. A title that is not analysed, or
 // whose file changed since, is NotFiltered. A nil Service filters nobody.
 func (s *Service) ForPlayback(ctx context.Context, user, item uuid.UUID) (Playback, error) {
+	return s.ForPlaybackAs(ctx, user, item, nil)
+}
+
+// ForPlaybackAs is ForPlayback with the person's choice for this playback.
+// want false plays the title unfiltered; nil or true follows the account
+// setting, so a person whose filter is off stays unfiltered.
+func (s *Service) ForPlaybackAs(ctx context.Context, user, item uuid.UUID, want *bool) (Playback, error) {
 	if s == nil {
 		return Playback{}, nil
 	}
 	on, err := s.q.UserLanguageFilter(ctx, user)
 	if err != nil || !on {
 		return Playback{}, err
+	}
+	if want != nil && !*want {
+		return Playback{Mark: NotFiltered}, nil
 	}
 	mutes, err := s.Mutes(ctx, item)
 	if errors.Is(err, ErrNotFound) {

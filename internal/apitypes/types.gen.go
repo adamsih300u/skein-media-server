@@ -2089,6 +2089,9 @@ type PlaybackRequest struct {
 	// AudioIndex Stream index of the audio track to play; the file's default when omitted
 	AudioIndex   *int         `json:"audioIndex,omitempty"`
 	Capabilities PlaybackCaps `json:"capabilities"`
+
+	// LanguageFilter Turns the language filter on or off for this playback only; your account setting when omitted
+	LanguageFilter *bool `json:"languageFilter,omitempty"`
 }
 
 // Playlist defines model for Playlist.
@@ -2780,6 +2783,12 @@ type GetItemImageParams struct {
 	Tag       *string `form:"tag,omitempty" json:"tag,omitempty"`
 }
 
+// GetItemStreamParams defines parameters for GetItemStream.
+type GetItemStreamParams struct {
+	// LanguageFilter Send the value you gave to the playback plan, so the file is served the way the plan says
+	LanguageFilter *bool `form:"languageFilter,omitempty" json:"languageFilter,omitempty"`
+}
+
 // GetSubtitleParams defines parameters for GetSubtitle.
 type GetSubtitleParams struct {
 	Format *SubtitleFormat `form:"format,omitempty" json:"format,omitempty"`
@@ -3182,7 +3191,7 @@ type ServerInterface interface {
 	ScrobbleTrack(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetItemStream The file itself, with byte-range support (direct play)
 	// (GET /items/{id}/stream)
-	GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetItemStreamParams)
 	// SetSubtitleDelay Show a title's subtitles later or earlier (admin)
 	// (PUT /items/{id}/subtitle-delay)
 	SetSubtitleDelay(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -5129,8 +5138,24 @@ func (siw *ServerInterfaceWrapper) GetItemStream(w http.ResponseWriter, r *http.
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetItemStreamParams
+
+	// ------------- Optional query parameter "languageFilter" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "languageFilter", r.URL.Query(), &params.LanguageFilter, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "languageFilter"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "languageFilter", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetItemStream(w, r, id)
+		siw.Handler.GetItemStream(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10506,7 +10531,8 @@ func (response ScrobbleTrack404JSONResponse) VisitScrobbleTrackResponse(w http.R
 }
 
 type GetItemStreamRequestObject struct {
-	Id openapi_types.UUID `json:"id"`
+	Id     openapi_types.UUID `json:"id"`
+	Params GetItemStreamParams
 }
 
 type GetItemStreamResponseObject interface {
@@ -17711,10 +17737,11 @@ func (sh *strictHandler) ScrobbleTrack(w http.ResponseWriter, r *http.Request, i
 }
 
 // GetItemStream operation middleware
-func (sh *strictHandler) GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+func (sh *strictHandler) GetItemStream(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetItemStreamParams) {
 	var request GetItemStreamRequestObject
 
 	request.Id = id
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.GetItemStream(ctx, request.(GetItemStreamRequestObject))

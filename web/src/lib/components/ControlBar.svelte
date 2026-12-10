@@ -23,6 +23,8 @@
     subtitles: MediaStream[];
     /** Stream index of the audio now playing. */
     audioIndex: number | undefined;
+    /** Whether the language filter is on; undefined hides the switch. */
+    languageFilter: boolean | undefined;
     /** Stream index of the subtitles now showing; null for off. */
     subIndex: number | null;
     stats: boolean;
@@ -30,11 +32,12 @@
     /** Shown while the viewer is active (or playback is paused). */
     awake: boolean;
     onaudio: (index: number) => void;
+    onfilter: (on: boolean) => void;
     onsub: (index: number | null) => void;
     onstats: () => void;
     onclose: () => void;
   }
-  const { ctl, name, detail, logo, audio, subtitles, audioIndex, subIndex, stats, chapters, awake, onaudio, onsub, onstats, onclose }: Props = $props();
+  const { ctl, name, detail, logo, audio, subtitles, audioIndex, languageFilter, subIndex, stats, chapters, awake, onaudio, onfilter, onsub, onstats, onclose }: Props = $props();
 
   type Menu = "cc" | "audio" | "more";
   let open = $state<Menu | null>(null);
@@ -50,7 +53,10 @@
     { label: "Off", selected: subIndex === null, onpick: pick(() => onsub(null)) },
     ...subtitles.map((s) => ({ label: trackLabel(s), selected: subIndex === s.index, onpick: pick(() => onsub(s.index)) })),
   ]);
-  const audioItems = $derived<MenuItem[]>(audio.map((a) => ({ label: trackLabel(a), selected: audioIndex === a.index, onpick: pick(() => onaudio(a.index)) })));
+  const audioItems = $derived<MenuItem[]>([
+    ...audio.map((a) => ({ label: trackLabel(a), selected: audioIndex === a.index, onpick: pick(() => onaudio(a.index)) })),
+    ...(languageFilter === undefined ? [] : [{ label: "Language filter", selected: languageFilter, onpick: pick(() => onfilter(!languageFilter)) }]),
+  ]);
   const moreItems = $derived<MenuItem[]>([{ label: `${stats ? "Hide" : "Show"} stats`, selected: stats, onpick: pick(onstats) }]);
 
   // Clicking anywhere outside a menu closes it.

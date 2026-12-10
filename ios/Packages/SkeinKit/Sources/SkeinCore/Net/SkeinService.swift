@@ -162,9 +162,13 @@ public struct SkeinService: Sendable {
 
     // MARK: playback
 
-    public func planPlayback(id: String, capabilities: DeviceCapabilities, audioIndex: Int? = nil) async throws -> PlaybackPlan {
+    /// `languageFilter` turns the filter on or off for this playback; nil follows the account setting.
+    public func planPlayback(
+        id: String, capabilities: DeviceCapabilities, audioIndex: Int? = nil, languageFilter: Bool? = nil
+    ) async throws -> PlaybackPlan {
         try await call {
-            let body = Components.Schemas.PlaybackRequest(capabilities: capabilities.request(), audioIndex: audioIndex)
+            let body = Components.Schemas.PlaybackRequest(
+                capabilities: capabilities.request(), audioIndex: audioIndex, languageFilter: languageFilter)
             switch try await client.planPlayback(path: .init(id: id), body: .json(body)) {
             case .ok(let ok): return try ok.body.json
             default: throw SkeinError.server("Unexpected answer.")

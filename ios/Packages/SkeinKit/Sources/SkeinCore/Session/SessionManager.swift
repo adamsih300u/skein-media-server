@@ -85,13 +85,14 @@ public final class SessionManager {
     /// and headers for the player. The server converts only what this device
     /// cannot play.
     public func playbackSource(
-        itemID: String, audioIndex: Int? = nil, maxHeight: Int? = nil
+        itemID: String, audioIndex: Int? = nil, languageFilter: Bool? = nil, maxHeight: Int? = nil
     ) async throws -> PlaybackSource {
         guard case .signedIn(let account) = state, let service,
               let token = tokens.token(for: account.id) else { throw SkeinError.unauthorized }
         var capabilities = DeviceCapabilities.current
         capabilities.maxHeight = maxHeight
-        let plan = try await service.planPlayback(id: itemID, capabilities: capabilities, audioIndex: audioIndex)
+        let plan = try await service.planPlayback(
+            id: itemID, capabilities: capabilities, audioIndex: audioIndex, languageFilter: languageFilter)
         return try PlaybackSource.make(plan: plan, server: account.server, token: token)
     }
 

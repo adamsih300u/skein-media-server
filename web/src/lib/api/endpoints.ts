@@ -139,11 +139,19 @@ export const getPerson = async (id: string): Promise<PersonDetail> =>
 export const listItemExtras = async (id: string): Promise<Extra[]> =>
   unwrap(await api.GET("/items/{id}/extras", { params: { path: { id } } }));
 
-/** How to play an item or extra here: direct, or why not. `audioIndex` picks another audio track. */
-export async function planPlayback(id: string, capabilities: PlaybackCaps, audioIndex?: number): Promise<PlaybackPlan> {
+/**
+ * How to play an item or extra here: direct, or why not. `audioIndex` picks
+ * another audio track. `languageFilter` turns the filter on or off for this
+ * playback; leave it out to follow the account setting.
+ */
+export async function planPlayback(id: string, capabilities: PlaybackCaps, audioIndex?: number, languageFilter?: boolean): Promise<PlaybackPlan> {
   const res = await api.POST("/items/{id}/playback", {
     params: { path: { id } },
-    body: audioIndex === undefined ? { capabilities } : { capabilities, audioIndex },
+    body: {
+      capabilities,
+      ...(audioIndex === undefined ? {} : { audioIndex }),
+      ...(languageFilter === undefined ? {} : { languageFilter }),
+    },
   });
   if (res.response.status === 403) throw new ApiError(403, spentMessage(res.error as unknown as BudgetStatus)); // viewing budget used up
   return unwrap(res);

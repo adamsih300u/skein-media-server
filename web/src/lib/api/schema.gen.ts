@@ -2833,6 +2833,8 @@ export interface components {
             capabilities: components["schemas"]["PlaybackCaps"];
             /** @description Stream index of the audio track to play; the file's default when omitted */
             audioIndex?: number;
+            /** @description Turns the language filter on or off for this playback only; your account setting when omitted */
+            languageFilter?: boolean;
         };
         /**
          * @description WebVTT (vtt) or SubRip (srt)
@@ -5559,7 +5561,10 @@ export interface operations {
     };
     getItemStream: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Send the value you gave to the playback plan, so the file is served the way the plan says */
+                languageFilter?: boolean;
+            };
             header?: never;
             path: {
                 id: string;

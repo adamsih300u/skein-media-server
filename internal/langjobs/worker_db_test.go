@@ -100,6 +100,24 @@ func TestAnalyseAndMute(t *testing.T) {
 	if got.AudioFilter != "volume=0:enable='between(t,2.200,2.900)'" {
 		t.Fatalf("filter %q", got.AudioFilter)
 	}
+	// The person's choice for one playback: off plays the title unfiltered, on
+	// follows the account, and an account that is off stays off.
+	off, on := false, true
+	if p, err := s.ForPlaybackAs(ctx, user, item, &off); err != nil || p.Mark != langjobs.NotFiltered || p.AudioFilter != "" {
+		t.Fatalf("override off: %+v %v", p, err)
+	}
+	if p, err := s.ForPlaybackAs(ctx, user, item, &on); err != nil || p.Mark != langjobs.Filtered || p.AudioFilter != got.AudioFilter {
+		t.Fatalf("override on: %+v %v", p, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE users SET language_filter = false WHERE id = $1`, user); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := s.ForPlaybackAs(ctx, user, item, &on); err != nil || p.Mark != langjobs.Off {
+		t.Fatalf("account off, override on: %+v %v", p, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE users SET language_filter = true WHERE id = $1`, user); err != nil {
+		t.Fatal(err)
+	}
 	level := func(from string) string {
 		out, err := exec.Command(ffmpeg, "-ss", from, "-copyts", "-i", video, "-t", "0.3", "-vn",
 			"-af", got.AudioFilter+",volumedetect", "-f", "null", "-").CombinedOutput()

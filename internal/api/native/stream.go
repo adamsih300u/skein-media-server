@@ -29,7 +29,7 @@ func (s *Server) GetItemStream(ctx context.Context, req apitypes.GetItemStreamRe
 	if err != nil {
 		return nil, err
 	}
-	heard, err := s.filtering(ctx, f)
+	heard, err := s.filtering(ctx, f, req.Params.LanguageFilter)
 	if err != nil {
 		return nil, err
 	}
