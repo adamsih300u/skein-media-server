@@ -39,8 +39,8 @@
 
 {#if error}<p class="error">{error}</p>{/if}
 {#if view}
-  {#if !view.speechReady}
-    <p class="error">No speech engine is free, so titles wait. A worker with speech is busy with a video or none is connected. To use this server's engine, add <code>COMPOSE_PROFILES=language-filter</code> to <code>.env</code> and run <code>docker compose up -d --build</code>.</p>
+  {#if !view.speechConnected}
+    <p class="error">No speech worker is connected, so titles wait in the queue. Start a worker with speech, or see <code>docs/deploy.md</code> to run the engine on this server.</p>
   {/if}
   <p>Turn the filter on for a person in <strong>Admin &gt; Users</strong>.</p>
   <h2>Titles</h2>

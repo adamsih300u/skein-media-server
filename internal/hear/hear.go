@@ -42,3 +42,9 @@ type Engine interface {
 	// the file was not at fault.
 	Hear(ctx context.Context, req Request, sink Sink) error
 }
+
+// Presence is an Engine that can say whether an engine exists at all, busy or
+// free. The admin sees a notice only when none does.
+type Presence interface {
+	Present(ctx context.Context) bool
+}

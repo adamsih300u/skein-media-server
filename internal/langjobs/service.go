@@ -39,6 +39,15 @@ func (s *Service) SpeechReady(ctx context.Context) bool {
 	return s.Engine != nil && s.Engine.Ready(ctx)
 }
 
+// SpeechConnected says whether any engine exists, busy or free. Titles queue
+// while it is busy; only a missing engine needs the admin.
+func (s *Service) SpeechConnected(ctx context.Context) bool {
+	if p, ok := s.Engine.(hear.Presence); ok {
+		return p.Present(ctx)
+	}
+	return s.SpeechReady(ctx)
+}
+
 // Mark says what the filter does for one user and title.
 type Mark string
 

@@ -2364,10 +2364,11 @@ components:
         node: { type: string, description: "Name of the machine that hears the title now; empty unless the title is running" }
     LanguageFilter:
       type: object
-      required: [settings, speechReady, titles]
+      required: [settings, speechReady, speechConnected, titles]
       properties:
         settings: { $ref: "#/components/schemas/LanguageSettings" }
         speechReady: { type: boolean, description: "A speech engine answers: on this server or on a worker that is free" }
+        speechConnected: { type: boolean, description: "A speech engine exists: on this server or on a worker, busy or free. When false, titles wait for one to connect." }
         titles: { type: array, items: { $ref: "#/components/schemas/LanguageTitle" } }
     LanguageTitleChange:
       type: object

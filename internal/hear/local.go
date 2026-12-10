@@ -22,6 +22,9 @@ type Local struct {
 // Ready implements Engine.
 func (l Local) Ready(ctx context.Context) bool { return l.Speech.Ready(ctx) }
 
+// Present implements Presence. One local service is either there or not.
+func (l Local) Present(ctx context.Context) bool { return l.Ready(ctx) }
+
 // Hear implements Engine.
 func (l Local) Hear(ctx context.Context, req Request, sink Sink) error {
 	if err := os.MkdirAll(l.Scratch, 0o700); err != nil {

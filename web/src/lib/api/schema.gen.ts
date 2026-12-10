@@ -2132,6 +2132,8 @@ export interface components {
             settings: components["schemas"]["LanguageSettings"];
             /** @description A speech engine answers: on this server or on a worker that is free */
             speechReady: boolean;
+            /** @description A speech engine exists: on this server or on a worker, busy or free. When false, titles wait for one to connect. */
+            speechConnected: boolean;
             titles: components["schemas"]["LanguageTitle"][];
         };
         LanguageTitleChange: {

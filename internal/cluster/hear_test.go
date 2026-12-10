@@ -73,6 +73,9 @@ func TestHearWaitsForBusyWorker(t *testing.T) {
 	if h.Ready(context.Background()) {
 		t.Fatal("ready while the only worker with speech plays a video")
 	}
+	if !h.Present(context.Background()) {
+		t.Fatal("a busy worker with speech is still connected")
+	}
 	err := h.Hear(context.Background(), hear.Request{Path: "/x.mkv"}, hear.Sink{Word: func(langfilter.Heard) {}})
 	if !errors.Is(err, hear.ErrMoved) || local.heard.Load() != 0 {
 		t.Fatalf("err %v, local heard %d", err, local.heard.Load())
@@ -88,6 +91,13 @@ func TestHearFallsBackWithoutWorkers(t *testing.T) {
 	}
 	if err := h.Hear(context.Background(), hear.Request{Path: "/x.mkv"}, hear.Sink{Word: func(langfilter.Heard) {}}); err != nil || local.heard.Load() != 1 {
 		t.Fatalf("err %v, local heard %d", err, local.heard.Load())
+	}
+}
+
+func TestPresentIsFalseWithoutAnyEngine(t *testing.T) {
+	pool, _ := api(t)
+	if (Hearer{Pool: pool}).Present(context.Background()) {
+		t.Fatal("present with no worker and no local engine")
 	}
 }
 

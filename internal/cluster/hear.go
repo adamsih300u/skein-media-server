@@ -61,6 +61,15 @@ func (h Hearer) Ready(ctx context.Context) bool {
 	return !any && h.Local != nil && h.Local.Ready(ctx)
 }
 
+// Present implements hear.Presence: a worker with speech is connected, busy or
+// free, or this server's own engine answers.
+func (h Hearer) Present(ctx context.Context) bool {
+	if _, any := h.Pool.speakers(); any {
+		return true
+	}
+	return h.Local != nil && h.Local.Ready(ctx)
+}
+
 // Hear implements hear.Engine.
 func (h Hearer) Hear(ctx context.Context, req hear.Request, sink hear.Sink) error {
 	free, any := h.Pool.speakers()

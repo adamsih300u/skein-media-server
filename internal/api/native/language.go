@@ -27,6 +27,7 @@ func (s *Server) GetLanguageFilter(ctx context.Context, _ apitypes.GetLanguageFi
 	}
 	out := apitypes.GetLanguageFilter200JSONResponse{
 		Settings: languageSettings(set), SpeechReady: s.Language.SpeechReady(ctx),
+		SpeechConnected: s.Language.SpeechConnected(ctx),
 		Titles: make([]apitypes.LanguageTitle, len(jobs)),
 	}
 	for i, j := range jobs {
