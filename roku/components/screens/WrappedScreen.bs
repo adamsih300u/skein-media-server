@@ -1,0 +1,106 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/theme.gen.bs"
+import "pkg:/source/lib/wrappedSlides.bs"
+
+' Your year of plays as a story: each slide advances by itself.
+' Left and Right move between slides, Play/Pause holds one, Back closes.
+sub init()
+    colors = Theme.colors()
+    m.kicker = m.top.findNode("kicker")
+    m.kicker.color = colors.accent
+    m.big = m.top.findNode("big")
+    m.lines = m.top.findNode("lines")
+    m.art = m.top.findNode("art")
+    m.hint = m.top.findNode("hint")
+    m.hint.color = colors.muted
+    m.hint.text = "Left and Right: move   Play/Pause: hold   Back: close"
+    m.status = m.top.findNode("status")
+    m.advance = m.top.findNode("advance")
+    m.advance.observeField("fire", "goNext")
+    m.slides = []
+    m.at = 0
+    m.paused = false
+    m.top.observeField("shown", "onShown")
+    m.top.observeField("closing", "onClosing")
+end sub
+
+sub onShown()
+    m.top.setFocus(true)
+    if m.slides.count() > 0 then return
+    m.status.text = "Loading..."
+    send(Api.getWrapped(), "onWrapped")
+end sub
+
+sub onWrapped(event as object)
+    result = event.getData()
+    if m.top.closing then return
+    if result.status = 403
+        m.status.text = "Wrapped is off for your account. Turn it on in User settings on the web. Press Back."
+        return
+    end if
+    if result.status <> 200
+        m.status.text = failure(result) + " Press Back."
+        return
+    end if
+    m.slides = WrappedSlides.build(result.body)
+    if m.slides.count() = 0
+        m.status.text = "Nothing played in " + result.body.year.ToStr() + " yet. Press Back."
+        return
+    end if
+    m.status.text = ""
+    show(0)
+end sub
+
+sub show(index as integer)
+    m.at = index
+    slide = m.slides[index]
+    m.kicker.text = UCase(slide.kicker)
+    m.big.text = slide.big
+    m.lines.text = slide.lines.join(Chr(10))
+    ' Lists with no headline start higher.
+    if slide.big = ""
+        m.lines.translation = [160, 230]
+    else
+        m.lines.translation = [160, 520]
+    end if
+    m.art.visible = false
+    if slide.artId <> invalid
+        m.art.uri = m.global.server + Api.getItemImage(slide.artId, "primary").path + "?maxWidth=480"
+        m.art.visible = true
+    end if
+    restartTimer()
+end sub
+
+sub restartTimer()
+    m.advance.control = "stop"
+    if m.paused or m.at >= m.slides.count() - 1 then return
+    m.advance.duration = m.slides[m.at].seconds
+    m.advance.control = "start"
+end sub
+
+sub goNext()
+    if m.at < m.slides.count() - 1 then show(m.at + 1)
+end sub
+
+sub onClosing()
+    m.advance.control = "stop"
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press or m.slides.count() = 0 then return false
+    if key = "right" or key = "OK" or key = "fastforward"
+        goNext()
+        return true
+    end if
+    if key = "left" or key = "rewind"
+        if m.at > 0 then show(m.at - 1)
+        return true
+    end if
+    if key = "play"
+        m.paused = not m.paused
+        restartTimer()
+        return true
+    end if
+    return false
+end function

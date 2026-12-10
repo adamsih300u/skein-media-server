@@ -1,0 +1,89 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/format.bs"
+
+' Turns a Wrapped reply into the slides of the story, in the web's order
+' (web/src/lib/story/slides.ts). Slides with nothing to show are left out.
+namespace WrappedSlides
+    interface Slide
+        kicker as string
+        big as string
+        lines as string[]
+        optional artId as string
+        seconds as integer
+    end interface
+
+    function build(w as Api.Wrapped) as WrappedSlides.Slide[]
+        slides = []
+        if w.plays = 0 then return slides
+        slides.push(make("Skein", "Your " + w.year.ToStr() + " Wrapped", ["Let's look back."], "", 4))
+
+        hours = w.minutes \ 60
+        total = hours.ToStr() + " hours"
+        if hours = 0 then total = w.minutes.ToStr() + " minutes"
+        days = noun(w.activeDays, "day")
+        slides.push(make("This year you spent", total, ["listening and watching, across " + w.plays.ToStr() + " plays on " + days + "."], "", 7))
+
+        if w.longestStreak >= 2 or w.busiestDay <> invalid
+            lines = []
+            if w.busiestDay <> invalid
+                lines.push("Your busiest day was " + Format.monthDay(w.busiestDay.date) + ", with " + w.busiestDay.plays.ToStr() + " plays.")
+            end if
+            slides.push(make("Your longest streak", noun(w.longestStreak, "day") + " in a row", lines, "", 6))
+        end if
+
+        if w.artists.count() > 0
+            artist = w.artists[0]
+            slides.push(make("Your top artist", artist.name, [artist.plays.ToStr() + " plays"], artist.artId, 7))
+        end if
+        addList(slides, "Your top songs", w.tracks, 5, 8)
+        if w.genres.count() > 0
+            lines = []
+            for i = 0 to Min(w.genres.count(), 5) - 1
+                lines.push(w.genres[i].name + "  " + w.genres[i].plays.ToStr() + " plays")
+            end for
+            slides.push(make("Your sound", "", lines, "", 6))
+        end if
+        addList(slides, "On screen", w.screen, 3, 7)
+        addList(slides, "Books finished", w.books, 5, 7)
+        for each insight in w.insights
+            art = ""
+            if insight.artId <> invalid then art = insight.artId
+            slides.push(make(insight.title, insight.headline, [insight.detail], art, 7))
+        end for
+
+        lines = []
+        if w.artists.count() > 0 then lines.push("Top artist  " + w.artists[0].name)
+        if w.tracks.count() > 0 then lines.push("Top song  " + w.tracks[0].name)
+        if w.genres.count() > 0 then lines.push("Top genre  " + w.genres[0].name)
+        slides.push(make("Your " + w.year.ToStr() + " in short", Format.listened(w.minutes), lines, "", 9))
+        return slides
+    end function
+
+    sub addList(slides as object, kicker as string, entries as object, limit as integer, seconds as integer)
+        if entries.count() = 0 then return
+        lines = []
+        for i = 0 to Min(entries.count(), limit) - 1
+            line = (i + 1).ToStr() + "  " + entries[i].name
+            detail = entries[i].detail
+            if detail <> "" and detail <> "movie" and detail <> "series" then line = line + "  " + detail
+            lines.push(line)
+        end for
+        slides.push(make(kicker, "", lines, entries[0].artId, seconds))
+    end sub
+
+    function make(kicker as string, big as string, lines as object, artId as string, seconds as integer) as WrappedSlides.Slide
+        slide = { kicker: kicker, big: big, lines: lines, seconds: seconds } as WrappedSlides.Slide
+        if artId <> "" then slide.artId = artId
+        return slide
+    end function
+
+    function noun(count as integer, word as string) as string
+        if count = 1 then return "1 " + word
+        return count.ToStr() + " " + word + "s"
+    end function
+
+    function Min(a as integer, b as integer) as integer
+        if a < b then return a
+        return b
+    end function
+end namespace

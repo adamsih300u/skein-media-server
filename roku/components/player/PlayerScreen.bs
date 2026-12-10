@@ -43,6 +43,7 @@ end sub
 function planRequest() as Api.PlaybackRequest
     request = { capabilities: Device.capabilities() } as Api.PlaybackRequest
     if m.audioIndex <> invalid then request.audioIndex = m.audioIndex
+    if m.filterChoice <> invalid then request.languageFilter = m.filterChoice
     return request
 end function
 

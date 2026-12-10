@@ -66,6 +66,7 @@ namespace Tiles
         lists = { "mixes": "Mixes", "playlists": "Playlists", "stations": "Radio", "podcasts": "Podcasts" }
         if lists.doesExist(data.kind) then return { screen: "ListScreen", params: { source: data.kind, title: lists[data.kind] } }
         if data.kind = "liveTv" then return { screen: "GuideScreen", params: {} }
+        if data.kind = "wrapped" then return { screen: "WrappedScreen", params: {} }
         if data.kind = "nowPlaying" then return { screen: "NowPlayingScreen", params: {} }
         if data.kind = "track" then return { screen: "NowPlayingScreen", params: { track: data } }
         if data.kind = "artist" then return grid(data.name, { "parentId": data.id, "sort": "year" })

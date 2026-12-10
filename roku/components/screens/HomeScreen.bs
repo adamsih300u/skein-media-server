@@ -66,7 +66,8 @@ sub onLibraries(event as object)
         if entry.homeRow then rows.push(entry)
     end for
     m.rowLibraries = rows
-    m.waiting = rows.count() + 5
+    m.waiting = rows.count() + 6
+    send(Api.getPreferences(), "onPreferences")
     send(Api.getLiveGuide(), "onGuide", invalid, { "hours": 1 })
     send(Api.listPodcasts(), "onPodcasts")
     send(Api.resumeItems(), "onRow", invalid, { "limit": 20 }, "resume")
@@ -75,6 +76,14 @@ sub onLibraries(event as object)
     for each entry in m.rowLibraries
         send(Api.latestItems(), "onRow", invalid, { "libraryId": entry.id, "limit": 20 }, entry.id)
     end for
+end sub
+
+' The Wrapped tile shows when you have not opted out.
+sub onPreferences(event as object)
+    result = event.getData()
+    m.wrapped = false
+    if result.status = 200 then m.wrapped = result.body.wrapped
+    settle()
 end sub
 
 ' The podcasts tile shows only when an admin has turned them on for you.
@@ -125,6 +134,7 @@ sub render()
     end for
     if m.liveTv then browse.push(Tiles.node("Live TV", "", "", { kind: "liveTv" }))
     if m.podcasts then browse.push(Tiles.node("Podcasts", "", "", { kind: "podcasts" }))
+    if m.wrapped then browse.push(Tiles.node("Wrapped", "", "", { kind: "wrapped" }))
     if m.global.audio.now <> invalid
         if m.global.audio.now.active then browse.unshift(Tiles.node("Now playing", "", "", { kind: "nowPlaying" }))
     end if

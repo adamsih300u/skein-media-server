@@ -18,6 +18,24 @@ namespace Format
         return (mins \ 60).ToStr() + "h " + (mins mod 60).ToStr() + "m"
     end function
 
+    ' 5 h 12 min, 42 min.
+    function listened(minutes as integer) as string
+        hours = minutes \ 60
+        rest = minutes mod 60
+        if hours = 0 then return rest.ToStr() + " min"
+        if rest = 0 then return hours.ToStr() + " h"
+        return hours.ToStr() + " h " + rest.ToStr() + " min"
+    end function
+
+    ' December 5, from 2026-12-05.
+    function monthDay(isoDate as string) as string
+        names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+        month = Val(Mid(isoDate, 6, 2), 10)
+        day = Val(Mid(isoDate, 9, 2), 10)
+        if month < 1 or month > 12 then return isoDate
+        return names[month - 1] + " " + day.ToStr()
+    end function
+
     ' The clock time a video with this much left ends: 9:42 PM.
     function endsAt(leftMs as integer) as string
         when = CreateObject("roDateTime")

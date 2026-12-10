@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="WrappedScreen" extends="BaseScreen">
+    <children>
+        <Label id="kicker" translation="[160, 150]" width="1000" font="font:MediumBoldSystemFont" />
+        <Label id="big" translation="[160, 230]" width="1000" wrap="true" maxLines="3" lineSpacing="6" font="font:LargeBoldSystemFont" />
+        <Label id="lines" translation="[160, 520]" width="1000" wrap="true" maxLines="8" lineSpacing="14" font="font:MediumSystemFont" />
+        <Poster id="art" translation="[1240, 200]" width="480" height="480" loadDisplayMode="scaleToFit" visible="false" />
+        <Label id="hint" translation="[160, 980]" width="1600" font="font:SmallSystemFont" />
+        <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="4" font="font:MediumSystemFont" />
+        <Timer id="advance" />
+    </children>
+</component>

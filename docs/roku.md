@@ -30,6 +30,15 @@ Anyone using this Roku can switch to any account on it, with no PIN. Don't add a
 
 To remove an account, switch to it, press **\*** and choose **Sign out**.
 
+## Wrapped
+Open **Wrapped** in the Libraries row. The tile shows unless you turned Wrapped off in User settings on the web.
+
+| To | Press |
+|----|-------|
+| Next or previous slide | **Right** / **Left** |
+| Hold or release a slide | **Play/Pause** |
+| Close | **Back** |
+
 ## While a video plays
 | To | Press |
 |----|-------|
@@ -37,7 +46,7 @@ To remove an account, switch to it, press **\*** and choose **Sign out**.
 | Pause or play | **Play/Pause** |
 | Skip back or forward | **Left** / **Right**, or **Rewind** / **Fast forward** |
 | Replay the last few seconds | **Instant replay** |
-| Pick an audio track or chapter, start over, or play the next episode | **Up** |
+| Pick an audio track or chapter, turn the language filter on or off for this video, start over, or play the next episode | **Up** |
 | Stop | **Back** |
 
 ## While audio plays
