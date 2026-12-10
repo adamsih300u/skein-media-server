@@ -58,5 +58,6 @@
 | 0054 | The scanner can run in its own container | Accepted |
 | 0055 | ffprobe runs on workers | Accepted |
 | 0056 | A remote scanner works through the API | Accepted |
+| 0057 | Marker jobs, intro matching and the analysis slot | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

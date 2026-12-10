@@ -8,9 +8,10 @@ import (
 	"runtime"
 
 	"github.com/adamsih300u/skein/internal/hear"
-	"github.com/adamsih300u/skein/internal/probe"
 	"github.com/adamsih300u/skein/internal/hwenc"
+	"github.com/adamsih300u/skein/internal/markers"
 	"github.com/adamsih300u/skein/internal/playback"
+	"github.com/adamsih300u/skein/internal/probe"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
 
@@ -36,10 +37,18 @@ type Load interface {
 // and whether the hardware encoders work here.
 type ReportFunc func(context.Context) (hwenc.Report, error)
 
+// Engines are the analysis a worker offers besides transcoding. A nil engine
+// is not offered.
+type Engines struct {
+	Speech  hear.Engine    // the speech engine beside the worker (ADR 0049)
+	Probe   probe.Engine   // ffprobe for the scanner (ADR 0055)
+	Markers markers.Engine // intro and credit analysis (ADR 0057)
+}
+
 // Handler is the worker side. It is served only over the connection to the
-// api process, which authenticated when it was opened. speech is the worker's
-// own speech engine, or nil when it has none.
-func Handler(e transcode.Engine, load Load, speech hear.Engine, prober probe.Engine, report ReportFunc, onConfig func(Config)) http.Handler {
+// api process, which authenticated when it was opened.
+func Handler(e transcode.Engine, load Load, eng Engines, report ReportFunc, onConfig func(Config)) http.Handler {
+	speech := eng.Speech
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+SessionsPath, func(w http.ResponseWriter, r *http.Request) {
 		var req beginRequest
@@ -66,7 +75,8 @@ func Handler(e transcode.Engine, load Load, speech hear.Engine, prober probe.Eng
 		})
 	})
 	mux.HandleFunc("POST "+HearPath, serveHear(speech))
-	mux.HandleFunc("POST "+ProbePath, serveProbe(prober))
+	mux.HandleFunc("POST "+ProbePath, serveProbe(eng.Probe))
+	mux.HandleFunc("POST "+AnalysePath, serveAnalyse(eng.Markers))
 	mux.HandleFunc("GET "+ReportPath, func(w http.ResponseWriter, r *http.Request) {
 		if report == nil {
 			http.NotFound(w, r)

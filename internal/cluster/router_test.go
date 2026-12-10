@@ -59,7 +59,7 @@ func join(t *testing.T, pool *Pool, srv *httptest.Server, name string, eng *fake
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	d := Dialer{APIURL: srv.URL, Key: testKey, Name: name, ID: name, Handler: Handler(eng, eng, nil, nil, nil, func(c Config) { got.Store(&c) })}
+	d := Dialer{APIURL: srv.URL, Key: testKey, Name: name, ID: name, Handler: Handler(eng, eng, Engines{}, nil, func(c Config) { got.Store(&c) })}
 	go d.Run(ctx)
 	waitFor(t, func() bool {
 		for _, w := range pool.All() {
@@ -109,7 +109,7 @@ func TestSameNameGetsANumber(t *testing.T) {
 	for i := range 2 {
 		ctx, cancel := context.WithCancel(context.Background())
 		t.Cleanup(cancel)
-		d := Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", ID: strconv.Itoa(i), Handler: Handler(&fakeEngine{}, &fakeEngine{}, nil, nil, nil, func(c Config) { cfg.Store(&c) })}
+		d := Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", ID: strconv.Itoa(i), Handler: Handler(&fakeEngine{}, &fakeEngine{}, Engines{}, nil, func(c Config) { cfg.Store(&c) })}
 		go d.Run(ctx)
 	}
 	waitFor(t, func() bool { return len(pool.All()) == 2 })

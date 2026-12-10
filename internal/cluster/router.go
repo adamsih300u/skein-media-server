@@ -89,7 +89,7 @@ func (r *Router) Place(session string) (playback.Placement, bool) {
 }
 
 func (r *Router) begin(ctx context.Context, m *member, o transcode.Owner, src transcode.Source, plan playback.Plan, startSec float64) (string, error) {
-	m.yieldSpeech() // a video comes before a title being heard
+	m.yieldAnalysis() // a video comes before any analysis
 	var out beginResponse
 	err := m.send(ctx, http.MethodPost, SessionsPath, beginRequest{Owner: o, Source: src, Plan: plan, StartSec: startSec}, &out)
 	if err != nil {

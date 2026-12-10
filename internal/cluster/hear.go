@@ -8,16 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"sort"
-	"time"
 
 	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/langfilter"
 )
-
-// speechPause is how long a worker stays free of speech after a video starts
-// on it. The worker's own count of videos reaches the api process later.
-const speechPause = PollEvery + 2*time.Second
 
 // Hearer hears files for the language filter (ADR 0049). It sends the work to
 // a worker with a speech engine and falls back to this server's own engine
@@ -28,27 +22,9 @@ type Hearer struct {
 }
 
 // speakers lists the connected workers that offer speech, and which of them
-// are free now. AMD64 workers come first, then others, then by name.
+// are free now.
 func (p *Pool) speakers() (free []*member, any bool) {
-	var all []*member
-	for _, m := range p.live() {
-		if m.offersSpeech() {
-			all = append(all, m)
-		}
-	}
-	sort.SliceStable(all, func(i, j int) bool {
-		a, b := all[i].load().Arch == "amd64", all[j].load().Arch == "amd64"
-		if a != b {
-			return a
-		}
-		return all[i].name < all[j].name
-	})
-	for _, m := range all {
-		if m.freeForSpeech() {
-			free = append(free, m)
-		}
-	}
-	return free, len(all) > 0
+	return p.analysts((*member).offersSpeech)
 }
 
 // Ready implements hear.Engine. A busy worker with speech makes the title
@@ -85,8 +61,6 @@ func (h Hearer) Hear(ctx context.Context, req hear.Request, sink hear.Sink) erro
 	return h.Local.Hear(ctx, req, sink)
 }
 
-var errBusy = errors.New("the worker is busy")
-
 // offersSpeech reports whether the worker has an engine and may be used.
 func (m *member) offersSpeech() bool {
 	m.mu.Lock()
@@ -94,48 +68,11 @@ func (m *member) offersSpeech() bool {
 	return m.status.Speech && !m.override.Disabled
 }
 
-// freeForSpeech reports whether the worker is idle: no video, and no title
-// being heard.
-func (m *member) freeForSpeech() bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.status.Active == 0 && !m.hearing && time.Now().After(m.speechAfter)
-}
-
-// yieldSpeech stops a title being heard on the worker, because a video is
-// about to start there. Videos come first.
-func (m *member) yieldSpeech() {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.speechAfter = time.Now().Add(speechPause)
-	if m.stopHearing != nil {
-		m.stopHearing()
-	}
-}
-
 // hear runs one file on the worker. It returns hear.ErrMoved when the worker
 // stops for a reason that is not the file's.
 func (m *member) hear(parent context.Context, req hear.Request, sink hear.Sink) error {
-	ctx, stop := context.WithCancel(parent)
-	defer stop()
-	m.mu.Lock()
-	if m.hearing || m.status.Active > 0 || time.Now().Before(m.speechAfter) {
-		m.mu.Unlock()
-		return errBusy
-	}
-	m.hearing, m.stopHearing = true, stop
-	m.mu.Unlock()
-	defer func() {
-		m.mu.Lock()
-		m.hearing, m.stopHearing = false, nil
-		m.mu.Unlock()
-	}()
-
-	err := m.stream(ctx, req, sink)
-	if err != nil && parent.Err() == nil && errors.Is(err, hear.ErrMoved) {
-		return err
-	}
-	if parent.Err() == nil && ctx.Err() != nil {
+	err := m.occupy(parent, func(ctx context.Context) error { return m.stream(ctx, req, sink) })
+	if errors.Is(err, errYielded) {
 		return hear.ErrMoved // a video started here
 	}
 	return err

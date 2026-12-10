@@ -6,7 +6,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/probe"
 )
 
@@ -30,7 +29,7 @@ func joinProber(t *testing.T, pool *Pool, srvURL, name string, eng *fakeEngine, 
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	go Dialer{APIURL: srvURL, Key: testKey, Name: name, ID: name, Handler: Handler(eng, eng, hear.Engine(nil), pr, nil, func(Config) {})}.Run(ctx)
+	go Dialer{APIURL: srvURL, Key: testKey, Name: name, ID: name, Handler: Handler(eng, eng, Engines{Probe: pr}, nil, func(Config) {})}.Run(ctx)
 	waitFor(t, func() bool {
 		for _, w := range pool.All() {
 			if w.Name == name && w.Status.Encoder != "" {

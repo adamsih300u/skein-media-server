@@ -81,7 +81,7 @@ func TestWorkerReportsItsEncoders(t *testing.T) {
 	t.Cleanup(cancel)
 	var cfg atomic.Pointer[Config]
 	eng := &fakeEngine{id: "a"}
-	go Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", ID: "id1", Handler: Handler(eng, eng, nil, nil, reporting(), func(c Config) { cfg.Store(&c) })}.Run(ctx)
+	go Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", ID: "id1", Handler: Handler(eng, eng, Engines{}, reporting(), func(c Config) { cfg.Store(&c) })}.Run(ctx)
 	waitFor(t, func() bool {
 		all := pool.All()
 		return len(all) == 1 && all[0].Report != nil && all[0].Report.Version == "9.1"
@@ -99,7 +99,7 @@ func TestOverrideReachesWorkerAndRouter(t *testing.T) {
 	t.Cleanup(cancel)
 	var cfg atomic.Pointer[Config]
 	eng := &fakeEngine{id: "a"}
-	go Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", ID: "id1", Handler: Handler(eng, eng, nil, nil, reporting(), func(c Config) { cfg.Store(&c) })}.Run(ctx)
+	go Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", ID: "id1", Handler: Handler(eng, eng, Engines{}, reporting(), func(c Config) { cfg.Store(&c) })}.Run(ctx)
 	waitFor(t, func() bool { all := pool.All(); return len(all) == 1 && all[0].Report != nil })
 
 	if err := pool.Save(ctx, "id1", Override{Encoder: "h264_rkmpp", AheadSeconds: 120}); err != nil {
@@ -150,7 +150,7 @@ func TestOfflineWorkerIsListedAndForgotten(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	eng := &fakeEngine{id: "a"}
-	go Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", ID: "here", Handler: Handler(eng, eng, nil, nil, nil, func(Config) {})}.Run(ctx)
+	go Dialer{APIURL: srv.URL, Key: testKey, Name: "pi", ID: "here", Handler: Handler(eng, eng, Engines{}, nil, func(Config) {})}.Run(ctx)
 	waitFor(t, func() bool { return len(pool.All()) == 1 })
 
 	list, err := pool.List(ctx)

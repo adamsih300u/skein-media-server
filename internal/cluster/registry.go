@@ -35,10 +35,10 @@ type member struct {
 	report   *hwenc.Report
 	override Override
 
-	hearing     bool               // a title is being heard here (ADR 0049)
-	stopHearing context.CancelFunc // stops it
-	speechAfter time.Time          // no speech before this: a video just started
-	probing     int                // files being probed here (ADR 0055)
+	analysing     bool               // speech or marker work holds the slot (ADR 0057)
+	stopAnalysis  context.CancelFunc // stops it
+	analysisAfter time.Time          // no analysis before this: a video just started
+	probing       int                // files being probed here (ADR 0055)
 }
 
 func (m *member) load() Status {
