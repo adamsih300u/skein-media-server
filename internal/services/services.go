@@ -16,13 +16,14 @@ import (
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/livetv"
+	"github.com/adamsih300u/skein/internal/markerjobs"
 	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/personsrc"
-	"github.com/adamsih300u/skein/internal/scanstore"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/radio"
+	"github.com/adamsih300u/skein/internal/scanstore"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
@@ -77,4 +78,6 @@ type Services struct {
 	History *history.Store
 	// Language is the language filter; a nil one filters nobody.
 	Language *langjobs.Service
+	// Markers finds intros and credits; a nil one has found none.
+	Markers *markerjobs.Service
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { ApiError, withStreamToken, type Chapter, type PlaybackPlan } from "../api/client";
-  import { getSubtitle, listChapters, planPlayback, setCaptionsPreference } from "../api/endpoints";
+  import { ApiError, withStreamToken, type Chapter, type Markers, type PlaybackPlan } from "../api/client";
+  import { getMarkers, getSubtitle, listChapters, planPlayback, setCaptionsPreference } from "../api/endpoints";
   import { browserCapabilities } from "../playback/capabilities";
   import { PlayerController } from "../playback/controller.svelte";
   import { explain } from "../playback/explain";
@@ -17,6 +17,7 @@
   import CaptionLayer from "./CaptionLayer.svelte";
   import ControlBar from "./ControlBar.svelte";
   import GestureLayer from "./GestureLayer.svelte";
+  import SkipIntro from "./SkipIntro.svelte";
   import StatsOverlay from "./StatsOverlay.svelte";
 
   interface Props {
@@ -144,6 +145,20 @@
     chapters = [];
     listChapters(id).then(
       (c) => live && (chapters = c),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  });
+
+  // Markers are optional too: without them there is no Skip intro button.
+  let markers = $state<Markers>({});
+  $effect(() => {
+    let live = true;
+    markers = {};
+    getMarkers(id).then(
+      (m) => live && (markers = m),
       () => {},
     );
     return () => {
@@ -286,6 +301,7 @@
     onstats={() => (showStats = !showStats)}
     onclose={() => dialog?.close()}
   />
+  <SkipIntro {ctl} intro={markers.intro} awake={idle.awake || ctl.paused} />
   {#if room}
     <p class="room" class:idle={!idle.awake && !ctl.paused}>
       {#if room.status === "closed"}{room.error}{:else if room.state}Watching together: {room.state.members.join(", ")}{:else}Joining the room&hellip;{/if}

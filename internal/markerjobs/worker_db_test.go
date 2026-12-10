@@ -132,6 +132,16 @@ func TestFindsIntroAndCredits(t *testing.T) {
 			t.Fatalf("episode %d intro %d to %d, want start near %d", i+1, *start, *end, want)
 		}
 	}
+	found, err := svc.ForItem(ctx, f.episodes[0], 2_400_000)
+	if err != nil || found.Intro == nil || found.Credits == nil || found.Credits.StartMs != 2_280_000 || found.Credits.EndMs != 2_400_000 {
+		t.Fatalf("episode markers %+v %v", found, err)
+	}
+	if sum, err := svc.Summary(ctx); err != nil || sum.Done != 4 || len(sum.Jobs) != 0 {
+		t.Fatalf("summary %+v %v", sum, err)
+	}
+	if found, err = svc.ForItem(ctx, uuid.New(), 1000); err != nil || found.Intro != nil || found.Credits != nil {
+		t.Fatalf("unknown title %+v %v", found, err)
+	}
 	var intro *int64
 	if err := f.pool.QueryRow(ctx, `SELECT intro_start_ms FROM marker_jobs WHERE item_id = $1`, f.movie).Scan(&intro); err != nil || intro != nil {
 		t.Fatalf("movie intro %v %v", intro, err)

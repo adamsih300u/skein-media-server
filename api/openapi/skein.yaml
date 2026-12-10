@@ -2276,6 +2276,36 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/markers:
+    get:
+      operationId: getMarkers
+      summary: Where the intro and the credits of a movie or episode are
+      description: >
+        Workers find them after a scan. A span is missing when none was found
+        or the title is not analysed yet. Show "Skip intro" while the position
+        is inside the intro, and "Next episode" inside the credits.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Markers" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /marker-jobs:
+    get:
+      operationId: getMarkerJobs
+      summary: The marker queue, with the machine that runs each title (admin)
+      responses:
+        "200":
+          description: Current state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarkerJobs" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /language-filter:
     get:
       operationId: getLanguageFilter
@@ -2775,6 +2805,36 @@ components:
     LanguageState:
       type: string
       enum: [queued, running, done, failed]
+    MarkerSpan:
+      type: object
+      required: [startMs, endMs]
+      properties:
+        startMs: { type: integer, format: int64 }
+        endMs: { type: integer, format: int64 }
+    Markers:
+      type: object
+      properties:
+        intro: { $ref: "#/components/schemas/MarkerSpan" }
+        credits: { $ref: "#/components/schemas/MarkerSpan" }
+    MarkerJob:
+      type: object
+      required: [itemId, name, state, step, node, error]
+      properties:
+        itemId: { type: string, format: uuid }
+        name: { type: string, description: "Title; an episode includes its series and number" }
+        state: { type: string, enum: [queued, running, failed] }
+        step: { type: string, enum: ["", fingerprint, credits], description: What the machine does now; empty unless the title is running }
+        node: { type: string, description: Name of the machine that runs the step; empty unless the title is running }
+        error: { type: string }
+    MarkerJobs:
+      type: object
+      required: [queued, running, done, failed, jobs]
+      properties:
+        queued: { type: integer, format: int64 }
+        running: { type: integer, format: int64 }
+        done: { type: integer, format: int64 }
+        failed: { type: integer, format: int64 }
+        jobs: { type: array, items: { $ref: "#/components/schemas/MarkerJob" }, description: "Titles that are not done, running first" }
     LanguageTitle:
       type: object
       required: [itemId, name, state, progress, error, noSubtitles, node]

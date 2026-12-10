@@ -541,6 +541,48 @@ func (e LiveFeedKind) Valid() bool {
 	}
 }
 
+// Defines values for MarkerJobState.
+const (
+	MarkerJobStateFailed  MarkerJobState = "failed"
+	MarkerJobStateQueued  MarkerJobState = "queued"
+	MarkerJobStateRunning MarkerJobState = "running"
+)
+
+// Valid indicates whether the value is a known member of the MarkerJobState enum.
+func (e MarkerJobState) Valid() bool {
+	switch e {
+	case MarkerJobStateFailed:
+		return true
+	case MarkerJobStateQueued:
+		return true
+	case MarkerJobStateRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MarkerJobStep.
+const (
+	Credits     MarkerJobStep = "credits"
+	Empty       MarkerJobStep = ""
+	Fingerprint MarkerJobStep = "fingerprint"
+)
+
+// Valid indicates whether the value is a known member of the MarkerJobStep enum.
+func (e MarkerJobStep) Valid() bool {
+	switch e {
+	case Credits:
+		return true
+	case Empty:
+		return true
+	case Fingerprint:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MediaStreamType.
 const (
 	MediaStreamTypeAudio    MediaStreamType = "audio"
@@ -1899,6 +1941,51 @@ type LocalWorker struct {
 	// Active Videos this server is converting now
 	Active  int    `json:"active"`
 	Encoder string `json:"encoder"`
+}
+
+// MarkerJob defines model for MarkerJob.
+type MarkerJob struct {
+	Error  string             `json:"error"`
+	ItemId openapi_types.UUID `json:"itemId"`
+
+	// Name Title; an episode includes its series and number
+	Name string `json:"name"`
+
+	// Node Name of the machine that runs the step; empty unless the title is running
+	Node  string         `json:"node"`
+	State MarkerJobState `json:"state"`
+
+	// Step What the machine does now; empty unless the title is running
+	Step MarkerJobStep `json:"step"`
+}
+
+// MarkerJobState defines model for MarkerJob.State.
+type MarkerJobState string
+
+// MarkerJobStep What the machine does now; empty unless the title is running
+type MarkerJobStep string
+
+// MarkerJobs defines model for MarkerJobs.
+type MarkerJobs struct {
+	Done   int64 `json:"done"`
+	Failed int64 `json:"failed"`
+
+	// Jobs Titles that are not done, running first
+	Jobs    []MarkerJob `json:"jobs"`
+	Queued  int64       `json:"queued"`
+	Running int64       `json:"running"`
+}
+
+// MarkerSpan defines model for MarkerSpan.
+type MarkerSpan struct {
+	EndMs   int64 `json:"endMs"`
+	StartMs int64 `json:"startMs"`
+}
+
+// Markers defines model for Markers.
+type Markers struct {
+	Credits *MarkerSpan `json:"credits,omitempty"`
+	Intro   *MarkerSpan `json:"intro,omitempty"`
 }
 
 // MediaStream defines model for MediaStream.
@@ -3754,6 +3841,9 @@ type ServerInterface interface {
 	// SetItemImageLock Lock an image so refreshes never replace it (admin)
 	// (PUT /items/{id}/images/{kind}/lock)
 	SetItemImageLock(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, kind ImageKind)
+	// GetMarkers Where the intro and the credits of a movie or episode are
+	// (GET /items/{id}/markers)
+	GetMarkers(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetMusicTags The tags of an album or track, and whether its files can be changed (admin)
 	// (GET /items/{id}/music-tags)
 	GetMusicTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -3883,6 +3973,9 @@ type ServerInterface interface {
 	// GetLiveFile The playlist or a segment of a live stream
 	// (GET /livetv/sessions/{session}/{name})
 	GetLiveFile(w http.ResponseWriter, r *http.Request, session string, name string)
+	// GetMarkerJobs The marker queue, with the machine that runs each title (admin)
+	// (GET /marker-jobs)
+	GetMarkerJobs(w http.ResponseWriter, r *http.Request)
 	// StopNowPlaying This device stopped playing something
 	// (DELETE /me/now-playing)
 	StopNowPlaying(w http.ResponseWriter, r *http.Request, params StopNowPlayingParams)
@@ -5507,6 +5600,32 @@ func (siw *ServerInterfaceWrapper) SetItemImageLock(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetMarkers operation middleware
+func (siw *ServerInterfaceWrapper) GetMarkers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMarkers(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetMusicTags operation middleware
 func (siw *ServerInterfaceWrapper) GetMusicTags(w http.ResponseWriter, r *http.Request) {
 
@@ -6673,6 +6792,20 @@ func (siw *ServerInterfaceWrapper) GetLiveFile(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetLiveFile(w, r, session, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMarkerJobs operation middleware
+func (siw *ServerInterfaceWrapper) GetMarkerJobs(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMarkerJobs(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8884,6 +9017,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images/{kind}", wrapper.GetItemImage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/library-images/{tag}", wrapper.GetLibraryImage)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/images/{kind}/lock", wrapper.SetItemImageLock)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/markers", wrapper.GetMarkers)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/marker-jobs", wrapper.GetMarkerJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/language-filter", wrapper.GetLanguageFilter)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/language-filter/settings", wrapper.SaveLanguageSettings)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/language-filter/titles/{id}", wrapper.RemoveLanguageTitle)
@@ -11173,6 +11308,56 @@ func (response SetItemImageLock403JSONResponse) VisitSetItemImageLockResponse(w 
 type SetItemImageLock404JSONResponse Error
 
 func (response SetItemImageLock404JSONResponse) VisitSetItemImageLockResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMarkersRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetMarkersResponseObject interface {
+	VisitGetMarkersResponse(w http.ResponseWriter) error
+}
+
+type GetMarkers200JSONResponse Markers
+
+func (response GetMarkers200JSONResponse) VisitGetMarkersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMarkers401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetMarkers401JSONResponse) VisitGetMarkersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMarkers404JSONResponse Error
+
+func (response GetMarkers404JSONResponse) VisitGetMarkersResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -13600,6 +13785,55 @@ type GetLiveFile404Response struct {
 func (response GetLiveFile404Response) VisitGetLiveFileResponse(w http.ResponseWriter) error {
 	w.WriteHeader(404)
 	return nil
+}
+
+type GetMarkerJobsRequestObject struct {
+}
+
+type GetMarkerJobsResponseObject interface {
+	VisitGetMarkerJobsResponse(w http.ResponseWriter) error
+}
+
+type GetMarkerJobs200JSONResponse MarkerJobs
+
+func (response GetMarkerJobs200JSONResponse) VisitGetMarkerJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMarkerJobs401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetMarkerJobs401JSONResponse) VisitGetMarkerJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMarkerJobs403JSONResponse Error
+
+func (response GetMarkerJobs403JSONResponse) VisitGetMarkerJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type StopNowPlayingRequestObject struct {
@@ -18100,6 +18334,9 @@ type StrictServerInterface interface {
 	// SetItemImageLock Lock an image so refreshes never replace it (admin)
 	// (PUT /items/{id}/images/{kind}/lock)
 	SetItemImageLock(ctx context.Context, request SetItemImageLockRequestObject) (SetItemImageLockResponseObject, error)
+	// GetMarkers Where the intro and the credits of a movie or episode are
+	// (GET /items/{id}/markers)
+	GetMarkers(ctx context.Context, request GetMarkersRequestObject) (GetMarkersResponseObject, error)
 	// GetMusicTags The tags of an album or track, and whether its files can be changed (admin)
 	// (GET /items/{id}/music-tags)
 	GetMusicTags(ctx context.Context, request GetMusicTagsRequestObject) (GetMusicTagsResponseObject, error)
@@ -18229,6 +18466,9 @@ type StrictServerInterface interface {
 	// GetLiveFile The playlist or a segment of a live stream
 	// (GET /livetv/sessions/{session}/{name})
 	GetLiveFile(ctx context.Context, request GetLiveFileRequestObject) (GetLiveFileResponseObject, error)
+	// GetMarkerJobs The marker queue, with the machine that runs each title (admin)
+	// (GET /marker-jobs)
+	GetMarkerJobs(ctx context.Context, request GetMarkerJobsRequestObject) (GetMarkerJobsResponseObject, error)
 	// StopNowPlaying This device stopped playing something
 	// (DELETE /me/now-playing)
 	StopNowPlaying(ctx context.Context, request StopNowPlayingRequestObject) (StopNowPlayingResponseObject, error)
@@ -19781,6 +20021,32 @@ func (sh *strictHandler) SetItemImageLock(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// GetMarkers operation middleware
+func (sh *strictHandler) GetMarkers(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetMarkersRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMarkers(ctx, request.(GetMarkersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMarkers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMarkersResponseObject); ok {
+		if err := validResponse.VisitGetMarkersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetMusicTags operation middleware
 func (sh *strictHandler) GetMusicTags(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	var request GetMusicTagsRequestObject
@@ -20984,6 +21250,30 @@ func (sh *strictHandler) GetLiveFile(w http.ResponseWriter, r *http.Request, ses
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetLiveFileResponseObject); ok {
 		if err := validResponse.VisitGetLiveFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMarkerJobs operation middleware
+func (sh *strictHandler) GetMarkerJobs(w http.ResponseWriter, r *http.Request) {
+	var request GetMarkerJobsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMarkerJobs(ctx, request.(GetMarkerJobsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMarkerJobs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMarkerJobsResponseObject); ok {
+		if err := validResponse.VisitGetMarkerJobsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

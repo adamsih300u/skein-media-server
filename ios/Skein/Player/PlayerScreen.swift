@@ -64,6 +64,7 @@ struct PlayerContent: View {
         ZStack {
             VideoSurface(player: model.player, active: scenePhase == .active)
             SubtitleOverlay(text: model.cueText ?? model.subtitleNotice)
+            SkipIntroButton(model: model)
         }
     }
 
@@ -145,6 +146,27 @@ struct PlayerContent: View {
         hideTimer = Task {
             try? await Task.sleep(for: .seconds(4))
             if !Task.isCancelled { withAnimation { controlsVisible = false } }
+        }
+    }
+}
+
+/// "Skip intro" while the position is inside the intro the server found.
+struct SkipIntroButton: View {
+    let model: PlayerModel
+
+    var body: some View {
+        if let target = model.skipIntroTarget {
+            Button { model.seek(to: target) } label: {
+                Text("Skip intro")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(.white.opacity(0.5)))
+                    .foregroundStyle(.white)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            .padding(16)
         }
     }
 }

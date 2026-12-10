@@ -28,6 +28,9 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Wrapped story, inferences and opt-out | yes | no | no | Roku: story built, awaiting check (Home > Wrapped tile, shown unless you opted out; slides advance by themselves; no music under it, no saved card, no details page) |
 | Continue watching, progress sync | yes | built, awaiting TestFlight check | no | Roku: built, awaiting check |
 | Next up row, and the next episode plays by itself (server side) | no (server ready) | no (server ready) | no | Roku: built, awaiting check |
+| Skip intro (ADR 0051, 0057): a button while the position is inside the intro that workers found (`GET /items/{id}/markers`); the server matches fingerprints across a season, so a season needs three analysed episodes | built, awaiting check | built (Skip intro button over the picture), awaiting TestFlight check | no (no app yet) | no: Roku is offline and not built, issue to add the button. Jellyfin apps get an Intro and an Outro segment from `GET /MediaSegments/{itemId}` (Jellyfin 10.10), awaiting check |
+| Next episode inside the credits: the server finds where the credits start (`credits` in `GET /items/{id}/markers`) | no: the server has no next-episode answer for a title yet, issue to add it | no: same issue | no (no app yet) | no: same issue |
+| Admin sees the marker queue and the machine that runs each title (`GET /marker-jobs`, Admin > Workers) | built, awaiting check | n/a: admin tasks are on the web | no (no app yet) | n/a (no admin on TV) |
 | Power-aware playback (Low Power Mode, heat, metered network) | no | built, awaiting TestFlight check | no | no |
 | Lock screen and headphone controls | no | built, awaiting TestFlight check | no | no |
 | Playback statistics | yes | built, awaiting TestFlight check | no | no |

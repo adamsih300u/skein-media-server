@@ -160,6 +160,16 @@ public struct SkeinService: Sendable {
         }
     }
 
+    /// Where the intro and the credits of a movie or episode are; a span is nil when none was found.
+    public func markers(id: String) async throws -> Markers {
+        try await call {
+            switch try await client.getMarkers(path: .init(id: id)) {
+            case .ok(let ok): return try ok.body.json
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
     // MARK: playback
 
     /// `languageFilter` turns the filter on or off for this playback; nil follows the account setting.

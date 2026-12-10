@@ -2041,6 +2041,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/markers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the intro and the credits of a movie or episode are
+         * @description Workers find them after a scan. A span is missing when none was found or the title is not analysed yet. Show "Skip intro" while the position is inside the intro, and "Next episode" inside the credits.
+         */
+        get: operations["getMarkers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/marker-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The marker queue, with the machine that runs each title (admin) */
+        get: operations["getMarkerJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/language-filter": {
         parameters: {
             query?: never;
@@ -2501,6 +2538,44 @@ export interface components {
         };
         /** @enum {string} */
         LanguageState: "queued" | "running" | "done" | "failed";
+        MarkerSpan: {
+            /** Format: int64 */
+            startMs: number;
+            /** Format: int64 */
+            endMs: number;
+        };
+        Markers: {
+            intro?: components["schemas"]["MarkerSpan"];
+            credits?: components["schemas"]["MarkerSpan"];
+        };
+        MarkerJob: {
+            /** Format: uuid */
+            itemId: string;
+            /** @description Title; an episode includes its series and number */
+            name: string;
+            /** @enum {string} */
+            state: "queued" | "running" | "failed";
+            /**
+             * @description What the machine does now; empty unless the title is running
+             * @enum {string}
+             */
+            step: "" | "fingerprint" | "credits";
+            /** @description Name of the machine that runs the step; empty unless the title is running */
+            node: string;
+            error: string;
+        };
+        MarkerJobs: {
+            /** Format: int64 */
+            queued: number;
+            /** Format: int64 */
+            running: number;
+            /** Format: int64 */
+            done: number;
+            /** Format: int64 */
+            failed: number;
+            /** @description Titles that are not done, running first */
+            jobs: components["schemas"]["MarkerJob"][];
+        };
         LanguageTitle: {
             /** Format: uuid */
             itemId: string;
@@ -8023,6 +8098,52 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    getMarkers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Markers"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getMarkerJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkerJobs"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     getLanguageFilter: {

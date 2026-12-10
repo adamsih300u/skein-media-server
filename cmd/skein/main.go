@@ -106,6 +106,7 @@ func run() error {
 		Speech: hear.NewSpeech(cfg.SpeechURL), Node: cfg.ServerName,
 	}
 	language := langjobs.New(pool, ownSpeech)
+	marks := markerjobs.New(pool, nil)
 	var sc *scanner.Scanner
 	if cfg.Roles.Has(roles.Scanner) {
 		sc = scanner.New(scanstore.NewLocal(pool, cfg.DataDir), scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
@@ -159,10 +160,10 @@ func run() error {
 		language.Engine = cluster.Hearer{Pool: workers, Local: fallback}
 		// Workers find intros and credits; this server's FFmpeg is the fallback,
 		// one file at a time (ADR 0057).
-		markerSvc := markerjobs.New(pool, cluster.Analyser{
+		marks.Engine = cluster.Analyser{
 			Pool: workers, Local: markers.Serial(markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName}),
-		})
-		go markerjobs.NewWorker(markerSvc).Run(ctx, markerLoops)
+		}
+		go markerjobs.NewWorker(marks).Run(ctx, markerLoops)
 		// Workers read files for the scanner when this process runs both roles (ADR 0055).
 		if sc != nil {
 			sc.UseProber(cluster.Prober{Pool: workers, Local: probe.Local{Bin: cfg.FFprobe}})
@@ -219,6 +220,7 @@ func run() error {
 		FFprobe:           cfg.FFprobe,
 		Parties:           party.NewHub(pool),
 		Language:          language,
+		Markers:           marks,
 	}
 	if cfg.Roles.Has(roles.API) {
 		go svc.Parties.Run(ctx)

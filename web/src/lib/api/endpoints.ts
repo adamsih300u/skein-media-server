@@ -25,6 +25,8 @@ import {
   type Account,
   type Bookmark,
   type Chapter,
+  type MarkerJobs,
+  type Markers,
   type AccountPatch,
   type NewAccount,
   type PlaybackCaps,
@@ -164,6 +166,13 @@ export const getSubtitle = async (id: string, index: number): Promise<string> =>
 /** The file's chapter marks, in order; empty when it has none. */
 export const listChapters = async (id: string): Promise<Chapter[]> =>
   unwrap(await api.GET("/items/{id}/chapters", { params: { path: { id } } }));
+
+/** Where the intro and the credits are; a span is missing when none was found. */
+export const getMarkers = async (id: string): Promise<Markers> =>
+  unwrap(await api.GET("/items/{id}/markers", { params: { path: { id } } }));
+
+/** The marker queue and the machine that runs each title (admin). */
+export const getMarkerJobs = async (): Promise<MarkerJobs> => unwrap(await api.GET("/marker-jobs"));
 
 /** Where you are in a movie or episode. `keepalive` lets it finish as the page closes. */
 export const reportProgress = async (id: string, positionMs: number, keepalive = false): Promise<UserData> =>

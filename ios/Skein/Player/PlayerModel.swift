@@ -31,6 +31,8 @@ final class PlayerModel {
     /// How the server is delivering this item, for the statistics panel.
     private(set) var plan: PlaybackPlan?
     var showsStats = false
+    /// Where the intro and the credits are, once the server has answered.
+    private(set) var markers: Markers?
     /// Your filter choice for this playback; nil follows the account setting.
     private var filterChoice: Bool?
 
@@ -40,6 +42,9 @@ final class PlayerModel {
         guard let mark = plan?.languageFilter else { return nil }
         return mark == .filtered || filterChoice != nil ? mark == .filtered : nil
     }
+
+    /// Where "Skip intro" jumps to, in seconds; nil outside the intro.
+    var skipIntroTarget: Double? { IntroSkip.target(intro: markers?.intro, position: position) }
 
     var isAudioOnly: Bool { tile.kind == .track || tile.kind == .part }
 
@@ -203,9 +208,17 @@ final class PlayerModel {
         reporter.reset()
         player.play()
         phase = .ready
+        loadMarkers()
         installTimeObserver()
         publishNowPlaying()
         startPresence()
+    }
+
+    /// Markers are optional: without them there is no Skip intro button.
+    private func loadMarkers() {
+        guard markers == nil, !isAudioOnly, let service = session.service else { return }
+        let id = tile.id
+        Task { markers = try? await service.markers(id: id) }
     }
 
     private func observe(_ item: AVPlayerItem) {

@@ -51,6 +51,7 @@ func Register(mux *http.ServeMux, s services.Services) {
 
 	a.registerUserData(mux)
 	a.registerExtras(mux)
+	a.registerSegments(mux)
 	a.registerPlayback(mux)
 	a.registerMusic(mux)
 	a.registerArr(mux)
