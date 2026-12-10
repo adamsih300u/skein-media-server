@@ -30,6 +30,10 @@ type Request struct {
 	Op         Op     `json:"op"`
 	Path       string `json:"path"`       // the file, as the server and its workers both see it
 	DurationMs int64  `json:"durationMs"` // length of the file; Credits needs it
+
+	// Started is called once with the name of the machine that takes the
+	// file, before the work begins. It is not sent to a worker.
+	Started func(node string) `json:"-"`
 }
 
 // Reply is what an operation found.

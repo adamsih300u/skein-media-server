@@ -55,6 +55,9 @@ type analyseReply struct {
 func (m *member) analyse(parent context.Context, req markers.Request) (markers.Reply, error) {
 	var rep analyseReply
 	err := m.occupy(parent, func(ctx context.Context) error {
+		if req.Started != nil {
+			req.Started(m.name)
+		}
 		return m.sendWithin(ctx, analyseWait, http.MethodPost, AnalysePath, req, &rep)
 	})
 	switch {

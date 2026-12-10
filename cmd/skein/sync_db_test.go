@@ -60,7 +60,7 @@ func TestKeysHooksAndSync(t *testing.T) {
 	}
 	h := newHandler(services.Services{
 		Info: httpserver.ServerInfo{ID: "id", Name: "t", Roles: all}, Auth: svc,
-		Catalog: catalog.NewStore(pool), 
+		Catalog: catalog.NewStore(pool),
 	})
 	call := func(method, path, body string, header ...string) (int, string) {
 		t.Helper()

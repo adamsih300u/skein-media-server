@@ -14,7 +14,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/adamsih300u/skein/internal/scanstore"
 	"github.com/adamsih300u/skein/internal/appearance"
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
@@ -24,24 +23,27 @@ import (
 	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/hear"
-	"github.com/adamsih300u/skein/internal/probe"
 	"github.com/adamsih300u/skein/internal/history"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/identity"
 	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/livetv"
+	"github.com/adamsih300u/skein/internal/markerjobs"
+	"github.com/adamsih300u/skein/internal/markers"
 	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
 	"github.com/adamsih300u/skein/internal/personsrc"
 	"github.com/adamsih300u/skein/internal/podcast"
+	"github.com/adamsih300u/skein/internal/probe"
 	"github.com/adamsih300u/skein/internal/providers/httpx"
 	"github.com/adamsih300u/skein/internal/providers/keys"
 	"github.com/adamsih300u/skein/internal/radio"
 	"github.com/adamsih300u/skein/internal/roles"
 	"github.com/adamsih300u/skein/internal/scanner"
 	"github.com/adamsih300u/skein/internal/scanschedule"
+	"github.com/adamsih300u/skein/internal/scanstore"
 	"github.com/adamsih300u/skein/internal/services"
 	"github.com/adamsih300u/skein/internal/tagwrite"
 	"github.com/adamsih300u/skein/internal/tcconfig"
@@ -51,6 +53,10 @@ import (
 
 // ffmpegPins is where the image build records the FFmpeg source commits.
 const ffmpegPins = "/etc/skein-ffmpeg-pins"
+
+// markerLoops is how many titles the server offers to machines at once. A
+// loop with no free machine waits.
+const markerLoops = 4
 
 func main() {
 	if err := run(); err != nil {
@@ -151,6 +157,12 @@ func run() error {
 			fallback = ownSpeech
 		}
 		language.Engine = cluster.Hearer{Pool: workers, Local: fallback}
+		// Workers find intros and credits; this server's FFmpeg is the fallback,
+		// one file at a time (ADR 0057).
+		markerSvc := markerjobs.New(pool, cluster.Analyser{
+			Pool: workers, Local: markers.Serial(markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName}),
+		})
+		go markerjobs.NewWorker(markerSvc).Run(ctx, markerLoops)
 		// Workers read files for the scanner when this process runs both roles (ADR 0055).
 		if sc != nil {
 			sc.UseProber(cluster.Prober{Pool: workers, Local: probe.Local{Bin: cfg.FFprobe}})

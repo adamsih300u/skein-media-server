@@ -1,0 +1,31 @@
+// Package markerjobs queues titles for intro and credit analysis and saves
+// what the machines find (ADR 0057). The server owns the queue and Postgres.
+// Workers only read files.
+package markerjobs
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/markers"
+)
+
+// Service reads and changes the marker queue.
+type Service struct {
+	q *dbq.Queries
+	// Engine analyses the files; nil when there is none. Set it before the
+	// worker starts.
+	Engine markers.Engine
+}
+
+// New returns a Service. The engine may be nil.
+func New(pool *pgxpool.Pool, engine markers.Engine) *Service {
+	return &Service{q: dbq.New(pool), Engine: engine}
+}
+
+// Queue adds a job for every movie and episode that has none.
+func (s *Service) Queue(ctx context.Context) (int64, error) {
+	return s.q.QueueMarkerJobs(ctx)
+}

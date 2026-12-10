@@ -1,9 +1,12 @@
 package markers
 
 import (
+	"context"
+	"errors"
 	"math/rand"
 	"strings"
 	"testing"
+	"time"
 )
 
 // episode builds a fingerprint of noise with the same tune at tuneAt.
@@ -111,5 +114,34 @@ func TestCreditsWindow(t *testing.T) {
 	}
 	if got := CreditsWindow(60_000); got != 0 {
 		t.Fatalf("short file window starts %d", got)
+	}
+}
+
+type slow struct{ hold chan struct{} }
+
+func (slow) Ready(context.Context) bool { return true }
+func (s slow) Analyse(context.Context, Request) (Reply, error) {
+	<-s.hold
+	return Reply{}, nil
+}
+
+func TestSerialRunsOneFileAtATime(t *testing.T) {
+	hold := make(chan struct{})
+	e := Serial(slow{hold})
+	done := make(chan struct{})
+	go func() { e.Analyse(context.Background(), Request{}); close(done) }()
+	for i := 0; e.Ready(context.Background()); i++ {
+		if i > 200 {
+			t.Fatal("the engine never became busy")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if _, err := e.Analyse(context.Background(), Request{}); !errors.Is(err, ErrMoved) {
+		t.Fatalf("a second file got %v", err)
+	}
+	close(hold)
+	<-done
+	if !e.Ready(context.Background()) {
+		t.Fatal("not ready after the file finished")
 	}
 }

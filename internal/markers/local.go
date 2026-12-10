@@ -28,6 +28,9 @@ func (Local) Ready(context.Context) bool { return true }
 func (l Local) Analyse(ctx context.Context, req Request) (Reply, error) {
 	ctx, cancel := context.WithTimeout(ctx, runLimit)
 	defer cancel()
+	if req.Started != nil {
+		req.Started(l.Node)
+	}
 	r := Reply{Node: l.Node}
 	var err error
 	switch req.Op {

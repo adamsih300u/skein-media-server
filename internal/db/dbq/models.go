@@ -288,6 +288,25 @@ type LoginFailure struct {
 	WindowStart time.Time
 }
 
+type MarkerJob struct {
+	ItemID         uuid.UUID
+	State          string
+	Position       int64
+	Attempt        int32
+	Step           string
+	Node           string
+	Error          string
+	SourceSize     int64
+	Fingerprint    []byte
+	CreditsDone    bool
+	CreditsStartMs *int64
+	IntroStartMs   *int64
+	IntroEndMs     *int64
+	CreatedAt      time.Time
+	HeartbeatAt    *time.Time
+	FinishedAt     *time.Time
+}
+
 type MusicInfo struct {
 	ItemID      uuid.UUID
 	LibraryID   uuid.UUID
