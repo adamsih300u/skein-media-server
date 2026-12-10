@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
@@ -33,14 +33,14 @@ type dirOwners struct {
 // ownersByDir maps every folder under a library root to the albums and
 // artists of the tracks inside it, so a sidecar belongs to whoever owns the
 // folder it sits in, however deep the disc subfolders go.
-func ownersByDir(rows []dbq.FileOwnersRow, roots []string) map[string]*dirOwners {
+func ownersByDir(rows []apitypes.ScannerOwner, roots []string) map[string]*dirOwners {
 	isRoot := make(map[string]bool, len(roots))
 	for _, r := range roots {
 		isRoot[filepath.Clean(r)] = true
 	}
 	out := map[string]*dirOwners{}
 	for _, r := range rows {
-		if r.ParentID == nil || r.SeriesID == nil {
+		if r.ParentId == nil || r.SeriesId == nil {
 			continue
 		}
 		for d := filepath.Dir(r.Key); !isRoot[d] && d != filepath.Dir(d); d = filepath.Dir(d) {
@@ -49,7 +49,7 @@ func ownersByDir(rows []dbq.FileOwnersRow, roots []string) map[string]*dirOwners
 				o = &dirOwners{albums: map[uuid.UUID]bool{}, artists: map[uuid.UUID]bool{}}
 				out[d] = o
 			}
-			o.albums[*r.ParentID], o.artists[*r.SeriesID] = true, true
+			o.albums[*r.ParentId], o.artists[*r.SeriesId] = true, true
 		}
 	}
 	return out
@@ -105,8 +105,8 @@ func matchMusicSidecars(sidecars []string, owners map[string]*dirOwners) ([]loca
 }
 
 // writeMusicSidecars records folder art and NFO files for a scanned music library.
-func (s *Scanner) writeMusicSidecars(ctx context.Context, lib dbq.Library, sidecars []string) error {
-	rows, err := s.q.FileOwners(ctx, dbq.FileOwnersParams{LibraryID: lib.ID, Kind: media.Track})
+func (s *Scanner) writeMusicSidecars(ctx context.Context, lib Library, sidecars []string) error {
+	rows, err := s.st.Owners(ctx, lib.Id, media.Track)
 	if err != nil {
 		return err
 	}
@@ -121,8 +121,8 @@ func (s *Scanner) writeMusicSidecars(ctx context.Context, lib dbq.Library, sidec
 	if err := s.writeLocalImages(ctx, lib, arts, ids); err != nil {
 		return err
 	}
-	if !lib.Options.ReadNFO {
+	if !lib.ReadNfo {
 		return nil
 	}
-	return s.writeNFO(ctx, lib.ID, nfos, ids)
+	return s.writeNFO(ctx, lib.Id, nfos, ids)
 }

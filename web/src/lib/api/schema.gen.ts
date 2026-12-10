@@ -2121,6 +2121,368 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scanner/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim the next queued scan (scanner key)
+         * @description Returns the scan and its library. Returns 204 when no scan is queued.
+         */
+        post: operations["scannerClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/jobs/{jobId}/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a running scan's progress (scanner key)
+         * @description Send it every 15 seconds. A scan with no heartbeat for a minute returns to the queue.
+         */
+        post: operations["scannerHeartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/jobs/{jobId}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a scan (scanner key) */
+        post: operations["scannerFinish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One library's paths and scan options (scanner key) */
+        get: operations["scannerLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Size and modified time of every item in a library (scanner key)
+         * @description The scanner compares these with the files on disk and probes only what changed.
+         */
+        get: operations["scannerItemStates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save folders, items and their details (scanner key)
+         * @description Saves one batch in one transaction. Parents come before children. Items refer to folders by key. A batch holds at most 1000 items.
+         */
+        post: operations["scannerWriteBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Size and modified time of every extra in a library (scanner key) */
+        get: operations["scannerExtraStates"];
+        put?: never;
+        /** Save and remove extras (scanner key) */
+        post: operations["scannerWriteExtras"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove items and the empty folders they leave (scanner key) */
+        post: operations["scannerRemove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Point items at the files that replaced theirs (scanner key) */
+        post: operations["scannerMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save the images found beside media files (scanner key)
+         * @description Images in `keep` stay. Other found images of the library are removed.
+         */
+        post: operations["scannerWriteImages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/nfo-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** When each item's .nfo file was last read (scanner key) */
+        post: operations["scannerNfoStates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/nfo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save what the .nfo files say (scanner key) */
+        post: operations["scannerWriteNfo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recompute what a scan changed (scanner key)
+         * @description Runs each step in order and stops at the first that fails.
+         */
+        post: operations["scannerRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The album and artist of each track, or the book and author of each part (scanner key) */
+        get: operations["scannerOwners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/video-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The name each video has now and what its .nfo says (scanner key) */
+        get: operations["scannerVideoNames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename videos from their .nfo files or file names (scanner key) */
+        post: operations["scannerSetNames"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/videos-without-poster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Videos that have no image yet (scanner key) */
+        get: operations["scannerVideosWithoutPoster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/albums-without-cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Which of these albums or books have no cover (scanner key) */
+        post: operations["scannerAlbumsWithoutCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/libraries/{libraryId}/track-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The albums and artists of these tracks (scanner key) */
+        post: operations["scannerTrackGroups"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanner/items/{itemId}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a cover the scanner took from a file (scanner key)
+         * @description The body is the image. The server stores it and uses it until a sidecar image replaces it.
+         */
+        put: operations["scannerPutCover"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2567,7 +2929,7 @@ export interface components {
          * @description scan only asks for scans; server syncs any user's watched marks; worker lets a transcode worker connect. Only admins make and use keys.
          * @enum {string}
          */
-        ApiKeyScope: "scan" | "server" | "worker";
+        ApiKeyScope: "scan" | "server" | "worker" | "scanner";
         NewApiKey: {
             name: string;
             scope: components["schemas"]["ApiKeyScope"];
@@ -3627,6 +3989,332 @@ export interface components {
             book?: components["schemas"]["BookInfo"];
             streams: components["schemas"]["MediaStream"][];
         };
+        ScannerClaim: {
+            /** Format: int64 */
+            jobId: number;
+            library: components["schemas"]["ScannerLibrary"];
+        };
+        ScannerLibrary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["LibraryKind"];
+            paths: string[];
+            readNfo: boolean;
+            preferLocalArt: boolean;
+        };
+        ScannerProgress: {
+            /** Format: int32 */
+            filesSeen: number;
+            /** Format: int32 */
+            filesProbed: number;
+        };
+        ScannerFinish: {
+            /** @enum {string} */
+            state: "done" | "failed";
+            error: string;
+            /** Format: int32 */
+            filesSeen: number;
+            /** Format: int32 */
+            filesProbed: number;
+            /** Format: int32 */
+            itemsRemoved: number;
+        };
+        ScannerItemStates: {
+            items: components["schemas"]["ScannerItemState"][];
+        };
+        ScannerItemState: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ItemKind"];
+            key: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: date-time */
+            mtime?: string;
+        };
+        ScannerExtraStates: {
+            extras: components["schemas"]["ScannerExtraState"][];
+        };
+        ScannerExtraState: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            parentId: string;
+            key: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: date-time */
+            mtime?: string;
+        };
+        /** @description Folders, items and details saved together. Keys tie them: an item names its folders by key, a detail names its item or folder by key. */
+        ScannerBatch: {
+            folders: components["schemas"]["ScannerFolder"][];
+            items: components["schemas"]["ScannerMedia"][];
+            trackInfos: components["schemas"]["ScannerTrackInfo"][];
+            groupInfos: components["schemas"]["ScannerGroupInfo"][];
+            books: components["schemas"]["ScannerBook"][];
+        };
+        ScannerFolder: {
+            /**
+             * Format: uuid
+             * @description Used when the folder is new
+             */
+            id: string;
+            key: string;
+            parentKey?: string;
+            kind: components["schemas"]["ItemKind"];
+            path?: string;
+            name: string;
+            sortName: string;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            indexNumber?: number;
+            /** @description An album's year only moves earlier */
+            keepEarliestYear: boolean;
+        };
+        ScannerMedia: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ItemKind"];
+            key: string;
+            parentKey?: string;
+            seriesKey?: string;
+            path?: string;
+            name: string;
+            sortName: string;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            indexNumber?: number;
+            /** Format: int32 */
+            parentIndexNumber?: number;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: date-time */
+            mtime?: string;
+            /** Format: int64 */
+            durationMs?: number;
+            container?: string;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            streams: Record<string, never>[];
+        };
+        ScannerTrackInfo: {
+            itemKey: string;
+            artist: string;
+            albumArtist: string;
+            album: string;
+            genres: string[];
+            compilation: boolean;
+            /** Format: int32 */
+            discTotal?: number;
+            /** Format: int32 */
+            trackTotal?: number;
+            mbid: string;
+            mbidAlbum: string;
+            mbidArtist: string;
+            /** Format: float */
+            rgTrackGain?: number;
+            /** Format: float */
+            rgTrackPeak?: number;
+            /** Format: float */
+            rgAlbumGain?: number;
+            /** Format: float */
+            rgAlbumPeak?: number;
+        };
+        ScannerGroupInfo: {
+            folderKey: string;
+            artist: string;
+            albumArtist: string;
+            album: string;
+            genres: string[];
+            compilation: boolean;
+            mbidAlbum: string;
+            mbidArtist: string;
+            /** Format: float */
+            rgAlbumGain?: number;
+            /** Format: float */
+            rgAlbumPeak?: number;
+        };
+        /** @description A book's details. Saving them replaces its chapters and series links. */
+        ScannerBook: {
+            folderKey: string;
+            author: string;
+            narrator: string;
+            subtitle: string;
+            publisher: string;
+            description: string;
+            language: string;
+            isbn: string;
+            asin: string;
+            genres: string[];
+            chapters: components["schemas"]["ScannerChapter"][];
+            series: components["schemas"]["ScannerSeriesRef"][];
+        };
+        ScannerChapter: {
+            partKey: string;
+            title: string;
+            /** Format: int64 */
+            startMs: number;
+            /** Format: int64 */
+            endMs: number;
+            /** Format: int64 */
+            bookStartMs: number;
+        };
+        ScannerSeriesRef: {
+            name: string;
+            sequence: string;
+            /** Format: double */
+            sortSeq?: number;
+        };
+        ScannerBatchResult: {
+            folderIds: {
+                [key: string]: string;
+            };
+        };
+        ScannerExtraWrite: {
+            upsert: components["schemas"]["ScannerExtra"][];
+            removeIds: string[];
+        };
+        ScannerExtra: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            parentId: string;
+            kind: components["schemas"]["ExtraKind"];
+            key: string;
+            path: string;
+            name: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** Format: date-time */
+            mtime?: string;
+            /** Format: int64 */
+            durationMs?: number;
+            container?: string;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            streams: Record<string, never>[];
+        };
+        ScannerRemove: {
+            itemIds: string[];
+            /** @description Folder kinds to clear of empty folders after the removal */
+            emptyKinds: components["schemas"]["ItemKind"][];
+        };
+        ScannerRemoved: {
+            /** Format: int64 */
+            removed: number;
+        };
+        ScannerMoves: {
+            moves: components["schemas"]["ScannerMove"][];
+        };
+        ScannerImages: {
+            images: components["schemas"]["ScannerImage"][];
+            keep: string[];
+        };
+        ScannerKeys: {
+            keys: string[];
+        };
+        ScannerNfoStates: {
+            items: components["schemas"]["ScannerNfoState"][];
+        };
+        ScannerNfoWrite: {
+            documents: components["schemas"]["ScannerNfoDocument"][];
+        };
+        ScannerRefresh: {
+            steps: components["schemas"]["ScannerRefreshStep"][];
+            /** @description The albums and artists whose genres the groupGenres step recomputes */
+            itemIds?: string[];
+        };
+        ScannerOwners: {
+            owners: components["schemas"]["ScannerOwner"][];
+        };
+        ScannerVideoNames: {
+            videos: components["schemas"]["ScannerVideoName"][];
+        };
+        ScannerNames: {
+            names: components["schemas"]["ScannerName"][];
+        };
+        ScannerPosterCandidates: {
+            videos: components["schemas"]["ScannerPosterCandidate"][];
+        };
+        ScannerIds: {
+            ids: string[];
+        };
+        ScannerMove: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+        };
+        ScannerImage: {
+            /** Format: uuid */
+            itemId: string;
+            kind: components["schemas"]["ImageKind"];
+            path: string;
+            preferLocal: boolean;
+        };
+        ScannerNfoState: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            providerIds: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            nfoAt?: string;
+        };
+        ScannerNfoDocument: {
+            /** Format: uuid */
+            itemId: string;
+            nfo: {
+                [key: string]: unknown;
+            };
+            providerIds?: {
+                [key: string]: unknown;
+            };
+        };
+        ScannerOwner: {
+            key: string;
+            /** Format: uuid */
+            parentId?: string;
+            /** Format: uuid */
+            seriesId?: string;
+        };
+        ScannerVideoName: {
+            /** Format: uuid */
+            id: string;
+            path: string;
+            name: string;
+            sortName: string;
+            /** Format: int32 */
+            year?: number;
+            nfo: {
+                [key: string]: unknown;
+            };
+        };
+        ScannerName: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sortName: string;
+            /** Format: int32 */
+            year?: number;
+        };
+        ScannerPosterCandidate: {
+            /** Format: uuid */
+            id: string;
+            path: string;
+            /** Format: int64 */
+            durationMs?: number;
+        };
+        /** @enum {string} */
+        ScannerRefreshStep: "tags" | "bookDurations" | "emptyBookSeries" | "groupGenres" | "queueArt";
     };
     responses: {
         /** @description Error */
@@ -3657,7 +4345,9 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        ScannerLibraryId: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -7484,6 +8174,540 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    scannerClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerClaim"];
+                };
+            };
+            /** @description No scan is queued */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerHeartbeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerProgress"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerFinish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerFinish"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerLibrary"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    scannerItemStates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerItemStates"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerWriteBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerBatch"];
+            };
+        };
+        responses: {
+            /** @description The ID of each folder, by key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerBatchResult"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerExtraStates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerExtraStates"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerWriteExtras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerExtraWrite"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerRemove"];
+            };
+        };
+        responses: {
+            /** @description How many items were removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerRemoved"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerMoves"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerWriteImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerImages"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerNfoStates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerKeys"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerNfoStates"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerWriteNfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerNfoWrite"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerRefresh"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerOwners: {
+        parameters: {
+            query: {
+                kind: "track" | "part";
+            };
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerOwners"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerVideoNames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerVideoNames"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerSetNames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerNames"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerVideosWithoutPoster: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerPosterCandidates"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerAlbumsWithoutCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerIds"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerIds"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerTrackGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryId: components["parameters"]["ScannerLibraryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScannerIds"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerIds"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    scannerPutCover: {
+        parameters: {
+            query: {
+                ext: "jpg" | "png";
+            };
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
         };
     };
 }

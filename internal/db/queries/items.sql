@@ -45,3 +45,7 @@ GROUP BY parent_id;
 -- name: MoveItem :exec
 -- A title whose file was swapped for another keeps its row.
 UPDATE items SET key = @key, path = @key WHERE id = @id;
+
+-- name: ItemIDsByKeys :many
+-- Folders that a scan batch names and an earlier batch saved.
+SELECT key, id FROM items WHERE library_id = $1 AND key = ANY($2::text[]);

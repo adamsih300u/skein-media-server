@@ -12,31 +12,33 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/probe"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
 // Options configures a Scanner.
 type Options struct {
 	FFprobe string       // ffprobe binary, for the local engine
 	Prober  probe.Engine // reads files; nil runs ffprobe here (ADR 0055)
-	FFmpeg  string // ffmpeg binary, for embedded cover art
-	DataDir string // where extracted cover art is stored
-	Workers int    // concurrent ffprobe processes; <=0 means NumCPU
+	FFmpeg  string       // ffmpeg binary, for embedded cover art
+	DataDir string       // where extracted cover art is stored
+	Workers int          // concurrent ffprobe processes; <=0 means NumCPU
 }
 
 // Scanner scans libraries into the catalog.
+// Library is the part of a library a scan needs.
+type Library = apitypes.ScannerLibrary
+
 type Scanner struct {
-	pool *pgxpool.Pool
-	q    *dbq.Queries
+	st   scanstore.Store
 	opts Options
 }
 
 // New returns a Scanner.
-func New(pool *pgxpool.Pool, opts Options) *Scanner {
+func New(st scanstore.Store, opts Options) *Scanner {
 	if opts.Workers <= 0 {
 		opts.Workers = runtime.NumCPU()
 	}
@@ -49,7 +51,7 @@ func New(pool *pgxpool.Pool, opts Options) *Scanner {
 	if opts.FFmpeg == "" {
 		opts.FFmpeg = "ffmpeg"
 	}
-	return &Scanner{pool: pool, q: dbq.New(pool), opts: opts}
+	return &Scanner{st: st, opts: opts}
 }
 
 // UseProber replaces the engine that reads files. Call it before Run.
@@ -70,8 +72,8 @@ type existing struct {
 }
 
 // Scan brings one library's items in line with its folders.
-func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) error {
-	switch lib.Kind {
+func (s *Scanner) Scan(ctx context.Context, lib Library, prog *Progress) error {
+	switch media.LibraryKind(lib.Kind) {
 	case media.Music:
 		return s.scanMusic(ctx, lib, prog)
 	case media.Audiobooks:
@@ -83,7 +85,7 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	var extras []extraFile
 	var unreadable []string
 	for _, root := range lib.Paths {
-		found, err := walk(ctx, root, videoExts, lib.Kind != media.Videos)
+		found, err := walk(ctx, root, videoExts, media.LibraryKind(lib.Kind) != media.Videos)
 		if err != nil {
 			return fmt.Errorf("walk %s: %w", root, err)
 		}
@@ -94,16 +96,12 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	}
 	prog.Seen.Store(int64(len(files)))
 
-	states, err := s.q.ListItemStates(ctx, lib.ID)
+	known, err := s.known(ctx, lib.Id)
 	if err != nil {
 		return err
 	}
-	known := make(map[string]existing, len(states))
-	for _, st := range states {
-		known[st.Key] = existing{id: st.ID, kind: st.Kind, size: st.SizeBytes, mtime: st.Mtime}
-	}
 
-	plan := newPlanner(lib.Kind)
+	plan := newPlanner(media.LibraryKind(lib.Kind))
 	seen := make(map[string]bool, len(files))
 	var changed, movies []entry
 	for _, f := range files {
@@ -119,20 +117,20 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	}
 
 	g := newGuard(lib.Paths, files, unreadable, known)
-	if err := s.follow(ctx, replacements(plan, lib.Paths, known, changed, seen, g), known); err != nil {
+	if err := s.follow(ctx, lib.Id, replacements(plan, lib.Paths, known, changed, seen, g), known); err != nil {
 		return err
 	}
-	w := writer{q: s.q, pool: s.pool, lib: lib.ID, known: known, ids: map[*folder]uuid.UUID{}}
+	w := writer{st: s.st, lib: lib.Id, known: known}
 	if err := s.probeAndWrite(ctx, changed, prog, &w); err != nil {
 		return err
 	}
-	removed, err := w.removeMissing(ctx, seen, g)
+	removed, err := s.removeMissing(ctx, lib.Id, known, seen, g)
 	if err != nil {
 		return err
 	}
 	prog.Removed = removed
 	// Extras and art problems never fail a scan; the catalog is already up to date.
-	if lib.Kind == media.Movies {
+	if media.LibraryKind(lib.Kind) == media.Movies {
 		if err := s.syncExtras(ctx, lib, extras, movies); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
@@ -143,17 +141,39 @@ func (s *Scanner) Scan(ctx context.Context, lib dbq.Library, prog *Progress) err
 	if err := s.writeArt(ctx, lib, files, sidecars); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: sidecar art", "library", lib.Name, "err", err)
 	}
-	if lib.Kind == media.Videos {
+	if media.LibraryKind(lib.Kind) == media.Videos {
 		if err := s.finishVideos(ctx, lib); err != nil && ctx.Err() == nil {
 			slog.Warn("scan: videos", "library", lib.Name, "err", err)
 		}
 	}
-	if err := s.q.EnqueueArt(ctx, dbq.EnqueueArtParams{LibraryID: lib.ID}); err != nil && ctx.Err() == nil {
+	if err := s.refresh(ctx, lib.Id, nil, scanstore.StepQueueArt); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: queue art job", "library", lib.Name, "err", err)
 	}
 	slog.Info("scan finished", "library", lib.Name, "files", len(files), "sidecars", len(sidecars), "probed", prog.Probed.Load(),
 		"written", len(changed), "removed", removed, "took", time.Since(start).Round(time.Millisecond))
 	return g.empty
+}
+
+// known returns the catalog's items by key.
+func (s *Scanner) known(ctx context.Context, lib uuid.UUID) (map[string]existing, error) {
+	items, err := s.st.Items(ctx, lib)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]existing, len(items))
+	for _, it := range items {
+		out[it.Key] = existing{id: it.Id, kind: media.ItemKind(it.Kind), size: it.SizeBytes, mtime: it.Mtime}
+	}
+	return out, nil
+}
+
+// refresh recomputes what a scan changed. Failures are the caller's to log.
+func (s *Scanner) refresh(ctx context.Context, lib uuid.UUID, ids []uuid.UUID, steps ...apitypes.ScannerRefreshStep) error {
+	r := apitypes.ScannerRefresh{Steps: steps}
+	if ids != nil {
+		r.ItemIds = &ids
+	}
+	return s.st.Refresh(ctx, lib, r)
 }
 
 func unchanged(old existing, f file) bool {

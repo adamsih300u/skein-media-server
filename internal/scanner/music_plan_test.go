@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/apitypes"
 )
 
 func mfile(path string) file { return file{root: "/m", path: path} }
@@ -82,10 +82,10 @@ func TestMusicBrainzAlbumIDJoinsTracksWithDifferentAlbumArtists(t *testing.T) {
 
 func TestSidecarArtGoesToTheRightLevel(t *testing.T) {
 	artist, album1, album2 := uuid.New(), uuid.New(), uuid.New()
-	rows := []dbq.FileOwnersRow{
-		{Key: "/m/Band/One/CD1/1.flac", ParentID: &album1, SeriesID: &artist},
-		{Key: "/m/Band/One/CD2/1.flac", ParentID: &album1, SeriesID: &artist},
-		{Key: "/m/Band/Two/1.flac", ParentID: &album2, SeriesID: &artist},
+	rows := []apitypes.ScannerOwner{
+		{Key: "/m/Band/One/CD1/1.flac", ParentId: &album1, SeriesId: &artist},
+		{Key: "/m/Band/One/CD2/1.flac", ParentId: &album1, SeriesId: &artist},
+		{Key: "/m/Band/Two/1.flac", ParentId: &album2, SeriesId: &artist},
 	}
 	owners := ownersByDir(rows, []string{"/m"})
 	arts, nfos := matchMusicSidecars([]string{

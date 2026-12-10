@@ -12,6 +12,7 @@ import (
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/db/dbtest"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
 // TestScanAttachesExtras scans a movie folder with bonus videos and checks
@@ -47,10 +48,10 @@ func TestScanAttachesExtras(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sc := New(pool, Options{FFprobe: "/nonexistent-ffprobe", Workers: 2}) // probe failures are not fatal
+	sc := New(scanstore.NewLocal(pool, ""), Options{FFprobe: "/nonexistent-ffprobe", Workers: 2}) // probe failures are not fatal
 	scan := func() {
 		t.Helper()
-		if err := sc.Scan(ctx, lib, &Progress{}); err != nil {
+		if err := sc.Scan(ctx, scanstore.LibraryOf(lib), &Progress{}); err != nil {
 			t.Fatal(err)
 		}
 	}

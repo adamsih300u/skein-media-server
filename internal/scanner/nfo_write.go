@@ -8,8 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/nfo"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
 // nfoWorkers bounds concurrent .nfo reads over NFS.
@@ -25,14 +26,14 @@ func (s *Scanner) writeNFO(ctx context.Context, libID uuid.UUID, nfos []nfoRef, 
 			keys = append(keys, n.key)
 		}
 	}
-	rows, err := s.q.ItemsNFOState(ctx, dbq.ItemsNFOStateParams{LibraryID: libID, Keys: keys})
+	rows, err := s.st.NfoStates(ctx, libID, keys)
 	if err != nil || len(rows) == 0 {
 		return err
 	}
-	need := make(map[uuid.UUID]dbq.ItemsNFOStateRow, len(rows))
+	need := make(map[uuid.UUID]apitypes.ScannerNfoState, len(rows))
 	readAt := make(map[string]*time.Time, len(rows))
 	for _, r := range rows {
-		need[r.ID] = r
+		need[r.Id] = r
 		readAt[r.Key] = r.NfoAt
 	}
 	stale := staleNFOKeys(ctx, nfos, readAt)
@@ -46,22 +47,19 @@ func (s *Scanner) writeNFO(ctx context.Context, libID uuid.UUID, nfos []nfoRef, 
 		return nil
 	}
 	found := readNFOs(ctx, todo)
-	meta := make([]dbq.UpsertNFOMetadataParams, 0, len(found))
-	newIDs := make([]dbq.SetProviderIDsParams, 0, len(found))
+	docs := make([]apitypes.ScannerNfoDocument, 0, len(found))
 	for key, doc := range found {
 		id := ids[key]
-		meta = append(meta, dbq.UpsertNFOMetadataParams{ItemID: id, LibraryID: libID, Nfo: doc.Meta})
+		d := apitypes.ScannerNfoDocument{ItemId: id, Nfo: doc.Meta}
 		if merged := doc.IDs.Merge(need[id].ProviderIds); merged != need[id].ProviderIds {
-			newIDs = append(newIDs, dbq.SetProviderIDsParams{ID: id, ProviderIds: merged})
+			d.ProviderIds = &merged
 		}
+		docs = append(docs, d)
 	}
-	if err := execBatch(s.q.UpsertNFOMetadata(ctx, meta).Exec); err != nil {
+	if err := s.st.WriteNfo(ctx, libID, docs); err != nil {
 		return err
 	}
-	if err := execBatch(s.q.SetProviderIDs(ctx, newIDs).Exec); err != nil {
-		return err
-	}
-	return s.q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: libID})
+	return s.refresh(ctx, libID, nil, scanstore.StepTags)
 }
 
 // readNFOs parses .nfo files concurrently, keyed by item key. Files that

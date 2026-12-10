@@ -10,15 +10,16 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
 // RescanFolders rereads every audio file directly in dirs of a music library,
 // for changes Skein made itself. Vanished files and folder art are left to a
 // full scan, which alone sees enough to remove anything safely.
 func (s *Scanner) RescanFolders(ctx context.Context, libraryID uuid.UUID, dirs []string) error {
-	lib, err := s.q.GetLibrary(ctx, libraryID)
+	lib, err := s.st.Library(ctx, libraryID)
 	if err != nil {
 		return err
 	}
@@ -32,13 +33,9 @@ func (s *Scanner) RescanFolders(ctx context.Context, libraryID uuid.UUID, dirs [
 	}
 	slices.SortFunc(files, func(a, b file) int { return compareStr(a.path, b.path) })
 
-	states, err := s.q.ListItemStates(ctx, lib.ID)
+	known, err := s.known(ctx, lib.Id)
 	if err != nil {
 		return err
-	}
-	known := make(map[string]existing, len(states))
-	for _, st := range states {
-		known[st.Key] = existing{id: st.ID, kind: st.Kind, size: st.SizeBytes, mtime: st.Mtime}
 	}
 	var old []uuid.UUID
 	for _, f := range files {
@@ -46,35 +43,31 @@ func (s *Scanner) RescanFolders(ctx context.Context, libraryID uuid.UUID, dirs [
 			old = append(old, e.id)
 		}
 	}
-	before, err := s.q.TrackGroups(ctx, old)
+	before, err := s.st.TrackGroups(ctx, lib.Id, old)
 	if err != nil {
 		return err
 	}
 
-	w := &musicWriter{q: s.q, pool: s.pool, lib: lib.ID, known: known, ids: map[*group]uuid.UUID{}}
+	w := &musicWriter{st: s.st, lib: lib.Id, known: known, ids: map[*group]uuid.UUID{}}
 	tracks := newMusicPlanner().plan(files, s.probeAll(ctx, files, &Progress{}))
 	if err := w.write(ctx, tracks); err != nil {
 		return err
 	}
-	s.extractCovers(ctx, musicCovers(w, tracks))
+	s.extractCovers(ctx, lib.Id, musicCovers(w, tracks))
 	return s.settleGroups(ctx, lib, before, w, tracks)
 }
 
 // settleGroups drops albums and artists left empty and recomputes the rest.
-func (s *Scanner) settleGroups(ctx context.Context, lib dbq.Library, before []uuid.UUID, w *musicWriter, tracks []musicTrack) error {
-	for _, k := range []media.ItemKind{media.Album, media.Artist} {
-		if _, err := s.q.DeleteEmptyFolders(ctx, dbq.DeleteEmptyFoldersParams{LibraryID: lib.ID, Kind: k}); err != nil {
-			return err
-		}
+func (s *Scanner) settleGroups(ctx context.Context, lib Library, before []uuid.UUID, w *musicWriter, tracks []musicTrack) error {
+	kinds := []apitypes.ItemKind{apitypes.ItemKind(media.Album), apitypes.ItemKind(media.Artist)}
+	if _, err := s.st.Remove(ctx, lib.Id, apitypes.ScannerRemove{ItemIds: []uuid.UUID{}, EmptyKinds: kinds}); err != nil {
+		return err
 	}
 	ids := before
 	for _, t := range tracks {
 		ids = append(ids, w.ids[t.album], w.ids[t.artist])
 	}
-	if err := s.q.RefreshGroupGenres(ctx, ids); err != nil {
-		return err
-	}
-	return s.q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: lib.ID})
+	return s.refresh(ctx, lib.Id, ids, scanstore.StepGroupGenres, scanstore.StepTags)
 }
 
 // listAudio is one folder's audio files, described as a walk would.

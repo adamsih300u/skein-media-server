@@ -6,36 +6,36 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
 // writeArt records sidecar art, and the ids and text of .nfo files, for a scanned library.
 // It reuses the walk's listing, so the only extra disk reads are .nfo files
 // not read yet.
-func (s *Scanner) writeArt(ctx context.Context, lib dbq.Library, files []file, sidecars []string) error {
-	m := newMatcher(lib.Kind, files)
+func (s *Scanner) writeArt(ctx context.Context, lib Library, files []file, sidecars []string) error {
+	m := newMatcher(media.LibraryKind(lib.Kind), files)
 	var arts []localArt
 	var nfos []nfoRef
 	for _, p := range sidecars {
 		a, n := m.match(p)
 		arts, nfos = append(arts, a...), append(nfos, n...)
 	}
-	states, err := s.q.ListItemStates(ctx, lib.ID)
+	known, err := s.known(ctx, lib.Id)
 	if err != nil {
 		return err
 	}
-	ids := make(map[string]uuid.UUID, len(states))
-	for _, st := range states {
-		ids[st.Key] = st.ID
+	ids := make(map[string]uuid.UUID, len(known))
+	for key, e := range known {
+		ids[key] = e.id
 	}
 	if err := s.writeLocalImages(ctx, lib, arts, ids); err != nil {
 		return err
 	}
-	if !lib.Options.ReadNFO {
+	if !lib.ReadNfo {
 		return nil
 	}
-	return s.writeNFO(ctx, lib.ID, nfos, ids)
+	return s.writeNFO(ctx, lib.Id, nfos, ids)
 }
 
 type imageSlot struct {
@@ -43,7 +43,7 @@ type imageSlot struct {
 	kind media.ImageKind
 }
 
-func (s *Scanner) writeLocalImages(ctx context.Context, lib dbq.Library, arts []localArt, ids map[string]uuid.UUID) error {
+func (s *Scanner) writeLocalImages(ctx context.Context, lib Library, arts []localArt, ids map[string]uuid.UUID) error {
 	best := map[imageSlot]string{}
 	for _, a := range arts {
 		id, ok := ids[a.key]
@@ -55,19 +55,14 @@ func (s *Scanner) writeLocalImages(ctx context.Context, lib dbq.Library, arts []
 			best[slot] = a.path
 		}
 	}
-	params := make([]dbq.UpsertLocalImageParams, 0, len(best))
-	keep := make([]string, 0, len(best))
+	in := apitypes.ScannerImages{Images: make([]apitypes.ScannerImage, 0, len(best)), Keep: make([]string, 0, len(best))}
 	for slot, path := range best {
-		params = append(params, dbq.UpsertLocalImageParams{
-			ItemID: slot.id, Kind: slot.kind, Idx: 0, Path: path, PreferLocal: lib.Options.PreferLocalArt,
+		in.Images = append(in.Images, apitypes.ScannerImage{
+			ItemId: slot.id, Kind: apitypes.ImageKind(slot.kind), Path: path, PreferLocal: lib.PreferLocalArt,
 		})
-		keep = append(keep, path)
+		in.Keep = append(in.Keep, path)
 	}
-	if err := execBatch(s.q.UpsertLocalImage(ctx, params).Exec); err != nil {
-		return err
-	}
-	_, err := s.q.DeleteStaleLocalImages(ctx, dbq.DeleteStaleLocalImagesParams{LibraryID: lib.ID, Keep: keep})
-	return err
+	return s.st.WriteImages(ctx, lib.Id, in)
 }
 
 // rank prefers the canonical Radarr/Sonarr names when one item has several
@@ -86,12 +81,3 @@ func rank(path string) int {
 }
 
 // execBatch runs a sqlc batch and returns its first error.
-func execBatch(exec func(func(int, error))) error {
-	var first error
-	exec(func(_ int, err error) {
-		if err != nil && first == nil {
-			first = err
-		}
-	})
-	return first
-}

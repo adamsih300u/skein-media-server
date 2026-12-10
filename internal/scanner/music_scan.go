@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
 // musicChunk is how many changed files are probed and written together.
@@ -21,7 +21,7 @@ const musicChunk = 400
 // scanMusic brings a music library in line with its folders: it probes
 // changed files, groups them into artists and albums by tags, and matches
 // folder art and NFO files. Unchanged files are not probed.
-func (s *Scanner) scanMusic(ctx context.Context, lib dbq.Library, prog *Progress) error {
+func (s *Scanner) scanMusic(ctx context.Context, lib Library, prog *Progress) error {
 	start := time.Now()
 	var files []file
 	var sidecars []string
@@ -38,13 +38,9 @@ func (s *Scanner) scanMusic(ctx context.Context, lib dbq.Library, prog *Progress
 	prog.Seen.Store(int64(len(files)))
 	slices.SortFunc(files, func(a, b file) int { return compareStr(a.path, b.path) })
 
-	states, err := s.q.ListItemStates(ctx, lib.ID)
+	known, err := s.known(ctx, lib.Id)
 	if err != nil {
 		return err
-	}
-	known := make(map[string]existing, len(states))
-	for _, st := range states {
-		known[st.Key] = existing{id: st.ID, kind: st.Kind, size: st.SizeBytes, mtime: st.Mtime}
 	}
 	seen := make(map[string]bool, len(files))
 	var changed []file
@@ -56,7 +52,7 @@ func (s *Scanner) scanMusic(ctx context.Context, lib dbq.Library, prog *Progress
 	}
 
 	planner := newMusicPlanner()
-	w := &musicWriter{q: s.q, pool: s.pool, lib: lib.ID, known: known, ids: map[*group]uuid.UUID{}}
+	w := &musicWriter{st: s.st, lib: lib.Id, known: known, ids: map[*group]uuid.UUID{}}
 	for len(changed) > 0 {
 		n := min(musicChunk, len(changed))
 		chunk := changed[:n]
@@ -66,10 +62,10 @@ func (s *Scanner) scanMusic(ctx context.Context, lib dbq.Library, prog *Progress
 		if err := w.write(ctx, tracks); err != nil {
 			return err
 		}
-		s.extractCovers(ctx, musicCovers(w, tracks))
+		s.extractCovers(ctx, lib.Id, musicCovers(w, tracks))
 	}
 	g := newGuard(lib.Paths, files, unreadable, known)
-	gone, err := (&writer{q: s.q, lib: lib.ID, known: known}).removeMissing(ctx, seen, g)
+	gone, err := s.removeMissing(ctx, lib.Id, known, seen, g)
 	if err != nil {
 		return err
 	}
@@ -77,10 +73,10 @@ func (s *Scanner) scanMusic(ctx context.Context, lib dbq.Library, prog *Progress
 	if err := s.writeMusicSidecars(ctx, lib, sidecars); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: music sidecars", "library", lib.Name, "err", err)
 	}
-	if err := s.q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: lib.ID}); err != nil && ctx.Err() == nil {
+	if err := s.refresh(ctx, lib.Id, nil, scanstore.StepTags); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: music tags", "library", lib.Name, "err", err)
 	}
-	if err := s.q.EnqueueArt(ctx, dbq.EnqueueArtParams{LibraryID: lib.ID}); err != nil && ctx.Err() == nil {
+	if err := s.refresh(ctx, lib.Id, nil, scanstore.StepQueueArt); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: queue art job", "library", lib.Name, "err", err)
 	}
 	slog.Info("music scan finished", "library", lib.Name, "files", len(files), "probed", prog.Probed.Load(),

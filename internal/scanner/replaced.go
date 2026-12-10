@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/google/uuid"
+
+	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
@@ -65,12 +67,19 @@ func replacements(plan *planner, roots []string, known map[string]existing, adde
 
 // follow moves each replaced title to its new path before the files are
 // written, so it keeps its id and everything that hangs off it.
-func (s *Scanner) follow(ctx context.Context, moves map[string]string, known map[string]existing) error {
+func (s *Scanner) follow(ctx context.Context, lib uuid.UUID, moves map[string]string, known map[string]existing) error {
+	list := make([]apitypes.ScannerMove, 0, len(moves))
+	for from, to := range moves {
+		list = append(list, apitypes.ScannerMove{Id: known[from].id, Key: to})
+	}
+	if len(list) == 0 {
+		return nil
+	}
+	if err := s.st.Move(ctx, lib, list); err != nil {
+		return err
+	}
 	for from, to := range moves {
 		old := known[from]
-		if err := s.q.MoveItem(ctx, dbq.MoveItemParams{ID: old.id, Key: to}); err != nil {
-			return err
-		}
 		delete(known, from)
 		known[to] = existing{id: old.id, kind: old.kind}
 	}

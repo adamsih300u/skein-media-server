@@ -112,6 +112,41 @@ func (q *Queries) GetItem(ctx context.Context, id uuid.UUID) (Item, error) {
 	return i, err
 }
 
+const itemIDsByKeys = `-- name: ItemIDsByKeys :many
+SELECT key, id FROM items WHERE library_id = $1 AND key = ANY($2::text[])
+`
+
+type ItemIDsByKeysParams struct {
+	LibraryID uuid.UUID
+	Column2   []string
+}
+
+type ItemIDsByKeysRow struct {
+	Key string
+	ID  uuid.UUID
+}
+
+// Folders that a scan batch names and an earlier batch saved.
+func (q *Queries) ItemIDsByKeys(ctx context.Context, arg ItemIDsByKeysParams) ([]ItemIDsByKeysRow, error) {
+	rows, err := q.db.Query(ctx, itemIDsByKeys, arg.LibraryID, arg.Column2)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ItemIDsByKeysRow{}
+	for rows.Next() {
+		var i ItemIDsByKeysRow
+		if err := rows.Scan(&i.Key, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listItemStates = `-- name: ListItemStates :many
 SELECT id, kind, key, size_bytes, mtime FROM items WHERE library_id = $1
 `

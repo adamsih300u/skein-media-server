@@ -2364,6 +2364,368 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /scanner/claim:
+    post:
+      operationId: scannerClaim
+      tags: [Scanner]
+      summary: Claim the next queued scan (scanner key)
+      description: Returns the scan and its library. Returns 204 when no scan is queued.
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerClaim" }
+        "204": { description: No scan is queued }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/jobs/{jobId}/heartbeat:
+    post:
+      operationId: scannerHeartbeat
+      tags: [Scanner]
+      summary: Report a running scan's progress (scanner key)
+      description: Send it every 15 seconds. A scan with no heartbeat for a minute returns to the queue.
+      security: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerProgress" }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/jobs/{jobId}/finish:
+    post:
+      operationId: scannerFinish
+      tags: [Scanner]
+      summary: End a scan (scanner key)
+      security: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerFinish" }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}:
+    get:
+      operationId: scannerLibrary
+      tags: [Scanner]
+      summary: One library's paths and scan options (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerLibrary" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/items:
+    get:
+      operationId: scannerItemStates
+      tags: [Scanner]
+      summary: Size and modified time of every item in a library (scanner key)
+      description: The scanner compares these with the files on disk and probes only what changed.
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerItemStates" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/batch:
+    post:
+      operationId: scannerWriteBatch
+      tags: [Scanner]
+      summary: Save folders, items and their details (scanner key)
+      description: >
+        Saves one batch in one transaction. Parents come before children. Items
+        refer to folders by key. A batch holds at most 1000 items.
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerBatch" }
+      responses:
+        "200":
+          description: The ID of each folder, by key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerBatchResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/extras:
+    get:
+      operationId: scannerExtraStates
+      tags: [Scanner]
+      summary: Size and modified time of every extra in a library (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerExtraStates" }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: scannerWriteExtras
+      tags: [Scanner]
+      summary: Save and remove extras (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerExtraWrite" }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/remove:
+    post:
+      operationId: scannerRemove
+      tags: [Scanner]
+      summary: Remove items and the empty folders they leave (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerRemove" }
+      responses:
+        "200":
+          description: How many items were removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerRemoved" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/moves:
+    post:
+      operationId: scannerMove
+      tags: [Scanner]
+      summary: Point items at the files that replaced theirs (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerMoves" }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/images:
+    post:
+      operationId: scannerWriteImages
+      tags: [Scanner]
+      summary: Save the images found beside media files (scanner key)
+      description: Images in `keep` stay. Other found images of the library are removed.
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerImages" }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/nfo-state:
+    post:
+      operationId: scannerNfoStates
+      tags: [Scanner]
+      summary: When each item's .nfo file was last read (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerKeys" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerNfoStates" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/nfo:
+    post:
+      operationId: scannerWriteNfo
+      tags: [Scanner]
+      summary: Save what the .nfo files say (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerNfoWrite" }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/refresh:
+    post:
+      operationId: scannerRefresh
+      tags: [Scanner]
+      summary: Recompute what a scan changed (scanner key)
+      description: Runs each step in order and stops at the first that fails.
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerRefresh" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/owners:
+    get:
+      operationId: scannerOwners
+      tags: [Scanner]
+      summary: The album and artist of each track, or the book and author of each part (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [track, part] } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerOwners" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/video-names:
+    get:
+      operationId: scannerVideoNames
+      tags: [Scanner]
+      summary: The name each video has now and what its .nfo says (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerVideoNames" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/names:
+    post:
+      operationId: scannerSetNames
+      tags: [Scanner]
+      summary: Rename videos from their .nfo files or file names (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerNames" }
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/videos-without-poster:
+    get:
+      operationId: scannerVideosWithoutPoster
+      tags: [Scanner]
+      summary: Videos that have no image yet (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerPosterCandidates" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/albums-without-cover:
+    post:
+      operationId: scannerAlbumsWithoutCover
+      tags: [Scanner]
+      summary: Which of these albums or books have no cover (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerIds" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerIds" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/libraries/{libraryId}/track-groups:
+    post:
+      operationId: scannerTrackGroups
+      tags: [Scanner]
+      summary: The albums and artists of these tracks (scanner key)
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ScannerLibraryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScannerIds" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScannerIds" }
+        "401": { $ref: "#/components/responses/Error" }
+  /scanner/items/{itemId}/cover:
+    put:
+      operationId: scannerPutCover
+      tags: [Scanner]
+      summary: Save a cover the scanner took from a file (scanner key)
+      description: The body is the image. The server stores it and uses it until a sidecar image replaces it.
+      security: []
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: ext, in: query, required: true, schema: { type: string, enum: [jpg, png] } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearerAuth:
@@ -2389,6 +2751,12 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/UserData" }
+  parameters:
+    ScannerLibraryId:
+      name: libraryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
   schemas:
     LanguageMark:
       type: string
@@ -2888,7 +3256,7 @@ components:
           items: { type: string }
     ApiKeyScope:
       type: string
-      enum: [scan, server, worker]
+      enum: [scan, server, worker, scanner]
       description: >
         scan only asks for scans; server syncs any user's watched marks;
         worker lets a transcode worker connect.
@@ -3959,3 +4327,412 @@ components:
             streams:
               type: array
               items: { $ref: "#/components/schemas/MediaStream" }
+    ScannerClaim:
+      type: object
+      required: [jobId, library]
+      properties:
+        jobId: { type: integer, format: int64 }
+        library: { $ref: "#/components/schemas/ScannerLibrary" }
+    ScannerLibrary:
+      type: object
+      required: [id, name, kind, paths, readNfo, preferLocalArt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { $ref: "#/components/schemas/LibraryKind" }
+        paths: { type: array, items: { type: string } }
+        readNfo: { type: boolean }
+        preferLocalArt: { type: boolean }
+    ScannerProgress:
+      type: object
+      required: [filesSeen, filesProbed]
+      properties:
+        filesSeen: { type: integer, format: int32 }
+        filesProbed: { type: integer, format: int32 }
+    ScannerFinish:
+      type: object
+      required: [state, error, filesSeen, filesProbed, itemsRemoved]
+      properties:
+        state: { type: string, enum: [done, failed] }
+        error: { type: string }
+        filesSeen: { type: integer, format: int32 }
+        filesProbed: { type: integer, format: int32 }
+        itemsRemoved: { type: integer, format: int32 }
+    ScannerItemStates:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerItemState" }
+    ScannerItemState:
+      type: object
+      required: [id, kind, key]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ItemKind" }
+        key: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        mtime: { type: string, format: date-time }
+    ScannerExtraStates:
+      type: object
+      required: [extras]
+      properties:
+        extras:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerExtraState" }
+    ScannerExtraState:
+      type: object
+      required: [id, parentId, key]
+      properties:
+        id: { type: string, format: uuid }
+        parentId: { type: string, format: uuid }
+        key: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        mtime: { type: string, format: date-time }
+    ScannerBatch:
+      type: object
+      description: >
+        Folders, items and details saved together. Keys tie them: an item names
+        its folders by key, a detail names its item or folder by key.
+      required: [folders, items, trackInfos, groupInfos, books]
+      properties:
+        folders:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerFolder" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerMedia" }
+        trackInfos:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerTrackInfo" }
+        groupInfos:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerGroupInfo" }
+        books:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerBook" }
+    ScannerFolder:
+      type: object
+      required: [id, key, kind, name, sortName, keepEarliestYear]
+      properties:
+        id: { type: string, format: uuid, description: Used when the folder is new }
+        key: { type: string }
+        parentKey: { type: string }
+        kind: { $ref: "#/components/schemas/ItemKind" }
+        path: { type: string }
+        name: { type: string }
+        sortName: { type: string }
+        year: { type: integer, format: int32 }
+        indexNumber: { type: integer, format: int32 }
+        keepEarliestYear: { type: boolean, description: "An album's year only moves earlier" }
+    ScannerMedia:
+      type: object
+      required: [id, kind, key, name, sortName, streams]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ItemKind" }
+        key: { type: string }
+        parentKey: { type: string }
+        seriesKey: { type: string }
+        path: { type: string }
+        name: { type: string }
+        sortName: { type: string }
+        year: { type: integer, format: int32 }
+        indexNumber: { type: integer, format: int32 }
+        parentIndexNumber: { type: integer, format: int32 }
+        sizeBytes: { type: integer, format: int64 }
+        mtime: { type: string, format: date-time }
+        durationMs: { type: integer, format: int64 }
+        container: { type: string }
+        width: { type: integer, format: int32 }
+        height: { type: integer, format: int32 }
+        streams:
+          type: array
+          items: { type: object }
+          x-go-type: media.Streams
+          x-go-type-import: { path: github.com/adamsih300u/skein/internal/media }
+    ScannerTrackInfo:
+      type: object
+      required: [itemKey, artist, albumArtist, album, genres, compilation, mbid, mbidAlbum, mbidArtist]
+      properties:
+        itemKey: { type: string }
+        artist: { type: string }
+        albumArtist: { type: string }
+        album: { type: string }
+        genres: { type: array, items: { type: string } }
+        compilation: { type: boolean }
+        discTotal: { type: integer, format: int32 }
+        trackTotal: { type: integer, format: int32 }
+        mbid: { type: string }
+        mbidAlbum: { type: string }
+        mbidArtist: { type: string }
+        rgTrackGain: { type: number, format: float }
+        rgTrackPeak: { type: number, format: float }
+        rgAlbumGain: { type: number, format: float }
+        rgAlbumPeak: { type: number, format: float }
+    ScannerGroupInfo:
+      type: object
+      required: [folderKey, artist, albumArtist, album, genres, compilation, mbidAlbum, mbidArtist]
+      properties:
+        folderKey: { type: string }
+        artist: { type: string }
+        albumArtist: { type: string }
+        album: { type: string }
+        genres: { type: array, items: { type: string } }
+        compilation: { type: boolean }
+        mbidAlbum: { type: string }
+        mbidArtist: { type: string }
+        rgAlbumGain: { type: number, format: float }
+        rgAlbumPeak: { type: number, format: float }
+    ScannerBook:
+      type: object
+      description: A book's details. Saving them replaces its chapters and series links.
+      required: [folderKey, author, narrator, subtitle, publisher, description, language, isbn, asin, genres, chapters, series]
+      properties:
+        folderKey: { type: string }
+        author: { type: string }
+        narrator: { type: string }
+        subtitle: { type: string }
+        publisher: { type: string }
+        description: { type: string }
+        language: { type: string }
+        isbn: { type: string }
+        asin: { type: string }
+        genres: { type: array, items: { type: string } }
+        chapters:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerChapter" }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerSeriesRef" }
+    ScannerChapter:
+      type: object
+      required: [partKey, title, startMs, endMs, bookStartMs]
+      properties:
+        partKey: { type: string }
+        title: { type: string }
+        startMs: { type: integer, format: int64 }
+        endMs: { type: integer, format: int64 }
+        bookStartMs: { type: integer, format: int64 }
+    ScannerSeriesRef:
+      type: object
+      required: [name, sequence]
+      properties:
+        name: { type: string }
+        sequence: { type: string }
+        sortSeq: { type: number, format: double }
+    ScannerBatchResult:
+      type: object
+      required: [folderIds]
+      properties:
+        folderIds:
+          type: object
+          additionalProperties: { type: string, format: uuid }
+    ScannerExtraWrite:
+      type: object
+      required: [upsert, removeIds]
+      properties:
+        upsert:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerExtra" }
+        removeIds:
+          type: array
+          items: { type: string, format: uuid }
+    ScannerExtra:
+      type: object
+      required: [id, parentId, kind, key, path, name, streams]
+      properties:
+        id: { type: string, format: uuid }
+        parentId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ExtraKind" }
+        key: { type: string }
+        path: { type: string }
+        name: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        mtime: { type: string, format: date-time }
+        durationMs: { type: integer, format: int64 }
+        container: { type: string }
+        width: { type: integer, format: int32 }
+        height: { type: integer, format: int32 }
+        streams:
+          type: array
+          items: { type: object }
+          x-go-type: media.Streams
+          x-go-type-import: { path: github.com/adamsih300u/skein/internal/media }
+    ScannerRemove:
+      type: object
+      required: [itemIds, emptyKinds]
+      properties:
+        itemIds:
+          type: array
+          items: { type: string, format: uuid }
+        emptyKinds:
+          type: array
+          description: Folder kinds to clear of empty folders after the removal
+          items: { $ref: "#/components/schemas/ItemKind" }
+    ScannerRemoved:
+      type: object
+      required: [removed]
+      properties:
+        removed: { type: integer, format: int64 }
+    ScannerMoves:
+      type: object
+      required: [moves]
+      properties:
+        moves:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerMove" }
+    ScannerImages:
+      type: object
+      required: [images, keep]
+      properties:
+        images:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerImage" }
+        keep:
+          type: array
+          items: { type: string }
+    ScannerKeys:
+      type: object
+      required: [keys]
+      properties:
+        keys: { type: array, items: { type: string } }
+    ScannerNfoStates:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerNfoState" }
+    ScannerNfoWrite:
+      type: object
+      required: [documents]
+      properties:
+        documents:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerNfoDocument" }
+    ScannerRefresh:
+      type: object
+      required: [steps]
+      properties:
+        steps:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerRefreshStep" }
+        itemIds:
+          type: array
+          description: The albums and artists whose genres the groupGenres step recomputes
+          items: { type: string, format: uuid }
+    ScannerOwners:
+      type: object
+      required: [owners]
+      properties:
+        owners:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerOwner" }
+    ScannerVideoNames:
+      type: object
+      required: [videos]
+      properties:
+        videos:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerVideoName" }
+    ScannerNames:
+      type: object
+      required: [names]
+      properties:
+        names:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerName" }
+    ScannerPosterCandidates:
+      type: object
+      required: [videos]
+      properties:
+        videos:
+          type: array
+          items: { $ref: "#/components/schemas/ScannerPosterCandidate" }
+    ScannerIds:
+      type: object
+      required: [ids]
+      properties:
+        ids: { type: array, items: { type: string, format: uuid } }
+    ScannerMove:
+      type: object
+      required: [id, key]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+    ScannerImage:
+      type: object
+      required: [itemId, kind, path, preferLocal]
+      properties:
+        itemId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ImageKind" }
+        path: { type: string }
+        preferLocal: { type: boolean }
+    ScannerNfoState:
+      type: object
+      required: [id, key, providerIds]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+        providerIds:
+          type: object
+          additionalProperties: true
+          x-go-type: media.ProviderIDs
+          x-go-type-import: { path: github.com/adamsih300u/skein/internal/media }
+        nfoAt: { type: string, format: date-time }
+    ScannerNfoDocument:
+      type: object
+      required: [itemId, nfo]
+      properties:
+        itemId: { type: string, format: uuid }
+        nfo:
+          type: object
+          additionalProperties: true
+          x-go-type: media.Metadata
+          x-go-type-import: { path: github.com/adamsih300u/skein/internal/media }
+        providerIds:
+          type: object
+          additionalProperties: true
+          x-go-type: media.ProviderIDs
+          x-go-type-import: { path: github.com/adamsih300u/skein/internal/media }
+    ScannerOwner:
+      type: object
+      required: [key]
+      properties:
+        key: { type: string }
+        parentId: { type: string, format: uuid }
+        seriesId: { type: string, format: uuid }
+    ScannerVideoName:
+      type: object
+      required: [id, path, name, sortName, nfo]
+      properties:
+        id: { type: string, format: uuid }
+        path: { type: string }
+        name: { type: string }
+        sortName: { type: string }
+        year: { type: integer, format: int32 }
+        nfo:
+          type: object
+          additionalProperties: true
+          x-go-type: media.Metadata
+          x-go-type-import: { path: github.com/adamsih300u/skein/internal/media }
+    ScannerName:
+      type: object
+      required: [id, name, sortName]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        sortName: { type: string }
+        year: { type: integer, format: int32 }
+    ScannerPosterCandidate:
+      type: object
+      required: [id, path]
+      properties:
+        id: { type: string, format: uuid }
+        path: { type: string }
+        durationMs: { type: integer, format: int64 }
+    ScannerRefreshStep:
+      type: string
+      enum: [tags, bookDurations, emptyBookSeries, groupGenres, queueArt]

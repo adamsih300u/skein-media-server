@@ -12,6 +12,7 @@ import (
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/db/dbtest"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
 // TestScanKeepsTitlesOfAnEmptyFolder stands in for a share that did not mount:
@@ -45,7 +46,7 @@ func TestScanKeepsTitlesOfAnEmptyFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sc := New(pool, Options{FFprobe: "/nonexistent-ffprobe", Workers: 2})
+	sc := New(scanstore.NewLocal(pool, ""), Options{FFprobe: "/nonexistent-ffprobe", Workers: 2})
 	names := func() string {
 		t.Helper()
 		var s string
@@ -54,7 +55,7 @@ func TestScanKeepsTitlesOfAnEmptyFolder(t *testing.T) {
 		}
 		return s
 	}
-	if err := sc.Scan(ctx, lib, &Progress{}); err != nil {
+	if err := sc.Scan(ctx, scanstore.LibraryOf(lib), &Progress{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -64,7 +65,7 @@ func TestScanKeepsTitlesOfAnEmptyFolder(t *testing.T) {
 	if err := os.RemoveAll(filepath.Dir(alien)); err != nil { // a real deletion
 		t.Fatal(err)
 	}
-	err = sc.Scan(ctx, lib, &Progress{})
+	err = sc.Scan(ctx, scanstore.LibraryOf(lib), &Progress{})
 	if err == nil || !strings.Contains(err.Error(), "its 1 titles were kept") {
 		t.Errorf("want a warning about the empty folder, got %v", err)
 	}
@@ -73,7 +74,7 @@ func TestScanKeepsTitlesOfAnEmptyFolder(t *testing.T) {
 	}
 
 	write(ronin) // the share comes back
-	if err := sc.Scan(ctx, lib, &Progress{}); err != nil {
+	if err := sc.Scan(ctx, scanstore.LibraryOf(lib), &Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	if got := names(); got != "Heat,Ronin" {
@@ -87,7 +88,7 @@ func TestScanFollowsAReplacedFile(t *testing.T) {
 	pool := dbtest.Fresh(t, 4)
 	ctx := context.Background()
 	q := dbq.New(pool)
-	sc := New(pool, Options{FFprobe: "/nonexistent-ffprobe", Workers: 2})
+	sc := New(scanstore.NewLocal(pool, ""), Options{FFprobe: "/nonexistent-ffprobe", Workers: 2})
 	for _, c := range []struct {
 		kind     media.LibraryKind
 		old, new string
@@ -118,14 +119,14 @@ func TestScanFollowsAReplacedFile(t *testing.T) {
 			}
 			return item, path
 		}
-		if err := sc.Scan(ctx, lib, &Progress{}); err != nil {
+		if err := sc.Scan(ctx, scanstore.LibraryOf(lib), &Progress{}); err != nil {
 			t.Fatal(err)
 		}
 		before, _ := title()
 		if err := os.Rename(oldPath, newPath); err != nil {
 			t.Fatal(err)
 		}
-		if err := sc.Scan(ctx, lib, &Progress{}); err != nil {
+		if err := sc.Scan(ctx, scanstore.LibraryOf(lib), &Progress{}); err != nil {
 			t.Fatal(err)
 		}
 		if after, path := title(); after != before || path != newPath {

@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
 // maxMetaBytes bounds a metadata.json read; real ones are a few kilobytes.
@@ -23,7 +23,7 @@ const maxMetaBytes = 4 << 20
 // planned from all of its files, so when any file of a book is new, changed
 // or gone, the whole book is probed and written again; untouched books are
 // not probed.
-func (s *Scanner) scanBooks(ctx context.Context, lib dbq.Library, prog *Progress) error {
+func (s *Scanner) scanBooks(ctx context.Context, lib Library, prog *Progress) error {
 	start := time.Now()
 	var files []file
 	var sidecars []string
@@ -39,13 +39,9 @@ func (s *Scanner) scanBooks(ctx context.Context, lib dbq.Library, prog *Progress
 	}
 	prog.Seen.Store(int64(len(files)))
 
-	states, err := s.q.ListItemStates(ctx, lib.ID)
+	known, err := s.known(ctx, lib.Id)
 	if err != nil {
 		return err
-	}
-	known := make(map[string]existing, len(states))
-	for _, st := range states {
-		known[st.Key] = existing{id: st.ID, kind: st.Kind, size: st.SizeBytes, mtime: st.Mtime}
 	}
 	seen := make(map[string]bool, len(files))
 	for _, f := range files {
@@ -53,7 +49,7 @@ func (s *Scanner) scanBooks(ctx context.Context, lib dbq.Library, prog *Progress
 	}
 
 	changed := changedBooks(groupBooks(files), known, seen)
-	w := &bookWriter{q: s.q, pool: s.pool, lib: lib.ID, known: known}
+	w := &bookWriter{st: s.st, lib: lib.Id, known: known}
 	for len(changed) > 0 {
 		n, count := 0, 0
 		for n < len(changed) && (n == 0 || count+len(changed[n].files) <= musicChunk) {
@@ -70,10 +66,10 @@ func (s *Scanner) scanBooks(ctx context.Context, lib dbq.Library, prog *Progress
 		if err != nil {
 			return err
 		}
-		s.extractCovers(ctx, covers)
+		s.extractCovers(ctx, lib.Id, covers)
 	}
 	g := newGuard(lib.Paths, files, unreadable, known)
-	gone, err := (&writer{q: s.q, lib: lib.ID, known: known}).removeMissing(ctx, seen, g)
+	gone, err := s.removeMissing(ctx, lib.Id, known, seen, g)
 	if err != nil {
 		return err
 	}
@@ -86,18 +82,17 @@ func (s *Scanner) scanBooks(ctx context.Context, lib dbq.Library, prog *Progress
 
 // finishBooks does the work that follows a scan and never fails it: sidecars,
 // durations, tags and the empty-series sweep.
-func (s *Scanner) finishBooks(ctx context.Context, lib dbq.Library, sidecars []string) {
+func (s *Scanner) finishBooks(ctx context.Context, lib Library, sidecars []string) {
 	warn := func(what string, err error) {
 		if err != nil && ctx.Err() == nil {
 			slog.Warn("scan: "+what, "library", lib.Name, "err", err)
 		}
 	}
 	warn("book sidecars", s.writeBookSidecars(ctx, lib, sidecars))
-	warn("book durations", s.q.RefreshBookDurations(ctx, lib.ID))
-	_, err := s.q.DeleteEmptyBookSeries(ctx, lib.ID)
-	warn("empty series", err)
-	warn("book tags", s.q.RefreshItemTags(ctx, dbq.RefreshItemTagsParams{LibraryID: lib.ID}))
-	warn("queue art job", s.q.EnqueueArt(ctx, dbq.EnqueueArtParams{LibraryID: lib.ID}))
+	warn("book durations", s.refresh(ctx, lib.Id, nil, scanstore.StepBookDurations))
+	warn("empty series", s.refresh(ctx, lib.Id, nil, scanstore.StepEmptyBookSeries))
+	warn("book tags", s.refresh(ctx, lib.Id, nil, scanstore.StepTags))
+	warn("queue art job", s.refresh(ctx, lib.Id, nil, scanstore.StepQueueArt))
 }
 
 // changedBooks picks the books to plan again: any with a new or modified
@@ -176,8 +171,8 @@ func readBookMeta(u bookUnit) *media.BookMeta {
 }
 
 // writeBookSidecars records folder art and album.nfo files for a book library.
-func (s *Scanner) writeBookSidecars(ctx context.Context, lib dbq.Library, sidecars []string) error {
-	rows, err := s.q.FileOwners(ctx, dbq.FileOwnersParams{LibraryID: lib.ID, Kind: media.Part})
+func (s *Scanner) writeBookSidecars(ctx context.Context, lib Library, sidecars []string) error {
+	rows, err := s.st.Owners(ctx, lib.Id, media.Part)
 	if err != nil {
 		return err
 	}
@@ -194,10 +189,10 @@ func (s *Scanner) writeBookSidecars(ctx context.Context, lib dbq.Library, sideca
 	if err := s.writeLocalImages(ctx, lib, arts, ids); err != nil {
 		return err
 	}
-	if !lib.Options.ReadNFO {
+	if !lib.ReadNfo {
 		return nil
 	}
-	return s.writeNFO(ctx, lib.ID, nfos, ids)
+	return s.writeNFO(ctx, lib.Id, nfos, ids)
 }
 
 // namedBookArt takes a folder's only image as the book's cover when its name

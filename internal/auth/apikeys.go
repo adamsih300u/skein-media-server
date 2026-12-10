@@ -19,6 +19,8 @@ const (
 	ScanKey KeyScope = "scan"
 	// ServerKey syncs any user's watched marks through the Jellyfin API.
 	ServerKey KeyScope = "server"
+	// ScannerKey lets a scanner on another machine work through the API (ADR 0056).
+	ScannerKey KeyScope = "scanner"
 	// WorkerKey lets a transcode worker connect to this server (ADR 0044).
 	WorkerKey KeyScope = "worker"
 )
@@ -26,7 +28,7 @@ const (
 const maxKeyName = 80
 
 var (
-	ErrKeyInput    = errors.New("a key needs a name of up to 80 characters and a scope of scan, server or worker")
+	ErrKeyInput    = errors.New("a key needs a name of up to 80 characters and a scope of scan, server, worker or scanner")
 	ErrKeyAdmin    = errors.New("only an admin can use keys")
 	ErrKeyNotFound = errors.New("key not found")
 )
@@ -38,7 +40,7 @@ func (s *Service) CreateKey(ctx context.Context, p Principal, name string, scope
 	if !p.IsAdmin {
 		return "", dbq.ApiKey{}, ErrKeyAdmin
 	}
-	if name == "" || len(name) > maxKeyName || (scope != ScanKey && scope != ServerKey && scope != WorkerKey) {
+	if name == "" || len(name) > maxKeyName || (scope != ScanKey && scope != ServerKey && scope != WorkerKey && scope != ScannerKey) {
 		return "", dbq.ApiKey{}, ErrKeyInput
 	}
 	key, hash, err := newToken()

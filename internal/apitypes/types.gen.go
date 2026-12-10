@@ -14,21 +14,25 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/adamsih300u/skein/internal/media"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for ApiKeyScope.
 const (
-	ApiKeyScopeScan   ApiKeyScope = "scan"
-	ApiKeyScopeServer ApiKeyScope = "server"
-	ApiKeyScopeWorker ApiKeyScope = "worker"
+	ApiKeyScopeScan    ApiKeyScope = "scan"
+	ApiKeyScopeScanner ApiKeyScope = "scanner"
+	ApiKeyScopeServer  ApiKeyScope = "server"
+	ApiKeyScopeWorker  ApiKeyScope = "worker"
 )
 
 // Valid indicates whether the value is a known member of the ApiKeyScope enum.
 func (e ApiKeyScope) Valid() bool {
 	switch e {
 	case ApiKeyScopeScan:
+		return true
+	case ApiKeyScopeScanner:
 		return true
 	case ApiKeyScopeServer:
 		return true
@@ -843,6 +847,51 @@ func (e ScanState) Valid() bool {
 	}
 }
 
+// Defines values for ScannerFinishState.
+const (
+	ScannerFinishStateDone   ScannerFinishState = "done"
+	ScannerFinishStateFailed ScannerFinishState = "failed"
+)
+
+// Valid indicates whether the value is a known member of the ScannerFinishState enum.
+func (e ScannerFinishState) Valid() bool {
+	switch e {
+	case ScannerFinishStateDone:
+		return true
+	case ScannerFinishStateFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScannerRefreshStep.
+const (
+	BookDurations   ScannerRefreshStep = "bookDurations"
+	EmptyBookSeries ScannerRefreshStep = "emptyBookSeries"
+	GroupGenres     ScannerRefreshStep = "groupGenres"
+	QueueArt        ScannerRefreshStep = "queueArt"
+	Tags            ScannerRefreshStep = "tags"
+)
+
+// Valid indicates whether the value is a known member of the ScannerRefreshStep enum.
+func (e ScannerRefreshStep) Valid() bool {
+	switch e {
+	case BookDurations:
+		return true
+	case EmptyBookSeries:
+		return true
+	case GroupGenres:
+		return true
+	case QueueArt:
+		return true
+	case Tags:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SortField.
 const (
 	SortFieldArtist    SortField = "artist"
@@ -945,6 +994,42 @@ func (e GetTrackAudioParamsCodec) Valid() bool {
 	case Aac:
 		return true
 	case Flac:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScannerPutCoverParamsExt.
+const (
+	Jpg ScannerPutCoverParamsExt = "jpg"
+	Png ScannerPutCoverParamsExt = "png"
+)
+
+// Valid indicates whether the value is a known member of the ScannerPutCoverParamsExt enum.
+func (e ScannerPutCoverParamsExt) Valid() bool {
+	switch e {
+	case Jpg:
+		return true
+	case Png:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScannerOwnersParamsKind.
+const (
+	ScannerOwnersParamsKindPart  ScannerOwnersParamsKind = "part"
+	ScannerOwnersParamsKindTrack ScannerOwnersParamsKind = "track"
+)
+
+// Valid indicates whether the value is a known member of the ScannerOwnersParamsKind enum.
+func (e ScannerOwnersParamsKind) Valid() bool {
+	switch e {
+	case ScannerOwnersParamsKindPart:
+		return true
+	case ScannerOwnersParamsKindTrack:
 		return true
 	default:
 		return false
@@ -2439,6 +2524,343 @@ type ScanStatus struct {
 	State       ScanState  `json:"state"`
 }
 
+// ScannerBatch Folders, items and details saved together. Keys tie them: an item names its folders by key, a detail names its item or folder by key.
+type ScannerBatch struct {
+	Books      []ScannerBook      `json:"books"`
+	Folders    []ScannerFolder    `json:"folders"`
+	GroupInfos []ScannerGroupInfo `json:"groupInfos"`
+	Items      []ScannerMedia     `json:"items"`
+	TrackInfos []ScannerTrackInfo `json:"trackInfos"`
+}
+
+// ScannerBatchResult defines model for ScannerBatchResult.
+type ScannerBatchResult struct {
+	FolderIds map[string]openapi_types.UUID `json:"folderIds"`
+}
+
+// ScannerBook A book's details. Saving them replaces its chapters and series links.
+type ScannerBook struct {
+	Asin        string             `json:"asin"`
+	Author      string             `json:"author"`
+	Chapters    []ScannerChapter   `json:"chapters"`
+	Description string             `json:"description"`
+	FolderKey   string             `json:"folderKey"`
+	Genres      []string           `json:"genres"`
+	Isbn        string             `json:"isbn"`
+	Language    string             `json:"language"`
+	Narrator    string             `json:"narrator"`
+	Publisher   string             `json:"publisher"`
+	Series      []ScannerSeriesRef `json:"series"`
+	Subtitle    string             `json:"subtitle"`
+}
+
+// ScannerChapter defines model for ScannerChapter.
+type ScannerChapter struct {
+	BookStartMs int64  `json:"bookStartMs"`
+	EndMs       int64  `json:"endMs"`
+	PartKey     string `json:"partKey"`
+	StartMs     int64  `json:"startMs"`
+	Title       string `json:"title"`
+}
+
+// ScannerClaim defines model for ScannerClaim.
+type ScannerClaim struct {
+	JobId   int64          `json:"jobId"`
+	Library ScannerLibrary `json:"library"`
+}
+
+// ScannerExtra defines model for ScannerExtra.
+type ScannerExtra struct {
+	Container  *string            `json:"container,omitempty"`
+	DurationMs *int64             `json:"durationMs,omitempty"`
+	Height     *int32             `json:"height,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+	Key        string             `json:"key"`
+	Kind       ExtraKind          `json:"kind"`
+	Mtime      *time.Time         `json:"mtime,omitempty"`
+	Name       string             `json:"name"`
+	ParentId   openapi_types.UUID `json:"parentId"`
+	Path       string             `json:"path"`
+	SizeBytes  *int64             `json:"sizeBytes,omitempty"`
+	Streams    media.Streams      `json:"streams"`
+	Width      *int32             `json:"width,omitempty"`
+}
+
+// ScannerExtraState defines model for ScannerExtraState.
+type ScannerExtraState struct {
+	Id        openapi_types.UUID `json:"id"`
+	Key       string             `json:"key"`
+	Mtime     *time.Time         `json:"mtime,omitempty"`
+	ParentId  openapi_types.UUID `json:"parentId"`
+	SizeBytes *int64             `json:"sizeBytes,omitempty"`
+}
+
+// ScannerExtraStates defines model for ScannerExtraStates.
+type ScannerExtraStates struct {
+	Extras []ScannerExtraState `json:"extras"`
+}
+
+// ScannerExtraWrite defines model for ScannerExtraWrite.
+type ScannerExtraWrite struct {
+	RemoveIds []openapi_types.UUID `json:"removeIds"`
+	Upsert    []ScannerExtra       `json:"upsert"`
+}
+
+// ScannerFinish defines model for ScannerFinish.
+type ScannerFinish struct {
+	Error        string             `json:"error"`
+	FilesProbed  int32              `json:"filesProbed"`
+	FilesSeen    int32              `json:"filesSeen"`
+	ItemsRemoved int32              `json:"itemsRemoved"`
+	State        ScannerFinishState `json:"state"`
+}
+
+// ScannerFinishState defines model for ScannerFinish.State.
+type ScannerFinishState string
+
+// ScannerFolder defines model for ScannerFolder.
+type ScannerFolder struct {
+	// Id Used when the folder is new
+	Id          openapi_types.UUID `json:"id"`
+	IndexNumber *int32             `json:"indexNumber,omitempty"`
+
+	// KeepEarliestYear An album's year only moves earlier
+	KeepEarliestYear bool     `json:"keepEarliestYear"`
+	Key              string   `json:"key"`
+	Kind             ItemKind `json:"kind"`
+	Name             string   `json:"name"`
+	ParentKey        *string  `json:"parentKey,omitempty"`
+	Path             *string  `json:"path,omitempty"`
+	SortName         string   `json:"sortName"`
+	Year             *int32   `json:"year,omitempty"`
+}
+
+// ScannerGroupInfo defines model for ScannerGroupInfo.
+type ScannerGroupInfo struct {
+	Album       string   `json:"album"`
+	AlbumArtist string   `json:"albumArtist"`
+	Artist      string   `json:"artist"`
+	Compilation bool     `json:"compilation"`
+	FolderKey   string   `json:"folderKey"`
+	Genres      []string `json:"genres"`
+	MbidAlbum   string   `json:"mbidAlbum"`
+	MbidArtist  string   `json:"mbidArtist"`
+	RgAlbumGain *float32 `json:"rgAlbumGain,omitempty"`
+	RgAlbumPeak *float32 `json:"rgAlbumPeak,omitempty"`
+}
+
+// ScannerIds defines model for ScannerIds.
+type ScannerIds struct {
+	Ids []openapi_types.UUID `json:"ids"`
+}
+
+// ScannerImage defines model for ScannerImage.
+type ScannerImage struct {
+	ItemId      openapi_types.UUID `json:"itemId"`
+	Kind        ImageKind          `json:"kind"`
+	Path        string             `json:"path"`
+	PreferLocal bool               `json:"preferLocal"`
+}
+
+// ScannerImages defines model for ScannerImages.
+type ScannerImages struct {
+	Images []ScannerImage `json:"images"`
+	Keep   []string       `json:"keep"`
+}
+
+// ScannerItemState defines model for ScannerItemState.
+type ScannerItemState struct {
+	Id        openapi_types.UUID `json:"id"`
+	Key       string             `json:"key"`
+	Kind      ItemKind           `json:"kind"`
+	Mtime     *time.Time         `json:"mtime,omitempty"`
+	SizeBytes *int64             `json:"sizeBytes,omitempty"`
+}
+
+// ScannerItemStates defines model for ScannerItemStates.
+type ScannerItemStates struct {
+	Items []ScannerItemState `json:"items"`
+}
+
+// ScannerKeys defines model for ScannerKeys.
+type ScannerKeys struct {
+	Keys []string `json:"keys"`
+}
+
+// ScannerLibrary defines model for ScannerLibrary.
+type ScannerLibrary struct {
+	Id             openapi_types.UUID `json:"id"`
+	Kind           LibraryKind        `json:"kind"`
+	Name           string             `json:"name"`
+	Paths          []string           `json:"paths"`
+	PreferLocalArt bool               `json:"preferLocalArt"`
+	ReadNfo        bool               `json:"readNfo"`
+}
+
+// ScannerMedia defines model for ScannerMedia.
+type ScannerMedia struct {
+	Container         *string            `json:"container,omitempty"`
+	DurationMs        *int64             `json:"durationMs,omitempty"`
+	Height            *int32             `json:"height,omitempty"`
+	Id                openapi_types.UUID `json:"id"`
+	IndexNumber       *int32             `json:"indexNumber,omitempty"`
+	Key               string             `json:"key"`
+	Kind              ItemKind           `json:"kind"`
+	Mtime             *time.Time         `json:"mtime,omitempty"`
+	Name              string             `json:"name"`
+	ParentIndexNumber *int32             `json:"parentIndexNumber,omitempty"`
+	ParentKey         *string            `json:"parentKey,omitempty"`
+	Path              *string            `json:"path,omitempty"`
+	SeriesKey         *string            `json:"seriesKey,omitempty"`
+	SizeBytes         *int64             `json:"sizeBytes,omitempty"`
+	SortName          string             `json:"sortName"`
+	Streams           media.Streams      `json:"streams"`
+	Width             *int32             `json:"width,omitempty"`
+	Year              *int32             `json:"year,omitempty"`
+}
+
+// ScannerMove defines model for ScannerMove.
+type ScannerMove struct {
+	Id  openapi_types.UUID `json:"id"`
+	Key string             `json:"key"`
+}
+
+// ScannerMoves defines model for ScannerMoves.
+type ScannerMoves struct {
+	Moves []ScannerMove `json:"moves"`
+}
+
+// ScannerName defines model for ScannerName.
+type ScannerName struct {
+	Id       openapi_types.UUID `json:"id"`
+	Name     string             `json:"name"`
+	SortName string             `json:"sortName"`
+	Year     *int32             `json:"year,omitempty"`
+}
+
+// ScannerNames defines model for ScannerNames.
+type ScannerNames struct {
+	Names []ScannerName `json:"names"`
+}
+
+// ScannerNfoDocument defines model for ScannerNfoDocument.
+type ScannerNfoDocument struct {
+	ItemId      openapi_types.UUID `json:"itemId"`
+	Nfo         media.Metadata     `json:"nfo"`
+	ProviderIds *media.ProviderIDs `json:"providerIds,omitempty"`
+}
+
+// ScannerNfoState defines model for ScannerNfoState.
+type ScannerNfoState struct {
+	Id          openapi_types.UUID `json:"id"`
+	Key         string             `json:"key"`
+	NfoAt       *time.Time         `json:"nfoAt,omitempty"`
+	ProviderIds media.ProviderIDs  `json:"providerIds"`
+}
+
+// ScannerNfoStates defines model for ScannerNfoStates.
+type ScannerNfoStates struct {
+	Items []ScannerNfoState `json:"items"`
+}
+
+// ScannerNfoWrite defines model for ScannerNfoWrite.
+type ScannerNfoWrite struct {
+	Documents []ScannerNfoDocument `json:"documents"`
+}
+
+// ScannerOwner defines model for ScannerOwner.
+type ScannerOwner struct {
+	Key      string              `json:"key"`
+	ParentId *openapi_types.UUID `json:"parentId,omitempty"`
+	SeriesId *openapi_types.UUID `json:"seriesId,omitempty"`
+}
+
+// ScannerOwners defines model for ScannerOwners.
+type ScannerOwners struct {
+	Owners []ScannerOwner `json:"owners"`
+}
+
+// ScannerPosterCandidate defines model for ScannerPosterCandidate.
+type ScannerPosterCandidate struct {
+	DurationMs *int64             `json:"durationMs,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+	Path       string             `json:"path"`
+}
+
+// ScannerPosterCandidates defines model for ScannerPosterCandidates.
+type ScannerPosterCandidates struct {
+	Videos []ScannerPosterCandidate `json:"videos"`
+}
+
+// ScannerProgress defines model for ScannerProgress.
+type ScannerProgress struct {
+	FilesProbed int32 `json:"filesProbed"`
+	FilesSeen   int32 `json:"filesSeen"`
+}
+
+// ScannerRefresh defines model for ScannerRefresh.
+type ScannerRefresh struct {
+	// ItemIds The albums and artists whose genres the groupGenres step recomputes
+	ItemIds *[]openapi_types.UUID `json:"itemIds,omitempty"`
+	Steps   []ScannerRefreshStep  `json:"steps"`
+}
+
+// ScannerRefreshStep defines model for ScannerRefreshStep.
+type ScannerRefreshStep string
+
+// ScannerRemove defines model for ScannerRemove.
+type ScannerRemove struct {
+	// EmptyKinds Folder kinds to clear of empty folders after the removal
+	EmptyKinds []ItemKind           `json:"emptyKinds"`
+	ItemIds    []openapi_types.UUID `json:"itemIds"`
+}
+
+// ScannerRemoved defines model for ScannerRemoved.
+type ScannerRemoved struct {
+	Removed int64 `json:"removed"`
+}
+
+// ScannerSeriesRef defines model for ScannerSeriesRef.
+type ScannerSeriesRef struct {
+	Name     string   `json:"name"`
+	Sequence string   `json:"sequence"`
+	SortSeq  *float64 `json:"sortSeq,omitempty"`
+}
+
+// ScannerTrackInfo defines model for ScannerTrackInfo.
+type ScannerTrackInfo struct {
+	Album       string   `json:"album"`
+	AlbumArtist string   `json:"albumArtist"`
+	Artist      string   `json:"artist"`
+	Compilation bool     `json:"compilation"`
+	DiscTotal   *int32   `json:"discTotal,omitempty"`
+	Genres      []string `json:"genres"`
+	ItemKey     string   `json:"itemKey"`
+	Mbid        string   `json:"mbid"`
+	MbidAlbum   string   `json:"mbidAlbum"`
+	MbidArtist  string   `json:"mbidArtist"`
+	RgAlbumGain *float32 `json:"rgAlbumGain,omitempty"`
+	RgAlbumPeak *float32 `json:"rgAlbumPeak,omitempty"`
+	RgTrackGain *float32 `json:"rgTrackGain,omitempty"`
+	RgTrackPeak *float32 `json:"rgTrackPeak,omitempty"`
+	TrackTotal  *int32   `json:"trackTotal,omitempty"`
+}
+
+// ScannerVideoName defines model for ScannerVideoName.
+type ScannerVideoName struct {
+	Id       openapi_types.UUID `json:"id"`
+	Name     string             `json:"name"`
+	Nfo      media.Metadata     `json:"nfo"`
+	Path     string             `json:"path"`
+	SortName string             `json:"sortName"`
+	Year     *int32             `json:"year,omitempty"`
+}
+
+// ScannerVideoNames defines model for ScannerVideoNames.
+type ScannerVideoNames struct {
+	Videos []ScannerVideoName `json:"videos"`
+}
+
 // SentRecommendation defines model for SentRecommendation.
 type SentRecommendation struct {
 	CreatedAt time.Time          `json:"createdAt"`
@@ -2817,6 +3239,9 @@ type WrappedKind struct {
 	Plays   int64  `json:"plays"`
 }
 
+// ScannerLibraryId defines model for ScannerLibraryId.
+type ScannerLibraryId = openapi_types.UUID
+
 // ListItemsParams defines parameters for ListItems.
 type ListItemsParams struct {
 	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
@@ -2973,6 +3398,22 @@ type ListRecommendationsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ScannerPutCoverParams defines parameters for ScannerPutCover.
+type ScannerPutCoverParams struct {
+	Ext ScannerPutCoverParamsExt `form:"ext" json:"ext"`
+}
+
+// ScannerPutCoverParamsExt defines parameters for ScannerPutCover.
+type ScannerPutCoverParamsExt string
+
+// ScannerOwnersParams defines parameters for ScannerOwners.
+type ScannerOwnersParams struct {
+	Kind ScannerOwnersParamsKind `form:"kind" json:"kind"`
+}
+
+// ScannerOwnersParamsKind defines parameters for ScannerOwners.
+type ScannerOwnersParamsKind string
+
 // GetWatchHistoryParams defines parameters for GetWatchHistory.
 type GetWatchHistoryParams struct {
 	Group HistoryGroup `form:"group" json:"group"`
@@ -3112,6 +3553,45 @@ type CreateStationJSONRequestBody = StationInput
 
 // UpdateStationJSONRequestBody defines body for UpdateStation for application/json ContentType.
 type UpdateStationJSONRequestBody = StationInput
+
+// ScannerFinishJSONRequestBody defines body for ScannerFinish for application/json ContentType.
+type ScannerFinishJSONRequestBody = ScannerFinish
+
+// ScannerHeartbeatJSONRequestBody defines body for ScannerHeartbeat for application/json ContentType.
+type ScannerHeartbeatJSONRequestBody = ScannerProgress
+
+// ScannerAlbumsWithoutCoverJSONRequestBody defines body for ScannerAlbumsWithoutCover for application/json ContentType.
+type ScannerAlbumsWithoutCoverJSONRequestBody = ScannerIds
+
+// ScannerWriteBatchJSONRequestBody defines body for ScannerWriteBatch for application/json ContentType.
+type ScannerWriteBatchJSONRequestBody = ScannerBatch
+
+// ScannerWriteExtrasJSONRequestBody defines body for ScannerWriteExtras for application/json ContentType.
+type ScannerWriteExtrasJSONRequestBody = ScannerExtraWrite
+
+// ScannerWriteImagesJSONRequestBody defines body for ScannerWriteImages for application/json ContentType.
+type ScannerWriteImagesJSONRequestBody = ScannerImages
+
+// ScannerMoveJSONRequestBody defines body for ScannerMove for application/json ContentType.
+type ScannerMoveJSONRequestBody = ScannerMoves
+
+// ScannerSetNamesJSONRequestBody defines body for ScannerSetNames for application/json ContentType.
+type ScannerSetNamesJSONRequestBody = ScannerNames
+
+// ScannerWriteNfoJSONRequestBody defines body for ScannerWriteNfo for application/json ContentType.
+type ScannerWriteNfoJSONRequestBody = ScannerNfoWrite
+
+// ScannerNfoStatesJSONRequestBody defines body for ScannerNfoStates for application/json ContentType.
+type ScannerNfoStatesJSONRequestBody = ScannerKeys
+
+// ScannerRefreshJSONRequestBody defines body for ScannerRefresh for application/json ContentType.
+type ScannerRefreshJSONRequestBody = ScannerRefresh
+
+// ScannerRemoveJSONRequestBody defines body for ScannerRemove for application/json ContentType.
+type ScannerRemoveJSONRequestBody = ScannerRemove
+
+// ScannerTrackGroupsJSONRequestBody defines body for ScannerTrackGroups for application/json ContentType.
+type ScannerTrackGroupsJSONRequestBody = ScannerIds
 
 // CompleteSetupJSONRequestBody defines body for CompleteSetup for application/json ContentType.
 type CompleteSetupJSONRequestBody = SetupRequest
@@ -3526,6 +4006,69 @@ type ServerInterface interface {
 	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
 	// (DELETE /recommendations/{id})
 	EndRecommendation(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ScannerClaim Claim the next queued scan (scanner key)
+	// (POST /scanner/claim)
+	ScannerClaim(w http.ResponseWriter, r *http.Request)
+	// ScannerPutCover Save a cover the scanner took from a file (scanner key)
+	// (PUT /scanner/items/{itemId}/cover)
+	ScannerPutCover(w http.ResponseWriter, r *http.Request, itemId openapi_types.UUID, params ScannerPutCoverParams)
+	// ScannerFinish End a scan (scanner key)
+	// (POST /scanner/jobs/{jobId}/finish)
+	ScannerFinish(w http.ResponseWriter, r *http.Request, jobId int64)
+	// ScannerHeartbeat Report a running scan's progress (scanner key)
+	// (POST /scanner/jobs/{jobId}/heartbeat)
+	ScannerHeartbeat(w http.ResponseWriter, r *http.Request, jobId int64)
+	// ScannerLibrary One library's paths and scan options (scanner key)
+	// (GET /scanner/libraries/{libraryId})
+	ScannerLibrary(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerAlbumsWithoutCover Which of these albums or books have no cover (scanner key)
+	// (POST /scanner/libraries/{libraryId}/albums-without-cover)
+	ScannerAlbumsWithoutCover(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerWriteBatch Save folders, items and their details (scanner key)
+	// (POST /scanner/libraries/{libraryId}/batch)
+	ScannerWriteBatch(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerExtraStates Size and modified time of every extra in a library (scanner key)
+	// (GET /scanner/libraries/{libraryId}/extras)
+	ScannerExtraStates(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerWriteExtras Save and remove extras (scanner key)
+	// (POST /scanner/libraries/{libraryId}/extras)
+	ScannerWriteExtras(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerWriteImages Save the images found beside media files (scanner key)
+	// (POST /scanner/libraries/{libraryId}/images)
+	ScannerWriteImages(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerItemStates Size and modified time of every item in a library (scanner key)
+	// (GET /scanner/libraries/{libraryId}/items)
+	ScannerItemStates(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerMove Point items at the files that replaced theirs (scanner key)
+	// (POST /scanner/libraries/{libraryId}/moves)
+	ScannerMove(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerSetNames Rename videos from their .nfo files or file names (scanner key)
+	// (POST /scanner/libraries/{libraryId}/names)
+	ScannerSetNames(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerWriteNfo Save what the .nfo files say (scanner key)
+	// (POST /scanner/libraries/{libraryId}/nfo)
+	ScannerWriteNfo(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerNfoStates When each item's .nfo file was last read (scanner key)
+	// (POST /scanner/libraries/{libraryId}/nfo-state)
+	ScannerNfoStates(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerOwners The album and artist of each track, or the book and author of each part (scanner key)
+	// (GET /scanner/libraries/{libraryId}/owners)
+	ScannerOwners(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId, params ScannerOwnersParams)
+	// ScannerRefresh Recompute what a scan changed (scanner key)
+	// (POST /scanner/libraries/{libraryId}/refresh)
+	ScannerRefresh(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerRemove Remove items and the empty folders they leave (scanner key)
+	// (POST /scanner/libraries/{libraryId}/remove)
+	ScannerRemove(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerTrackGroups The albums and artists of these tracks (scanner key)
+	// (POST /scanner/libraries/{libraryId}/track-groups)
+	ScannerTrackGroups(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerVideoNames The name each video has now and what its .nfo says (scanner key)
+	// (GET /scanner/libraries/{libraryId}/video-names)
+	ScannerVideoNames(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
+	// ScannerVideosWithoutPoster Videos that have no image yet (scanner key)
+	// (GET /scanner/libraries/{libraryId}/videos-without-poster)
+	ScannerVideosWithoutPoster(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId)
 	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
 	// (GET /series/{id})
 	GetBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -7109,6 +7652,572 @@ func (siw *ServerInterfaceWrapper) EndRecommendation(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ScannerClaim operation middleware
+func (siw *ServerInterfaceWrapper) ScannerClaim(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerClaim(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerPutCover operation middleware
+func (siw *ServerInterfaceWrapper) ScannerPutCover(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "itemId" -------------
+	var itemId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "itemId", r.PathValue("itemId"), &itemId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "itemId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ScannerPutCoverParams
+
+	// ------------- Required query parameter "ext" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "ext", r.URL.Query(), &params.Ext, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "ext"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ext", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerPutCover(w, r, itemId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerFinish operation middleware
+func (siw *ServerInterfaceWrapper) ScannerFinish(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerFinish(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerHeartbeat operation middleware
+func (siw *ServerInterfaceWrapper) ScannerHeartbeat(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerHeartbeat(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerLibrary operation middleware
+func (siw *ServerInterfaceWrapper) ScannerLibrary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerLibrary(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerAlbumsWithoutCover operation middleware
+func (siw *ServerInterfaceWrapper) ScannerAlbumsWithoutCover(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerAlbumsWithoutCover(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerWriteBatch operation middleware
+func (siw *ServerInterfaceWrapper) ScannerWriteBatch(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerWriteBatch(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerExtraStates operation middleware
+func (siw *ServerInterfaceWrapper) ScannerExtraStates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerExtraStates(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerWriteExtras operation middleware
+func (siw *ServerInterfaceWrapper) ScannerWriteExtras(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerWriteExtras(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerWriteImages operation middleware
+func (siw *ServerInterfaceWrapper) ScannerWriteImages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerWriteImages(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerItemStates operation middleware
+func (siw *ServerInterfaceWrapper) ScannerItemStates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerItemStates(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerMove operation middleware
+func (siw *ServerInterfaceWrapper) ScannerMove(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerMove(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerSetNames operation middleware
+func (siw *ServerInterfaceWrapper) ScannerSetNames(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerSetNames(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerWriteNfo operation middleware
+func (siw *ServerInterfaceWrapper) ScannerWriteNfo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerWriteNfo(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerNfoStates operation middleware
+func (siw *ServerInterfaceWrapper) ScannerNfoStates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerNfoStates(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerOwners operation middleware
+func (siw *ServerInterfaceWrapper) ScannerOwners(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ScannerOwnersParams
+
+	// ------------- Required query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerOwners(w, r, libraryId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerRefresh operation middleware
+func (siw *ServerInterfaceWrapper) ScannerRefresh(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerRefresh(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerRemove operation middleware
+func (siw *ServerInterfaceWrapper) ScannerRemove(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerRemove(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerTrackGroups operation middleware
+func (siw *ServerInterfaceWrapper) ScannerTrackGroups(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerTrackGroups(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerVideoNames operation middleware
+func (siw *ServerInterfaceWrapper) ScannerVideoNames(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerVideoNames(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ScannerVideosWithoutPoster operation middleware
+func (siw *ServerInterfaceWrapper) ScannerVideosWithoutPoster(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "libraryId" -------------
+	var libraryId ScannerLibraryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "libraryId", r.PathValue("libraryId"), &libraryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ScannerVideosWithoutPoster(w, r, libraryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetBookSeries operation middleware
 func (siw *ServerInterfaceWrapper) GetBookSeries(w http.ResponseWriter, r *http.Request) {
 
@@ -7781,6 +8890,27 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/language-filter/titles/{id}", wrapper.ChangeLanguageTitle)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/language-filter/titles/{id}/mutes", wrapper.GetLanguageMutes)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/language-filter/titles/{id}/mutes", wrapper.SetLanguageMute)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/claim", wrapper.ScannerClaim)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/jobs/{jobId}/heartbeat", wrapper.ScannerHeartbeat)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/jobs/{jobId}/finish", wrapper.ScannerFinish)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/scanner/libraries/{libraryId}", wrapper.ScannerLibrary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/scanner/libraries/{libraryId}/items", wrapper.ScannerItemStates)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/batch", wrapper.ScannerWriteBatch)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/scanner/libraries/{libraryId}/extras", wrapper.ScannerExtraStates)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/extras", wrapper.ScannerWriteExtras)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/remove", wrapper.ScannerRemove)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/moves", wrapper.ScannerMove)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/images", wrapper.ScannerWriteImages)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/nfo-state", wrapper.ScannerNfoStates)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/nfo", wrapper.ScannerWriteNfo)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/refresh", wrapper.ScannerRefresh)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/scanner/libraries/{libraryId}/owners", wrapper.ScannerOwners)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/scanner/libraries/{libraryId}/video-names", wrapper.ScannerVideoNames)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/names", wrapper.ScannerSetNames)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/scanner/libraries/{libraryId}/videos-without-poster", wrapper.ScannerVideosWithoutPoster)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/albums-without-cover", wrapper.ScannerAlbumsWithoutCover)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/libraries/{libraryId}/track-groups", wrapper.ScannerTrackGroups)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/scanner/items/{itemId}/cover", wrapper.ScannerPutCover)
 
 	return m
 }
@@ -14915,6 +16045,787 @@ func (response EndRecommendation404JSONResponse) VisitEndRecommendationResponse(
 	return err
 }
 
+type ScannerClaimRequestObject struct {
+}
+
+type ScannerClaimResponseObject interface {
+	VisitScannerClaimResponse(w http.ResponseWriter) error
+}
+
+type ScannerClaim200JSONResponse ScannerClaim
+
+func (response ScannerClaim200JSONResponse) VisitScannerClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerClaim204Response struct {
+}
+
+func (response ScannerClaim204Response) VisitScannerClaimResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerClaim401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerClaim401JSONResponse) VisitScannerClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerPutCoverRequestObject struct {
+	ItemId openapi_types.UUID `json:"itemId"`
+	Params ScannerPutCoverParams
+	Body   io.Reader
+}
+
+type ScannerPutCoverResponseObject interface {
+	VisitScannerPutCoverResponse(w http.ResponseWriter) error
+}
+
+type ScannerPutCover204Response struct {
+}
+
+func (response ScannerPutCover204Response) VisitScannerPutCoverResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerPutCover400JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerPutCover400JSONResponse) VisitScannerPutCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerPutCover401JSONResponse Error
+
+func (response ScannerPutCover401JSONResponse) VisitScannerPutCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerFinishRequestObject struct {
+	JobId int64 `json:"jobId"`
+	Body  *ScannerFinishJSONRequestBody
+}
+
+type ScannerFinishResponseObject interface {
+	VisitScannerFinishResponse(w http.ResponseWriter) error
+}
+
+type ScannerFinish204Response struct {
+}
+
+func (response ScannerFinish204Response) VisitScannerFinishResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerFinish401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerFinish401JSONResponse) VisitScannerFinishResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerHeartbeatRequestObject struct {
+	JobId int64 `json:"jobId"`
+	Body  *ScannerHeartbeatJSONRequestBody
+}
+
+type ScannerHeartbeatResponseObject interface {
+	VisitScannerHeartbeatResponse(w http.ResponseWriter) error
+}
+
+type ScannerHeartbeat204Response struct {
+}
+
+func (response ScannerHeartbeat204Response) VisitScannerHeartbeatResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerHeartbeat401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerHeartbeat401JSONResponse) VisitScannerHeartbeatResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerLibraryRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+}
+
+type ScannerLibraryResponseObject interface {
+	VisitScannerLibraryResponse(w http.ResponseWriter) error
+}
+
+type ScannerLibrary200JSONResponse ScannerLibrary
+
+func (response ScannerLibrary200JSONResponse) VisitScannerLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerLibrary401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerLibrary401JSONResponse) VisitScannerLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerLibrary404JSONResponse Error
+
+func (response ScannerLibrary404JSONResponse) VisitScannerLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerAlbumsWithoutCoverRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerAlbumsWithoutCoverJSONRequestBody
+}
+
+type ScannerAlbumsWithoutCoverResponseObject interface {
+	VisitScannerAlbumsWithoutCoverResponse(w http.ResponseWriter) error
+}
+
+type ScannerAlbumsWithoutCover200JSONResponse ScannerIds
+
+func (response ScannerAlbumsWithoutCover200JSONResponse) VisitScannerAlbumsWithoutCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerAlbumsWithoutCover401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerAlbumsWithoutCover401JSONResponse) VisitScannerAlbumsWithoutCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerWriteBatchRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerWriteBatchJSONRequestBody
+}
+
+type ScannerWriteBatchResponseObject interface {
+	VisitScannerWriteBatchResponse(w http.ResponseWriter) error
+}
+
+type ScannerWriteBatch200JSONResponse ScannerBatchResult
+
+func (response ScannerWriteBatch200JSONResponse) VisitScannerWriteBatchResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerWriteBatch400JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerWriteBatch400JSONResponse) VisitScannerWriteBatchResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerWriteBatch401JSONResponse Error
+
+func (response ScannerWriteBatch401JSONResponse) VisitScannerWriteBatchResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerExtraStatesRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+}
+
+type ScannerExtraStatesResponseObject interface {
+	VisitScannerExtraStatesResponse(w http.ResponseWriter) error
+}
+
+type ScannerExtraStates200JSONResponse ScannerExtraStates
+
+func (response ScannerExtraStates200JSONResponse) VisitScannerExtraStatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerExtraStates401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerExtraStates401JSONResponse) VisitScannerExtraStatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerWriteExtrasRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerWriteExtrasJSONRequestBody
+}
+
+type ScannerWriteExtrasResponseObject interface {
+	VisitScannerWriteExtrasResponse(w http.ResponseWriter) error
+}
+
+type ScannerWriteExtras204Response struct {
+}
+
+func (response ScannerWriteExtras204Response) VisitScannerWriteExtrasResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerWriteExtras400JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerWriteExtras400JSONResponse) VisitScannerWriteExtrasResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerWriteExtras401JSONResponse Error
+
+func (response ScannerWriteExtras401JSONResponse) VisitScannerWriteExtrasResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerWriteImagesRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerWriteImagesJSONRequestBody
+}
+
+type ScannerWriteImagesResponseObject interface {
+	VisitScannerWriteImagesResponse(w http.ResponseWriter) error
+}
+
+type ScannerWriteImages204Response struct {
+}
+
+func (response ScannerWriteImages204Response) VisitScannerWriteImagesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerWriteImages401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerWriteImages401JSONResponse) VisitScannerWriteImagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerItemStatesRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+}
+
+type ScannerItemStatesResponseObject interface {
+	VisitScannerItemStatesResponse(w http.ResponseWriter) error
+}
+
+type ScannerItemStates200JSONResponse ScannerItemStates
+
+func (response ScannerItemStates200JSONResponse) VisitScannerItemStatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerItemStates401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerItemStates401JSONResponse) VisitScannerItemStatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerMoveRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerMoveJSONRequestBody
+}
+
+type ScannerMoveResponseObject interface {
+	VisitScannerMoveResponse(w http.ResponseWriter) error
+}
+
+type ScannerMove204Response struct {
+}
+
+func (response ScannerMove204Response) VisitScannerMoveResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerMove401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerMove401JSONResponse) VisitScannerMoveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerSetNamesRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerSetNamesJSONRequestBody
+}
+
+type ScannerSetNamesResponseObject interface {
+	VisitScannerSetNamesResponse(w http.ResponseWriter) error
+}
+
+type ScannerSetNames204Response struct {
+}
+
+func (response ScannerSetNames204Response) VisitScannerSetNamesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerSetNames401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerSetNames401JSONResponse) VisitScannerSetNamesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerWriteNfoRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerWriteNfoJSONRequestBody
+}
+
+type ScannerWriteNfoResponseObject interface {
+	VisitScannerWriteNfoResponse(w http.ResponseWriter) error
+}
+
+type ScannerWriteNfo204Response struct {
+}
+
+func (response ScannerWriteNfo204Response) VisitScannerWriteNfoResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerWriteNfo401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerWriteNfo401JSONResponse) VisitScannerWriteNfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerNfoStatesRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerNfoStatesJSONRequestBody
+}
+
+type ScannerNfoStatesResponseObject interface {
+	VisitScannerNfoStatesResponse(w http.ResponseWriter) error
+}
+
+type ScannerNfoStates200JSONResponse ScannerNfoStates
+
+func (response ScannerNfoStates200JSONResponse) VisitScannerNfoStatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerNfoStates401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerNfoStates401JSONResponse) VisitScannerNfoStatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerOwnersRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Params    ScannerOwnersParams
+}
+
+type ScannerOwnersResponseObject interface {
+	VisitScannerOwnersResponse(w http.ResponseWriter) error
+}
+
+type ScannerOwners200JSONResponse ScannerOwners
+
+func (response ScannerOwners200JSONResponse) VisitScannerOwnersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerOwners401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerOwners401JSONResponse) VisitScannerOwnersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerRefreshRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerRefreshJSONRequestBody
+}
+
+type ScannerRefreshResponseObject interface {
+	VisitScannerRefreshResponse(w http.ResponseWriter) error
+}
+
+type ScannerRefresh204Response struct {
+}
+
+func (response ScannerRefresh204Response) VisitScannerRefreshResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ScannerRefresh401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerRefresh401JSONResponse) VisitScannerRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerRemoveRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerRemoveJSONRequestBody
+}
+
+type ScannerRemoveResponseObject interface {
+	VisitScannerRemoveResponse(w http.ResponseWriter) error
+}
+
+type ScannerRemove200JSONResponse ScannerRemoved
+
+func (response ScannerRemove200JSONResponse) VisitScannerRemoveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerRemove401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerRemove401JSONResponse) VisitScannerRemoveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerTrackGroupsRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+	Body      *ScannerTrackGroupsJSONRequestBody
+}
+
+type ScannerTrackGroupsResponseObject interface {
+	VisitScannerTrackGroupsResponse(w http.ResponseWriter) error
+}
+
+type ScannerTrackGroups200JSONResponse ScannerIds
+
+func (response ScannerTrackGroups200JSONResponse) VisitScannerTrackGroupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerTrackGroups401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerTrackGroups401JSONResponse) VisitScannerTrackGroupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerVideoNamesRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+}
+
+type ScannerVideoNamesResponseObject interface {
+	VisitScannerVideoNamesResponse(w http.ResponseWriter) error
+}
+
+type ScannerVideoNames200JSONResponse ScannerVideoNames
+
+func (response ScannerVideoNames200JSONResponse) VisitScannerVideoNamesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerVideoNames401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerVideoNames401JSONResponse) VisitScannerVideoNamesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerVideosWithoutPosterRequestObject struct {
+	LibraryId ScannerLibraryId `json:"libraryId"`
+}
+
+type ScannerVideosWithoutPosterResponseObject interface {
+	VisitScannerVideosWithoutPosterResponse(w http.ResponseWriter) error
+}
+
+type ScannerVideosWithoutPoster200JSONResponse ScannerPosterCandidates
+
+func (response ScannerVideosWithoutPoster200JSONResponse) VisitScannerVideosWithoutPosterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ScannerVideosWithoutPoster401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ScannerVideosWithoutPoster401JSONResponse) VisitScannerVideosWithoutPosterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetBookSeriesRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -16441,6 +18352,69 @@ type StrictServerInterface interface {
 	// EndRecommendation Dismiss a recommendation sent to you, or withdraw one you sent
 	// (DELETE /recommendations/{id})
 	EndRecommendation(ctx context.Context, request EndRecommendationRequestObject) (EndRecommendationResponseObject, error)
+	// ScannerClaim Claim the next queued scan (scanner key)
+	// (POST /scanner/claim)
+	ScannerClaim(ctx context.Context, request ScannerClaimRequestObject) (ScannerClaimResponseObject, error)
+	// ScannerPutCover Save a cover the scanner took from a file (scanner key)
+	// (PUT /scanner/items/{itemId}/cover)
+	ScannerPutCover(ctx context.Context, request ScannerPutCoverRequestObject) (ScannerPutCoverResponseObject, error)
+	// ScannerFinish End a scan (scanner key)
+	// (POST /scanner/jobs/{jobId}/finish)
+	ScannerFinish(ctx context.Context, request ScannerFinishRequestObject) (ScannerFinishResponseObject, error)
+	// ScannerHeartbeat Report a running scan's progress (scanner key)
+	// (POST /scanner/jobs/{jobId}/heartbeat)
+	ScannerHeartbeat(ctx context.Context, request ScannerHeartbeatRequestObject) (ScannerHeartbeatResponseObject, error)
+	// ScannerLibrary One library's paths and scan options (scanner key)
+	// (GET /scanner/libraries/{libraryId})
+	ScannerLibrary(ctx context.Context, request ScannerLibraryRequestObject) (ScannerLibraryResponseObject, error)
+	// ScannerAlbumsWithoutCover Which of these albums or books have no cover (scanner key)
+	// (POST /scanner/libraries/{libraryId}/albums-without-cover)
+	ScannerAlbumsWithoutCover(ctx context.Context, request ScannerAlbumsWithoutCoverRequestObject) (ScannerAlbumsWithoutCoverResponseObject, error)
+	// ScannerWriteBatch Save folders, items and their details (scanner key)
+	// (POST /scanner/libraries/{libraryId}/batch)
+	ScannerWriteBatch(ctx context.Context, request ScannerWriteBatchRequestObject) (ScannerWriteBatchResponseObject, error)
+	// ScannerExtraStates Size and modified time of every extra in a library (scanner key)
+	// (GET /scanner/libraries/{libraryId}/extras)
+	ScannerExtraStates(ctx context.Context, request ScannerExtraStatesRequestObject) (ScannerExtraStatesResponseObject, error)
+	// ScannerWriteExtras Save and remove extras (scanner key)
+	// (POST /scanner/libraries/{libraryId}/extras)
+	ScannerWriteExtras(ctx context.Context, request ScannerWriteExtrasRequestObject) (ScannerWriteExtrasResponseObject, error)
+	// ScannerWriteImages Save the images found beside media files (scanner key)
+	// (POST /scanner/libraries/{libraryId}/images)
+	ScannerWriteImages(ctx context.Context, request ScannerWriteImagesRequestObject) (ScannerWriteImagesResponseObject, error)
+	// ScannerItemStates Size and modified time of every item in a library (scanner key)
+	// (GET /scanner/libraries/{libraryId}/items)
+	ScannerItemStates(ctx context.Context, request ScannerItemStatesRequestObject) (ScannerItemStatesResponseObject, error)
+	// ScannerMove Point items at the files that replaced theirs (scanner key)
+	// (POST /scanner/libraries/{libraryId}/moves)
+	ScannerMove(ctx context.Context, request ScannerMoveRequestObject) (ScannerMoveResponseObject, error)
+	// ScannerSetNames Rename videos from their .nfo files or file names (scanner key)
+	// (POST /scanner/libraries/{libraryId}/names)
+	ScannerSetNames(ctx context.Context, request ScannerSetNamesRequestObject) (ScannerSetNamesResponseObject, error)
+	// ScannerWriteNfo Save what the .nfo files say (scanner key)
+	// (POST /scanner/libraries/{libraryId}/nfo)
+	ScannerWriteNfo(ctx context.Context, request ScannerWriteNfoRequestObject) (ScannerWriteNfoResponseObject, error)
+	// ScannerNfoStates When each item's .nfo file was last read (scanner key)
+	// (POST /scanner/libraries/{libraryId}/nfo-state)
+	ScannerNfoStates(ctx context.Context, request ScannerNfoStatesRequestObject) (ScannerNfoStatesResponseObject, error)
+	// ScannerOwners The album and artist of each track, or the book and author of each part (scanner key)
+	// (GET /scanner/libraries/{libraryId}/owners)
+	ScannerOwners(ctx context.Context, request ScannerOwnersRequestObject) (ScannerOwnersResponseObject, error)
+	// ScannerRefresh Recompute what a scan changed (scanner key)
+	// (POST /scanner/libraries/{libraryId}/refresh)
+	ScannerRefresh(ctx context.Context, request ScannerRefreshRequestObject) (ScannerRefreshResponseObject, error)
+	// ScannerRemove Remove items and the empty folders they leave (scanner key)
+	// (POST /scanner/libraries/{libraryId}/remove)
+	ScannerRemove(ctx context.Context, request ScannerRemoveRequestObject) (ScannerRemoveResponseObject, error)
+	// ScannerTrackGroups The albums and artists of these tracks (scanner key)
+	// (POST /scanner/libraries/{libraryId}/track-groups)
+	ScannerTrackGroups(ctx context.Context, request ScannerTrackGroupsRequestObject) (ScannerTrackGroupsResponseObject, error)
+	// ScannerVideoNames The name each video has now and what its .nfo says (scanner key)
+	// (GET /scanner/libraries/{libraryId}/video-names)
+	ScannerVideoNames(ctx context.Context, request ScannerVideoNamesRequestObject) (ScannerVideoNamesResponseObject, error)
+	// ScannerVideosWithoutPoster Videos that have no image yet (scanner key)
+	// (GET /scanner/libraries/{libraryId}/videos-without-poster)
+	ScannerVideosWithoutPoster(ctx context.Context, request ScannerVideosWithoutPosterRequestObject) (ScannerVideosWithoutPosterResponseObject, error)
 	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
 	// (GET /series/{id})
 	GetBookSeries(ctx context.Context, request GetBookSeriesRequestObject) (GetBookSeriesResponseObject, error)
@@ -20162,6 +22136,645 @@ func (sh *strictHandler) EndRecommendation(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(EndRecommendationResponseObject); ok {
 		if err := validResponse.VisitEndRecommendationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerClaim operation middleware
+func (sh *strictHandler) ScannerClaim(w http.ResponseWriter, r *http.Request) {
+	var request ScannerClaimRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerClaim(ctx, request.(ScannerClaimRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerClaim")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerClaimResponseObject); ok {
+		if err := validResponse.VisitScannerClaimResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerPutCover operation middleware
+func (sh *strictHandler) ScannerPutCover(w http.ResponseWriter, r *http.Request, itemId openapi_types.UUID, params ScannerPutCoverParams) {
+	var request ScannerPutCoverRequestObject
+
+	request.ItemId = itemId
+	request.Params = params
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerPutCover(ctx, request.(ScannerPutCoverRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerPutCover")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerPutCoverResponseObject); ok {
+		if err := validResponse.VisitScannerPutCoverResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerFinish operation middleware
+func (sh *strictHandler) ScannerFinish(w http.ResponseWriter, r *http.Request, jobId int64) {
+	var request ScannerFinishRequestObject
+
+	request.JobId = jobId
+
+	var body ScannerFinishJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerFinish(ctx, request.(ScannerFinishRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerFinish")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerFinishResponseObject); ok {
+		if err := validResponse.VisitScannerFinishResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerHeartbeat operation middleware
+func (sh *strictHandler) ScannerHeartbeat(w http.ResponseWriter, r *http.Request, jobId int64) {
+	var request ScannerHeartbeatRequestObject
+
+	request.JobId = jobId
+
+	var body ScannerHeartbeatJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerHeartbeat(ctx, request.(ScannerHeartbeatRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerHeartbeat")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerHeartbeatResponseObject); ok {
+		if err := validResponse.VisitScannerHeartbeatResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerLibrary operation middleware
+func (sh *strictHandler) ScannerLibrary(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerLibraryRequestObject
+
+	request.LibraryId = libraryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerLibrary(ctx, request.(ScannerLibraryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerLibrary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerLibraryResponseObject); ok {
+		if err := validResponse.VisitScannerLibraryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerAlbumsWithoutCover operation middleware
+func (sh *strictHandler) ScannerAlbumsWithoutCover(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerAlbumsWithoutCoverRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerAlbumsWithoutCoverJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerAlbumsWithoutCover(ctx, request.(ScannerAlbumsWithoutCoverRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerAlbumsWithoutCover")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerAlbumsWithoutCoverResponseObject); ok {
+		if err := validResponse.VisitScannerAlbumsWithoutCoverResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerWriteBatch operation middleware
+func (sh *strictHandler) ScannerWriteBatch(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerWriteBatchRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerWriteBatchJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerWriteBatch(ctx, request.(ScannerWriteBatchRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerWriteBatch")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerWriteBatchResponseObject); ok {
+		if err := validResponse.VisitScannerWriteBatchResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerExtraStates operation middleware
+func (sh *strictHandler) ScannerExtraStates(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerExtraStatesRequestObject
+
+	request.LibraryId = libraryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerExtraStates(ctx, request.(ScannerExtraStatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerExtraStates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerExtraStatesResponseObject); ok {
+		if err := validResponse.VisitScannerExtraStatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerWriteExtras operation middleware
+func (sh *strictHandler) ScannerWriteExtras(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerWriteExtrasRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerWriteExtrasJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerWriteExtras(ctx, request.(ScannerWriteExtrasRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerWriteExtras")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerWriteExtrasResponseObject); ok {
+		if err := validResponse.VisitScannerWriteExtrasResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerWriteImages operation middleware
+func (sh *strictHandler) ScannerWriteImages(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerWriteImagesRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerWriteImagesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerWriteImages(ctx, request.(ScannerWriteImagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerWriteImages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerWriteImagesResponseObject); ok {
+		if err := validResponse.VisitScannerWriteImagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerItemStates operation middleware
+func (sh *strictHandler) ScannerItemStates(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerItemStatesRequestObject
+
+	request.LibraryId = libraryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerItemStates(ctx, request.(ScannerItemStatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerItemStates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerItemStatesResponseObject); ok {
+		if err := validResponse.VisitScannerItemStatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerMove operation middleware
+func (sh *strictHandler) ScannerMove(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerMoveRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerMoveJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerMove(ctx, request.(ScannerMoveRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerMove")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerMoveResponseObject); ok {
+		if err := validResponse.VisitScannerMoveResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerSetNames operation middleware
+func (sh *strictHandler) ScannerSetNames(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerSetNamesRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerSetNamesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerSetNames(ctx, request.(ScannerSetNamesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerSetNames")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerSetNamesResponseObject); ok {
+		if err := validResponse.VisitScannerSetNamesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerWriteNfo operation middleware
+func (sh *strictHandler) ScannerWriteNfo(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerWriteNfoRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerWriteNfoJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerWriteNfo(ctx, request.(ScannerWriteNfoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerWriteNfo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerWriteNfoResponseObject); ok {
+		if err := validResponse.VisitScannerWriteNfoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerNfoStates operation middleware
+func (sh *strictHandler) ScannerNfoStates(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerNfoStatesRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerNfoStatesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerNfoStates(ctx, request.(ScannerNfoStatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerNfoStates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerNfoStatesResponseObject); ok {
+		if err := validResponse.VisitScannerNfoStatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerOwners operation middleware
+func (sh *strictHandler) ScannerOwners(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId, params ScannerOwnersParams) {
+	var request ScannerOwnersRequestObject
+
+	request.LibraryId = libraryId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerOwners(ctx, request.(ScannerOwnersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerOwners")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerOwnersResponseObject); ok {
+		if err := validResponse.VisitScannerOwnersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerRefresh operation middleware
+func (sh *strictHandler) ScannerRefresh(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerRefreshRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerRefreshJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerRefresh(ctx, request.(ScannerRefreshRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerRefresh")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerRefreshResponseObject); ok {
+		if err := validResponse.VisitScannerRefreshResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerRemove operation middleware
+func (sh *strictHandler) ScannerRemove(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerRemoveRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerRemoveJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerRemove(ctx, request.(ScannerRemoveRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerRemove")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerRemoveResponseObject); ok {
+		if err := validResponse.VisitScannerRemoveResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerTrackGroups operation middleware
+func (sh *strictHandler) ScannerTrackGroups(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerTrackGroupsRequestObject
+
+	request.LibraryId = libraryId
+
+	var body ScannerTrackGroupsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerTrackGroups(ctx, request.(ScannerTrackGroupsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerTrackGroups")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerTrackGroupsResponseObject); ok {
+		if err := validResponse.VisitScannerTrackGroupsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerVideoNames operation middleware
+func (sh *strictHandler) ScannerVideoNames(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerVideoNamesRequestObject
+
+	request.LibraryId = libraryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerVideoNames(ctx, request.(ScannerVideoNamesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerVideoNames")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerVideoNamesResponseObject); ok {
+		if err := validResponse.VisitScannerVideoNamesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ScannerVideosWithoutPoster operation middleware
+func (sh *strictHandler) ScannerVideosWithoutPoster(w http.ResponseWriter, r *http.Request, libraryId ScannerLibraryId) {
+	var request ScannerVideosWithoutPosterRequestObject
+
+	request.LibraryId = libraryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ScannerVideosWithoutPoster(ctx, request.(ScannerVideosWithoutPosterRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ScannerVideosWithoutPoster")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ScannerVideosWithoutPosterResponseObject); ok {
+		if err := validResponse.VisitScannerVideosWithoutPosterResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -15,6 +15,7 @@ import (
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/db/dbtest"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
 // TestVideosLibrary walks a folder of videos through a scan, folder tags, and
@@ -49,10 +50,10 @@ func TestVideosLibrary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sc := New(pool, Options{FFprobe: "/nonexistent-ffprobe", Workers: 2})
+	sc := New(scanstore.NewLocal(pool, ""), Options{FFprobe: "/nonexistent-ffprobe", Workers: 2})
 	scan := func() {
 		t.Helper()
-		if err := sc.Scan(ctx, lib, &Progress{}); err != nil {
+		if err := sc.Scan(ctx, scanstore.LibraryOf(lib), &Progress{}); err != nil {
 			t.Fatal(err)
 		}
 	}

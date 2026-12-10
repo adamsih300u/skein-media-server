@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/adamsih300u/skein/internal/scanstore"
 	"github.com/adamsih300u/skein/internal/appearance"
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
@@ -101,7 +102,7 @@ func run() error {
 	language := langjobs.New(pool, ownSpeech)
 	var sc *scanner.Scanner
 	if cfg.Roles.Has(roles.Scanner) {
-		sc = scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
+		sc = scanner.New(scanstore.NewLocal(pool, cfg.DataDir), scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
 		go tagwrite.NewWorker(pool, cfg.FFmpeg, sc).Run(ctx)
 		go scanschedule.New(pool).Run(ctx)
@@ -209,6 +210,7 @@ func run() error {
 	}
 	if cfg.Roles.Has(roles.API) {
 		go svc.Parties.Run(ctx)
+		svc.ScanStore = scanstore.NewLocal(pool, cfg.DataDir) // a remote scanner works through this (ADR 0056)
 		if err := svc.Auth.PrepareSetup(ctx); err != nil {
 			return err
 		}

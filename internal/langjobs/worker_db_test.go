@@ -20,6 +20,7 @@ import (
 	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/scanner"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
 // TestAnalyseAndMute runs a title through the queue with a stand-in speech
@@ -49,7 +50,7 @@ func TestAnalyseAndMute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := scanner.New(pool, scanner.Options{}).Scan(ctx, lib, &scanner.Progress{}); err != nil {
+	if err := scanner.New(scanstore.NewLocal(pool, ""), scanner.Options{}).Scan(ctx, scanstore.LibraryOf(lib), &scanner.Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	var item, user uuid.UUID

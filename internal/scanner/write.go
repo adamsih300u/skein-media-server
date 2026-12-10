@@ -6,125 +6,102 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
-// batchSize is the most items committed in one transaction. Small enough
-// that new items show up in clients within seconds during a long scan.
+// batchSize is the most items saved in one batch. Small enough that new
+// items show up in clients within seconds during a long scan.
 const batchSize = 200
 
-// writer persists one scan's changes.
+// writer saves one scan's video changes through the Store.
 type writer struct {
-	q     *dbq.Queries
-	pool  *pgxpool.Pool
+	st    scanstore.Store
 	lib   uuid.UUID
 	known map[string]existing
-	ids   map[*folder]uuid.UUID
 }
 
-// write commits one batch in a single transaction with pipelined upserts.
-// Only drain calls it, from one goroutine, so w.ids needs no lock.
-func (w *writer) write(ctx context.Context, batch []probed) error {
-	return pgx.BeginFunc(ctx, w.pool, func(tx pgx.Tx) error {
-		q := w.q.WithTx(tx)
-		params := make([]dbq.UpsertMediaParams, 0, len(batch))
-		for _, b := range batch {
-			p, err := w.params(ctx, q, b.e, b.r)
-			if err != nil {
-				return err
-			}
-			params = append(params, p)
-		}
-		var batchErr error
-		q.UpsertMedia(ctx, params).Exec(func(_ int, err error) {
-			if err != nil && batchErr == nil {
-				batchErr = err
-			}
-		})
-		return batchErr
-	})
-}
-
-func (w *writer) params(ctx context.Context, q *dbq.Queries, e entry, pr probeResult) (dbq.UpsertMediaParams, error) {
-	id := uuid.Must(uuid.NewV7())
-	if old, ok := w.known[e.path]; ok {
-		id = old.id
+func newBatch() apitypes.ScannerBatch {
+	return apitypes.ScannerBatch{
+		Folders: []apitypes.ScannerFolder{}, Items: []apitypes.ScannerMedia{}, TrackInfos: []apitypes.ScannerTrackInfo{},
+		GroupInfos: []apitypes.ScannerGroupInfo{}, Books: []apitypes.ScannerBook{},
 	}
-	p := dbq.UpsertMediaParams{
-		ID: id, LibraryID: w.lib, Kind: e.kind, Key: e.path, Path: &e.path,
+}
+
+// write saves one batch. Each batch carries the folders its items need, so
+// batches share no state. Only drain calls it, from one goroutine.
+func (w *writer) write(ctx context.Context, batch []probed) error {
+	b := newBatch()
+	sent := map[string]bool{}
+	for _, p := range batch {
+		w.add(&b, sent, p.e, p.r)
+	}
+	_, err := w.st.WriteBatch(ctx, w.lib, b)
+	return err
+}
+
+func (w *writer) add(b *apitypes.ScannerBatch, sent map[string]bool, e entry, pr probeResult) {
+	m := apitypes.ScannerMedia{
+		Id: w.idOf(e.path), Kind: apitypes.ItemKind(e.kind), Key: e.path, Path: &e.path,
 		Name: e.name, SortName: sortName(e.name), Year: e.year,
 		IndexNumber: e.episode, ParentIndexNumber: e.season,
 		SizeBytes: &e.size, Mtime: &e.mtime, DurationMs: pr.durationMs,
 		Container: container(e.path), Width: pr.width, Height: pr.height, Streams: pr.streams,
 	}
-	if p.Streams == nil {
-		p.Streams = media.Streams{}
+	if m.Streams == nil {
+		m.Streams = media.Streams{}
 	}
 	if e.kind == media.Episode {
-		season, err := w.folderID(ctx, q, e.seasonOf)
-		if err != nil {
-			return p, err
-		}
-		series := w.ids[e.series]
-		p.ParentID, p.SeriesID = &season, &series
+		w.addFolder(b, sent, e.seasonOf)
+		season, series := e.seasonOf.key, e.series.key
+		m.ParentKey, m.SeriesKey = &season, &series
 	}
-	return p, nil
+	b.Items = append(b.Items, m)
 }
 
-// folderID returns the id of a series or season, creating it on first use.
-func (w *writer) folderID(ctx context.Context, q *dbq.Queries, f *folder) (uuid.UUID, error) {
-	if id, ok := w.ids[f]; ok {
-		return id, nil
+// addFolder adds a series or season, parents first, once per batch.
+func (w *writer) addFolder(b *apitypes.ScannerBatch, sent map[string]bool, f *folder) {
+	if sent[f.key] {
+		return
 	}
-	var parent *uuid.UUID
+	sent[f.key] = true
+	var parent *string
 	if f.parent != nil {
-		pid, err := w.folderID(ctx, q, f.parent)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		parent = &pid
+		w.addFolder(b, sent, f.parent)
+		pk := f.parent.key
+		parent = &pk
 	}
-	id := uuid.Must(uuid.NewV7())
-	if old, ok := w.known[f.key]; ok {
-		id = old.id
-	}
-	id, err := q.UpsertFolder(ctx, dbq.UpsertFolderParams{
-		ID: id, LibraryID: w.lib, ParentID: parent, SeriesID: parent, Kind: f.kind, Key: f.key,
-		Path: f.path, Name: f.name, SortName: sortName(f.name), Year: f.year, IndexNumber: f.index,
+	b.Folders = append(b.Folders, apitypes.ScannerFolder{
+		Id: w.idOf(f.key), Key: f.key, ParentKey: parent, Kind: apitypes.ItemKind(f.kind), Path: f.path,
+		Name: f.name, SortName: sortName(f.name), Year: f.year, IndexNumber: f.index,
 	})
-	if err != nil {
-		return uuid.Nil, err
+}
+
+// idOf is the ID the catalog already has for key, else a new one.
+func (w *writer) idOf(key string) uuid.UUID {
+	if old, ok := w.known[key]; ok {
+		return old.id
 	}
-	w.ids[f] = id
-	return id, nil
+	return uuid.Must(uuid.NewV7())
+}
+
+// emptyKinds are the folders a removal clears when they hold nothing.
+var emptyKinds = []apitypes.ItemKind{
+	apitypes.ItemKind(media.Season), apitypes.ItemKind(media.Series), apitypes.ItemKind(media.Album),
+	apitypes.ItemKind(media.Artist), apitypes.ItemKind(media.Book), apitypes.ItemKind(media.Author),
 }
 
 // removeMissing deletes items whose files are gone, then empty seasons, series, albums and artists.
-func (w *writer) removeMissing(ctx context.Context, seen map[string]bool, g guard) (int64, error) {
-	var gone []uuid.UUID
-	for key, old := range w.known {
+func (s *Scanner) removeMissing(ctx context.Context, lib uuid.UUID, known map[string]existing, seen map[string]bool, g guard) (int64, error) {
+	gone := []uuid.UUID{}
+	for key, old := range known {
 		if old.kind.Playable() && !seen[key] && !g.protects(key) {
 			gone = append(gone, old.id)
 		}
 	}
-	var removed int64
-	if len(gone) > 0 {
-		n, err := w.q.DeleteItems(ctx, gone)
-		if err != nil {
-			return 0, err
-		}
-		removed = n
-	}
-	for _, k := range []media.ItemKind{media.Season, media.Series, media.Album, media.Artist, media.Book, media.Author} {
-		if _, err := w.q.DeleteEmptyFolders(ctx, dbq.DeleteEmptyFoldersParams{LibraryID: w.lib, Kind: k}); err != nil {
-			return removed, err
-		}
-	}
-	return removed, nil
+	return s.st.Remove(ctx, lib, apitypes.ScannerRemove{ItemIds: gone, EmptyKinds: emptyKinds})
 }
 
 func container(path string) *string {

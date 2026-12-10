@@ -6,9 +6,8 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
-	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/media"
 )
 
@@ -22,22 +21,22 @@ type extraJob struct {
 // syncExtras brings a movie library's extras in line with what the walk
 // found. It runs after the movies are written, so every owner has an id.
 // Unchanged files are not probed again, like movies.
-func (s *Scanner) syncExtras(ctx context.Context, lib dbq.Library, found []extraFile, movies []entry) error {
-	states, err := s.q.ListItemStates(ctx, lib.ID)
+func (s *Scanner) syncExtras(ctx context.Context, lib Library, found []extraFile, movies []entry) error {
+	states, err := s.st.Items(ctx, lib.Id)
 	if err != nil {
 		return err
 	}
 	movieIDs := make(map[string]uuid.UUID, len(movies))
 	for _, st := range states {
-		if st.Kind == media.Movie {
-			movieIDs[st.Key] = st.ID
+		if media.ItemKind(st.Kind) == media.Movie {
+			movieIDs[st.Key] = st.Id
 		}
 	}
-	oldRows, err := s.q.ListExtraStates(ctx, lib.ID)
+	oldRows, err := s.st.Extras(ctx, lib.Id)
 	if err != nil {
 		return err
 	}
-	old := make(map[string]dbq.ListExtraStatesRow, len(oldRows))
+	old := make(map[string]apitypes.ScannerExtraState, len(oldRows))
 	for _, r := range oldRows {
 		old[r.Key] = r
 	}
@@ -57,25 +56,25 @@ func (s *Scanner) syncExtras(ctx context.Context, lib dbq.Library, found []extra
 		seen[x.path] = true
 		job := extraJob{extraFile: x, id: uuid.Must(uuid.NewV7()), parent: parent}
 		if o, ok := old[x.path]; ok {
-			if o.ParentID == parent && o.SizeBytes != nil && o.Mtime != nil && *o.SizeBytes == x.size && o.Mtime.Equal(x.mtime) {
+			if o.ParentId == parent && o.SizeBytes != nil && o.Mtime != nil && *o.SizeBytes == x.size && o.Mtime.Equal(x.mtime) {
 				continue
 			}
-			job.id = o.ID
+			job.id = o.Id
 		}
 		todo = append(todo, job)
 	}
 
-	if err := s.writeExtras(ctx, lib.ID, todo); err != nil {
+	if err := s.writeExtras(ctx, lib.Id, todo); err != nil {
 		return err
 	}
 	var gone []uuid.UUID
 	for key, o := range old {
 		if !seen[key] {
-			gone = append(gone, o.ID)
+			gone = append(gone, o.Id)
 		}
 	}
 	if len(gone) > 0 {
-		if _, err := s.q.DeleteExtras(ctx, gone); err != nil {
+		if err := s.st.WriteExtras(ctx, lib.Id, apitypes.ScannerExtraWrite{Upsert: []apitypes.ScannerExtra{}, RemoveIds: gone}); err != nil {
 			return err
 		}
 	}
@@ -105,19 +104,11 @@ func (s *Scanner) writeExtras(ctx context.Context, lib uuid.UUID, jobs []extraJo
 	}
 	for start := 0; start < len(jobs); start += batchSize {
 		end := min(start+batchSize, len(jobs))
-		params := make([]dbq.UpsertExtraParams, 0, end-start)
+		params := make([]apitypes.ScannerExtra, 0, end-start)
 		for i := start; i < end; i++ {
-			params = append(params, extraParams(lib, jobs[i], results[i]))
+			params = append(params, extraParams(jobs[i], results[i]))
 		}
-		err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-			var batchErr error
-			s.q.WithTx(tx).UpsertExtra(ctx, params).Exec(func(_ int, err error) {
-				if err != nil && batchErr == nil {
-					batchErr = err
-				}
-			})
-			return batchErr
-		})
+		err := s.st.WriteExtras(ctx, lib, apitypes.ScannerExtraWrite{Upsert: params, RemoveIds: []uuid.UUID{}})
 		if err != nil {
 			return err
 		}
@@ -125,9 +116,9 @@ func (s *Scanner) writeExtras(ctx context.Context, lib uuid.UUID, jobs []extraJo
 	return nil
 }
 
-func extraParams(lib uuid.UUID, j extraJob, r probeResult) dbq.UpsertExtraParams {
-	p := dbq.UpsertExtraParams{
-		ID: j.id, LibraryID: lib, ParentID: j.parent, Kind: j.ref.kind, Key: j.path, Path: j.path,
+func extraParams(j extraJob, r probeResult) apitypes.ScannerExtra {
+	p := apitypes.ScannerExtra{
+		Id: j.id, ParentId: j.parent, Kind: apitypes.ExtraKind(j.ref.kind), Key: j.path, Path: j.path,
 		Name: j.name(), SizeBytes: &j.size, Mtime: &j.mtime, DurationMs: r.durationMs,
 		Container: container(j.path), Width: r.width, Height: r.height, Streams: r.streams,
 	}

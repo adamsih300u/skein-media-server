@@ -15,6 +15,7 @@ import (
 	"github.com/adamsih300u/skein/internal/db/dbtest"
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/scanner"
+	"github.com/adamsih300u/skein/internal/scanstore"
 	"github.com/adamsih300u/skein/internal/tagwrite"
 )
 
@@ -45,8 +46,8 @@ func TestSaveRereadsFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sc := scanner.New(pool, scanner.Options{})
-	if err := sc.Scan(ctx, lib, &scanner.Progress{}); err != nil {
+	sc := scanner.New(scanstore.NewLocal(pool, ""), scanner.Options{})
+	if err := sc.Scan(ctx, scanstore.LibraryOf(lib), &scanner.Progress{}); err != nil {
 		t.Fatal(err)
 	}
 	one := func(sql string) (out string) {
