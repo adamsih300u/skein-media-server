@@ -101,7 +101,7 @@ func (s *Scanner) probeAll(ctx context.Context, files []file, prog *Progress) []
 		sem <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-sem }()
-			r, err := probe(ctx, s.opts.FFprobe, files[i].path)
+			r, err := s.probe(ctx, files[i].path)
 			if err != nil && ctx.Err() == nil {
 				slog.Warn("scan: probe failed", "path", files[i].path, "err", err)
 			}

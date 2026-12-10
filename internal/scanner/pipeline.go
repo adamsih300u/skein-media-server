@@ -30,7 +30,7 @@ func (s *Scanner) probeAndWrite(ctx context.Context, entries []entry, prog *Prog
 	for range min(s.opts.Workers, max(len(entries), 1)) {
 		wg.Go(func() {
 			for i := range jobs {
-				r, err := probe(ctx, s.opts.FFprobe, entries[i].path)
+				r, err := s.probe(ctx, entries[i].path)
 				if err != nil && ctx.Err() == nil {
 					slog.Warn("scan: probe failed", "path", entries[i].path, "err", err)
 				}

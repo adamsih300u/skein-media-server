@@ -8,6 +8,7 @@ import (
 	"runtime"
 
 	"github.com/adamsih300u/skein/internal/hear"
+	"github.com/adamsih300u/skein/internal/probe"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -38,7 +39,7 @@ type ReportFunc func(context.Context) (hwenc.Report, error)
 // Handler is the worker side. It is served only over the connection to the
 // api process, which authenticated when it was opened. speech is the worker's
 // own speech engine, or nil when it has none.
-func Handler(e transcode.Engine, load Load, speech hear.Engine, report ReportFunc, onConfig func(Config)) http.Handler {
+func Handler(e transcode.Engine, load Load, speech hear.Engine, prober probe.Engine, report ReportFunc, onConfig func(Config)) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+SessionsPath, func(w http.ResponseWriter, r *http.Request) {
 		var req beginRequest
@@ -65,6 +66,7 @@ func Handler(e transcode.Engine, load Load, speech hear.Engine, report ReportFun
 		})
 	})
 	mux.HandleFunc("POST "+HearPath, serveHear(speech))
+	mux.HandleFunc("POST "+ProbePath, serveProbe(prober))
 	mux.HandleFunc("GET "+ReportPath, func(w http.ResponseWriter, r *http.Request) {
 		if report == nil {
 			http.NotFound(w, r)

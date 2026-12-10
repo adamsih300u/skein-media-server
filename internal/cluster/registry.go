@@ -38,6 +38,7 @@ type member struct {
 	hearing     bool               // a title is being heard here (ADR 0049)
 	stopHearing context.CancelFunc // stops it
 	speechAfter time.Time          // no speech before this: a video just started
+	probing     int                // files being probed here (ADR 0055)
 }
 
 func (m *member) load() Status {

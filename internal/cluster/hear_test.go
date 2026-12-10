@@ -37,7 +37,7 @@ func joinSpeech(t *testing.T, pool *Pool, srvURL, name string, eng *fakeEngine, 
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	var got atomic.Pointer[Config]
-	d := Dialer{APIURL: srvURL, Key: testKey, Name: name, ID: name, Handler: Handler(eng, eng, sp, nil, func(c Config) { got.Store(&c) })}
+	d := Dialer{APIURL: srvURL, Key: testKey, Name: name, ID: name, Handler: Handler(eng, eng, sp, nil, nil, func(c Config) { got.Store(&c) })}
 	go d.Run(ctx)
 	waitFor(t, func() bool {
 		for _, w := range pool.All() {

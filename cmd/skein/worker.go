@@ -10,6 +10,7 @@ import (
 	"github.com/adamsih300u/skein/internal/cluster"
 	"github.com/adamsih300u/skein/internal/config"
 	"github.com/adamsih300u/skein/internal/hear"
+	"github.com/adamsih300u/skein/internal/probe"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -59,7 +60,7 @@ func runWorker(ctx context.Context, cfg config.Config) error {
 	}
 	cluster.Dialer{
 		APIURL: cfg.APIURL, Key: cfg.APIKey, Name: cfg.ServerName, ID: id,
-		Handler: cluster.Handler(tc, tc, speech, enc.Get, onConfig),
+		Handler: cluster.Handler(tc, tc, speech, probe.Local{Bin: cfg.FFprobe}, enc.Get, onConfig),
 	}.Run(ctx)
 	return nil
 }

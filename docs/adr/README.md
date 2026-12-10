@@ -56,5 +56,6 @@
 | 0052 | Workers report hardware decode, and the router prefers it | Accepted |
 | 0053 | One person page with fetched photos and bios | Accepted |
 | 0054 | The scanner can run in its own container | Accepted |
+| 0055 | ffprobe runs on workers | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

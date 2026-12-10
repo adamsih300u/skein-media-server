@@ -23,6 +23,7 @@ import (
 	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/hear"
+	"github.com/adamsih300u/skein/internal/probe"
 	"github.com/adamsih300u/skein/internal/history"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
@@ -98,8 +99,9 @@ func run() error {
 		Speech: hear.NewSpeech(cfg.SpeechURL), Node: cfg.ServerName,
 	}
 	language := langjobs.New(pool, ownSpeech)
+	var sc *scanner.Scanner
 	if cfg.Roles.Has(roles.Scanner) {
-		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
+		sc = scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
 		go tagwrite.NewWorker(pool, cfg.FFmpeg, sc).Run(ctx)
 		go scanschedule.New(pool).Run(ctx)
@@ -148,6 +150,10 @@ func run() error {
 			fallback = ownSpeech
 		}
 		language.Engine = cluster.Hearer{Pool: workers, Local: fallback}
+		// Workers read files for the scanner when this process runs both roles (ADR 0055).
+		if sc != nil {
+			sc.UseProber(cluster.Prober{Pool: workers, Local: probe.Local{Bin: cfg.FFprobe}})
+		}
 	} else if tc != nil {
 		sessions = tc
 	}

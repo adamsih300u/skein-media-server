@@ -92,7 +92,7 @@ func (s *Scanner) writeExtras(ctx context.Context, lib uuid.UUID, jobs []extraJo
 		sem <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-sem }()
-			r, err := probe(ctx, s.opts.FFprobe, jobs[i].path)
+			r, err := s.probe(ctx, jobs[i].path)
 			if err != nil && ctx.Err() == nil {
 				slog.Warn("scan: probe failed", "path", jobs[i].path, "err", err)
 			}

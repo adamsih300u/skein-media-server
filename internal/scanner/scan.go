@@ -16,11 +16,13 @@ import (
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/probe"
 )
 
 // Options configures a Scanner.
 type Options struct {
-	FFprobe string // ffprobe binary
+	FFprobe string       // ffprobe binary, for the local engine
+	Prober  probe.Engine // reads files; nil runs ffprobe here (ADR 0055)
 	FFmpeg  string // ffmpeg binary, for embedded cover art
 	DataDir string // where extracted cover art is stored
 	Workers int    // concurrent ffprobe processes; <=0 means NumCPU
@@ -41,11 +43,17 @@ func New(pool *pgxpool.Pool, opts Options) *Scanner {
 	if opts.FFprobe == "" {
 		opts.FFprobe = "ffprobe"
 	}
+	if opts.Prober == nil {
+		opts.Prober = probe.Local{Bin: opts.FFprobe}
+	}
 	if opts.FFmpeg == "" {
 		opts.FFmpeg = "ffmpeg"
 	}
 	return &Scanner{pool: pool, q: dbq.New(pool), opts: opts}
 }
+
+// UseProber replaces the engine that reads files. Call it before Run.
+func (s *Scanner) UseProber(p probe.Engine) { s.opts.Prober = p }
 
 // Progress is reported while a scan runs and returned when it ends.
 type Progress struct {

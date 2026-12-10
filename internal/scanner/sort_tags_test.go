@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/adamsih300u/skein/internal/media"
+	"github.com/adamsih300u/skein/internal/probe"
 	"github.com/adamsih300u/skein/internal/tagwrite"
 )
 
@@ -28,7 +29,8 @@ func TestSortTagsRoundTrip(t *testing.T) {
 			if _, err := tagwrite.File(ctx, ffmpeg, path, media.MusicEdit{TitleSort: &title, AlbumSort: &album}.Tags()); err != nil {
 				t.Fatal(err)
 			}
-			r, err := probe(ctx, "ffprobe", path)
+			pr, err := probe.Run(ctx, "ffprobe", path)
+			r := fromProbe(pr)
 			if err != nil {
 				t.Fatal(err)
 			}
