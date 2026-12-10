@@ -28,14 +28,16 @@ func videoBudget(j Job) int64 {
 	return max(limit*19/20-audio, videoFloor)
 }
 
-// rateFlags go after the encoder's own; ffmpeg takes the last value given.
+// rateFlags go after the encoder's own. With no budget the encoder runs in
+// its quality mode; with one it stays under the budget and no more.
 func rateFlags(encoder string, budget int64) []string {
+	name, p := resolve(encoder)
 	if budget <= 0 {
-		return nil
+		return p.quality
 	}
 	kbps := func(n int64) string { return strconv.FormatInt(n/1000, 10) + "k" }
 	flags := []string{"-maxrate", kbps(budget), "-bufsize", kbps(2 * budget)}
-	if encoder != "" && encoder != Software { // bitrate-driven hardware encoders
+	if name != Software { // bitrate-driven hardware encoders
 		flags = append(flags, "-b:v", kbps(budget*4/5))
 	}
 	return flags

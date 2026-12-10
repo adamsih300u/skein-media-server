@@ -30,3 +30,43 @@ func TestArgsUnderLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestRateModes(t *testing.T) {
+	const limit = 2_000_000
+	cases := []struct {
+		encoder  string
+		free     []string // with no limit
+		capped   []string // under a limit
+		notCaped []string // must be absent under a limit
+	}{
+		{Software, nil, []string{"-maxrate", "-bufsize"}, []string{"-b:v"}},
+		{"h264_vaapi", []string{"-qp", "19"}, []string{"-maxrate", "-bufsize", "-b:v"}, []string{"-qp"}},
+		{"h264_rkmpp", []string{"-b:v", "16M", "-maxrate", "40M"}, []string{"-maxrate", "-bufsize", "-b:v"}, nil},
+	}
+	for _, tc := range cases {
+		free := rateFlags(tc.encoder, 0)
+		if !slices.Equal(free, tc.free) {
+			t.Errorf("%s with no limit = %v, want %v", tc.encoder, free, tc.free)
+		}
+		capped := rateFlags(tc.encoder, videoBudget(Job{Plan: playback.Plan{MaxBitRate: limit}}))
+		for _, want := range tc.capped {
+			if !slices.Contains(capped, want) {
+				t.Errorf("%s under a limit: missing %s in %v", tc.encoder, want, capped)
+			}
+		}
+		for _, bad := range tc.notCaped {
+			if slices.Contains(capped, bad) {
+				t.Errorf("%s under a limit: unexpected %s in %v", tc.encoder, bad, capped)
+			}
+		}
+	}
+}
+
+func TestQualityIsTheDefault(t *testing.T) {
+	if got := strings.Join(encoderFlags(Software), " "); !strings.Contains(got, "-crf 18") {
+		t.Errorf("software flags: %s", got)
+	}
+	if got := rateFlags("no-such-encoder", 2_000_000); slices.Contains(got, "-b:v") {
+		t.Errorf("unknown encoder runs as software, which takes no -b:v: %v", got)
+	}
+}
