@@ -651,6 +651,51 @@ func (e PartyCommandAction) Valid() bool {
 	}
 }
 
+// Defines values for PersonScope.
+const (
+	PersonScopeAll     PersonScope = "all"
+	PersonScopePopular PersonScope = "popular"
+)
+
+// Valid indicates whether the value is a known member of the PersonScope enum.
+func (e PersonScope) Valid() bool {
+	switch e {
+	case PersonScopeAll:
+		return true
+	case PersonScopePopular:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PersonSource.
+const (
+	PersonSourceFanarttv    PersonSource = "fanarttv"
+	PersonSourceMusicbrainz PersonSource = "musicbrainz"
+	PersonSourceOpenlibrary PersonSource = "openlibrary"
+	PersonSourceTmdb        PersonSource = "tmdb"
+	PersonSourceWikipedia   PersonSource = "wikipedia"
+)
+
+// Valid indicates whether the value is a known member of the PersonSource enum.
+func (e PersonSource) Valid() bool {
+	switch e {
+	case PersonSourceFanarttv:
+		return true
+	case PersonSourceMusicbrainz:
+		return true
+	case PersonSourceOpenlibrary:
+		return true
+	case PersonSourceTmdb:
+		return true
+	case PersonSourceWikipedia:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PlaybackMode.
 const (
 	PlaybackModeDirect    PlaybackMode = "direct"
@@ -2015,10 +2060,71 @@ type Person struct {
 	Role *string             `json:"role,omitempty"`
 }
 
+// PersonBioSource Show name and link under the bio. Show licence when it is set.
+type PersonBioSource struct {
+	// Licence CC BY-SA 4.0 for Wikipedia
+	Licence *string `json:"licence,omitempty"`
+	Name    string  `json:"name"`
+	Url     string  `json:"url"`
+}
+
 // PersonDetail defines model for PersonDetail.
 type PersonDetail struct {
-	Id   openapi_types.UUID `json:"id"`
-	Name string             `json:"name"`
+	// Bio Absent until a source fills it or an admin writes it
+	Bio *string `json:"bio,omitempty"`
+
+	// BioLocked An admin wrote the bio; the fetch job keeps it
+	BioLocked bool `json:"bioLocked"`
+
+	// BioSource Show name and link under the bio. Show licence when it is set.
+	BioSource *PersonBioSource   `json:"bioSource,omitempty"`
+	BirthYear *int               `json:"birthYear,omitempty"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// ImageTag Photo tag for the person image URL; absent when there is no photo
+	ImageTag *string `json:"imageTag,omitempty"`
+	Name     string  `json:"name"`
+
+	// Roles What this person is credited as, for example actor, director, artist or author
+	Roles []string `json:"roles"`
+}
+
+// PersonPatch defines model for PersonPatch.
+type PersonPatch struct {
+	// Bio New text. Locks the bio.
+	Bio *string `json:"bio,omitempty"`
+
+	// Unlock Let the fetch job replace the bio
+	Unlock *bool `json:"unlock,omitempty"`
+}
+
+// PersonScope popular looks up people with two or more credits and people in Wrapped. all looks up everyone.
+type PersonScope string
+
+// PersonSource defines model for PersonSource.
+type PersonSource string
+
+// PersonSourceState defines model for PersonSourceState.
+type PersonSourceState struct {
+	Enabled bool         `json:"enabled"`
+	Name    PersonSource `json:"name"`
+}
+
+// PersonSources defines model for PersonSources.
+type PersonSources struct {
+	// Pending People still waiting for a lookup
+	Pending int `json:"pending"`
+
+	// Scope popular looks up people with two or more credits and people in Wrapped. all looks up everyone.
+	Scope   PersonScope         `json:"scope"`
+	Sources []PersonSourceState `json:"sources"`
+}
+
+// PersonSourcesPatch defines model for PersonSourcesPatch.
+type PersonSourcesPatch struct {
+	// Scope popular looks up people with two or more credits and people in Wrapped. all looks up everyone.
+	Scope   *PersonScope         `json:"scope,omitempty"`
+	Sources *[]PersonSourceState `json:"sources,omitempty"`
 }
 
 // PlaybackCaps defines model for PlaybackCaps.
@@ -2663,8 +2769,14 @@ type WrappedEntry struct {
 	// Detail Artist for a track or album; empty otherwise
 	Detail string             `json:"detail"`
 	Id     openapi_types.UUID `json:"id"`
-	Name   string             `json:"name"`
-	Plays  int64              `json:"plays"`
+
+	// ImageTag Photo tag for the person image URL; absent when there is no photo
+	ImageTag *string `json:"imageTag,omitempty"`
+	Name     string  `json:"name"`
+
+	// PersonId Set for a top artist or star that has a person page
+	PersonId *openapi_types.UUID `json:"personId,omitempty"`
+	Plays    int64               `json:"plays"`
 }
 
 // WrappedGenre defines model for WrappedGenre.
@@ -2964,6 +3076,12 @@ type CreatePartyJSONRequestBody = NewParty
 
 // SendPartyCommandJSONRequestBody defines body for SendPartyCommand for application/json ContentType.
 type SendPartyCommandJSONRequestBody = PartyCommand
+
+// PatchPersonJSONRequestBody defines body for PatchPerson for application/json ContentType.
+type PatchPersonJSONRequestBody = PersonPatch
+
+// SavePersonSourcesJSONRequestBody defines body for SavePersonSources for application/json ContentType.
+type SavePersonSourcesJSONRequestBody = PersonSourcesPatch
 
 // CreatePlaylistJSONRequestBody defines body for CreatePlaylist for application/json ContentType.
 type CreatePlaylistJSONRequestBody = PlaylistCreate
@@ -3321,9 +3439,18 @@ type ServerInterface interface {
 	// StreamParty Join a room and follow its state
 	// (GET /parties/{id}/events)
 	StreamParty(w http.ResponseWriter, r *http.Request, id string)
-	// GetPerson One credited person
+	// GetPerson One person, with photo, bio and credited roles
 	// (GET /people/{id})
 	GetPerson(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// PatchPerson Edit a person's bio (admin)
+	// (PATCH /people/{id})
+	PatchPerson(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetPersonSources Where Skein looks up photos and bios (admin)
+	// (GET /person-sources)
+	GetPersonSources(w http.ResponseWriter, r *http.Request)
+	// SavePersonSources Turn lookup sources on or off, or widen the scope (admin)
+	// (PUT /person-sources)
+	SavePersonSources(w http.ResponseWriter, r *http.Request)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(w http.ResponseWriter, r *http.Request)
@@ -6305,6 +6432,60 @@ func (siw *ServerInterfaceWrapper) GetPerson(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// PatchPerson operation middleware
+func (siw *ServerInterfaceWrapper) PatchPerson(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PatchPerson(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPersonSources operation middleware
+func (siw *ServerInterfaceWrapper) GetPersonSources(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPersonSources(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SavePersonSources operation middleware
+func (siw *ServerInterfaceWrapper) SavePersonSources(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SavePersonSources(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPlaylists operation middleware
 func (siw *ServerInterfaceWrapper) ListPlaylists(w http.ResponseWriter, r *http.Request) {
 
@@ -7524,6 +7705,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/next", wrapper.FollowingEpisode)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people/{id}", wrapper.GetPerson)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/people/{id}", wrapper.PatchPerson)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/person-sources", wrapper.GetPersonSources)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/person-sources", wrapper.SavePersonSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/extras", wrapper.ListItemExtras)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/me/now-playing", wrapper.StopNowPlaying)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/me/now-playing", wrapper.ReportNowPlaying)
@@ -13003,6 +13187,198 @@ func (response GetPerson404JSONResponse) VisitGetPersonResponse(w http.ResponseW
 	return err
 }
 
+type PatchPersonRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *PatchPersonJSONRequestBody
+}
+
+type PatchPersonResponseObject interface {
+	VisitPatchPersonResponse(w http.ResponseWriter) error
+}
+
+type PatchPerson200JSONResponse PersonDetail
+
+func (response PatchPerson200JSONResponse) VisitPatchPersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PatchPerson400JSONResponse struct{ ErrorJSONResponse }
+
+func (response PatchPerson400JSONResponse) VisitPatchPersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PatchPerson401JSONResponse Error
+
+func (response PatchPerson401JSONResponse) VisitPatchPersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PatchPerson403JSONResponse Error
+
+func (response PatchPerson403JSONResponse) VisitPatchPersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PatchPerson404JSONResponse Error
+
+func (response PatchPerson404JSONResponse) VisitPatchPersonResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonSourcesRequestObject struct {
+}
+
+type GetPersonSourcesResponseObject interface {
+	VisitGetPersonSourcesResponse(w http.ResponseWriter) error
+}
+
+type GetPersonSources200JSONResponse PersonSources
+
+func (response GetPersonSources200JSONResponse) VisitGetPersonSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonSources401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetPersonSources401JSONResponse) VisitGetPersonSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPersonSources403JSONResponse Error
+
+func (response GetPersonSources403JSONResponse) VisitGetPersonSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SavePersonSourcesRequestObject struct {
+	Body *SavePersonSourcesJSONRequestBody
+}
+
+type SavePersonSourcesResponseObject interface {
+	VisitSavePersonSourcesResponse(w http.ResponseWriter) error
+}
+
+type SavePersonSources200JSONResponse PersonSources
+
+func (response SavePersonSources200JSONResponse) VisitSavePersonSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SavePersonSources400JSONResponse struct{ ErrorJSONResponse }
+
+func (response SavePersonSources400JSONResponse) VisitSavePersonSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SavePersonSources401JSONResponse Error
+
+func (response SavePersonSources401JSONResponse) VisitSavePersonSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SavePersonSources403JSONResponse Error
+
+func (response SavePersonSources403JSONResponse) VisitSavePersonSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPlaylistsRequestObject struct {
 }
 
@@ -15978,9 +16354,18 @@ type StrictServerInterface interface {
 	// StreamParty Join a room and follow its state
 	// (GET /parties/{id}/events)
 	StreamParty(ctx context.Context, request StreamPartyRequestObject) (StreamPartyResponseObject, error)
-	// GetPerson One credited person
+	// GetPerson One person, with photo, bio and credited roles
 	// (GET /people/{id})
 	GetPerson(ctx context.Context, request GetPersonRequestObject) (GetPersonResponseObject, error)
+	// PatchPerson Edit a person's bio (admin)
+	// (PATCH /people/{id})
+	PatchPerson(ctx context.Context, request PatchPersonRequestObject) (PatchPersonResponseObject, error)
+	// GetPersonSources Where Skein looks up photos and bios (admin)
+	// (GET /person-sources)
+	GetPersonSources(ctx context.Context, request GetPersonSourcesRequestObject) (GetPersonSourcesResponseObject, error)
+	// SavePersonSources Turn lookup sources on or off, or widen the scope (admin)
+	// (PUT /person-sources)
+	SavePersonSources(ctx context.Context, request SavePersonSourcesRequestObject) (SavePersonSourcesResponseObject, error)
 	// ListPlaylists Your playlists and the ones shared with you
 	// (GET /playlists)
 	ListPlaylists(ctx context.Context, request ListPlaylistsRequestObject) (ListPlaylistsResponseObject, error)
@@ -18979,6 +19364,94 @@ func (sh *strictHandler) GetPerson(w http.ResponseWriter, r *http.Request, id op
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetPersonResponseObject); ok {
 		if err := validResponse.VisitGetPersonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PatchPerson operation middleware
+func (sh *strictHandler) PatchPerson(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request PatchPersonRequestObject
+
+	request.Id = id
+
+	var body PatchPersonJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PatchPerson(ctx, request.(PatchPersonRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PatchPerson")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PatchPersonResponseObject); ok {
+		if err := validResponse.VisitPatchPersonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPersonSources operation middleware
+func (sh *strictHandler) GetPersonSources(w http.ResponseWriter, r *http.Request) {
+	var request GetPersonSourcesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPersonSources(ctx, request.(GetPersonSourcesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPersonSources")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPersonSourcesResponseObject); ok {
+		if err := validResponse.VisitGetPersonSourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SavePersonSources operation middleware
+func (sh *strictHandler) SavePersonSources(w http.ResponseWriter, r *http.Request) {
+	var request SavePersonSourcesRequestObject
+
+	var body SavePersonSourcesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SavePersonSources(ctx, request.(SavePersonSourcesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SavePersonSources")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SavePersonSourcesResponseObject); ok {
+		if err := validResponse.VisitSavePersonSourcesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

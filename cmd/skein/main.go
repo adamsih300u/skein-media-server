@@ -32,6 +32,7 @@ import (
 	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
+	"github.com/adamsih300u/skein/internal/personsrc"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/providers/httpx"
 	"github.com/adamsih300u/skein/internal/providers/keys"
@@ -174,6 +175,7 @@ func run() error {
 		Catalog:        catalog.NewStore(pool),
 		Art:            art,
 		Appearance:     appearance.NewStore(pool),
+		PersonSources:  personsrc.NewStore(pool),
 		Transcode:      tc,
 		Sessions:       sessions,
 		ClusterConnect: clusterConnect, Workers: roster,

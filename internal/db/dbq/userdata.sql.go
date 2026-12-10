@@ -51,7 +51,7 @@ func (q *Queries) EpisodeCounts(ctx context.Context, ids []uuid.UUID) ([]Episode
 }
 
 const followingEpisode = `-- name: FollowingEpisode :many
-SELECT n.id, n.library_id, n.parent_id, n.series_id, n.kind, n.key, n.path, n.name, n.sort_name, n.year, n.index_number, n.parent_index_number, n.size_bytes, n.mtime, n.duration_ms, n.container, n.width, n.height, n.streams, n.date_added, n.date_modified, n.provider_ids, n.art_checked_at, n.tags FROM items c
+SELECT n.id, n.library_id, n.parent_id, n.series_id, n.kind, n.key, n.path, n.name, n.sort_name, n.year, n.index_number, n.parent_index_number, n.size_bytes, n.mtime, n.duration_ms, n.container, n.width, n.height, n.streams, n.date_added, n.date_modified, n.provider_ids, n.art_checked_at, n.tags, n.person_id FROM items c
 JOIN items n ON n.series_id = c.series_id AND n.kind = 'episode'
 WHERE c.id = $1 AND c.kind = 'episode'
   AND (coalesce(c.parent_index_number, 0) > 0 OR coalesce(n.parent_index_number, 0) = 0)
@@ -97,6 +97,7 @@ func (q *Queries) FollowingEpisode(ctx context.Context, itemID uuid.UUID) ([]Ite
 			&i.ProviderIds,
 			&i.ArtCheckedAt,
 			&i.Tags,
+			&i.PersonID,
 		); err != nil {
 			return nil, err
 		}
@@ -119,7 +120,7 @@ WITH watched AS (
     WHERE e.kind = 'episode' AND d.played AND e.series_id IS NOT NULL
       AND ($2::uuid IS NULL OR e.series_id = $2::uuid)
 )
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags FROM watched w
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id FROM watched w
 JOIN LATERAL (
     SELECT n.id FROM items n
     LEFT JOIN user_item_data nd ON nd.item_id = n.id AND nd.user_id = skein_user_id()
@@ -176,6 +177,7 @@ func (q *Queries) NextUpItems(ctx context.Context, arg NextUpItemsParams) ([]Ite
 			&i.ProviderIds,
 			&i.ArtCheckedAt,
 			&i.Tags,
+			&i.PersonID,
 		); err != nil {
 			return nil, err
 		}
@@ -188,7 +190,7 @@ func (q *Queries) NextUpItems(ctx context.Context, arg NextUpItemsParams) ([]Ite
 }
 
 const resumeItems = `-- name: ResumeItems :many
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags FROM items i
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id FROM items i
 JOIN user_item_data d ON d.item_id = i.id AND d.user_id = skein_user_id()
 WHERE d.position_ms > 0
 ORDER BY d.last_played_at DESC NULLS LAST, i.id
@@ -230,6 +232,7 @@ func (q *Queries) ResumeItems(ctx context.Context, maxRows int32) ([]Item, error
 			&i.ProviderIds,
 			&i.ArtCheckedAt,
 			&i.Tags,
+			&i.PersonID,
 		); err != nil {
 			return nil, err
 		}

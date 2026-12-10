@@ -1057,11 +1057,36 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One credited person
+         * One person, with photo, bio and credited roles
          * @description 404 when none of the person's titles are visible to you. List their titles with listItems and personId.
          */
         get: operations["getPerson"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a person's bio (admin)
+         * @description A new bio is locked, so the fetch job keeps it. Send unlock to let the job replace it.
+         */
+        patch: operations["patchPerson"];
+        trace?: never;
+    };
+    "/person-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where Skein looks up photos and bios (admin) */
+        get: operations["getPersonSources"];
+        /**
+         * Turn lookup sources on or off, or widen the scope (admin)
+         * @description An enabled source receives a person's name. Skein sends nothing else.
+         */
+        put: operations["savePersonSources"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2358,6 +2383,50 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            birthYear?: number;
+            /** @description Absent until a source fills it or an admin writes it */
+            bio?: string;
+            bioSource?: components["schemas"]["PersonBioSource"];
+            /** @description An admin wrote the bio; the fetch job keeps it */
+            bioLocked: boolean;
+            /** @description Photo tag for the person image URL; absent when there is no photo */
+            imageTag?: string;
+            /** @description What this person is credited as, for example actor, director, artist or author */
+            roles: string[];
+        };
+        /** @description Show name and link under the bio. Show licence when it is set. */
+        PersonBioSource: {
+            name: string;
+            url: string;
+            /** @description CC BY-SA 4.0 for Wikipedia */
+            licence?: string;
+        };
+        PersonPatch: {
+            /** @description New text. Locks the bio. */
+            bio?: string;
+            /** @description Let the fetch job replace the bio */
+            unlock?: boolean;
+        };
+        /** @enum {string} */
+        PersonSource: "tmdb" | "fanarttv" | "musicbrainz" | "wikipedia" | "openlibrary";
+        PersonSourceState: {
+            name: components["schemas"]["PersonSource"];
+            enabled: boolean;
+        };
+        /**
+         * @description popular looks up people with two or more credits and people in Wrapped. all looks up everyone.
+         * @enum {string}
+         */
+        PersonScope: "popular" | "all";
+        PersonSources: {
+            sources: components["schemas"]["PersonSourceState"][];
+            scope: components["schemas"]["PersonScope"];
+            /** @description People still waiting for a lookup */
+            pending: number;
+        };
+        PersonSourcesPatch: {
+            sources?: components["schemas"]["PersonSourceState"][];
+            scope?: components["schemas"]["PersonScope"];
         };
         /** @description Descriptive text, resolved from the library's metadata source. Every field may be absent. */
         ItemMetadata: {
@@ -3286,6 +3355,13 @@ export interface components {
              * @description The item whose picture to show
              */
             artId: string;
+            /**
+             * Format: uuid
+             * @description Set for a top artist or star that has a person page
+             */
+            personId?: string;
+            /** @description Photo tag for the person image URL; absent when there is no photo */
+            imageTag?: string;
             /** @description Artist for a track or album; empty otherwise */
             detail: string;
             /** Format: int64 */
@@ -5428,6 +5504,85 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    patchPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonPatch"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonDetail"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getPersonSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonSources"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    savePersonSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonSourcesPatch"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonSources"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     listItemExtras: {

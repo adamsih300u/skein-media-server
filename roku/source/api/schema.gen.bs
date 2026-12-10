@@ -476,6 +476,8 @@ namespace Api
         id as string
         name as string
         artId as string
+        optional personId as string
+        optional imageTag as string
         detail as string
         plays as longinteger
     end interface

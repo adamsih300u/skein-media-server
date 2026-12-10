@@ -134,6 +134,7 @@ type Item struct {
 	ProviderIds       media.ProviderIDs
 	ArtCheckedAt      *time.Time
 	Tags              []string
+	PersonID          *uuid.UUID
 }
 
 type ItemAdminTag struct {
@@ -341,14 +342,21 @@ type PartyMember struct {
 }
 
 type Person struct {
-	ID        uuid.UUID
-	Name      string
-	NameKey   *string
-	TmdbID    *string
-	Mbid      *string
-	BirthYear *int32
-	Bio       string
-	CreatedAt time.Time
+	ID            uuid.UUID
+	Name          string
+	NameKey       *string
+	TmdbID        *string
+	Mbid          *string
+	BirthYear     *int32
+	Bio           string
+	CreatedAt     time.Time
+	BioLocked     bool
+	BioSourceName string
+	BioSourceUrl  string
+	BioLicence    string
+	WikiTitle     string
+	LookupState   string
+	LookedUpAt    *time.Time
 }
 
 type PersonImage struct {

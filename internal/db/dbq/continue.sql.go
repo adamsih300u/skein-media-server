@@ -47,7 +47,7 @@ WITH resumed AS (
     UNION ALL
     SELECT id, subject, at FROM upnext
 )
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags FROM merged m
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id FROM merged m
 JOIN items i ON i.id = m.id
 WHERE ($1::int = 0 OR m.at >= now() - make_interval(days => $1::int))
   AND NOT EXISTS (
@@ -102,6 +102,7 @@ func (q *Queries) ContinueItems(ctx context.Context, arg ContinueItemsParams) ([
 			&i.ProviderIds,
 			&i.ArtCheckedAt,
 			&i.Tags,
+			&i.PersonID,
 		); err != nil {
 			return nil, err
 		}

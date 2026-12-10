@@ -1149,7 +1149,7 @@ paths:
   /people/{id}:
     get:
       operationId: getPerson
-      summary: One credited person
+      summary: One person, with photo, bio and credited roles
       description: 404 when none of the person's titles are visible to you. List their titles with listItems and personId.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -1161,6 +1161,57 @@ paths:
               schema: { $ref: "#/components/schemas/PersonDetail" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: patchPerson
+      summary: Edit a person's bio (admin)
+      description: A new bio is locked, so the fetch job keeps it. Send unlock to let the job replace it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PersonPatch" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonDetail" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /person-sources:
+    get:
+      operationId: getPersonSources
+      summary: Where Skein looks up photos and bios (admin)
+      responses:
+        "200":
+          description: Current state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonSources" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: savePersonSources
+      summary: Turn lookup sources on or off, or widen the scope (admin)
+      description: An enabled source receives a person's name. Skein sends nothing else.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PersonSourcesPatch" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonSources" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /items/{id}/extras:
     get:
       operationId: listItemExtras
@@ -2619,10 +2670,59 @@ components:
         role: { type: string }
     PersonDetail:
       type: object
-      required: [id, name]
+      required: [id, name, roles, bioLocked]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+        birthYear: { type: integer }
+        bio: { type: string, description: Absent until a source fills it or an admin writes it }
+        bioSource: { $ref: "#/components/schemas/PersonBioSource" }
+        bioLocked: { type: boolean, description: An admin wrote the bio; the fetch job keeps it }
+        imageTag: { type: string, description: Photo tag for the person image URL; absent when there is no photo }
+        roles:
+          type: array
+          description: What this person is credited as, for example actor, director, artist or author
+          items: { type: string }
+    PersonBioSource:
+      type: object
+      description: Show name and link under the bio. Show licence when it is set.
+      required: [name, url]
+      properties:
+        name: { type: string }
+        url: { type: string }
+        licence: { type: string, description: "CC BY-SA 4.0 for Wikipedia" }
+    PersonPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        bio: { type: string, description: New text. Locks the bio. }
+        unlock: { type: boolean, description: Let the fetch job replace the bio }
+    PersonSource:
+      type: string
+      enum: [tmdb, fanarttv, musicbrainz, wikipedia, openlibrary]
+    PersonSourceState:
+      type: object
+      required: [name, enabled]
+      properties:
+        name: { $ref: "#/components/schemas/PersonSource" }
+        enabled: { type: boolean }
+    PersonScope:
+      type: string
+      description: popular looks up people with two or more credits and people in Wrapped. all looks up everyone.
+      enum: [popular, all]
+    PersonSources:
+      type: object
+      required: [sources, scope, pending]
+      properties:
+        sources: { type: array, items: { $ref: "#/components/schemas/PersonSourceState" } }
+        scope: { $ref: "#/components/schemas/PersonScope" }
+        pending: { type: integer, description: People still waiting for a lookup }
+    PersonSourcesPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        sources: { type: array, items: { $ref: "#/components/schemas/PersonSourceState" } }
+        scope: { $ref: "#/components/schemas/PersonScope" }
     ItemMetadata:
       type: object
       description: Descriptive text, resolved from the library's metadata source. Every field may be absent.
@@ -3610,6 +3710,8 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         artId: { type: string, format: uuid, description: The item whose picture to show }
+        personId: { type: string, format: uuid, description: Set for a top artist or star that has a person page }
+        imageTag: { type: string, description: Photo tag for the person image URL; absent when there is no photo }
         detail: { type: string, description: Artist for a track or album; empty otherwise }
         plays: { type: integer, format: int64 }
     WrappedKind:
