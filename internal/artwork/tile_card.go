@@ -38,7 +38,9 @@ func (s *Service) drawCard(ctx context.Context, c TileCard, width int, path stri
 	if err != nil {
 		return err
 	}
+	s.slots <- struct{}{}
 	data, err := renderCard(src, width)
+	<-s.slots
 	if err != nil {
 		return err
 	}

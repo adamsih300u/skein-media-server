@@ -60,9 +60,10 @@ func (s *Service) WriteTile(w http.ResponseWriter, r *http.Request, tag string, 
 	return true
 }
 
+// drawTile holds a slot only while it renders. Loading a poster takes a slot
+// of its own, so holding one across the load deadlocks once every slot is
+// held by a draw that waits for a second.
 func (s *Service) drawTile(ctx context.Context, spec TileSpec, width int, path string) error {
-	s.slots <- struct{}{}
-	defer func() { <-s.slots }()
 	if spec.Card != nil {
 		return s.drawCard(ctx, *spec.Card, width, path)
 	}
@@ -72,7 +73,9 @@ func (s *Service) drawTile(ctx context.Context, spec TileSpec, width int, path s
 			imgs = append(imgs, img)
 		}
 	}
+	s.slots <- struct{}{}
 	data, err := renderTile(spec, width, imgs)
+	<-s.slots
 	if err != nil {
 		return err
 	}
