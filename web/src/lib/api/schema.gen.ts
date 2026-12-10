@@ -2131,7 +2131,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Claim the next queued scan (scanner key)
+         * Claim the next queued scan (worker key)
          * @description Returns the scan and its library. Returns 204 when no scan is queued.
          */
         post: operations["scannerClaim"];
@@ -2151,7 +2151,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Report a running scan's progress (scanner key)
+         * Report a running scan's progress (worker key)
          * @description Send it every 15 seconds. A scan with no heartbeat for a minute returns to the queue.
          */
         post: operations["scannerHeartbeat"];
@@ -2170,7 +2170,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** End a scan (scanner key) */
+        /** End a scan (worker key) */
         post: operations["scannerFinish"];
         delete?: never;
         options?: never;
@@ -2185,7 +2185,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One library's paths and scan options (scanner key) */
+        /** One library's paths and scan options (worker key) */
         get: operations["scannerLibrary"];
         put?: never;
         post?: never;
@@ -2203,7 +2203,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Size and modified time of every item in a library (scanner key)
+         * Size and modified time of every item in a library (worker key)
          * @description The scanner compares these with the files on disk and probes only what changed.
          */
         get: operations["scannerItemStates"];
@@ -2225,7 +2225,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Save folders, items and their details (scanner key)
+         * Save folders, items and their details (worker key)
          * @description Saves one batch in one transaction. Parents come before children. Items refer to folders by key. A batch holds at most 1000 items.
          */
         post: operations["scannerWriteBatch"];
@@ -2242,10 +2242,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Size and modified time of every extra in a library (scanner key) */
+        /** Size and modified time of every extra in a library (worker key) */
         get: operations["scannerExtraStates"];
         put?: never;
-        /** Save and remove extras (scanner key) */
+        /** Save and remove extras (worker key) */
         post: operations["scannerWriteExtras"];
         delete?: never;
         options?: never;
@@ -2262,7 +2262,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Remove items and the empty folders they leave (scanner key) */
+        /** Remove items and the empty folders they leave (worker key) */
         post: operations["scannerRemove"];
         delete?: never;
         options?: never;
@@ -2279,7 +2279,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Point items at the files that replaced theirs (scanner key) */
+        /** Point items at the files that replaced theirs (worker key) */
         post: operations["scannerMove"];
         delete?: never;
         options?: never;
@@ -2297,7 +2297,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Save the images found beside media files (scanner key)
+         * Save the images found beside media files (worker key)
          * @description Images in `keep` stay. Other found images of the library are removed.
          */
         post: operations["scannerWriteImages"];
@@ -2316,7 +2316,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** When each item's .nfo file was last read (scanner key) */
+        /** When each item's .nfo file was last read (worker key) */
         post: operations["scannerNfoStates"];
         delete?: never;
         options?: never;
@@ -2333,7 +2333,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Save what the .nfo files say (scanner key) */
+        /** Save what the .nfo files say (worker key) */
         post: operations["scannerWriteNfo"];
         delete?: never;
         options?: never;
@@ -2351,7 +2351,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Recompute what a scan changed (scanner key)
+         * Recompute what a scan changed (worker key)
          * @description Runs each step in order and stops at the first that fails.
          */
         post: operations["scannerRefresh"];
@@ -2368,7 +2368,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The album and artist of each track, or the book and author of each part (scanner key) */
+        /** The album and artist of each track, or the book and author of each part (worker key) */
         get: operations["scannerOwners"];
         put?: never;
         post?: never;
@@ -2385,7 +2385,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The name each video has now and what its .nfo says (scanner key) */
+        /** The name each video has now and what its .nfo says (worker key) */
         get: operations["scannerVideoNames"];
         put?: never;
         post?: never;
@@ -2404,7 +2404,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rename videos from their .nfo files or file names (scanner key) */
+        /** Rename videos from their .nfo files or file names (worker key) */
         post: operations["scannerSetNames"];
         delete?: never;
         options?: never;
@@ -2419,7 +2419,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Videos that have no image yet (scanner key) */
+        /** Videos that have no image yet (worker key) */
         get: operations["scannerVideosWithoutPoster"];
         put?: never;
         post?: never;
@@ -2438,7 +2438,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Which of these albums or books have no cover (scanner key) */
+        /** Which of these albums or books have no cover (worker key) */
         post: operations["scannerAlbumsWithoutCover"];
         delete?: never;
         options?: never;
@@ -2455,7 +2455,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The albums and artists of these tracks (scanner key) */
+        /** The albums and artists of these tracks (worker key) */
         post: operations["scannerTrackGroups"];
         delete?: never;
         options?: never;
@@ -2472,7 +2472,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Save a cover the scanner took from a file (scanner key)
+         * Save a cover the scanner took from a file (worker key)
          * @description The body is the image. The server stores it and uses it until a sidecar image replaces it.
          */
         put: operations["scannerPutCover"];
@@ -2929,7 +2929,7 @@ export interface components {
          * @description scan only asks for scans; server syncs any user's watched marks; worker lets a transcode worker connect. Only admins make and use keys.
          * @enum {string}
          */
-        ApiKeyScope: "scan" | "server" | "worker" | "scanner";
+        ApiKeyScope: "scan" | "server" | "worker";
         NewApiKey: {
             name: string;
             scope: components["schemas"]["ApiKeyScope"];

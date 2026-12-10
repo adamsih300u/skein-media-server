@@ -48,6 +48,9 @@ type Config struct {
 	// server and needs no database (ADR 0044). APIKey is its worker key.
 	APIURL string
 	APIKey string
+	// RemoteScanner makes a worker also scan libraries through the API
+	// (ADR 0056). It is on only when --target names the scanner.
+	RemoteScanner bool
 }
 
 // Load parses args (without the program name) over environment defaults.
@@ -70,8 +73,8 @@ func Load(args []string) (Config, error) {
 	proxies := fs.String("trusted-proxies", env("SKEIN_TRUSTED_PROXIES", ""), "reverse proxies whose X-Forwarded-For is trusted (IPs/CIDRs, comma-separated)")
 	radioPrivate := fs.Bool("radio-allow-private", env("SKEIN_RADIO_ALLOW_PRIVATE", "") == "true", "let radio stations reach private network addresses")
 	speech := fs.String("speech-url", env("SKEIN_SPEECH_URL", ""), "speech engine for the language filter, e.g. http://speech:8000")
-	apiURL := fs.String("api-url", env("SKEIN_API_URL", ""), "run as a transcode worker: connect to the server at this URL")
-	apiKey := fs.String("api-key", env("SKEIN_API_KEY", ""), "worker key made in Admin > Workers")
+	apiURL := fs.String("api-url", env("SKEIN_API_URL", ""), "run as a worker: connect to the server at this URL")
+	apiKey := fs.String("api-key", env("SKEIN_API_KEY", ""), "worker key made in Admin > API keys")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
 	}
@@ -97,7 +100,19 @@ func Load(args []string) (Config, error) {
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
 		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, TranscodeAhead: *tcAhead, VideoEncoder: *venc,
 		RadioAllowPrivate: *radioPrivate, SpeechURL: *speech, APIURL: strings.TrimRight(*apiURL, "/"), APIKey: *apiKey,
+		RemoteScanner: *apiURL != "" && names(*target, roles.Scanner),
 	}, nil
+}
+
+// names reports whether a target list spells out the role. "all" does not
+// count, so existing workers keep their jobs.
+func names(target string, r roles.Role) bool {
+	for _, part := range strings.Split(target, ",") {
+		if roles.Role(strings.ToLower(strings.TrimSpace(part))) == r {
+			return true
+		}
+	}
+	return false
 }
 
 func env(key, fallback string) string {

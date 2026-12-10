@@ -11,8 +11,8 @@ import (
 	"github.com/adamsih300u/skein/internal/scanstore"
 )
 
-// scannerOps are the operations a scanner key serves (ADR 0056). The spec
-// marks them `security: []`, so requireScannerKey guards them instead.
+// scannerOps are the operations a worker key serves (ADR 0056). The spec
+// marks them `security: []`, so requireWorkerKey guards them instead.
 var scannerOps = []string{
 	"ScannerClaim", "ScannerHeartbeat", "ScannerFinish", "ScannerLibrary", "ScannerItemStates",
 	"ScannerWriteBatch", "ScannerExtraStates", "ScannerWriteExtras", "ScannerRemove", "ScannerMove",
@@ -27,8 +27,8 @@ func init() {
 	}
 }
 
-// requireScannerKey lets only a scanner key reach the scanner operations.
-func requireScannerKey(svc *auth.Service, store scanstore.Store) apitypes.StrictMiddlewareFunc {
+// requireWorkerKey lets only a worker key reach the scanner operations.
+func requireWorkerKey(svc *auth.Service, store scanstore.Store) apitypes.StrictMiddlewareFunc {
 	return func(next apitypes.StrictHandlerFunc, op string) apitypes.StrictHandlerFunc {
 		if !strings.HasPrefix(op, "Scanner") {
 			return next
@@ -39,8 +39,8 @@ func requireScannerKey(svc *auth.Service, store scanstore.Store) apitypes.Strict
 				return nil, nil
 			}
 			token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if _, err := svc.ValidateKey(ctx, token, auth.ScannerKey); err != nil {
-				httpserver.WriteJSON(w, http.StatusUnauthorized, errBody("A scanner key is required. Make one in Admin > API keys."))
+			if _, err := svc.ValidateKey(ctx, token, auth.WorkerKey); err != nil {
+				httpserver.WriteJSON(w, http.StatusUnauthorized, errBody("A worker key is required. Make one in Admin > API keys."))
 				return nil, nil
 			}
 			return next(ctx, w, r, req)

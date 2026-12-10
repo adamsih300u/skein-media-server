@@ -2368,7 +2368,7 @@ paths:
     post:
       operationId: scannerClaim
       tags: [Scanner]
-      summary: Claim the next queued scan (scanner key)
+      summary: Claim the next queued scan (worker key)
       description: Returns the scan and its library. Returns 204 when no scan is queued.
       security: []
       responses:
@@ -2383,7 +2383,7 @@ paths:
     post:
       operationId: scannerHeartbeat
       tags: [Scanner]
-      summary: Report a running scan's progress (scanner key)
+      summary: Report a running scan's progress (worker key)
       description: Send it every 15 seconds. A scan with no heartbeat for a minute returns to the queue.
       security: []
       parameters:
@@ -2400,7 +2400,7 @@ paths:
     post:
       operationId: scannerFinish
       tags: [Scanner]
-      summary: End a scan (scanner key)
+      summary: End a scan (worker key)
       security: []
       parameters:
         - { name: jobId, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -2416,7 +2416,7 @@ paths:
     get:
       operationId: scannerLibrary
       tags: [Scanner]
-      summary: One library's paths and scan options (scanner key)
+      summary: One library's paths and scan options (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2432,7 +2432,7 @@ paths:
     get:
       operationId: scannerItemStates
       tags: [Scanner]
-      summary: Size and modified time of every item in a library (scanner key)
+      summary: Size and modified time of every item in a library (worker key)
       description: The scanner compares these with the files on disk and probes only what changed.
       security: []
       parameters:
@@ -2448,7 +2448,7 @@ paths:
     post:
       operationId: scannerWriteBatch
       tags: [Scanner]
-      summary: Save folders, items and their details (scanner key)
+      summary: Save folders, items and their details (worker key)
       description: >
         Saves one batch in one transaction. Parents come before children. Items
         refer to folders by key. A batch holds at most 1000 items.
@@ -2472,7 +2472,7 @@ paths:
     get:
       operationId: scannerExtraStates
       tags: [Scanner]
-      summary: Size and modified time of every extra in a library (scanner key)
+      summary: Size and modified time of every extra in a library (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2486,7 +2486,7 @@ paths:
     post:
       operationId: scannerWriteExtras
       tags: [Scanner]
-      summary: Save and remove extras (scanner key)
+      summary: Save and remove extras (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2503,7 +2503,7 @@ paths:
     post:
       operationId: scannerRemove
       tags: [Scanner]
-      summary: Remove items and the empty folders they leave (scanner key)
+      summary: Remove items and the empty folders they leave (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2523,7 +2523,7 @@ paths:
     post:
       operationId: scannerMove
       tags: [Scanner]
-      summary: Point items at the files that replaced theirs (scanner key)
+      summary: Point items at the files that replaced theirs (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2539,7 +2539,7 @@ paths:
     post:
       operationId: scannerWriteImages
       tags: [Scanner]
-      summary: Save the images found beside media files (scanner key)
+      summary: Save the images found beside media files (worker key)
       description: Images in `keep` stay. Other found images of the library are removed.
       security: []
       parameters:
@@ -2556,7 +2556,7 @@ paths:
     post:
       operationId: scannerNfoStates
       tags: [Scanner]
-      summary: When each item's .nfo file was last read (scanner key)
+      summary: When each item's .nfo file was last read (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2576,7 +2576,7 @@ paths:
     post:
       operationId: scannerWriteNfo
       tags: [Scanner]
-      summary: Save what the .nfo files say (scanner key)
+      summary: Save what the .nfo files say (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2592,7 +2592,7 @@ paths:
     post:
       operationId: scannerRefresh
       tags: [Scanner]
-      summary: Recompute what a scan changed (scanner key)
+      summary: Recompute what a scan changed (worker key)
       description: Runs each step in order and stops at the first that fails.
       security: []
       parameters:
@@ -2609,7 +2609,7 @@ paths:
     get:
       operationId: scannerOwners
       tags: [Scanner]
-      summary: The album and artist of each track, or the book and author of each part (scanner key)
+      summary: The album and artist of each track, or the book and author of each part (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2625,7 +2625,7 @@ paths:
     get:
       operationId: scannerVideoNames
       tags: [Scanner]
-      summary: The name each video has now and what its .nfo says (scanner key)
+      summary: The name each video has now and what its .nfo says (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2640,7 +2640,7 @@ paths:
     post:
       operationId: scannerSetNames
       tags: [Scanner]
-      summary: Rename videos from their .nfo files or file names (scanner key)
+      summary: Rename videos from their .nfo files or file names (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2656,7 +2656,7 @@ paths:
     get:
       operationId: scannerVideosWithoutPoster
       tags: [Scanner]
-      summary: Videos that have no image yet (scanner key)
+      summary: Videos that have no image yet (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2671,7 +2671,7 @@ paths:
     post:
       operationId: scannerAlbumsWithoutCover
       tags: [Scanner]
-      summary: Which of these albums or books have no cover (scanner key)
+      summary: Which of these albums or books have no cover (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2691,7 +2691,7 @@ paths:
     post:
       operationId: scannerTrackGroups
       tags: [Scanner]
-      summary: The albums and artists of these tracks (scanner key)
+      summary: The albums and artists of these tracks (worker key)
       security: []
       parameters:
         - { $ref: "#/components/parameters/ScannerLibraryId" }
@@ -2711,7 +2711,7 @@ paths:
     put:
       operationId: scannerPutCover
       tags: [Scanner]
-      summary: Save a cover the scanner took from a file (scanner key)
+      summary: Save a cover the scanner took from a file (worker key)
       description: The body is the image. The server stores it and uses it until a sidecar image replaces it.
       security: []
       parameters:
@@ -3256,7 +3256,7 @@ components:
           items: { type: string }
     ApiKeyScope:
       type: string
-      enum: [scan, server, worker, scanner]
+      enum: [scan, server, worker]
       description: >
         scan only asks for scans; server syncs any user's watched marks;
         worker lets a transcode worker connect.

@@ -11,6 +11,8 @@ import (
 	"github.com/adamsih300u/skein/internal/config"
 	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/probe"
+	"github.com/adamsih300u/skein/internal/scanner"
+	"github.com/adamsih300u/skein/internal/scanstore"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -57,6 +59,14 @@ func runWorker(ctx context.Context, cfg config.Config) error {
 			FFmpeg: cfg.FFmpeg, Scratch: filepath.Join(cfg.DataDir, "language"),
 			Speech: hear.NewSpeech(cfg.SpeechURL), Node: cfg.ServerName,
 		}
+	}
+	// With the scanner role named in --target, this worker also scans through
+	// the API. It holds no database connection (ADR 0056).
+	if cfg.RemoteScanner {
+		sc := scanner.New(scanstore.NewRemote(cfg.APIURL, cfg.APIKey), scanner.Options{
+			FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers,
+		})
+		go sc.Run(ctx)
 	}
 	cluster.Dialer{
 		APIURL: cfg.APIURL, Key: cfg.APIKey, Name: cfg.ServerName, ID: id,

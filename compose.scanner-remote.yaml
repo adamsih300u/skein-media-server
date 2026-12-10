@@ -1,0 +1,22 @@
+# Runs a scanner on another machine. It holds no database connection: it
+# works through the API with a worker key (ADR 0056).
+#
+# 1. Make a worker key in Admin > Workers.
+# 2. Put SKEIN_API_URL and SKEIN_API_KEY in .env on this machine.
+# 3. Mount the media at the same paths the server uses.
+#    docker compose -f compose.scanner-remote.yaml up -d
+services:
+  scanner:
+    image: ${SKEIN_IMAGE:-skein:dev}
+    command: ["--target=scanner"]
+    user: "${SKEIN_UID:-1000}:${SKEIN_GID:-1000}"
+    environment:
+      SKEIN_SERVER_NAME: ${SKEIN_SERVER_NAME:-skein-scanner-remote}
+      SKEIN_API_URL: ${SKEIN_API_URL:?Set SKEIN_API_URL to the server address}
+      SKEIN_API_KEY: ${SKEIN_API_KEY:?Set SKEIN_API_KEY to a worker key}
+      SKEIN_SCAN_WORKERS: ${SKEIN_SCAN_WORKERS:-4}
+    volumes:
+      - ${SKEIN_DATA:-./data}/config:/config
+      - ${SKEIN_MEDIA:-./data/media}:/media:ro
+    cpus: ${SKEIN_SCANNER_CPUS:-2}
+    restart: unless-stopped
