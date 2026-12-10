@@ -16,8 +16,10 @@
     withYear?: boolean;
     /** The row's own menu entry, such as "Remove from Continue watching". */
     action?: RowAction | undefined;
+    /** Another line carries the episode code, so an episode shows its title alone. */
+    codeInCaption?: boolean;
   }
-  const { item, wide = false, withYear = false, action }: Props = $props();
+  const { item, wide = false, withYear = false, action, codeInCaption = false }: Props = $props();
 
   // Wide cards show an episode still, or a landscape thumb, else a backdrop,
   // else the primary image (a video's frame).
@@ -99,7 +101,7 @@
     {#if progress > 0}<i class="progress" style:width="{progress}%"></i>{/if}
   </div>
   <div class="name">{label}</div>
-  <div class="sub">{problem ?? subtitle(item, withYear)}</div>
+  <div class="sub">{problem ?? (codeInCaption && item.kind === "episode" ? item.name : subtitle(item, withYear))}</div>
 </a>
 {#if menu}<ContextMenu x={menu.x} y={menu.y} items={entries} onclose={() => (menu = null)} />{/if}
 

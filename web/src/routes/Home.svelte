@@ -55,6 +55,7 @@
       title="Continue watching"
       items={home.resuming}
       captions={resumingCaptions}
+      codeInCaption
       ondismiss={(id) => void home.dismissResuming(id)}
       dismissLabel="Remove from Continue watching"
     />

@@ -12,8 +12,10 @@
     /** Adds a dismiss entry to each poster's menu, labelled with `dismissLabel`. */
     ondismiss?: (id: string) => void;
     dismissLabel?: string;
+    /** The caption already names the episode code, so line 2 shows the episode title alone. */
+    codeInCaption?: boolean;
   }
-  const { title, items, more, captions, ondismiss, dismissLabel = "Dismiss" }: Props = $props();
+  const { title, items, more, captions, ondismiss, dismissLabel = "Dismiss", codeInCaption = false }: Props = $props();
 
   const CELL = 152; // 9.5rem poster column, px
   const GAP = 16;
@@ -64,7 +66,7 @@
         <div class="page" in:fly={{ x: dir * 40, duration: 180 }}>
           {#each visible as item (item.id)}
             <div class="cell">
-              <Poster {item} action={ondismiss ? { label: dismissLabel, run: () => ondismiss(item.id) } : undefined} />
+              <Poster {item} {codeInCaption} action={ondismiss ? { label: dismissLabel, run: () => ondismiss(item.id) } : undefined} />
               {#if captions?.get(item.id)}<p class="caption" title={captions.get(item.id)}>{captions.get(item.id)}</p>{/if}
             </div>
           {/each}
