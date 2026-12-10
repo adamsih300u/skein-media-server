@@ -71,17 +71,18 @@ func (s *Server) ListNowPlaying(ctx context.Context, _ apitypes.ListNowPlayingRe
 			}
 			out[i].Delivery = &apitypes.StreamDelivery{
 				Mode: apitypes.PlaybackMode(d.Mode), Label: d.Label, Reasons: reasons,
-				Video: apitypes.StreamAction(d.Video), Audio: apitypes.StreamAction(d.Audio), Encoder: nonEmpty(d.Encoder),
+				Video: apitypes.StreamAction(d.Video), Audio: apitypes.StreamAction(d.Audio), Encoder: nonEmpty(d.Encoder), Placement: nonEmpty(d.Where()),
 			}
 		}
 	}
 	return out, nil
 }
 
-// delivering records how the caller is being sent id.
-func (s *Server) delivering(ctx context.Context, id uuid.UUID, plan playback.Plan) {
+// delivering records how the caller is being sent id, and where the session
+// runs.
+func (s *Server) delivering(ctx context.Context, id uuid.UUID, plan playback.Plan, where playback.Placement) {
 	if p, ok := auth.FromContext(ctx); ok {
-		s.NowPlaying.Delivering(ctx, p, id, plan, s.encoder())
+		s.NowPlaying.Delivering(ctx, p, id, plan, where)
 	}
 }
 

@@ -21,6 +21,7 @@ var ErrNoWorker = errors.New("no transcode worker is available: start one, or gi
 type Local interface {
 	transcode.Engine
 	Active() int
+	Encoder() string
 }
 
 // Router is the api side. It starts each session on the least busy worker
@@ -74,6 +75,17 @@ func (r *Router) Begin(ctx context.Context, o transcode.Owner, src transcode.Sou
 		last = err
 	}
 	return "", last
+}
+
+// Place says which node holds a session and the encoder that node uses.
+func (r *Router) Place(session string) (playback.Placement, bool) {
+	if m, ok := r.Pool.holder(session); ok {
+		return playback.Placement{Node: m.name, Encoder: m.load().Encoder}, true
+	}
+	if r.Local == nil {
+		return playback.Placement{}, false
+	}
+	return playback.Placement{Node: playback.ThisServer, Encoder: r.Local.Encoder()}, true
 }
 
 func (r *Router) begin(ctx context.Context, m *member, o transcode.Owner, src transcode.Source, plan playback.Plan, startSec float64) (string, error) {

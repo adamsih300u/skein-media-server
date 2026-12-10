@@ -3719,6 +3719,12 @@ components:
         audio: { $ref: "#/components/schemas/StreamAction" }
         reasons: { type: array, items: { type: string } }
         encoder: { type: string, description: The video encoder in use, when video is converted }
+        placement:
+          type: string
+          description: >
+            The node that runs the session and how it encodes, worded by the
+            server, such as "gar-01, hardware (h264_vaapi)". Absent when no
+            session runs.
     SortField:
       type: string
       enum: [name, dateAdded, year, index, sequence, random, artist]

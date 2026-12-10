@@ -48,7 +48,7 @@ func (a *api) stream(c *call) {
 		return
 	}
 	plan := playback.ForRequest(f.Source(limit), c.str("format"), maxBps)
-	a.NowPlaying.Delivering(c.r.Context(), c.p, f.ID, plan, "")
+	a.NowPlaying.Delivering(c.r.Context(), c.p, f.ID, plan, playback.Placement{})
 	a.NowPlaying.Playing(c.r.Context(), c.p, c.r, nowplaying.State{
 		Media: f.ID, Kind: nowplaying.Item, DurationMs: f.DurationMs, Inferred: true,
 		PositionMs: int64(max(c.int("timeOffset", 0), 0)) * 1000,

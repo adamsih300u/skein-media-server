@@ -2942,9 +2942,12 @@ type StreamDelivery struct {
 	Encoder *string `json:"encoder,omitempty"`
 
 	// Label Worded by the server
-	Label   string       `json:"label"`
-	Mode    PlaybackMode `json:"mode"`
-	Reasons []string     `json:"reasons"`
+	Label string       `json:"label"`
+	Mode  PlaybackMode `json:"mode"`
+
+	// Placement The node that runs the session and how it encodes, worded by the server, such as "gar-01, hardware (h264_vaapi)". Absent when no session runs.
+	Placement *string  `json:"placement,omitempty"`
+	Reasons   []string `json:"reasons"`
 
 	// Video What happens to one stream on its way to the client
 	Video StreamAction `json:"video"`

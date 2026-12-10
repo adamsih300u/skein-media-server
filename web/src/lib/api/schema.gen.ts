@@ -3378,6 +3378,8 @@ export interface components {
             reasons: string[];
             /** @description The video encoder in use */
             encoder?: string;
+            /** @description The node that runs the session and how it encodes, worded by the server, such as "gar-01, hardware (h264_vaapi)". Absent when no session runs. */
+            placement?: string;
         };
         /** @enum {string} */
         SortField: "name" | "dateAdded" | "year" | "index" | "sequence" | "random" | "artist";

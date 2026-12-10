@@ -16,7 +16,7 @@ import (
 const listNowPlaying = `-- name: ListNowPlaying :many
 SELECT u.name AS user_name, n.media_id, n.media_kind, n.device_name, n.client, n.away,
     n.position_ms, n.duration_ms, n.paused, n.started_at,
-    d.mode, d.video, d.audio, d.reasons, d.encoder,
+    d.mode, d.video, d.audio, d.reasons, d.encoder, d.node,
     coalesce(i.kind, '')::text AS item_kind, i.name AS item_name, i.year, i.index_number, i.parent_index_number,
     i.duration_ms AS item_duration_ms, i.series_id, i.parent_id,
     p.name AS parent_name, g.name AS grand_name, s.name AS series_name,
@@ -55,6 +55,7 @@ type ListNowPlayingRow struct {
 	Audio             *string
 	Reasons           []string
 	Encoder           *string
+	Node              *string
 	ItemKind          string
 	ItemName          *string
 	Year              *int32
@@ -99,6 +100,7 @@ func (q *Queries) ListNowPlaying(ctx context.Context) ([]ListNowPlayingRow, erro
 			&i.Audio,
 			&i.Reasons,
 			&i.Encoder,
+			&i.Node,
 			&i.ItemKind,
 			&i.ItemName,
 			&i.Year,
@@ -196,11 +198,11 @@ func (q *Queries) PruneDeliveries(ctx context.Context, userID uuid.UUID) error {
 
 const saveDelivery = `-- name: SaveDelivery :exec
 
-INSERT INTO playback_deliveries (user_id, device, media_id, mode, video, audio, reasons, encoder)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO playback_deliveries (user_id, device, media_id, mode, video, audio, reasons, encoder, node)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (user_id, device, media_id) DO UPDATE SET
     mode = EXCLUDED.mode, video = EXCLUDED.video, audio = EXCLUDED.audio,
-    reasons = EXCLUDED.reasons, encoder = EXCLUDED.encoder, planned_at = clock_timestamp()
+    reasons = EXCLUDED.reasons, encoder = EXCLUDED.encoder, node = EXCLUDED.node, planned_at = clock_timestamp()
 `
 
 type SaveDeliveryParams struct {
@@ -212,6 +214,7 @@ type SaveDeliveryParams struct {
 	Audio   string
 	Reasons []string
 	Encoder string
+	Node    string
 }
 
 // Now Playing (ADR 0014). Run as the owning role.
@@ -225,6 +228,7 @@ func (q *Queries) SaveDelivery(ctx context.Context, arg SaveDeliveryParams) erro
 		arg.Audio,
 		arg.Reasons,
 		arg.Encoder,
+		arg.Node,
 	)
 	return err
 }

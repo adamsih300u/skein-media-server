@@ -24,7 +24,7 @@ func TestDecideUnderLimit(t *testing.T) {
 	if p.Mode != Transcode || p.Video != Encode || p.Audio != Encode || p.MaxBitRate != 8e6 {
 		t.Fatalf("over the limit: %+v", p)
 	}
-	if got := p.Reasons[0].Text(); got != "streams away from home are limited to 8 Mbps" {
+	if got := p.Reasons[0].Text(); got != "away-from-home streams are limited to 8 Mbps" {
 		t.Errorf("text = %q", got)
 	}
 }

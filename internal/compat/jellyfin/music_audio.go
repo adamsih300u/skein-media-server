@@ -100,7 +100,7 @@ func (a *api) audioStream(w http.ResponseWriter, r *http.Request, p auth.Princip
 	}
 	src := f.Source(limit)
 	plan := playback.CapAudio(src, a.trackRoute(file == "universal", ps, f, src))
-	a.delivering(r.Context(), p, f.ID, plan)
+	a.delivering(r.Context(), p, f.ID, plan, playback.Placement{})
 	trackstream.Serve(w, r, a.Transcode, f, plan, trackstream.Options{
 		StartMs: int64(ps.int("StartTimeTicks", 0)) / ticksPerMs, Kbps: ps.int("AudioBitRate", 0) / 1000,
 	})

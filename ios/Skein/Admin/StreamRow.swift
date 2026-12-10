@@ -19,7 +19,7 @@ struct StreamRow: View {
                 Text(state).font(.caption).foregroundStyle(.secondary)
                 Text(delivery).font(.caption.weight(.semibold))
                 if let reasons = stream.delivery?.reasons, !reasons.isEmpty {
-                    Text("Because " + reasons.joined(separator: "; ")).font(.caption2).foregroundStyle(.secondary)
+                    Text("Because: " + reasons.joined(separator: "; ")).font(.caption2).foregroundStyle(.secondary)
                 }
             }
         }
@@ -49,6 +49,6 @@ struct StreamRow: View {
 
     private var delivery: String {
         guard let delivery = stream.delivery else { return "Delivery not known" }
-        return delivery.encoder.map { "\(delivery.label) (\($0))" } ?? delivery.label
+        return delivery.placement.map { "\(delivery.label) · \($0)" } ?? delivery.label
     }
 }

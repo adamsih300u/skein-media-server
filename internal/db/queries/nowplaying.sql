@@ -1,11 +1,11 @@
 -- Now Playing (ADR 0014). Run as the owning role.
 
 -- name: SaveDelivery :exec
-INSERT INTO playback_deliveries (user_id, device, media_id, mode, video, audio, reasons, encoder)
-VALUES (@user_id, @device, @media_id, @mode, @video, @audio, @reasons, @encoder)
+INSERT INTO playback_deliveries (user_id, device, media_id, mode, video, audio, reasons, encoder, node)
+VALUES (@user_id, @device, @media_id, @mode, @video, @audio, @reasons, @encoder, @node)
 ON CONFLICT (user_id, device, media_id) DO UPDATE SET
     mode = EXCLUDED.mode, video = EXCLUDED.video, audio = EXCLUDED.audio,
-    reasons = EXCLUDED.reasons, encoder = EXCLUDED.encoder, planned_at = clock_timestamp();
+    reasons = EXCLUDED.reasons, encoder = EXCLUDED.encoder, node = EXCLUDED.node, planned_at = clock_timestamp();
 
 -- name: PruneDeliveries :exec
 DELETE FROM playback_deliveries WHERE user_id = @user_id AND planned_at < clock_timestamp() - interval '2 days';
@@ -33,7 +33,7 @@ DELETE FROM now_playing WHERE user_id = @user_id AND device = @device AND media_
 -- name: ListNowPlaying :many
 SELECT u.name AS user_name, n.media_id, n.media_kind, n.device_name, n.client, n.away,
     n.position_ms, n.duration_ms, n.paused, n.started_at,
-    d.mode, d.video, d.audio, d.reasons, d.encoder,
+    d.mode, d.video, d.audio, d.reasons, d.encoder, d.node,
     coalesce(i.kind, '')::text AS item_kind, i.name AS item_name, i.year, i.index_number, i.parent_index_number,
     i.duration_ms AS item_duration_ms, i.series_id, i.parent_id,
     p.name AS parent_name, g.name AS grand_name, s.name AS series_name,

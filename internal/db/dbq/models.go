@@ -391,6 +391,7 @@ type PlaybackDelivery struct {
 	Reasons   []string
 	Encoder   string
 	PlannedAt time.Time
+	Node      string
 }
 
 type Playlist struct {

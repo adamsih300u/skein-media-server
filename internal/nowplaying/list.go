@@ -9,6 +9,7 @@ import (
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/playback"
+	"github.com/adamsih300u/skein/internal/transcode"
 )
 
 // Active is one thing being played, worded for an admin.
@@ -30,6 +31,21 @@ type Delivery struct {
 	Video, Audio playback.Action
 	Reasons      []string
 	Encoder      string
+	Node         string // the machine that runs the session
+}
+
+// Where words the node and how it encodes, such as "gar-01, hardware
+// (h264_vaapi)". It is empty when no session runs.
+func (d Delivery) Where() string {
+	switch {
+	case d.Node == "":
+		return ""
+	case d.Encoder == "":
+		return d.Node
+	case d.Encoder == transcode.Software:
+		return d.Node + ", software (" + d.Encoder + ")"
+	}
+	return d.Node + ", hardware (" + d.Encoder + ")"
 }
 
 // List is everything playing now, oldest first. Entries whose media no longer
@@ -67,7 +83,7 @@ func delivery(r dbq.ListNowPlayingRow) *Delivery {
 	}
 	d := &Delivery{
 		Mode: playback.Mode(*r.Mode), Video: playback.Action(text(r.Video)), Audio: playback.Action(text(r.Audio)),
-		Reasons: r.Reasons, Encoder: text(r.Encoder),
+		Reasons: r.Reasons, Encoder: text(r.Encoder), Node: text(r.Node),
 	}
 	d.Label = label(d.Mode, d.Video, d.Audio)
 	return d

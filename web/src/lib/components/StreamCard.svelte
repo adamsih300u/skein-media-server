@@ -25,9 +25,9 @@
     <div class="rail"><i style:width="{done}%"></i></div>
     <span class="muted">{stream.paused ? "Paused" : "Playing"} · {time}</span>
     <span class="how" class:converting={d?.mode === "transcode"}>
-      {d?.label ?? "Delivery not known"}{d?.encoder ? ` (${d.encoder})` : ""}
+      {d?.label ?? "Delivery not known"}{d?.placement ? ` · ${d.placement}` : ""}
     </span>
-    {#if d && d.reasons.length > 0}<span class="muted">Because {d.reasons.join("; ")}</span>{/if}
+    {#if d && d.reasons.length > 0}<span class="muted">Because: {d.reasons.join("; ")}</span>{/if}
   </div>
 </article>
 

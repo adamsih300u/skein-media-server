@@ -37,7 +37,7 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	}
 	if f.Kind.IsAudio() {
 		plan := playback.DecideAudio(f.Source(limit), capsFrom(req.Body.Capabilities))
-		s.delivering(ctx, f.ID, plan)
+		s.delivering(ctx, f.ID, plan, playback.Placement{})
 		return apitypes.PlanPlayback200JSONResponse(trackPlanBody(f, plan)), nil
 	}
 	if st, err := s.refuseIfSpent(ctx); err != nil {
@@ -53,13 +53,16 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	}
 	src.AudioFilter = heard.AudioFilter
 	plan := playback.Decide(src, capsFrom(req.Body.Capabilities))
-	var hls string
+	var (
+		hls   string
+		where playback.Placement
+	)
 	if plan.Mode != playback.Direct && s.Sessions != nil && plan.Video != playback.None {
-		if hls, err = s.startHLS(ctx, f, plan); err != nil {
+		if hls, where, err = s.startHLS(ctx, f, plan); err != nil {
 			return nil, err
 		}
 	}
-	s.delivering(ctx, f.ID, plan)
+	s.delivering(ctx, f.ID, plan, where)
 	body := planBody(f, plan, hls)
 	if body.StreamUrl != nil && req.Body.LanguageFilter != nil && !*req.Body.LanguageFilter {
 		// The stream endpoint filters by the account setting unless told otherwise.

@@ -63,9 +63,9 @@ type State struct {
 // by name.
 func device(p auth.Principal) string { return p.Device.ID + "|" + p.Device.Name }
 
-// Delivering records how p's device is being sent media. Failures are logged:
-// they must never stop playback.
-func (s *Store) Delivering(ctx context.Context, p auth.Principal, media uuid.UUID, plan playback.Plan, encoder string) {
+// Delivering records how p's device is being sent media, and where the
+// session runs. Failures are logged: they must never stop playback.
+func (s *Store) Delivering(ctx context.Context, p auth.Principal, media uuid.UUID, plan playback.Plan, where playback.Placement) {
 	if s == nil {
 		return
 	}
@@ -73,13 +73,14 @@ func (s *Store) Delivering(ctx context.Context, p auth.Principal, media uuid.UUI
 	for i, r := range plan.Reasons {
 		reasons[i] = r.Text()
 	}
+	encoder := where.Encoder
 	if plan.Video != playback.Encode {
 		encoder = ""
 	}
 	err := s.q.SaveDelivery(ctx, dbq.SaveDeliveryParams{
 		UserID: p.UserID, Device: device(p), MediaID: media, Mode: string(plan.Mode),
 		Video: string(named(plan.Video, playback.None)), Audio: string(named(plan.Audio, untouched(plan.Mode))),
-		Reasons: reasons, Encoder: encoder,
+		Reasons: reasons, Encoder: encoder, Node: where.Node,
 	})
 	if err == nil {
 		err = s.q.PruneDeliveries(ctx, p.UserID)

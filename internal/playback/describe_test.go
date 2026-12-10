@@ -4,14 +4,15 @@ import "testing"
 
 func TestReasonText(t *testing.T) {
 	for r, want := range map[Reason]string{
-		{"container", "matroska"}:    "this device can't play matroska files",
-		{"container", "flac in mp4"}: "flac audio can't be stored in mp4 files",
-		{"video", "hevc"}:            "this device can't decode hevc video",
-		{"video", "vp9 in HLS"}:      "vp9 video can't go into HLS as it is",
-		{"video", "none"}:            "the file has no video track",
-		{"audio", "dts"}:             "this device can't play dts audio",
-		{"audio", "flac in HLS"}:     "flac audio can't go into HLS as it is",
-		{"audio", "another track"}:   "you picked a different audio track",
+		{"container", "matroska"}:    "device cannot play matroska files",
+		{"container", "flac in mp4"}: "flac audio cannot be stored in mp4 files",
+		{"video", "hevc"}:            "device cannot decode hevc video",
+		{"video", "vp9 in HLS"}:      "vp9 video cannot go into HLS as it is",
+		{"video", "none"}:            "file has no video track",
+		{"audio", "dts"}:             "device cannot play dts audio",
+		{"audio", "flac in HLS"}:     "flac audio cannot go into HLS as it is",
+		{"audio", "another track"}:   "you picked another audio track",
+		{"audio", "language filter"}: "language filter is on",
 	} {
 		if got := r.Text(); got != want {
 			t.Errorf("%v: %q, want %q", r, got, want)

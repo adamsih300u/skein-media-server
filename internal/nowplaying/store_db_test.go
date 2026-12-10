@@ -46,13 +46,13 @@ func TestNowPlaying(t *testing.T) {
 		return list[0]
 	}
 
-	s.Delivering(ctx, p, one, playback.Plan{Mode: playback.Transcode, Video: playback.None, Audio: playback.Encode}, "h264_vaapi")
+	s.Delivering(ctx, p, one, playback.Plan{Mode: playback.Transcode, Video: playback.None, Audio: playback.Encode}, playback.Placement{Node: "gar-01", Encoder: "h264_vaapi"})
 	s.Playing(ctx, p, nil, State{Media: one, Kind: Item, PositionMs: 5000})
 	got := only()
 	if got.User != "kim" || got.Title != "Tiger" || got.Subtitle != "Abba · Arrival" || got.DurationMs != 200000 || *got.Art != album {
 		t.Errorf("entry = %+v", got)
 	}
-	if d := got.Delivery; d == nil || d.Label != "Converting audio" || d.Encoder != "" {
+	if d := got.Delivery; d == nil || d.Label != "Converting audio" || d.Encoder != "" || d.Where() != "gar-01" {
 		t.Errorf("delivery = %+v", d)
 	}
 
@@ -62,7 +62,7 @@ func TestNowPlaying(t *testing.T) {
 		t.Errorf("a guess replaced the report: %s", got.Title)
 	}
 	// Audio-only planners leave actions unsaid; clients must get real values.
-	s.Delivering(ctx, p, one, playback.Plan{Mode: playback.Direct}, "")
+	s.Delivering(ctx, p, one, playback.Plan{Mode: playback.Direct}, playback.Placement{})
 	if d := only().Delivery; d.Video != playback.None || d.Audio != playback.Copy {
 		t.Errorf("unsaid actions = %+v", d)
 	}

@@ -14,24 +14,24 @@ func (r Reason) Text() string {
 	limit, over := r.OverValue()
 	switch {
 	case over:
-		return "streams away from home are limited to " + limit
+		return "away-from-home streams are limited to " + limit
 	case inHLS:
-		return fmt.Sprintf("%s %s can't go into HLS as it is", hlsCodec, r.Part)
+		return fmt.Sprintf("%s %s cannot go into HLS as it is", hlsCodec, r.Part)
 	case r.Part == "container":
 		if codec, container, ok := strings.Cut(r.Value, " in "); ok {
-			return fmt.Sprintf("%s audio can't be stored in %s files", codec, container)
+			return fmt.Sprintf("%s audio cannot be stored in %s files", codec, container)
 		}
-		return fmt.Sprintf("this device can't play %s files", r.Value)
+		return fmt.Sprintf("device cannot play %s files", r.Value)
 	case r.Part == "video" && r.Value == "none":
-		return "the file has no video track"
+		return "file has no video track"
 	case r.Part == "video":
-		return fmt.Sprintf("this device can't decode %s video", r.Value)
+		return fmt.Sprintf("device cannot decode %s video", r.Value)
 	case r.Part == "audio" && r.Value == languageFilter:
-		return "the language filter is on for you"
+		return "language filter is on"
 	case r.Part == "audio" && r.Value == "another track":
-		return "you picked a different audio track"
+		return "you picked another audio track"
 	case r.Part == "audio":
-		return fmt.Sprintf("this device can't play %s audio", r.Value)
+		return fmt.Sprintf("device cannot play %s audio", r.Value)
 	}
 	return fmt.Sprintf("%s: %s", r.Part, r.Value)
 }

@@ -13,18 +13,19 @@ import (
 )
 
 // startHLS starts an ffmpeg session for a remux or transcode plan and
-// returns the playlist URL. The session is bound to the caller and the item.
-func (s *Server) startHLS(ctx context.Context, f catalog.File, plan playback.Plan) (string, error) {
+// returns the playlist URL and where the session runs. The session is bound
+// to the caller and the item.
+func (s *Server) startHLS(ctx context.Context, f catalog.File, plan playback.Plan) (string, playback.Placement, error) {
 	p, ok := auth.FromContext(ctx)
 	if !ok {
-		return "", errors.New("hls: no caller")
+		return "", playback.Placement{}, errors.New("hls: no caller")
 	}
 	src := transcode.Source{Path: f.Path, Streams: f.Streams, DurationMs: f.DurationMs}
 	id, err := s.Sessions.Begin(ctx, transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, src, plan, float64(f.ResumeMs)/1000)
 	if err != nil {
-		return "", err
+		return "", playback.Placement{}, err
 	}
-	return hlsURL(f.ID.String(), id, transcode.Playlist), nil
+	return hlsURL(f.ID.String(), id, transcode.Playlist), transcode.PlaceOf(s.Sessions, id, s.encoder()), nil
 }
 
 func hlsURL(item, session, name string) string {

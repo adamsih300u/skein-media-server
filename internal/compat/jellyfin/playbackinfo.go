@@ -82,7 +82,7 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 	src.AudioFilter = heard.AudioFilter
 	plan := playback.Decide(src, req.DeviceProfile.capsFor(f.Streams, f.Container))
 
-	session, hls := uuid.NewString(), ""
+	session, hls, where := uuid.NewString(), "", playback.Placement{}
 	if plan.Mode != playback.Direct && a.Sessions != nil && plan.Video != playback.None {
 		file := transcode.Source{Path: f.Path, Streams: f.Streams, DurationMs: f.DurationMs}
 		sid, err := a.Sessions.Begin(r.Context(), transcode.Owner{User: p.UserID.String(), Item: f.ID.String()}, file, plan, req.startSec())
@@ -90,8 +90,9 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 			return
 		}
 		session, hls = sid, hlsPath(f.ID, sid, readClientAuth(r).Token, reasonsParam(plan))
+		where = transcode.PlaceOf(a.Sessions, sid, a.encoder())
 	}
-	a.delivering(r.Context(), p, f.ID, plan)
+	a.delivering(r.Context(), p, f.ID, plan, where)
 	httpserver.WriteJSON(w, http.StatusOK, PlaybackInfoResponse{
 		PlaySessionID: session,
 		MediaSources:  []MediaSourceInfo{sourceInfo(source{id: f.ID, container: f.Container, streams: f.Streams, durationMs: f.DurationMs}, &plan, hls)},
@@ -151,7 +152,7 @@ func (a *api) videoStream(w http.ResponseWriter, r *http.Request, p auth.Princip
 	if a.fail(w, r, err) {
 		return
 	}
-	a.delivering(r.Context(), p, f.ID, playback.Plan{Mode: playback.Direct, Video: playback.Copy, Audio: playback.Copy})
+	a.delivering(r.Context(), p, f.ID, playback.Plan{Mode: playback.Direct, Video: playback.Copy, Audio: playback.Copy}, playback.Placement{})
 	trackstream.ServeAsIs(w, r, a.Transcode, f, limit, heard.Mark == langjobs.Filtered)
 }
 
@@ -164,11 +165,15 @@ func (a *api) filtering(ctx context.Context, p auth.Principal, f catalog.File) (
 	return a.Language.ForPlayback(ctx, p.UserID, f.ID)
 }
 
-// delivering records how the caller is being sent id, for Now Playing.
-func (a *api) delivering(ctx context.Context, p auth.Principal, id uuid.UUID, plan playback.Plan) {
-	encoder := ""
-	if a.Transcode != nil {
-		encoder = a.Transcode.Encoder()
+// delivering records how the caller is being sent id, and where, for Now Playing.
+func (a *api) delivering(ctx context.Context, p auth.Principal, id uuid.UUID, plan playback.Plan, where playback.Placement) {
+	a.NowPlaying.Delivering(ctx, p, id, plan, where)
+}
+
+// encoder is the video encoder this process converts with, if it converts.
+func (a *api) encoder() string {
+	if a.Transcode == nil {
+		return ""
 	}
-	a.NowPlaying.Delivering(ctx, p, id, plan, encoder)
+	return a.Transcode.Encoder()
 }
