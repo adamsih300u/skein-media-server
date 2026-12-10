@@ -50,6 +50,7 @@ func (m *Manager) Begin(ctx context.Context, o Owner, src Source, plan playback.
 	id := hex.EncodeToString(b)
 	job := Job{Input: src.Path, Plan: plan, StartSec: max(startSec, 0), Encoder: m.enc.get()}
 	job.Video, _ = src.Streams.First(media.Video)
+	job.DecodeVAAPI = plan.Video == playback.Encode && m.DecodeVAAPI != nil && m.DecodeVAAPI(job.Video.Codec)
 	job.Audio, _ = src.Streams.ByIndex(plan.AudioIdx, media.Audio)
 	if plan.Video == playback.None {
 		job.Video = media.Stream{}

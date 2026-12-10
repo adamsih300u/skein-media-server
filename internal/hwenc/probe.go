@@ -89,10 +89,35 @@ func Check(ctx context.Context, run Runner, e Encoder) Result {
 	return Result{Encoder: e, Status: Ready}
 }
 
+// noise is ffmpeg's wrap-up lines. They follow the line that names the cause.
+var noise = []string{"Nothing was written", "Task finished with error", "Terminating thread", "Error sending frames", "Could not open encoder", "Error while opening encoder"}
+
+// lastLine returns the first line of ffmpeg's output that names the cause,
+// skipping the wrap-up lines that follow it. It falls back to the last line,
+// then to the error.
 func lastLine(out string, err error) string {
-	lines := strings.Split(strings.TrimSpace(out), "\n")
-	if last := strings.TrimSpace(lines[len(lines)-1]); last != "" {
+	var last string
+	for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
+		l = strings.TrimSpace(l)
+		if l == "" {
+			continue
+		}
+		last = l
+		if !isNoise(l) {
+			return l
+		}
+	}
+	if last != "" {
 		return last
 	}
 	return err.Error()
+}
+
+func isNoise(line string) bool {
+	for _, n := range noise {
+		if strings.Contains(line, n) {
+			return true
+		}
+	}
+	return false
 }

@@ -53,5 +53,6 @@
 | 0049 | Speech analysis runs on workers | Accepted (packaging superseded by 0050) |
 | 0050 | The speech engine ships in a worker image target | Accepted |
 | 0051 | Intro and credit markers run on workers | Accepted |
+| 0052 | Workers report hardware decode, and the router prefers it | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

@@ -23,11 +23,28 @@ func (s *Server) GetTranscodeReport(ctx context.Context, _ apitypes.GetTranscode
 	return apitypes.GetTranscodeReport200JSONResponse(reportBody(rep)), nil
 }
 
+func decoderBody(ds []hwenc.Decoder) []apitypes.CodecDecoder {
+	out := make([]apitypes.CodecDecoder, len(ds))
+	for i, d := range ds {
+		out[i] = apitypes.CodecDecoder{Codec: d.Codec, Status: apitypes.CodecDecoderStatus(d.Status)}
+		if d.Via != "" {
+			v := d.Via
+			out[i].Via = &v
+		}
+		if len(d.Profiles) > 0 {
+			p := d.Profiles
+			out[i].Profiles = &p
+		}
+	}
+	return out
+}
+
 func reportBody(r hwenc.Report) apitypes.TranscodeReport {
 	out := apitypes.TranscodeReport{
 		Version: r.Version, Pins: r.Pins,
-		Codecs:  make([]apitypes.CodecEncoders, len(r.Codecs)),
-		Devices: make([]apitypes.EncoderDevice, len(r.Devices)),
+		Codecs:   make([]apitypes.CodecEncoders, len(r.Codecs)),
+		Decoders: decoderBody(r.Decoders),
+		Devices:  make([]apitypes.EncoderDevice, len(r.Devices)),
 	}
 	for i, c := range r.Codecs {
 		encs := make([]apitypes.EncoderStatus, len(c.Encoders))

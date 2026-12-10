@@ -61,7 +61,8 @@ func (r *Router) Begin(ctx context.Context, o transcode.Owner, src transcode.Sou
 		local = &n
 	}
 	var last error = ErrNoWorker
-	for _, t := range order(local, r.Pool.eligible()) {
+	targets := preferDecode(order(local, r.Pool.eligible()), decodeCodec(src, plan))
+	for _, t := range targets {
 		if t.worker == nil {
 			return r.Local.Begin(ctx, o, src, plan, startSec)
 		}

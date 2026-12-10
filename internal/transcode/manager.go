@@ -37,6 +37,9 @@ type Manager struct {
 	Refresh func(context.Context)
 	// ReadAhead sizes how far sources are read ahead of ffmpeg.
 	ReadAhead readahead.Options
+	// DecodeVAAPI, if set, says whether this machine decodes a codec in
+	// hardware through VA-API (ADR 0052). Nil means software decode.
+	DecodeVAAPI func(codec string) bool
 	// Audio converts music tracks on the fly; it shares Command.
 	Audio *AudioServer
 

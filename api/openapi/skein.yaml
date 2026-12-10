@@ -2699,7 +2699,7 @@ components:
             setupCode: { type: string, description: From the server log or the setup-code file }
     TranscodeReport:
       type: object
-      required: [version, pins, codecs, devices]
+      required: [version, pins, codecs, decoders, devices]
       properties:
         version: { type: string, description: "ffmpeg version, empty if unknown" }
         pins:
@@ -2709,9 +2709,27 @@ components:
         codecs:
           type: array
           items: { $ref: "#/components/schemas/CodecEncoders" }
+        decoders:
+          type: array
+          description: One entry per tracked codec, in report order
+          items: { $ref: "#/components/schemas/CodecDecoder" }
         devices:
           type: array
           items: { $ref: "#/components/schemas/EncoderDevice" }
+    CodecDecoder:
+      type: object
+      required: [codec, status]
+      properties:
+        codec: { type: string, description: "ffprobe codec name: h264, hevc, av1, vp9, mpeg2video" }
+        status:
+          type: string
+          enum: [hardware, software, none]
+          description: hardware = the driver lists a decode entry; software = ffmpeg decodes on the CPU; none = no decoder
+        via: { type: string, description: "Hardware interface or software decoder, e.g. vaapi or libdav1d" }
+        profiles:
+          type: array
+          description: Hardware profiles the driver lists, e.g. Main and Main10
+          items: { type: string }
     CodecEncoders:
       type: object
       required: [codec, encoders]

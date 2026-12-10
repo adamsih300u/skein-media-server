@@ -2433,7 +2433,22 @@ export interface components {
                 [key: string]: string;
             };
             codecs: components["schemas"]["CodecEncoders"][];
+            /** @description One entry per tracked codec, in report order */
+            decoders: components["schemas"]["CodecDecoder"][];
             devices: components["schemas"]["EncoderDevice"][];
+        };
+        CodecDecoder: {
+            /** @description ffprobe codec name: h264, hevc, av1, vp9, mpeg2video */
+            codec: string;
+            /**
+             * @description hardware = the driver lists a decode entry; software = ffmpeg decodes on the CPU; none = no decoder
+             * @enum {string}
+             */
+            status: "hardware" | "software" | "none";
+            /** @description Hardware interface or software decoder, e.g. vaapi or libdav1d */
+            via?: string;
+            /** @description Hardware profiles the driver lists, e.g. Main and Main10 */
+            profiles?: string[];
         };
         CodecEncoders: {
             /** @description ffprobe codec name: h264, hevc, av1, vp9 */

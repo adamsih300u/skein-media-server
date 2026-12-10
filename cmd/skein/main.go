@@ -108,7 +108,8 @@ func run() error {
 	if cfg.Roles.Has(roles.Transcode) {
 		tc = transcode.NewManager(ctx, cfg.TranscodeDir, transcode.FFmpeg(cfg.FFmpeg), cfg.TranscodeIdle)
 		tc.Probe, tc.Origin = cfg.FFprobe, transcode.FFprobe(cfg.FFprobe)
-		enc = &hwenc.Reporter{Run: hwenc.FFmpeg(cfg.FFmpeg), PinsFile: ffmpegPins, TTL: 10 * time.Minute}
+		enc = &hwenc.Reporter{Run: hwenc.FFmpeg(cfg.FFmpeg), PinsFile: ffmpegPins, Vainfo: hwenc.VainfoBinary("vainfo"), TTL: 10 * time.Minute}
+		tc.DecodeVAAPI = enc.DecodesVAAPI
 	}
 	tcs := &tcconfig.Applier{
 		Store:   tcconfig.NewStore(pool, tcconfig.Defaults(cfg.TranscodeAhead, cfg.VideoEncoder)),

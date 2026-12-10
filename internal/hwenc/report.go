@@ -24,10 +24,11 @@ type CodecReport struct {
 
 // Report is what the admin Transcode tab shows.
 type Report struct {
-	Version string
-	Pins    map[string]string // exact source commits of a pinned build; empty otherwise
-	Codecs  []CodecReport
-	Devices []Device
+	Version  string
+	Pins     map[string]string // exact source commits of a pinned build; empty otherwise
+	Codecs   []CodecReport
+	Decoders []Decoder
+	Devices  []Device
 }
 
 // deviceNodes are the nodes each hardware family needs; a path with a glob
@@ -44,6 +45,7 @@ var deviceNodes = map[Family][]string{
 type Reporter struct {
 	Run      Runner
 	PinsFile string        // optional; "key=value" lines
+	Vainfo   Vainfo        // optional; lists VA-API decode entries
 	TTL      time.Duration // how long a report is reused
 
 	mu   sync.Mutex
@@ -66,6 +68,16 @@ func (r *Reporter) Get(ctx context.Context) (Report, error) {
 	return rep, nil
 }
 
+// Cached returns the last report without probing. ok is false before the first
+// report is built, and while one is being built.
+func (r *Reporter) Cached() (Report, bool) {
+	if !r.mu.TryLock() {
+		return Report{}, false
+	}
+	defer r.mu.Unlock()
+	return r.last, !r.at.IsZero()
+}
+
 func (r *Reporter) build(ctx context.Context) (Report, error) {
 	out, err := r.Run(ctx, "-hide_banner", "-encoders")
 	if err != nil {
@@ -82,8 +94,31 @@ func (r *Reporter) build(ctx context.Context) (Report, error) {
 	for _, c := range Tracked {
 		rep.Codecs = append(rep.Codecs, CodecReport{Codec: c, Encoders: byCodec[c]})
 	}
+	rep.Decoders = r.decoders(ctx)
 	rep.Devices = devices(fams)
 	return rep, nil
+}
+
+// DecodesVAAPI reports whether the last report lists VA-API hardware decode for
+// codec. It never probes: before the first report it says no.
+func (r *Reporter) DecodesVAAPI(codec string) bool {
+	rep, ok := r.Cached()
+	return ok && rep.DecodesVAAPI(codec)
+}
+
+// decoders reads ffmpeg's decoder list and, when a render node is present,
+// the VA-API driver's decode entries.
+func (r *Reporter) decoders(ctx context.Context) []Decoder {
+	list, _ := r.Run(ctx, "-hide_banner", "-decoders")
+	var va map[string][]string
+	if r.Vainfo != nil && hasDevice(VAAPIDevice) {
+		vctx, cancel := context.WithTimeout(ctx, probeTimeout)
+		defer cancel()
+		if out, err := r.Vainfo(vctx, VAAPIDevice); err == nil {
+			va = ParseVainfo(out)
+		}
+	}
+	return Decoders(va, ParseDecoders(list))
 }
 
 // Pick names the first hardware encoder for codec whose test encode worked,

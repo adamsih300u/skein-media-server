@@ -51,7 +51,7 @@ func fakeRun(fail map[string]bool) Runner {
 		}
 		for i, a := range args {
 			if a == "-c:v" && fail[args[i+1]] {
-				return "boom\nCannot open device", errors.New("exit 1")
+				return "Cannot open device\nNothing was written into output file", errors.New("exit 1")
 			}
 		}
 		return "", nil

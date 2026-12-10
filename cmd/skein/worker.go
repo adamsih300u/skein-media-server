@@ -22,7 +22,8 @@ import (
 func runWorker(ctx context.Context, cfg config.Config) error {
 	tc := transcode.NewManager(ctx, cfg.TranscodeDir, transcode.FFmpeg(cfg.FFmpeg), cfg.TranscodeIdle)
 	tc.Probe, tc.Origin = cfg.FFprobe, transcode.FFprobe(cfg.FFprobe)
-	enc := &hwenc.Reporter{Run: hwenc.FFmpeg(cfg.FFmpeg), PinsFile: ffmpegPins, TTL: 10 * time.Minute}
+	enc := &hwenc.Reporter{Run: hwenc.FFmpeg(cfg.FFmpeg), PinsFile: ffmpegPins, Vainfo: hwenc.VainfoBinary("vainfo"), TTL: 10 * time.Minute}
+	tc.DecodeVAAPI = enc.DecodesVAAPI
 
 	// Until the server sends its settings, run with the process defaults.
 	var latest atomic.Pointer[tcconfig.Settings]

@@ -120,6 +120,27 @@ func (e CaptionStyleSize) Valid() bool {
 	}
 }
 
+// Defines values for CodecDecoderStatus.
+const (
+	CodecDecoderStatusHardware CodecDecoderStatus = "hardware"
+	CodecDecoderStatusNone     CodecDecoderStatus = "none"
+	CodecDecoderStatusSoftware CodecDecoderStatus = "software"
+)
+
+// Valid indicates whether the value is a known member of the CodecDecoderStatus enum.
+func (e CodecDecoderStatus) Valid() bool {
+	switch e {
+	case CodecDecoderStatusHardware:
+		return true
+	case CodecDecoderStatusNone:
+		return true
+	case CodecDecoderStatusSoftware:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EncoderStatusStatus.
 const (
 	EncoderStatusStatusBuiltin  EncoderStatusStatus = "builtin"
@@ -1146,6 +1167,24 @@ type CodeSignInRequest struct {
 	DeviceId      string  `json:"deviceId"`
 	DeviceName    *string `json:"deviceName,omitempty"`
 }
+
+// CodecDecoder defines model for CodecDecoder.
+type CodecDecoder struct {
+	// Codec ffprobe codec name: h264, hevc, av1, vp9, mpeg2video
+	Codec string `json:"codec"`
+
+	// Profiles Hardware profiles the driver lists, e.g. Main and Main10
+	Profiles *[]string `json:"profiles,omitempty"`
+
+	// Status hardware = the driver lists a decode entry; software = ffmpeg decodes on the CPU; none = no decoder
+	Status CodecDecoderStatus `json:"status"`
+
+	// Via Hardware interface or software decoder, e.g. vaapi or libdav1d
+	Via *string `json:"via,omitempty"`
+}
+
+// CodecDecoderStatus hardware = the driver lists a decode entry; software = ffmpeg decodes on the CPU; none = no decoder
+type CodecDecoderStatus string
 
 // CodecEncoders defines model for CodecEncoders.
 type CodecEncoders struct {
@@ -2421,8 +2460,11 @@ type TileStyle string
 
 // TranscodeReport defines model for TranscodeReport.
 type TranscodeReport struct {
-	Codecs  []CodecEncoders `json:"codecs"`
-	Devices []EncoderDevice `json:"devices"`
+	Codecs []CodecEncoders `json:"codecs"`
+
+	// Decoders One entry per tracked codec, in report order
+	Decoders []CodecDecoder  `json:"decoders"`
+	Devices  []EncoderDevice `json:"devices"`
 
 	// Pins Exact source commits of a pinned build; empty for other builds
 	Pins map[string]string `json:"pins"`
