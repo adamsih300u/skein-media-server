@@ -15,7 +15,33 @@ import numpy as np
 from faster_whisper import WhisperModel
 
 MODEL = os.environ.get("SPEECH_MODEL", "medium.en")
-THREADS = int(os.environ.get("SPEECH_THREADS", "4"))
+MAX_AUTO_THREADS = 16  # more threads than this stop speeding up the model
+
+
+def usable_cpus() -> int:
+    """CPUs this container may use: the affinity mask, cut to a cgroup quota if one is set."""
+    cpus = len(os.sched_getaffinity(0))
+    try:
+        quota, period = open("/sys/fs/cgroup/cpu.max").read().split()
+        if quota != "max":
+            cpus = min(cpus, max(1, int(quota) // int(period)))
+    except (OSError, ValueError):
+        pass  # no cgroup v2 limit
+    return cpus
+
+
+def thread_count() -> int:
+    """SPEECH_THREADS when set. Otherwise every usable CPU but one, which the worker keeps.
+
+    Speech stops when a transcode starts (ADR 0049), so it may use the idle cores.
+    """
+    value = os.environ.get("SPEECH_THREADS", "").strip()
+    if value.isdigit() and int(value) > 0:
+        return int(value)
+    return max(1, min(usable_cpus() - 1, MAX_AUTO_THREADS))
+
+
+THREADS = thread_count()
 PORT = int(os.environ.get("SPEECH_PORT", "8000"))
 MAX_BYTES = 16000 * 2 * 60 * 60 * 6  # six hours of audio
 

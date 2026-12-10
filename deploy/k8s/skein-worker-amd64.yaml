@@ -54,8 +54,6 @@ spec:
               value: /transcode
             - name: SKEIN_DATA_DIR
               value: /scratch
-            - name: SPEECH_THREADS
-              value: "4"
             - name: TZ
               value: America/New_York
           resources:
