@@ -141,7 +141,11 @@ func run() error {
 		}
 		sessions, clusterConnect, roster = cluster.NewRouter(workers, local), workers, workers
 		// Workers with speech hear titles first; this server's engine is the fallback (ADR 0049).
-		language.Engine = cluster.Hearer{Pool: workers, Local: ownSpeech}
+		var fallback hear.Engine // stays nil without SKEIN_SPEECH_URL: titles wait for a worker
+		if cfg.SpeechURL != "" {
+			fallback = ownSpeech
+		}
+		language.Engine = cluster.Hearer{Pool: workers, Local: fallback}
 	} else if tc != nil {
 		sessions = tc
 	}

@@ -19,7 +19,7 @@ Pin a `sha-<commit>`, `rockchip-sha-<commit>` or `speech-sha-<commit>` tag to st
 | Layout | Transcodes on | Language analysis on | You deploy |
 | --- | --- | --- | --- |
 | Server only | Server | Not available | `latest` |
-| Server with the speech engine | Server | Server | `latest` and the `language-filter` Compose profile |
+| Server with the speech engine | Server | Server | `latest`, the `language-filter` Compose profile and `SKEIN_SPEECH_URL` |
 | Server and transcode workers | Workers, then server | Not available | `latest`, then `rockchip` or `latest` workers |
 | Server and speech workers | Workers, then server | Speech workers | `latest`, then `speech` workers |
 
@@ -70,10 +70,11 @@ Details:
 
 Use this layout when you have no speech worker. Language analysis runs on the server.
 
-1. Run `docker compose --profile language-filter up -d`.
-2. Open **Admin > Language filter** and mark titles to analyse.
+1. In `.env`, set `COMPOSE_PROFILES=language-filter` and `SKEIN_SPEECH_URL=http://speech:8000`.
+2. Run `docker compose up -d`.
+3. Open **Admin > Language filter** and mark titles to analyse.
 
-The server uses its own engine only while no speech worker is connected. Analysis on the server slows playback on a shared host. Set `SPEECH_THREADS` in `.env` to cap it. The default is 4.
+Without `SKEIN_SPEECH_URL`, the server has no engine and titles wait for a speech worker. With it, the server uses its own engine only while no speech worker is connected. Analysis on the server slows playback on a shared host. Set `SPEECH_THREADS` in `.env` to cap it. The default is 4.
 
 ## Where each job runs
 
