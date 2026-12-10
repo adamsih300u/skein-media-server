@@ -1,19 +1,33 @@
 import "pkg:/source/api/schema.gen.bs"
 import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/gradient.bs"
 import "pkg:/source/lib/theme.gen.bs"
 import "pkg:/source/lib/wrappedSlides.bs"
+
+' The background is bandCount stripes of bandHeight pixels (1080 in all).
+const bandCount = 108
+const bandHeight = 10
 
 ' Your year of plays as a story: each slide advances by itself.
 ' Left and Right move between slides, Play/Pause holds one, Back closes.
 sub init()
-    colors = Theme.colors()
+    m.bands = []
+    holder = m.top.findNode("bands")
+    for i = 0 to bandCount - 1
+        band = holder.createChild("Rectangle")
+        band.translation = [0, i * bandHeight]
+        band.width = 1920
+        band.height = bandHeight
+        m.bands.push(band)
+    end for
+    m.hue = -1
     m.kicker = m.top.findNode("kicker")
-    m.kicker.color = colors.accent
+    m.kicker.color = "0xFFFFFFCC"
     m.big = m.top.findNode("big")
     m.lines = m.top.findNode("lines")
     m.art = m.top.findNode("art")
     m.hint = m.top.findNode("hint")
-    m.hint.color = colors.muted
+    m.hint.color = "0xFFFFFF99"
     m.hint.text = "Left and Right: move   Play/Pause: hold   Back: close"
     m.status = m.top.findNode("status")
     m.advance = m.top.findNode("advance")
@@ -55,6 +69,7 @@ end sub
 sub show(index as integer)
     m.at = index
     slide = m.slides[index]
+    paint(slide.hue)
     m.kicker.text = UCase(slide.kicker)
     m.big.text = slide.big
     m.lines.text = slide.lines.join(Chr(10))
@@ -70,6 +85,15 @@ sub show(index as integer)
         m.art.visible = true
     end if
     restartTimer()
+end sub
+
+' The slide's background: its hue fades down the screen, as on the web.
+sub paint(hue as integer)
+    if hue = m.hue then return
+    m.hue = hue
+    for i = 0 to bandCount - 1
+        m.bands[i].color = Gradient.bandColor(hue, i / (bandCount - 1))
+    end for
 end sub
 
 sub restartTimer()

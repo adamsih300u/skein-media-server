@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="WrappedScreen" extends="BaseScreen">
     <children>
+        <Group id="bands" />
         <Label id="kicker" translation="[160, 150]" width="1000" font="font:MediumBoldSystemFont" />
         <Label id="big" translation="[160, 230]" width="1000" wrap="true" maxLines="3" lineSpacing="6" font="font:LargeBoldSystemFont" />
         <Label id="lines" translation="[160, 520]" width="1000" wrap="true" maxLines="8" lineSpacing="14" font="font:MediumSystemFont" />

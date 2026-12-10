@@ -1,0 +1,49 @@
+' Colors for the Wrapped slide background. The web paints the same gradient
+' (web/src/lib/components/story/SlideView.svelte): hue h at 70% saturation and
+' 30% lightness at the top, hue h + 40 at 60% and 10% at the bottom.
+namespace Gradient
+    ' The color of one band, with t from 0 (top) to 1 (bottom), as "0xRRGGBBFF".
+    function bandColor(hue as integer, t as float) as string
+        h = hue + 40 * t
+        s = 0.7 - 0.1 * t
+        l = 0.3 - 0.2 * t
+        return hsl(h, s, l)
+    end function
+
+    function hsl(h as float, s as float, l as float) as string
+        h = h - 360 * Int(h / 360)
+        c = (1 - Abs(2 * l - 1)) * s
+        hp = h / 60
+        x = c * (1 - Abs(hp - 2 * Int(hp / 2) - 1))
+        r = 0.0
+        g = 0.0
+        b = 0.0
+        if hp < 1
+            r = c
+            g = x
+        else if hp < 2
+            r = x
+            g = c
+        else if hp < 3
+            g = c
+            b = x
+        else if hp < 4
+            g = x
+            b = c
+        else if hp < 5
+            r = x
+            b = c
+        else
+            r = c
+            b = x
+        end if
+        m = l - c / 2
+        return "0x" + part(r + m) + part(g + m) + part(b + m) + "FF"
+    end function
+
+    function part(v as float) as string
+        text = UCase(StrI(Int(v * 255 + 0.5), 16))
+        if Len(text) < 2 then text = "0" + text
+        return text
+    end function
+end namespace

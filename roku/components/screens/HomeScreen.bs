@@ -4,8 +4,8 @@ import "pkg:/source/lib/accounts.bs"
 import "pkg:/source/lib/tiles.bs"
 import "pkg:/source/lib/theme.gen.bs"
 
-' Continue watching, next up, recommendations, the libraries, then what is new
-' in each.
+' The libraries, then continue watching, next up, recommendations and what is
+' new in each library.
 sub init()
     colors = Theme.colors()
     m.top.findNode("brand").color = colors.accent
@@ -116,10 +116,6 @@ end sub
 
 sub render()
     root = CreateObject("roSGNode", "ContentNode")
-    addRow(root, "Continue watching", itemTiles(m.found["resume"]))
-    addRow(root, "Next up", itemTiles(m.found["next"]))
-    addRow(root, "Recommended to you", recommendedTiles(m.found["recommended"]))
-
     browse = []
     for each entry in m.libraries
         browse.push(Tiles.library(m.global.server, entry))
@@ -144,6 +140,10 @@ sub render()
     browse.push(Tiles.node("Search", "", "", { kind: "search" }))
     browse.push(Tiles.node("Favorites", "", "", { kind: "favorites" }))
     addRow(root, "Libraries", browse)
+
+    addRow(root, "Continue watching", itemTiles(m.found["resume"]))
+    addRow(root, "Next up", itemTiles(m.found["next"]))
+    addRow(root, "Recommended to you", recommendedTiles(m.found["recommended"]))
 
     for each entry in m.rowLibraries
         addRow(root, "Recently added in " + entry.name, itemTiles(m.found[entry.id]))
