@@ -99,3 +99,31 @@ RUN ldconfig \
       && rm -rf /var/lib/apt/lists/*; \
     fi
 USER skein
+
+# `docker build --target speech`: the default image plus the speech engine
+# (ADR 0050). amd64 workers run it so a title is heard on the node. The Go
+# binary is unchanged: the entrypoint starts the engine beside it. Python
+# comes from the same Debian release, so its libraries match this image.
+FROM python:3.12-slim-bookworm AS speech-py
+COPY docker/speech/requirements.txt /tmp/
+RUN pip install --no-cache-dir --target /opt/speech-site -r /tmp/requirements.txt
+
+FROM default AS speech
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 libsqlite3-0 libffi8 libssl3 \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /models && chown skein /models
+COPY --from=speech-py /usr/local/bin/python3.12 /usr/local/bin/python3.12
+COPY --from=speech-py /usr/local/lib/libpython3.12.so.1.0 /usr/local/lib/
+COPY --from=speech-py /usr/local/lib/python3.12 /usr/local/lib/python3.12
+COPY --from=speech-py /opt/speech-site /opt/speech-site
+COPY docker/speech/server.py /opt/speech/server.py
+COPY docker/speech/worker-entry.sh /usr/local/bin/worker-entry
+RUN ldconfig
+ENV PYTHONPATH=/opt/speech-site PYTHONUNBUFFERED=1 HOME=/tmp SKEIN_SPEECH_URL=http://127.0.0.1:8000
+USER skein
+VOLUME ["/models"]
+ENTRYPOINT ["worker-entry"]
+
+# Last stage, so a build without --target stays the default image.
+FROM default

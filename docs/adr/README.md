@@ -50,6 +50,8 @@
 | 0046 | A worker's ID comes from its name | Accepted |
 | 0047 | A preferred audio language, chosen by the server | Accepted |
 | 0048 | One Continue watching row, built by the server | Accepted |
-| 0049 | Speech analysis runs on workers | Accepted |
+| 0049 | Speech analysis runs on workers | Accepted (packaging superseded by 0050) |
+| 0050 | The speech engine ships in a worker image target | Accepted |
+| 0051 | Intro and credit markers run on workers | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

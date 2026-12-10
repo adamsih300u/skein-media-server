@@ -1,6 +1,7 @@
 # Skein transcode worker for the AMD64 node k8-amd64-gar-01 (ADR 0044).
 #
-# It uses the generic image. It encodes with VAAPI on the node's Intel iGPU (/dev/dri)
+# It uses the speech image: the generic image plus the speech engine (ADR 0050).
+# It encodes with VAAPI on the node's Intel iGPU (/dev/dri)
 # and falls back to libx264 on the CPU.
 # It uses the same key secret as the RK3588 workers (see skein-worker.yaml).
 # Apply:
@@ -8,10 +9,9 @@
 #
 # The worker listens on no port and opens no database. It dials the server.
 #
-# A speech container runs beside the worker (ADR 0049). The worker sends titles to it for the
-# language filter, on this node first. The speech container needs the model: it downloads once
-# each time the pod starts, into an emptyDir. The extracted audio goes to a disk-backed emptyDir
-# (about 230 MB per two-hour film). The transcode scratch stays in memory.
+# The image starts the speech engine beside the worker, so the worker offers speech (ADR 0049).
+# The model downloads once each time the pod starts, into an emptyDir. The scratch emptyDir
+# holds the extracted audio (about 230 MB per two-hour film). The transcode scratch stays in memory.
 # Its name and ID come from the node name. To use another node, change the hostname selector.
 apiVersion: apps/v1
 kind: Deployment
@@ -38,7 +38,7 @@ spec:
         kubernetes.io/hostname: k8-amd64-gar-01
       containers:
         - name: worker
-          image: ghcr.io/adamsih300u/skein-media-server:latest
+          image: ghcr.io/adamsih300u/skein-media-server:speech
           imagePullPolicy: Always
           args: ["--target=transcode"]
           env:
@@ -54,31 +54,23 @@ spec:
               value: /transcode
             - name: SKEIN_DATA_DIR
               value: /scratch
-            - name: SKEIN_SPEECH_URL
-              value: http://127.0.0.1:8000
+            - name: SPEECH_THREADS
+              value: "4"
             - name: TZ
               value: America/New_York
+          resources:
+            requests: { cpu: "1", memory: 2Gi }
           securityContext:
             privileged: true # the iGPU render node, as Frigate uses it
           volumeMounts:
             - { name: transcode, mountPath: /transcode }
             - { name: scratch, mountPath: /scratch }
+            - { name: models, mountPath: /models }
             - { name: dri, mountPath: /dev/dri }
             - { name: movies, mountPath: /mnt/movies, readOnly: true }
             - { name: tv, mountPath: /mnt/tv, readOnly: true }
             - { name: music, mountPath: /mnt/music, readOnly: true }
             - { name: media, mountPath: /mnt/media, readOnly: true }
-        - name: speech
-          image: ghcr.io/adamsih300u/skein-media-server-speech:latest
-          imagePullPolicy: Always
-          env:
-            - name: SPEECH_THREADS
-              value: "4"
-          resources:
-            requests: { cpu: "1", memory: 2Gi }
-            limits: { memory: 4Gi }
-          volumeMounts:
-            - { name: models, mountPath: /models }
       volumes:
         - name: transcode
           emptyDir: { medium: Memory, sizeLimit: 4Gi }

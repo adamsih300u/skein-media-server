@@ -19,3 +19,4 @@ publish() {
 
 publish default latest "sha-$short"
 publish rockchip rockchip "rockchip-sha-$short"
+publish speech speech "speech-sha-$short"
