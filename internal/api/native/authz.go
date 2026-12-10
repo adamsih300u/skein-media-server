@@ -24,6 +24,7 @@ var publicOps = map[string]bool{
 	"GetLiveChannelLogo": true, // as above
 	"GetItemImage":       true, // <img> tags can't send a token; Jellyfin's image endpoint is public too
 	"GetLibraryImage":    true, // a tile tag is the credential; TV posters and <img> tags send no token
+	"GetCardImage":       true, // as GetLibraryImage: the card tag is the credential
 	"ScanHook":           true, // takes a scan key, checked by the handler
 }
 

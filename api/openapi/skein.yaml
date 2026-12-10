@@ -2259,6 +2259,28 @@ paths:
               schema: { type: string, format: binary }
         "304": { description: Not modified }
         "404": { description: No such picture; reload the library list for a new tag }
+  /card-images/{tag}:
+    get:
+      operationId: getCardImage
+      summary: A Continue watching card's picture, 16:9
+      description: >
+        The picture every client shows on a Continue watching card, drawn by
+        the server: the show's backdrop, the episode still or the poster on a
+        blurred fill. The tag from ContinuePage.cards is the only credential,
+        so <img> tags and TV posters work without a token. The response is
+        cacheable forever.
+      security: []
+      parameters:
+        - { name: tag, in: path, required: true, schema: { type: string } }
+        - { name: maxWidth, in: query, schema: { type: integer, minimum: 1, maximum: 1280 } }
+      responses:
+        "200":
+          description: The picture
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "304": { description: Not modified }
+        "404": { description: No such picture; reload Continue watching for a new tag }
   /items/{id}/images/{kind}/lock:
     put:
       operationId: setItemImageLock
@@ -3902,7 +3924,7 @@ components:
         total: { type: integer }
     ContinuePage:
       type: object
-      required: [items, total, captions]
+      required: [items, total, captions, cards]
       properties:
         items:
           type: array
@@ -3911,6 +3933,12 @@ components:
         captions:
           type: object
           description: 'The line to show under each card, by item id, such as "S2E4 · 23 min left" or "Next: S2E5".'
+          additionalProperties: { type: string }
+        cards:
+          type: object
+          description: >
+            The picture tag of each card, by item id. Show it through
+            getCardImage. An item with no image has no entry.
           additionalProperties: { type: string }
     ContinueDaysChoice:
       type: object

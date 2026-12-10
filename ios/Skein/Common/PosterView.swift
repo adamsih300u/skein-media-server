@@ -41,11 +41,14 @@ struct PosterView: View {
     }
 
     private var url: URL? {
+        if let card = tile.cardTag {
+            return ImageURL.card(server: server, tag: card, maxWidth: Int(width * scale))
+        }
         guard let tag = tile.imageTag else { return nil }
         return ImageURL.make(server: server, itemID: tile.id, tag: tag, maxWidth: Int(width * scale))
     }
 
-    private var aspect: CGFloat { landscape ? 16.0 / 9.0 : CGFloat(ItemShape.aspect(for: tile.kind)) }
+    private var aspect: CGFloat { landscape || tile.cardTag != nil ? 16.0 / 9.0 : CGFloat(ItemShape.aspect(for: tile.kind)) }
 
     private var symbol: String {
         switch tile.kind {

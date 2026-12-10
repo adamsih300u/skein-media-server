@@ -14,6 +14,7 @@
   const recommendedItems = $derived(home.recommended.map((r) => r.item));
   const captions = $derived(new Map(home.recommended.map((r) => [r.item.id, r.caption])));
   const resumingCaptions = $derived(new Map(Object.entries(home.resumingCaptions)));
+  const resumingCards = $derived(new Map(Object.entries(home.resumingCards)));
 
   // Poll while any library is scanning so new items appear on their own.
   const scanning = $derived(home.libraries.some((l) => l.scan?.state === "queued" || l.scan?.state === "running"));
@@ -55,6 +56,7 @@
       title="Continue watching"
       items={home.resuming}
       captions={resumingCaptions}
+      cards={resumingCards}
       codeInCaption
       ondismiss={(id) => void home.dismissResuming(id)}
       dismissLabel="Remove from Continue watching"

@@ -63,6 +63,9 @@ func (s *Service) WriteTile(w http.ResponseWriter, r *http.Request, tag string, 
 func (s *Service) drawTile(ctx context.Context, spec TileSpec, width int, path string) error {
 	s.slots <- struct{}{}
 	defer func() { <-s.slots }()
+	if spec.Card != nil {
+		return s.drawCard(ctx, *spec.Card, width, path)
+	}
 	imgs := make([]image.Image, 0, len(spec.Posters))
 	for _, p := range spec.Posters {
 		if img, err := s.loadPoster(ctx, p, width); err == nil {

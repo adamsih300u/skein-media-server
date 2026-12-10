@@ -11,6 +11,8 @@ public struct Tile: Identifiable, Hashable, Sendable {
     public private(set) var subtitle: String?
     /// Image tag for the primary image, nil when the item has none.
     public let imageTag: String?
+    /// The server's 16:9 card picture (Continue watching). When set, it replaces the primary image.
+    public private(set) var cardTag: String?
     /// 0 to 1 when partly watched, else nil.
     public let progress: Double?
     public let played: Bool
@@ -39,6 +41,12 @@ public struct Tile: Identifiable, Hashable, Sendable {
     public init(item: Item, caption: String?) {
         self.init(item: item)
         if let caption, !caption.isEmpty { subtitle = caption }
+    }
+
+    /// A Continue watching tile: the server's caption and its 16:9 card picture.
+    public init(item: Item, caption: String?, cardTag: String?) {
+        self.init(item: item, caption: caption)
+        if let cardTag, !cardTag.isEmpty { self.cardTag = cardTag }
     }
 
     /// A movie's bonus video: playable, with no page or saved state of its own.

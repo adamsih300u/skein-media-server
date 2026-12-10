@@ -9,6 +9,8 @@ class HomeStore {
   /** Continue watching, in the server's order, with the line under each card. */
   resuming = $state<Item[]>([]);
   resumingCaptions = $state<Record<string, string>>({});
+  /** The server's 16:9 picture tag for each Continue watching card, by item id. */
+  resumingCards = $state<Record<string, string>>({});
   recommended = $state<RecommendedTitle[]>([]);
   recentMovies = $state<Item[]>([]);
   recentEpisodes = $state<Item[]>([]);
@@ -39,6 +41,7 @@ class HomeStore {
     this.libraryRows = rows;
     this.resuming = resuming.items;
     this.resumingCaptions = resuming.captions;
+    this.resumingCards = resuming.cards;
     this.recommended = groupRecommendations(recs);
     this.recentMovies = movies;
     this.recentEpisodes = episodes;
@@ -70,6 +73,7 @@ class HomeStore {
     this.libraries = [];
     this.resuming = [];
     this.resumingCaptions = {};
+    this.resumingCards = {};
     this.recommended = [];
     this.recentMovies = [];
     this.recentEpisodes = [];

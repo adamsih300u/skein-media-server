@@ -16,6 +16,14 @@ func (s *Server) GetLibraryImage(ctx context.Context, req apitypes.GetLibraryIma
 	return tileResponse{art: s.Art, r: requestFrom(ctx), tag: req.Tag, width: val(req.Params.MaxWidth)}, nil
 }
 
+// GetCardImage serves a Continue watching card's picture by its tag.
+func (s *Server) GetCardImage(ctx context.Context, req apitypes.GetCardImageRequestObject) (apitypes.GetCardImageResponseObject, error) {
+	if s.Art == nil {
+		return apitypes.GetCardImage404Response{}, nil
+	}
+	return tileResponse{art: s.Art, r: requestFrom(ctx), tag: req.Tag, width: val(req.Params.MaxWidth)}, nil
+}
+
 type tileResponse struct {
 	art   *artwork.Service
 	r     *http.Request
@@ -23,7 +31,11 @@ type tileResponse struct {
 	width int
 }
 
-func (t tileResponse) VisitGetLibraryImageResponse(w http.ResponseWriter) error {
+func (t tileResponse) VisitGetLibraryImageResponse(w http.ResponseWriter) error { return t.write(w) }
+
+func (t tileResponse) VisitGetCardImageResponse(w http.ResponseWriter) error { return t.write(w) }
+
+func (t tileResponse) write(w http.ResponseWriter) error {
 	if !t.art.WriteTile(w, t.r, t.tag, t.width) {
 		http.NotFound(w, t.r)
 	}

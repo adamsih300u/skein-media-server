@@ -11,7 +11,9 @@ extension SkeinService {
             switch try await client.continueItems(query: .init(limit: limit)) {
             case .ok(let ok):
                 let page = try ok.body.json
-                return page.items.map { Tile(item: $0, caption: page.captions.additionalProperties[$0.id]) }
+                return page.items.map {
+                    Tile(item: $0, caption: page.captions.additionalProperties[$0.id], cardTag: page.cards.additionalProperties[$0.id])
+                }
             default: throw SkeinError.server("Unexpected answer.")
             }
         }

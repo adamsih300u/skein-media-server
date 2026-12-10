@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ImageKind, Item, UserData } from "../api/client";
   import { subtitle, title } from "../format";
-  import { imageSrcset, imageTag, imageUrl } from "../images";
+  import { cardImageUrl, imageSrcset, imageTag, imageUrl } from "../images";
   import { longpress } from "../longpress";
   import { posterEntries, type RowAction } from "../posterMenu";
   import { href } from "../router.svelte";
@@ -18,8 +18,11 @@
     action?: RowAction | undefined;
     /** Another line carries the episode code, so an episode shows its title alone. */
     codeInCaption?: boolean;
+    /** The server's 16:9 card picture. It replaces the item's own image and makes the poster wide. */
+    card?: string | undefined;
   }
-  const { item, wide = false, withYear = false, action, codeInCaption = false }: Props = $props();
+  const { item, wide: wideProp = false, withYear = false, action, codeInCaption = false, card }: Props = $props();
+  const wide = $derived(wideProp || card !== undefined);
 
   // Wide cards show an episode still, or a landscape thumb, else a backdrop,
   // else the primary image (a video's frame).
@@ -27,8 +30,10 @@
     !wide || item.kind === "episode" ? "primary" : imageTag(item, "thumb") ? "thumb" : imageTag(item, "backdrop") ? "backdrop" : "primary",
   );
   const widths = $derived(wide ? [320, 640] : [180, 360]);
-  const src = $derived(imageUrl(item, kind, widths[0] ?? 180));
-  const srcset = $derived(imageSrcset(item, kind, widths));
+  const src = $derived(card ? cardImageUrl(card, widths[0] ?? 320) : imageUrl(item, kind, widths[0] ?? 180));
+  const srcset = $derived(
+    card ? widths.map((w) => `${cardImageUrl(card, w)} ${w}w`).join(", ") : imageSrcset(item, kind, widths),
+  );
   let failed = $state(false);
 
   // Your own state after a change from the menu; until then the item's.

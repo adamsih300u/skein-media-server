@@ -30,7 +30,7 @@ func (s *Server) ContinueItems(ctx context.Context, req apitypes.ContinueItemsRe
 	for _, it := range page.Items {
 		captions[it.ID.String()] = continueCaption(it, page.UserData[it.ID])
 	}
-	return apitypes.ContinueItems200JSONResponse{Items: items.Items, Total: items.Total, Captions: captions}, nil
+	return apitypes.ContinueItems200JSONResponse{Items: items.Items, Total: items.Total, Captions: captions, Cards: s.continueCards(ctx, page.Items)}, nil
 }
 
 // DismissContinue sets a movie or show aside in Continue watching.

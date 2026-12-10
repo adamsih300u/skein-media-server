@@ -1394,8 +1394,11 @@ type ContinueDaysChoice struct {
 type ContinuePage struct {
 	// Captions The line to show under each card, by item id, such as "S2E4 · 23 min left" or "Next: S2E5".
 	Captions map[string]string `json:"captions"`
-	Items    []Item            `json:"items"`
-	Total    int               `json:"total"`
+
+	// Cards The picture tag of each card, by item id. Show it through getCardImage. An item with no image has no entry.
+	Cards map[string]string `json:"cards"`
+	Items []Item            `json:"items"`
+	Total int               `json:"total"`
 }
 
 // CreatedApiKey defines model for CreatedApiKey.
@@ -3329,6 +3332,11 @@ type WrappedKind struct {
 // ScannerLibraryId defines model for ScannerLibraryId.
 type ScannerLibraryId = openapi_types.UUID
 
+// GetCardImageParams defines parameters for GetCardImage.
+type GetCardImageParams struct {
+	MaxWidth *int `form:"maxWidth,omitempty" json:"maxWidth,omitempty"`
+}
+
 // ListItemsParams defines parameters for ListItems.
 type ListItemsParams struct {
 	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
@@ -3769,6 +3777,9 @@ type ServerInterface interface {
 	// RemoveBookmark Delete one of your bookmarks
 	// (DELETE /bookmarks/{id})
 	RemoveBookmark(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetCardImage A Continue watching card's picture, 16:9
+	// (GET /card-images/{tag})
+	GetCardImage(w http.ResponseWriter, r *http.Request, tag string, params GetCardImageParams)
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(w http.ResponseWriter, r *http.Request)
@@ -4589,6 +4600,48 @@ func (siw *ServerInterfaceWrapper) RemoveBookmark(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveBookmark(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCardImage operation middleware
+func (siw *ServerInterfaceWrapper) GetCardImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tag" -------------
+	var tag string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tag", r.PathValue("tag"), &tag, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCardImageParams
+
+	// ------------- Optional query parameter "maxWidth" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "maxWidth", r.URL.Query(), &params.MaxWidth, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "maxWidth"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "maxWidth", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCardImage(w, r, tag, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9016,6 +9069,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images", wrapper.ListItemImages)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/images/{kind}", wrapper.GetItemImage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/library-images/{tag}", wrapper.GetLibraryImage)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/card-images/{tag}", wrapper.GetCardImage)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/images/{kind}/lock", wrapper.SetItemImageLock)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/markers", wrapper.GetMarkers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/marker-jobs", wrapper.GetMarkerJobs)
@@ -10064,6 +10118,51 @@ func (response RemoveBookmark404JSONResponse) VisitRemoveBookmarkResponse(w http
 	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
+}
+
+type GetCardImageRequestObject struct {
+	Tag    string `json:"tag"`
+	Params GetCardImageParams
+}
+
+type GetCardImageResponseObject interface {
+	VisitGetCardImageResponse(w http.ResponseWriter) error
+}
+
+type GetCardImage200ImagejpegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetCardImage200ImagejpegResponse) VisitGetCardImageResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetCardImage304Response struct {
+}
+
+func (response GetCardImage304Response) VisitGetCardImageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetCardImage404Response struct {
+}
+
+func (response GetCardImage404Response) VisitGetCardImageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
 }
 
 type ListShareableUsersRequestObject struct {
@@ -18262,6 +18361,9 @@ type StrictServerInterface interface {
 	// RemoveBookmark Delete one of your bookmarks
 	// (DELETE /bookmarks/{id})
 	RemoveBookmark(ctx context.Context, request RemoveBookmarkRequestObject) (RemoveBookmarkResponseObject, error)
+	// GetCardImage A Continue watching card's picture, 16:9
+	// (GET /card-images/{tag})
+	GetCardImage(ctx context.Context, request GetCardImageRequestObject) (GetCardImageResponseObject, error)
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(ctx context.Context, request ListShareableUsersRequestObject) (ListShareableUsersResponseObject, error)
@@ -19350,6 +19452,33 @@ func (sh *strictHandler) RemoveBookmark(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveBookmarkResponseObject); ok {
 		if err := validResponse.VisitRemoveBookmarkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCardImage operation middleware
+func (sh *strictHandler) GetCardImage(w http.ResponseWriter, r *http.Request, tag string, params GetCardImageParams) {
+	var request GetCardImageRequestObject
+
+	request.Tag = tag
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCardImage(ctx, request.(GetCardImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCardImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCardImageResponseObject); ok {
+		if err := validResponse.VisitGetCardImageResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -28,6 +28,11 @@ export function libraryImageUrl(lib: Pick<Library, "imageTag">, maxWidth: number
   return `/api/v1/library-images/${lib.imageTag}?maxWidth=${maxWidth}`;
 }
 
+/** A Continue watching card's picture. The server draws it 16:9; every client shows it as is. */
+export function cardImageUrl(tag: string, maxWidth: number): string {
+  return `/api/v1/card-images/${tag}?maxWidth=${maxWidth}`;
+}
+
 /** A srcset of the given widths, e.g. [180, 360] for 1x and 2x posters. */
 export function imageSrcset(item: HasImages, kind: ImageKind, widths: number[]): string | undefined {
   if (!imageTag(item, kind)) return undefined;

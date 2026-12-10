@@ -26,6 +26,7 @@ type TileSpec struct {
 	Color   string       `json:"color"` // #rrggbb
 	Square  bool         `json:"square"`
 	Posters []TilePoster `json:"posters"`
+	Card    *TileCard    `json:"card,omitempty"` // a Continue watching card, not a library tile
 }
 
 var tagPattern = regexp.MustCompile(`^[0-9a-f]{24}$`)

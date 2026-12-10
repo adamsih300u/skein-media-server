@@ -2024,6 +2024,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/card-images/{tag}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A Continue watching card's picture, 16:9
+         * @description The picture every client shows on a Continue watching card, drawn by the server: the show's backdrop, the episode still or the poster on a blurred fill. The tag from ContinuePage.cards is the only credential, so <img> tags and TV posters work without a token. The response is cacheable forever.
+         */
+        get: operations["getCardImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/images/{kind}/lock": {
         parameters: {
             query?: never;
@@ -3563,6 +3583,10 @@ export interface components {
             total: number;
             /** @description The line to show under each card, by item id, such as "S2E4 · 23 min left" or "Next: S2E5". */
             captions: {
+                [key: string]: string;
+            };
+            /** @description The picture tag of each card, by item id. Show it through getCardImage. An item with no image has no entry. */
+            cards: {
                 [key: string]: string;
             };
         };
@@ -8064,6 +8088,44 @@ export interface operations {
                 content?: never;
             };
             /** @description No such picture; reload the library list for a new tag */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCardImage: {
+        parameters: {
+            query?: {
+                maxWidth?: number;
+            };
+            header?: never;
+            path: {
+                tag: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such picture; reload Continue watching for a new tag */
             404: {
                 headers: {
                     [name: string]: unknown;
