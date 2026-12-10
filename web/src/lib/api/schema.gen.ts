@@ -2466,8 +2466,10 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "failed" | "untested" | "builtin";
-            /** @description ffmpeg's last line when a test failed */
+            /** @description ffmpeg's line that names the cause when a test failed, without its memory address */
             detail?: string;
+            /** @description Short cause when a test failed, e.g. no VAAPI device. Show it as given. */
+            reason?: string;
         };
         EncoderDevice: {
             path: string;

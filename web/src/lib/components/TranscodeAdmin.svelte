@@ -5,9 +5,9 @@
   const report = getTranscodeReport();
 </script>
 
-<h2>Encoders</h2>
+<h2>Codecs</h2>
 {#await report}
-  <p class="muted">Testing encoders…</p>
+  <p class="muted">Testing codecs…</p>
 {:then r}
   <EncoderReport report={r} />
 {:catch err}

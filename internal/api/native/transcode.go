@@ -53,9 +53,12 @@ func reportBody(r hwenc.Report) apitypes.TranscodeReport {
 				Name: e.Name, Family: string(e.Family), Hardware: e.Hardware(),
 				Status: apitypes.EncoderStatusStatus(e.Status),
 			}
-			if e.Detail != "" {
-				d := e.Detail
-				encs[j].Detail = &d
+			detail, reason := e.Explain()
+			if detail != "" {
+				encs[j].Detail = &detail
+			}
+			if reason != "" {
+				encs[j].Reason = &reason
 			}
 		}
 		out.Codecs[i] = apitypes.CodecEncoders{Codec: c.Codec, Encoders: encs}

@@ -29,11 +29,14 @@ func FFmpeg(bin string) Runner {
 	}
 }
 
-// Result is one encoder with its status and, on failure, ffmpeg's last line.
+// Result is one encoder with its status. On failure, Detail is ffmpeg's line
+// that names the cause, without its memory address, and Reason is the short
+// form of it.
 type Result struct {
 	Encoder
 	Status Status
 	Detail string
+	Reason string
 }
 
 // VAAPIDevice is the render node VAAPI encodes use, in the probe and in
@@ -84,7 +87,8 @@ func Check(ctx context.Context, run Runner, e Encoder) Result {
 	defer cancel()
 	out, err := run(ctx, probeArgs(e)...)
 	if err != nil {
-		return Result{Encoder: e, Status: Failed, Detail: lastLine(out, err)}
+		d := cleanDetail(lastLine(out, err))
+		return Result{Encoder: e, Status: Failed, Detail: d, Reason: reasonFor(d)}
 	}
 	return Result{Encoder: e, Status: Ready}
 }

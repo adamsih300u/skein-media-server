@@ -114,7 +114,7 @@
 
   {#if worker.report}
     <details>
-      <summary>Encoders on this worker</summary>
+      <summary>Codecs</summary>
       <EncoderReport report={worker.report} />
     </details>
   {/if}

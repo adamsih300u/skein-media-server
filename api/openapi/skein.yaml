@@ -2749,7 +2749,8 @@ components:
           type: string
           enum: [ready, failed, untested, builtin]
           description: ready = a test encode worked; untested = needs device setup to test
-        detail: { type: string, description: ffmpeg's last line when a test failed }
+        detail: { type: string, description: "ffmpeg's line that names the cause when a test failed, without its memory address" }
+        reason: { type: string, description: "Short cause when a test failed, e.g. no VAAPI device. Show it as given." }
     EncoderDevice:
       type: object
       required: [path, present]

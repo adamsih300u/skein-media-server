@@ -1252,7 +1252,7 @@ type EncoderDevice struct {
 
 // EncoderStatus defines model for EncoderStatus.
 type EncoderStatus struct {
-	// Detail ffmpeg's last line when a test failed
+	// Detail ffmpeg's line that names the cause when a test failed, without its memory address
 	Detail *string `json:"detail,omitempty"`
 
 	// Family software, rockchip, vaapi, qsv, nvenc, ...
@@ -1261,6 +1261,9 @@ type EncoderStatus struct {
 
 	// Name ffmpeg encoder name, e.g. h264_rkmpp
 	Name string `json:"name"`
+
+	// Reason Short cause when a test failed, e.g. no VAAPI device. Show it as given.
+	Reason *string `json:"reason,omitempty"`
 
 	// Status ready = a test encode worked; untested = needs device setup to test
 	Status EncoderStatusStatus `json:"status"`
