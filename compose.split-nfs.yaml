@@ -1,0 +1,12 @@
+# Gives the scanner container the NFS mounts from compose.nfs.yaml.
+# Add to .env, after the two files it extends:
+#   COMPOSE_FILE=compose.yaml:compose.nfs.yaml:compose.split.yaml:compose.split-nfs.yaml
+# For a Videos folder with NFO editing, add the videos volume from
+# compose.videos.yaml to the scanner service too.
+services:
+  scanner:
+    volumes:
+      - movies:/mnt/movies:ro
+      - tv:/mnt/tv:ro
+      - music:/mnt/music:${SKEIN_NFS_MUSIC_MODE:-ro}
+      - media:/mnt/media:ro

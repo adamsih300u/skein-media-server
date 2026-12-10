@@ -1,0 +1,25 @@
+# Moves library scans and ffprobe to their own container, so scans never
+# compete with the web UI and clients (ADR 0054).
+#
+# Add to .env:
+#   COMPOSE_FILE=compose.yaml:compose.split.yaml
+# Add compose.nfs.yaml after it and the scanner gets the same mounts.
+services:
+  skein:
+    command: ["--target=api,catalog,transcode"]
+  scanner:
+    image: ${SKEIN_IMAGE:-skein:dev}
+    command: ["--target=scanner"]
+    user: "${SKEIN_UID:-1000}:${SKEIN_GID:-1000}"
+    environment:
+      SKEIN_SERVER_NAME: skein-scanner
+      SKEIN_DATABASE_URL: postgres://skein:${SKEIN_DB_PASSWORD:-skein}@postgres:5432/skein?sslmode=disable
+      SKEIN_SCAN_WORKERS: ${SKEIN_SCAN_WORKERS:-4}
+    volumes:
+      - ${SKEIN_DATA:-./data}/config:/config
+      - ${SKEIN_MEDIA:-./data/media}:/media:ro
+    cpus: ${SKEIN_SCANNER_CPUS:-2}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped

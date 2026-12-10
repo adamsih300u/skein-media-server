@@ -151,7 +151,14 @@ func run() error {
 	} else if tc != nil {
 		sessions = tc
 	}
-	if cfg.Roles.Has(roles.Scanner) {
+	// Language jobs follow the engine. Speech workers dial the API role, so that
+	// role runs the job loop. A scanner-only process runs it only with its own
+	// speech engine (ADR 0054).
+	switch {
+	case cfg.Roles.Has(roles.API):
+		go langjobs.NewWorker(language, cfg.FFmpeg).Run(ctx)
+	case cfg.Roles.Has(roles.Scanner) && cfg.SpeechURL != "":
+		language.Engine = ownSpeech
 		go langjobs.NewWorker(language, cfg.FFmpeg).Run(ctx)
 	}
 

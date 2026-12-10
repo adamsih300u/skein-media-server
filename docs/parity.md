@@ -51,6 +51,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Timed scans, Sonarr and Radarr connection and hook (server side) | built, awaiting check | n/a (server does it) | n/a (same) | n/a (same) |
 | Server keys: one admin key to sync every user (ADR 0017) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
 | Timed scan per library and scan keys (admin) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |
+| Scanner in its own container (server deploy, ADR 0054) | built | n/a (server does it) | n/a (same) | n/a (same) |
 | Copy API keys and the app password again (ADR 0025) | built, awaiting check | no (keys are managed on web) | no (same) | no (same) |
 | Server keys and scan keys (Admin, ADR 0035) | built | no (admin tool, made once on web) | no (same) | no (same) |
 | Language filter: mutes and the Not filtered mark (server side, ADR 0026) | built, awaiting check | built, awaiting TestFlight check | no (no app yet; Jellyfin apps get mutes, no mark) | Roku: built, awaiting check |

@@ -32,6 +32,23 @@ You can combine the last two. Transcode workers without speech add capacity. Spe
 3. Run `docker compose up -d`.
 4. Open port `8096` and create the first account.
 
+## Move scans off the web server
+
+The scanner runs the library walk, ffprobe, tag writing and scan schedules. In its own container, a scan cannot slow playback or the web UI.
+
+Steps:
+
+1. Add `compose.split.yaml` to `COMPOSE_FILE` in `.env`.
+2. With NFS mounts, add `compose.split-nfs.yaml` after it.
+3. Run `docker compose up -d`.
+
+Settings:
+
+- `SKEIN_SCANNER_CPUS`: the CPU cap for the scanner container. Default `2`.
+- `SKEIN_SCAN_WORKERS`: concurrent ffprobe runs. Default `4`.
+
+Language analysis runs on the web server container, because speech workers dial it.
+
 ## Add transcode workers
 
 A worker dials the server. It opens no port, no database and keeps no files.
