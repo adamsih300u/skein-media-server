@@ -17,6 +17,7 @@ import (
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/db/dbtest"
+	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/scanner"
 )
@@ -71,7 +72,7 @@ func TestAnalyseAndMute(t *testing.T) {
 		}
 	}))
 	defer speech.Close()
-	s := langjobs.New(pool, langjobs.NewSpeech(speech.URL))
+	s := langjobs.New(pool, hear.Local{FFmpeg: ffmpeg, Scratch: t.TempDir(), Speech: hear.NewSpeech(speech.URL), Node: "test"})
 
 	got, err := s.ForPlayback(ctx, user, item)
 	if err != nil || got.Mark != langjobs.NotFiltered {
@@ -82,7 +83,7 @@ func TestAnalyseAndMute(t *testing.T) {
 	}
 	work, stop := context.WithCancel(ctx)
 	defer stop()
-	worker := langjobs.NewWorker(s, ffmpeg, t.TempDir())
+	worker := langjobs.NewWorker(s, ffmpeg)
 	go worker.Run(work)
 	for got.Mark != langjobs.Filtered {
 		select {

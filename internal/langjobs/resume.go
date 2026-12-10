@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/langfilter"
 )
 
@@ -21,7 +22,7 @@ const (
 // transcribe hears the audio of a job, carrying on from the words an earlier
 // run saved for the same file. It saves as it goes, and returns what it has
 // even when it fails, so a retry carries on too.
-func (w *Worker) transcribe(ctx context.Context, job dbq.ClaimLanguageJobRow, pcm string, size, total int64, progress *atomic.Int32) ([]langfilter.Heard, error) {
+func (w *Worker) transcribe(ctx context.Context, job dbq.ClaimLanguageJobRow, req hear.Request, size, total int64, progress *atomic.Int32) ([]langfilter.Heard, error) {
 	words := []langfilter.Heard{}
 	if job.SourceSize == size {
 		if err := json.Unmarshal(job.Heard, &words); err != nil {
@@ -41,16 +42,25 @@ func (w *Worker) transcribe(ctx context.Context, job dbq.ClaimLanguageJobRow, pc
 		at(cut)
 	}
 	var saved time.Time
-	err := w.s.Speech.Transcribe(ctx, pcm, from, func(h langfilter.Heard) {
-		if (h.StartMs+h.EndMs)/2 <= cut {
-			return // already have it
-		}
-		words = append(words, h)
-		at(h.EndMs)
-		if time.Since(saved) >= saveEvery {
-			saved = time.Now()
-			w.save(ctx, job, size, words)
-		}
+	req.FromMs = from
+	err := w.s.Engine.Hear(ctx, req, hear.Sink{
+		Start: func(node string) {
+			err := w.s.q.SetLanguageNode(ctx, dbq.SetLanguageNodeParams{ItemID: job.ItemID, Attempt: job.Attempt, Node: node})
+			if err != nil && ctx.Err() == nil {
+				slog.Warn("language: could not record the node", "item", job.ItemID, "err", err)
+			}
+		},
+		Word: func(h langfilter.Heard) {
+			if (h.StartMs+h.EndMs)/2 <= cut {
+				return // already have it
+			}
+			words = append(words, h)
+			at(h.EndMs)
+			if time.Since(saved) >= saveEvery {
+				saved = time.Now()
+				w.save(ctx, job, size, words)
+			}
+		},
 	})
 	return words, err
 }

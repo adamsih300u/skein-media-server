@@ -76,6 +76,7 @@ func (r *Router) Begin(ctx context.Context, o transcode.Owner, src transcode.Sou
 }
 
 func (r *Router) begin(ctx context.Context, m *member, o transcode.Owner, src transcode.Source, plan playback.Plan, startSec float64) (string, error) {
+	m.yieldSpeech() // a video comes before a title being heard
 	var out beginResponse
 	err := m.send(ctx, http.MethodPost, SessionsPath, beginRequest{Owner: o, Source: src, Plan: plan, StartSec: startSec}, &out)
 	if err != nil {

@@ -5,14 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/langfilter"
 )
 
@@ -23,18 +22,18 @@ const (
 
 // Worker analyses queued titles, one at a time.
 type Worker struct {
-	s       *Service
-	ffmpeg  string
-	scratch string
+	s      *Service
+	ffmpeg string // reads subtitles; the engine hears the audio
 }
 
-// NewWorker keeps the extracted audio under dataDir while it works.
-func NewWorker(s *Service, ffmpeg, dataDir string) *Worker {
-	return &Worker{s: s, ffmpeg: ffmpeg, scratch: filepath.Join(dataDir, "language")}
+// NewWorker returns a Worker that reads subtitles with ffmpeg and hears audio
+// with the service's engine.
+func NewWorker(s *Service, ffmpeg string) *Worker {
+	return &Worker{s: s, ffmpeg: ffmpeg}
 }
 
-// Run claims jobs until ctx ends. It waits while the queue is paused or the
-// speech service does not answer, so jobs are not failed for that.
+// Run claims jobs until ctx ends. It waits while the queue is paused or no
+// engine answers, and when an engine goes away mid-title, so no job fails for that.
 func (w *Worker) Run(ctx context.Context) {
 	go w.watch(ctx)
 	for ctx.Err() == nil {
@@ -50,7 +49,7 @@ func (w *Worker) Run(ctx context.Context) {
 
 func (w *Worker) next(ctx context.Context) bool {
 	set, err := w.s.Settings(ctx)
-	if err != nil || set.Paused || !w.s.Speech.Ready(ctx) {
+	if err != nil || set.Paused || !w.s.SpeechReady(ctx) {
 		return false
 	}
 	job, err := w.s.q.ClaimLanguageJob(ctx)
@@ -60,8 +59,7 @@ func (w *Worker) next(ctx context.Context) bool {
 		}
 		return false
 	}
-	w.run(ctx, job)
-	return true
+	return !w.run(ctx, job) // an engine that went away gets a pause before the next claim
 }
 
 type result struct {
@@ -71,7 +69,9 @@ type result struct {
 	lines []langfilter.Line
 }
 
-func (w *Worker) run(ctx context.Context, job dbq.ClaimLanguageJobRow) {
+// run hears one title. It returns true when the engine went away and the
+// title went back to the queue.
+func (w *Worker) run(ctx context.Context, job dbq.ClaimLanguageJobRow) bool {
 	work, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var progress atomic.Int32
@@ -79,7 +79,11 @@ func (w *Worker) run(ctx context.Context, job dbq.ClaimLanguageJobRow) {
 
 	res, err := w.analyse(work, job, &progress)
 	if work.Err() != nil {
-		return // removed, restarted, or shutting down; a stale beat reclaims it
+		return false // removed, restarted, or shutting down; a stale beat reclaims it
+	}
+	if errors.Is(err, hear.ErrMoved) {
+		w.release(ctx, job, res)
+		return true
 	}
 	msg := ""
 	if err != nil {
@@ -90,7 +94,7 @@ func (w *Worker) run(ctx context.Context, job dbq.ClaimLanguageJobRow) {
 	lines, lerr := json.Marshal(append([]langfilter.Line{}, res.lines...))
 	if err := errors.Join(herr, lerr); err != nil {
 		slog.Error("language: encode", "item", job.ItemID, "err", err)
-		return
+		return false
 	}
 	if err := w.s.q.FinishLanguageJob(ctx, dbq.FinishLanguageJobParams{
 		ItemID: job.ItemID, Attempt: job.Attempt, State: res.state, Error: msg,
@@ -98,6 +102,22 @@ func (w *Worker) run(ctx context.Context, job dbq.ClaimLanguageJobRow) {
 	}); err != nil {
 		slog.Warn("language: finish failed", "item", job.ItemID, "err", err)
 	}
+	return false
+}
+
+// release puts a title back in the queue with the words heard so far.
+func (w *Worker) release(ctx context.Context, job dbq.ClaimLanguageJobRow, res result) {
+	heard, err := json.Marshal(append([]langfilter.Heard{}, res.heard...))
+	if err == nil {
+		err = w.s.q.ReleaseLanguageJob(ctx, dbq.ReleaseLanguageJobParams{
+			ItemID: job.ItemID, Attempt: job.Attempt, Heard: heard, SourceSize: res.size,
+		})
+	}
+	if err != nil && ctx.Err() == nil {
+		slog.Warn("language: could not return the title to the queue", "item", job.ItemID, "err", err)
+		return
+	}
+	slog.Info("language: the engine went away; the title waits", "item", job.ItemID, "words", len(res.heard))
 }
 
 // heartbeat shows the job is alive and stops it when an admin removes it.
@@ -130,18 +150,14 @@ func (w *Worker) analyse(ctx context.Context, job dbq.ClaimLanguageJobRow, progr
 	if res.lines, err = subtitleLines(ctx, w.ffmpeg, *item.Path, item.Streams); err != nil {
 		slog.Warn("language: analysing without subtitles", "item", job.ItemID, "err", err)
 	}
-	if err := os.MkdirAll(w.scratch, 0o700); err != nil {
-		return res, err
-	}
-	pcm := filepath.Join(w.scratch, job.ItemID.String()+".pcm")
-	defer os.Remove(pcm)
-	if err := extract(ctx, w.ffmpeg, *item.Path, pcm, item.Streams); err != nil {
+	req, err := request(*item.Path, item.Streams)
+	if err != nil {
 		return res, err
 	}
 	var total int64
 	if item.DurationMs != nil {
 		total = *item.DurationMs
 	}
-	res.heard, err = w.transcribe(ctx, job, pcm, res.size, total, progress)
+	res.heard, err = w.transcribe(ctx, job, req, res.size, total, progress)
 	return res, err
 }

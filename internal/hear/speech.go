@@ -1,4 +1,4 @@
-package langjobs
+package hear
 
 import (
 	"bufio"
@@ -15,7 +15,7 @@ import (
 	"github.com/adamsih300u/skein/internal/langfilter"
 )
 
-// Speech is the speech engine service (ADR 0027). Its address comes from the
+// Speech is the client of the speech engine service (ADR 0027). Its address comes from the
 // server's own configuration, never from a user.
 type Speech struct {
 	url  string

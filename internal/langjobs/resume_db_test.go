@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/adamsih300u/skein/internal/db/dbtest"
+	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/langjobs"
 )
 
@@ -61,10 +62,10 @@ func TestResume(t *testing.T) {
 		io.WriteString(w, `{"s":4600,"e":5000,"w":"one","p":0.9}`+"\n"+`{"s":8000,"e":8400,"w":"two","p":0.9}`+"\n"+`{"done":true}`+"\n")
 	}))
 	defer speech.Close()
-	s := langjobs.New(pool, langjobs.NewSpeech(speech.URL))
+	s := langjobs.New(pool, hear.Local{FFmpeg: ffmpeg, Scratch: t.TempDir(), Speech: hear.NewSpeech(speech.URL), Node: "test"})
 	work, stop := context.WithCancel(ctx)
 	defer stop()
-	go langjobs.NewWorker(s, ffmpeg, t.TempDir()).Run(work)
+	go langjobs.NewWorker(s, ffmpeg).Run(work)
 
 	run := func(want string) string {
 		if _, err := s.Queue(ctx, item); err != nil {

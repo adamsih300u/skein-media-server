@@ -2353,7 +2353,7 @@ components:
       enum: [queued, running, done, failed]
     LanguageTitle:
       type: object
-      required: [itemId, name, state, progress, error, noSubtitles]
+      required: [itemId, name, state, progress, error, noSubtitles, node]
       properties:
         itemId: { type: string, format: uuid }
         name: { type: string, description: "Title; an episode includes its series and number" }
@@ -2361,12 +2361,13 @@ components:
         progress: { type: integer, description: Percent done while running }
         error: { type: string }
         noSubtitles: { type: boolean, description: "No English text subtitles. Only the speech engine finds words." }
+        node: { type: string, description: "Name of the machine that hears the title now; empty unless the title is running" }
     LanguageFilter:
       type: object
       required: [settings, speechReady, titles]
       properties:
         settings: { $ref: "#/components/schemas/LanguageSettings" }
-        speechReady: { type: boolean, description: The speech service answers }
+        speechReady: { type: boolean, description: "A speech engine answers: on this server or on a worker that is free" }
         titles: { type: array, items: { $ref: "#/components/schemas/LanguageTitle" } }
     LanguageTitleChange:
       type: object
@@ -2844,9 +2845,11 @@ components:
         active: { type: integer, description: Videos this server is converting now }
     Worker:
       type: object
-      required: [id, name, online, encoder, active, settings]
+      required: [id, name, online, encoder, active, settings, arch, speech]
       properties:
         id: { type: string, description: The ID the worker saved in its scratch folder }
+        arch: { type: string, description: "CPU architecture, such as amd64 or arm64; empty when offline" }
+        speech: { type: boolean, description: "The worker has a speech engine and hears titles for the language filter" }
         name: { type: string, description: The host name the worker gave, made unique by the server }
         online: { type: boolean }
         encoder: { type: string, description: Encoder the worker uses now; empty when offline }

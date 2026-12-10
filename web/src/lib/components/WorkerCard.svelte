@@ -70,7 +70,8 @@
     <strong>{worker.name}</strong>
     <span class="badge" class:live={worker.online}>{worker.online ? "Connected" : "Offline"}</span>
     {#if worker.online}
-      <span class="muted">{worker.encoder} · {worker.active} converting</span>
+      <span class="muted">{worker.arch} · {worker.encoder} · {worker.active} converting</span>
+      {#if worker.speech}<span class="badge live">Speech</span>{/if}
     {:else if worker.lastSeen}
       <span class="muted">last seen {ago(worker.lastSeen)}</span>
     {/if}

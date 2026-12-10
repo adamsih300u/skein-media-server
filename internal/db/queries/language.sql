@@ -14,7 +14,7 @@ ON CONFLICT (item_id) DO UPDATE SET
 WHERE language_jobs.state = 'failed';
 
 -- name: ListLanguageJobs :many
-SELECT j.item_id, j.state, j.progress, j.error, j.no_subtitles,
+SELECT j.item_id, j.state, j.progress, j.error, j.no_subtitles, j.node,
        (j.state = 'done' AND j.source_size IS DISTINCT FROM coalesce(i.size_bytes, 0))::boolean AS stale,
        i.name, i.kind, i.index_number, i.parent_index_number,
        coalesce(s.name, '')::text AS series_name
@@ -26,7 +26,7 @@ ORDER BY (j.state <> 'running'), (j.state <> 'queued'),
 
 -- name: ClaimLanguageJob :one
 -- A job whose worker stopped is taken again. A replaced file is heard again.
-UPDATE language_jobs j SET state = 'running', attempt = j.attempt + 1, progress = 0, error = '', heartbeat_at = now()
+UPDATE language_jobs j SET state = 'running', attempt = j.attempt + 1, progress = 0, error = '', node = '', heartbeat_at = now()
 WHERE j.item_id = (
     SELECT q.item_id FROM language_jobs q JOIN items i ON i.id = q.item_id
     WHERE q.state = 'queued'
@@ -41,13 +41,23 @@ RETURNING j.item_id, j.attempt, j.heard, j.source_size;
 UPDATE language_jobs SET progress = @progress, heartbeat_at = now()
 WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
 
+-- name: SetLanguageNode :exec
+-- The machine that hears the title, for the admin to see.
+UPDATE language_jobs SET node = @node
+WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
+
+-- name: ReleaseLanguageJob :exec
+-- The engine went away, not the title: keep the words and wait for another turn.
+UPDATE language_jobs SET state = 'queued', node = '', progress = 0, heard = @heard, source_size = @source_size
+WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
+
 -- name: SaveLanguageHeard :exec
 -- What is heard so far, so a restart carries on from there.
 UPDATE language_jobs SET heard = @heard, source_size = @source_size
 WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
 
 -- name: FinishLanguageJob :exec
-UPDATE language_jobs SET state = @state, error = @error, progress = 100, source_size = @source_size,
+UPDATE language_jobs SET state = @state, error = @error, progress = 100, source_size = @source_size, node = '',
     heard = @heard, lines = @lines, no_subtitles = (@lines::jsonb = '[]'::jsonb), unmuted = '{}', muted_lines = '{}', finished_at = now()
 WHERE item_id = @item_id AND attempt = @attempt AND state = 'running';
 

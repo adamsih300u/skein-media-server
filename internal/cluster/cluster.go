@@ -22,6 +22,7 @@ const (
 	StatusPath   = "/cluster/v1/status"
 	ConfigPath   = "/cluster/v1/config"
 	ReportPath   = "/cluster/v1/report"
+	HearPath     = "/cluster/v1/hear" // speech analysis for the language filter (ADR 0049)
 
 	// NameHeader carries the name a worker asks to be listed under.
 	NameHeader = "X-Skein-Worker"
@@ -55,6 +56,8 @@ type Config struct {
 type Status struct {
 	Encoder string `json:"encoder"`
 	Active  int    `json:"active"` // sessions it holds now
+	Arch    string `json:"arch"`   // CPU architecture, such as amd64
+	Speech  bool   `json:"speech"` // a speech engine answers beside the worker
 }
 
 // bearer returns the key in an Authorization header.

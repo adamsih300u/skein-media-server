@@ -1462,7 +1462,7 @@ type LanguageCategory string
 type LanguageFilter struct {
 	Settings LanguageSettings `json:"settings"`
 
-	// SpeechReady The speech service answers
+	// SpeechReady A speech engine answers: on this server or on a worker that is free
 	SpeechReady bool            `json:"speechReady"`
 	Titles      []LanguageTitle `json:"titles"`
 }
@@ -1528,6 +1528,9 @@ type LanguageTitle struct {
 
 	// NoSubtitles No English text subtitles. Only the speech engine finds words.
 	NoSubtitles bool `json:"noSubtitles"`
+
+	// Node Name of the machine that hears the title now; empty unless the title is running
+	Node string `json:"node"`
 
 	// Progress Percent done while running
 	Progress int           `json:"progress"`
@@ -2518,6 +2521,9 @@ type Worker struct {
 	// Active Videos the worker is converting now
 	Active int `json:"active"`
 
+	// Arch CPU architecture, such as amd64 or arm64; empty when offline
+	Arch string `json:"arch"`
+
 	// ConnectedAt Absent when offline
 	ConnectedAt *time.Time `json:"connectedAt,omitempty"`
 
@@ -2535,6 +2541,9 @@ type Worker struct {
 	Online   bool             `json:"online"`
 	Report   *TranscodeReport `json:"report,omitempty"`
 	Settings WorkerSettings   `json:"settings"`
+
+	// Speech The worker has a speech engine and hears titles for the language filter
+	Speech bool `json:"speech"`
 }
 
 // WorkerList defines model for WorkerList.

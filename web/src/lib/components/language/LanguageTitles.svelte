@@ -47,7 +47,7 @@
       <li>
         <div class="row">
           <span class="name">{t.name}</span>
-          <span class="muted">{labels[t.state]}{t.state === "running" ? ` ${t.progress}%` : ""}</span>
+          <span class="muted">{labels[t.state]}{t.state === "running" ? ` ${t.progress}%` : ""}{t.state === "running" && t.node ? ` on ${t.node}` : ""}</span>
           {#if t.state === "queued"}<button onclick={() => run(() => changeLanguageTitle(t.itemId, "first"))}>Move to top</button>{/if}
           {#if t.state === "done"}
             <button onclick={() => (reviewing = reviewing === t.itemId ? null : t.itemId)}>{reviewing === t.itemId ? "Close" : "Review"}</button>

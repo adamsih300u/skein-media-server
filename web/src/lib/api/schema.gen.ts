@@ -2125,10 +2125,12 @@ export interface components {
             error: string;
             /** @description No English text subtitles. Only the speech engine finds words. */
             noSubtitles: boolean;
+            /** @description Name of the machine that hears the title now; empty unless the title is running */
+            node: string;
         };
         LanguageFilter: {
             settings: components["schemas"]["LanguageSettings"];
-            /** @description The speech service answers */
+            /** @description A speech engine answers: on this server or on a worker that is free */
             speechReady: boolean;
             titles: components["schemas"]["LanguageTitle"][];
         };
@@ -2542,6 +2544,10 @@ export interface components {
         Worker: {
             /** @description The ID the worker saved in its scratch folder */
             id: string;
+            /** @description CPU architecture, such as amd64 or arm64; empty when offline */
+            arch: string;
+            /** @description The worker has a speech engine and hears titles for the language filter */
+            speech: boolean;
             /** @description The host name the worker gave */
             name: string;
             online: boolean;

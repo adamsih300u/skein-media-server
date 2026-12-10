@@ -49,7 +49,7 @@ func (q *Queries) BeatLanguageJob(ctx context.Context, arg BeatLanguageJobParams
 }
 
 const claimLanguageJob = `-- name: ClaimLanguageJob :one
-UPDATE language_jobs j SET state = 'running', attempt = j.attempt + 1, progress = 0, error = '', heartbeat_at = now()
+UPDATE language_jobs j SET state = 'running', attempt = j.attempt + 1, progress = 0, error = '', node = '', heartbeat_at = now()
 WHERE j.item_id = (
     SELECT q.item_id FROM language_jobs q JOIN items i ON i.id = q.item_id
     WHERE q.state = 'queued'
@@ -93,7 +93,7 @@ func (q *Queries) DeleteLanguageJob(ctx context.Context, itemID uuid.UUID) (int6
 }
 
 const finishLanguageJob = `-- name: FinishLanguageJob :exec
-UPDATE language_jobs SET state = $1, error = $2, progress = 100, source_size = $3,
+UPDATE language_jobs SET state = $1, error = $2, progress = 100, source_size = $3, node = '',
     heard = $4, lines = $5, no_subtitles = ($5::jsonb = '[]'::jsonb), unmuted = '{}', muted_lines = '{}', finished_at = now()
 WHERE item_id = $6 AND attempt = $7 AND state = 'running'
 `
@@ -136,7 +136,7 @@ func (q *Queries) FlagLanguageSubtitles(ctx context.Context, arg FlagLanguageSub
 }
 
 const getLanguageJob = `-- name: GetLanguageJob :one
-SELECT j.item_id, j.state, j.position, j.attempt, j.progress, j.error, j.source_size, j.heard, j.lines, j.unmuted, j.muted_lines, j.created_at, j.heartbeat_at, j.finished_at, j.no_subtitles, coalesce(i.size_bytes, 0)::bigint AS size_now
+SELECT j.item_id, j.state, j.position, j.attempt, j.progress, j.error, j.source_size, j.heard, j.lines, j.unmuted, j.muted_lines, j.created_at, j.heartbeat_at, j.finished_at, j.no_subtitles, j.node, coalesce(i.size_bytes, 0)::bigint AS size_now
 FROM language_jobs j JOIN items i ON i.id = j.item_id WHERE j.item_id = $1
 `
 
@@ -156,6 +156,7 @@ type GetLanguageJobRow struct {
 	HeartbeatAt *time.Time
 	FinishedAt  *time.Time
 	NoSubtitles bool
+	Node        string
 	SizeNow     int64
 }
 
@@ -178,13 +179,14 @@ func (q *Queries) GetLanguageJob(ctx context.Context, itemID uuid.UUID) (GetLang
 		&i.HeartbeatAt,
 		&i.FinishedAt,
 		&i.NoSubtitles,
+		&i.Node,
 		&i.SizeNow,
 	)
 	return i, err
 }
 
 const listLanguageJobs = `-- name: ListLanguageJobs :many
-SELECT j.item_id, j.state, j.progress, j.error, j.no_subtitles,
+SELECT j.item_id, j.state, j.progress, j.error, j.no_subtitles, j.node,
        (j.state = 'done' AND j.source_size IS DISTINCT FROM coalesce(i.size_bytes, 0))::boolean AS stale,
        i.name, i.kind, i.index_number, i.parent_index_number,
        coalesce(s.name, '')::text AS series_name
@@ -201,6 +203,7 @@ type ListLanguageJobsRow struct {
 	Progress          int32
 	Error             string
 	NoSubtitles       bool
+	Node              string
 	Stale             bool
 	Name              string
 	Kind              media.ItemKind
@@ -224,6 +227,7 @@ func (q *Queries) ListLanguageJobs(ctx context.Context) ([]ListLanguageJobsRow, 
 			&i.Progress,
 			&i.Error,
 			&i.NoSubtitles,
+			&i.Node,
 			&i.Stale,
 			&i.Name,
 			&i.Kind,
@@ -318,6 +322,29 @@ func (q *Queries) QueueLanguageJobs(ctx context.Context, itemID uuid.UUID) (int6
 	return result.RowsAffected(), nil
 }
 
+const releaseLanguageJob = `-- name: ReleaseLanguageJob :exec
+UPDATE language_jobs SET state = 'queued', node = '', progress = 0, heard = $1, source_size = $2
+WHERE item_id = $3 AND attempt = $4 AND state = 'running'
+`
+
+type ReleaseLanguageJobParams struct {
+	Heard      []byte
+	SourceSize int64
+	ItemID     uuid.UUID
+	Attempt    int32
+}
+
+// The engine went away, not the title: keep the words and wait for another turn.
+func (q *Queries) ReleaseLanguageJob(ctx context.Context, arg ReleaseLanguageJobParams) error {
+	_, err := q.db.Exec(ctx, releaseLanguageJob,
+		arg.Heard,
+		arg.SourceSize,
+		arg.ItemID,
+		arg.Attempt,
+	)
+	return err
+}
+
 const restartLanguageJob = `-- name: RestartLanguageJob :execrows
 UPDATE language_jobs SET state = 'queued', error = '', progress = 0, attempt = attempt + 1, heard = '[]',
     position = nextval('language_queue_order')
@@ -352,6 +379,23 @@ func (q *Queries) SaveLanguageHeard(ctx context.Context, arg SaveLanguageHeardPa
 		arg.ItemID,
 		arg.Attempt,
 	)
+	return err
+}
+
+const setLanguageNode = `-- name: SetLanguageNode :exec
+UPDATE language_jobs SET node = $1
+WHERE item_id = $2 AND attempt = $3 AND state = 'running'
+`
+
+type SetLanguageNodeParams struct {
+	Node    string
+	ItemID  uuid.UUID
+	Attempt int32
+}
+
+// The machine that hears the title, for the admin to see.
+func (q *Queries) SetLanguageNode(ctx context.Context, arg SetLanguageNodeParams) error {
+	_, err := q.db.Exec(ctx, setLanguageNode, arg.Node, arg.ItemID, arg.Attempt)
 	return err
 }
 

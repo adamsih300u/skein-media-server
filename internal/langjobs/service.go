@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/langfilter"
 )
 
@@ -23,13 +24,19 @@ var ErrNotFound = errors.New("no such title in the language filter")
 // callers check that the user may do what they ask.
 type Service struct {
 	q *dbq.Queries
-	// Speech is the speech engine; nil when no address is configured.
-	Speech *Speech
+	// Engine hears the titles (ADR 0049); nil when there is none. Set it
+	// before the worker starts.
+	Engine hear.Engine
 }
 
-// New returns a Service.
-func New(pool *pgxpool.Pool, speech *Speech) *Service {
-	return &Service{q: dbq.New(pool), Speech: speech}
+// New returns a Service. The engine may be nil.
+func New(pool *pgxpool.Pool, engine hear.Engine) *Service {
+	return &Service{q: dbq.New(pool), Engine: engine}
+}
+
+// SpeechReady says whether an engine can hear a title now.
+func (s *Service) SpeechReady(ctx context.Context) bool {
+	return s.Engine != nil && s.Engine.Ready(ctx)
 }
 
 // Mark says what the filter does for one user and title.

@@ -79,6 +79,24 @@ jobs:
           path: ${{ runner.temp }}/digest
           retention-days: 1
 
+  # The speech engine runs beside a worker that offers speech (ADR 0049).
+  speech:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: .github/scripts/registry-login.sh
+      - name: Build and push
+        run: .github/scripts/build-speech.sh
+
   # Tags move only once every image built.
   publish:
     needs: build

@@ -3,11 +3,13 @@ package main
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"sync/atomic"
 	"time"
 
 	"github.com/adamsih300u/skein/internal/cluster"
 	"github.com/adamsih300u/skein/internal/config"
+	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -46,9 +48,17 @@ func runWorker(ctx context.Context, cfg config.Config) error {
 	if err != nil {
 		return fmt.Errorf("set SKEIN_SERVER_NAME to a name for this worker: %w", err)
 	}
+	// A worker with a speech engine beside it hears titles for the language filter (ADR 0049).
+	var speech hear.Engine
+	if cfg.SpeechURL != "" {
+		speech = hear.Local{
+			FFmpeg: cfg.FFmpeg, Scratch: filepath.Join(cfg.DataDir, "language"),
+			Speech: hear.NewSpeech(cfg.SpeechURL), Node: cfg.ServerName,
+		}
+	}
 	cluster.Dialer{
 		APIURL: cfg.APIURL, Key: cfg.APIKey, Name: cfg.ServerName, ID: id,
-		Handler: cluster.Handler(tc, tc, enc.Get, onConfig),
+		Handler: cluster.Handler(tc, tc, speech, enc.Get, onConfig),
 	}.Run(ctx)
 	return nil
 }

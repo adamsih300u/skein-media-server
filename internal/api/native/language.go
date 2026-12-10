@@ -26,12 +26,12 @@ func (s *Server) GetLanguageFilter(ctx context.Context, _ apitypes.GetLanguageFi
 		return nil, err
 	}
 	out := apitypes.GetLanguageFilter200JSONResponse{
-		Settings: languageSettings(set), SpeechReady: s.Language.Speech.Ready(ctx),
+		Settings: languageSettings(set), SpeechReady: s.Language.SpeechReady(ctx),
 		Titles: make([]apitypes.LanguageTitle, len(jobs)),
 	}
 	for i, j := range jobs {
 		out.Titles[i] = apitypes.LanguageTitle{ItemId: j.ItemID, Name: languageName(j), State: languageState(j),
-			Progress: int(j.Progress), Error: j.Error, NoSubtitles: j.NoSubtitles}
+			Progress: int(j.Progress), Error: j.Error, NoSubtitles: j.NoSubtitles, Node: j.Node}
 	}
 	return out, nil
 }

@@ -32,6 +32,7 @@ func (s *Server) ListWorkers(ctx context.Context, _ apitypes.ListWorkersRequestO
 func workerBody(w cluster.Seen) apitypes.Worker {
 	out := apitypes.Worker{
 		Id: w.ID, Name: w.Name, Online: w.Online, Encoder: w.Status.Encoder, Active: w.Status.Active,
+		Arch: w.Status.Arch, Speech: w.Status.Speech,
 		Settings: settingsBody(w.Override),
 	}
 	if w.Online {

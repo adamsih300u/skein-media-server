@@ -22,6 +22,7 @@ import (
 	"github.com/adamsih300u/skein/internal/config"
 	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/history"
 	"github.com/adamsih300u/skein/internal/httpserver"
 	"github.com/adamsih300u/skein/internal/hwenc"
@@ -91,9 +92,12 @@ func run() error {
 		}
 		go artwork.NewWorker(pool, ref).Run(ctx)
 	}
-	language := langjobs.New(pool, langjobs.NewSpeech(cfg.SpeechURL))
+	ownSpeech := hear.Local{
+		FFmpeg: cfg.FFmpeg, Scratch: filepath.Join(cfg.DataDir, "language"),
+		Speech: hear.NewSpeech(cfg.SpeechURL), Node: cfg.ServerName,
+	}
+	language := langjobs.New(pool, ownSpeech)
 	if cfg.Roles.Has(roles.Scanner) {
-		go langjobs.NewWorker(language, cfg.FFmpeg, cfg.DataDir).Run(ctx)
 		sc := scanner.New(pool, scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
 		go sc.Run(ctx)
 		go tagwrite.NewWorker(pool, cfg.FFmpeg, sc).Run(ctx)
@@ -136,8 +140,13 @@ func run() error {
 			local = tc
 		}
 		sessions, clusterConnect, roster = cluster.NewRouter(workers, local), workers, workers
+		// Workers with speech hear titles first; this server's engine is the fallback (ADR 0049).
+		language.Engine = cluster.Hearer{Pool: workers, Local: ownSpeech}
 	} else if tc != nil {
 		sessions = tc
+	}
+	if cfg.Roles.Has(roles.Scanner) {
+		go langjobs.NewWorker(language, cfg.FFmpeg).Run(ctx)
 	}
 
 	tv := livetv.New(pool)

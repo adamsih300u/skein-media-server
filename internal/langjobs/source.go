@@ -1,14 +1,13 @@
 package langjobs
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/langfilter"
 	"github.com/adamsih300u/skein/internal/media"
 )
@@ -55,31 +54,20 @@ func subtitleLines(ctx context.Context, ffmpeg, path string, streams media.Strea
 	if !ok {
 		return nil, nil
 	}
-	out, err := run(ctx, ffmpeg, "-i", best.input, "-map", "0:"+strconv.Itoa(best.index), "-f", "webvtt", "-")
+	out, err := hear.RunFFmpeg(ctx, ffmpeg, "-i", best.input, "-map", "0:"+strconv.Itoa(best.index), "-f", "webvtt", "-")
 	if err != nil {
 		return nil, fmt.Errorf("could not read the subtitles: %w", err)
 	}
 	return langfilter.ParseWebVTT(out), nil
 }
 
-// extract writes the speech to out as 16 kHz mono samples on the file's own
-// clock. In surround sound the dialogue is on the centre channel, so only that
-// is heard, away from the music and effects.
-func extract(ctx context.Context, ffmpeg, path, out string, streams media.Streams) error {
+// request says which audio of the file to hear.
+func request(path string, streams media.Streams) (hear.Request, error) {
 	audio, ok := speechTrack(streams)
 	if !ok {
-		return fmt.Errorf("the file has no audio")
+		return hear.Request{}, fmt.Errorf("the file has no audio")
 	}
-	filter := "aresample=16000:async=1:first_pts=0"
-	if audio.Channels >= 5 {
-		filter = "pan=mono|c0=FC," + filter
-	}
-	_, err := run(ctx, ffmpeg, "-y", "-i", path, "-map", "0:"+strconv.Itoa(audio.Index),
-		"-af", filter, "-ac", "1", "-f", "s16le", out)
-	if err != nil {
-		return fmt.Errorf("could not read the audio: %w", err)
-	}
-	return nil
+	return hear.Request{Path: path, AudioIndex: audio.Index, Surround: audio.Channels >= 5}, nil
 }
 
 // speechTrack is the default English audio, else the first English one.
@@ -94,15 +82,4 @@ func speechTrack(streams media.Streams) (media.Stream, bool) {
 		}
 	}
 	return primary, true
-}
-
-func run(ctx context.Context, ffmpeg string, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, ffmpeg, append([]string{"-nostdin", "-hide_banner", "-loglevel", "error"}, args...)...)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
-	}
-	return out, nil
 }
