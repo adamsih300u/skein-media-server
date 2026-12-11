@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ItemDetail } from "../lib/api/client";
+  import type { Item, ItemDetail } from "../lib/api/client";
   import { getItem, listItems } from "../lib/api/endpoints";
   import { createParty } from "../lib/api/partyEndpoints";
   import { books } from "../lib/books/engine.svelte";
@@ -55,6 +55,11 @@
   function closePlayer(): void {
     playing = null;
     reload();
+  }
+
+  // Moves straight on to the following episode, from its start.
+  function playNext(next: Item): void {
+    playing = { id: next.id, name: next.name, detail: episodeCode(next), logo: imageUrl(next, "logo", 600), extra: false, fromStart: true };
   }
 
   function play(fromStart: boolean): void {
@@ -122,7 +127,7 @@
   {/if}
   {#if playing}
     {#key playing}
-      <Player id={playing.id} name={playing.name} detail={playing.detail} logo={playing.logo} fromStart={playing.fromStart} onclose={closePlayer} />
+      <Player id={playing.id} name={playing.name} detail={playing.detail} logo={playing.logo} fromStart={playing.fromStart} onnext={playing.extra ? undefined : playNext} onclose={closePlayer} />
     {/key}
   {/if}
 </main>

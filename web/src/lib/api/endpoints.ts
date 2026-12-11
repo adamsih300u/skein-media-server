@@ -12,6 +12,7 @@ import {
   type Appearance,
   type AppearanceSettings,
   type Extra,
+  type Item,
   type ItemDetail,
   type ContinuePage,
   type ItemPage,
@@ -172,6 +173,12 @@ export const listChapters = async (id: string): Promise<Chapter[]> =>
 /** Where the intro and the credits are; a span is missing when none was found. */
 export const getMarkers = async (id: string): Promise<Markers> =>
   unwrap(await api.GET("/items/{id}/markers", { params: { path: { id } } }));
+
+/** The episode that plays after this one; undefined after the last. */
+export async function getFollowingEpisode(id: string): Promise<Item | undefined> {
+  const page = unwrap(await api.GET("/items/{id}/next", { params: { path: { id } } }));
+  return page.items[0];
+}
 
 /** The layout of a title's scrub-bar preview sheets; rejects when it has none. */
 export const getTrickplay = async (id: string): Promise<Trickplay> =>

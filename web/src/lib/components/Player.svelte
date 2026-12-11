@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { ApiError, withStreamToken, type Chapter, type Markers, type PlaybackPlan } from "../api/client";
+  import { ApiError, withStreamToken, type Chapter, type Item, type Markers, type PlaybackPlan } from "../api/client";
   import { TrickplayFrames } from "../playback/trickplay";
-  import { getMarkers, getSubtitle, listChapters, planPlayback, setCaptionsPreference } from "../api/endpoints";
+  import { getFollowingEpisode, getMarkers, getSubtitle, listChapters, planPlayback, setCaptionsPreference } from "../api/endpoints";
   import { browserCapabilities } from "../playback/capabilities";
   import { PlayerController } from "../playback/controller.svelte";
   import { explain } from "../playback/explain";
@@ -18,6 +18,7 @@
   import CaptionLayer from "./CaptionLayer.svelte";
   import ControlBar from "./ControlBar.svelte";
   import GestureLayer from "./GestureLayer.svelte";
+  import NextEpisode from "./NextEpisode.svelte";
   import SkipIntro from "./SkipIntro.svelte";
   import StatsOverlay from "./StatsOverlay.svelte";
 
@@ -32,9 +33,11 @@
     fromStart?: boolean;
     /** A watch-together room to follow; the room, not the resume point, decides where to start. */
     party?: string | undefined;
+    /** Plays the episode that follows; without it the player offers no Next episode button. */
+    onnext?: ((item: Item) => void) | undefined;
     onclose: () => void;
   }
-  const { id, name, detail, logo, fromStart = false, party, onclose }: Props = $props();
+  const { id, name, detail, logo, fromStart = false, party, onnext, onclose }: Props = $props();
 
   const room = $derived(party ? new PartySession(party) : undefined);
   $effect(() => {
@@ -162,6 +165,21 @@
       (m) => live && (markers = m),
       () => {},
     );
+    return () => {
+      live = false;
+    };
+  });
+
+  // The next episode is optional too: after the last one there is no button.
+  let following = $state<Item | undefined>();
+  $effect(() => {
+    let live = true;
+    following = undefined;
+    if (onnext)
+      getFollowingEpisode(id).then(
+        (n) => live && (following = n),
+        () => {},
+      );
     return () => {
       live = false;
     };
@@ -320,6 +338,9 @@
     onclose={() => dialog?.close()}
   />
   <SkipIntro {ctl} intro={markers.intro} awake={idle.awake || ctl.paused} />
+  {#if onnext}
+    <NextEpisode {ctl} credits={markers.credits} next={following} awake={idle.awake || ctl.paused} {onnext} />
+  {/if}
   {#if room}
     <p class="room" class:idle={!idle.awake && !ctl.paused}>
       {#if room.status === "closed"}{room.error}{:else if room.state}Watching together: {room.state.members.join(", ")}{:else}Joining the room&hellip;{/if}
