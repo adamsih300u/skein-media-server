@@ -2081,6 +2081,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/trickplay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The scrub-bar preview sheets of a movie or episode
+         * @description A worker cuts one frame every intervalMs. Frame n sits in sheet floor(n / (columns * rows)), at column n % columns and row floor(n / columns) % rows. Fetch a sheet from the sheet route. A title with no sheets yet answers 404: show no preview.
+         */
+        get: operations["getTrickplay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/trickplay/{sheet}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One preview sheet, a JPEG */
+        get: operations["getTrickplaySheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trickplay-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The trickplay queue and the space the sheets use (admin) */
+        get: operations["getTrickplayJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/marker-jobs": {
         parameters: {
             query?: never;
@@ -2583,6 +2637,49 @@ export interface components {
             /** @description Name of the machine that runs the step; empty unless the title is running */
             node: string;
             error: string;
+        };
+        Trickplay: {
+            /** @description Time between two frames */
+            intervalMs: number;
+            /** @description Width of one frame in pixels */
+            width: number;
+            /** @description Height of one frame in pixels */
+            height: number;
+            /** @description Frames across one sheet */
+            columns: number;
+            /** @description Frames down one sheet */
+            rows: number;
+            /** @description Frames in the title */
+            frames: number;
+            /** @description Sheets in the title; fetch 0 to sheets - 1 */
+            sheets: number;
+        };
+        TrickplayRunning: {
+            /** Format: uuid */
+            itemId: string;
+            /** @description Title; an episode includes its series and number */
+            name: string;
+            /** @description The machine that cuts it */
+            node: string;
+        };
+        TrickplayJobs: {
+            /** Format: int64 */
+            queued: number;
+            /** Format: int64 */
+            running: number;
+            /** Format: int64 */
+            done: number;
+            /** Format: int64 */
+            failed: number;
+            /**
+             * Format: int64
+             * @description Space the sheets use in the derived store
+             */
+            storedBytes: number;
+            /** @description The disk has under 20 GB left, so no title is cut. Free space or move the derived directory. */
+            lowSpace: boolean;
+            /** @description Titles being cut now */
+            jobs: components["schemas"]["TrickplayRunning"][];
         };
         MarkerJobs: {
             /** Format: int64 */
@@ -8184,6 +8281,77 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    getTrickplay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trickplay"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getTrickplaySheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sheet: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getTrickplayJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickplayJobs"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     getMarkerJobs: {

@@ -60,5 +60,6 @@
 | 0056 | A remote scanner works through the API | Accepted |
 | 0057 | Marker jobs, intro matching and the analysis slot | Accepted |
 | 0058 | The server draws the Continue watching card | Accepted |
+| 0059 | Separate cache and derived stores, and trickplay on workers | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

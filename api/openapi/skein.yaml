@@ -2316,6 +2316,52 @@ paths:
               schema: { $ref: "#/components/schemas/Markers" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/trickplay:
+    get:
+      operationId: getTrickplay
+      summary: The scrub-bar preview sheets of a movie or episode
+      description: >
+        A worker cuts one frame every intervalMs. Frame n sits in sheet
+        floor(n / (columns * rows)), at column n % columns and row
+        floor(n / columns) % rows. Fetch a sheet from the sheet route. A title
+        with no sheets yet answers 404: show no preview.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Trickplay" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/trickplay/{sheet}:
+    get:
+      operationId: getTrickplaySheet
+      summary: One preview sheet, a JPEG
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: sheet, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: The sheet
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /trickplay-jobs:
+    get:
+      operationId: getTrickplayJobs
+      summary: The trickplay queue and the space the sheets use (admin)
+      responses:
+        "200":
+          description: Current state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrickplayJobs" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /marker-jobs:
     get:
       operationId: getMarkerJobs
@@ -2848,6 +2894,35 @@ components:
         step: { type: string, enum: ["", fingerprint, credits], description: What the machine does now; empty unless the title is running }
         node: { type: string, description: Name of the machine that runs the step; empty unless the title is running }
         error: { type: string }
+    Trickplay:
+      type: object
+      required: [intervalMs, width, height, columns, rows, frames, sheets]
+      properties:
+        intervalMs: { type: integer, description: Time between two frames }
+        width: { type: integer, description: Width of one frame in pixels }
+        height: { type: integer, description: Height of one frame in pixels }
+        columns: { type: integer, description: Frames across one sheet }
+        rows: { type: integer, description: Frames down one sheet }
+        frames: { type: integer, description: Frames in the title }
+        sheets: { type: integer, description: Sheets in the title; fetch 0 to sheets - 1 }
+    TrickplayRunning:
+      type: object
+      required: [itemId, name, node]
+      properties:
+        itemId: { type: string, format: uuid }
+        name: { type: string, description: "Title; an episode includes its series and number" }
+        node: { type: string, description: The machine that cuts it }
+    TrickplayJobs:
+      type: object
+      required: [queued, running, done, failed, storedBytes, lowSpace, jobs]
+      properties:
+        queued: { type: integer, format: int64 }
+        running: { type: integer, format: int64 }
+        done: { type: integer, format: int64 }
+        failed: { type: integer, format: int64 }
+        storedBytes: { type: integer, format: int64, description: Space the sheets use in the derived store }
+        lowSpace: { type: boolean, description: "The disk has under 20 GB left, so no title is cut. Free space or move the derived directory." }
+        jobs: { type: array, items: { $ref: "#/components/schemas/TrickplayRunning" }, description: Titles being cut now }
     MarkerJobs:
       type: object
       required: [queued, running, done, failed, jobs]

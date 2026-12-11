@@ -26,6 +26,8 @@ import {
   type Bookmark,
   type Chapter,
   type MarkerJobs,
+  type Trickplay,
+  type TrickplayJobs,
   type Markers,
   type AccountPatch,
   type NewAccount,
@@ -170,6 +172,17 @@ export const listChapters = async (id: string): Promise<Chapter[]> =>
 /** Where the intro and the credits are; a span is missing when none was found. */
 export const getMarkers = async (id: string): Promise<Markers> =>
   unwrap(await api.GET("/items/{id}/markers", { params: { path: { id } } }));
+
+/** The layout of a title's scrub-bar preview sheets; rejects when it has none. */
+export const getTrickplay = async (id: string): Promise<Trickplay> =>
+  unwrap(await api.GET("/items/{id}/trickplay", { params: { path: { id } } }));
+
+/** One preview sheet, a JPEG. */
+export const getTrickplaySheet = async (id: string, sheet: number): Promise<Blob> =>
+  unwrap(await api.GET("/items/{id}/trickplay/{sheet}", { params: { path: { id, sheet } }, parseAs: "blob" }));
+
+/** The trickplay queue and the space the sheets use (admin). */
+export const getTrickplayJobs = async (): Promise<TrickplayJobs> => unwrap(await api.GET("/trickplay-jobs"));
 
 /** The marker queue and the machine that runs each title (admin). */
 export const getMarkerJobs = async (): Promise<MarkerJobs> => unwrap(await api.GET("/marker-jobs"));

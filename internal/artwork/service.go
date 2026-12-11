@@ -40,10 +40,10 @@ type Service struct {
 	posters  *posterCache
 }
 
-// NewService serves images, caching resized copies under dataDir/cache/images.
-func NewService(pool *pgxpool.Pool, dataDir string) *Service {
+// NewService serves images, caching resized copies under cacheRoot/images (ADR 0059).
+func NewService(pool *pgxpool.Pool, cacheRoot string) *Service {
 	return &Service{
-		pool: pool, q: dbq.New(pool), cacheDir: filepath.Join(dataDir, "cache", "images"),
+		pool: pool, q: dbq.New(pool), cacheDir: filepath.Join(cacheRoot, "images"),
 		slots: make(chan struct{}, runtime.NumCPU()), posters: newPosterCache(),
 	}
 }

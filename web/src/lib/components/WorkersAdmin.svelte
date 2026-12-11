@@ -3,6 +3,7 @@
   import { listWorkers } from "../api/endpoints";
   import ApiKeysPanel from "./ApiKeysPanel.svelte";
   import MarkerQueue from "./MarkerQueue.svelte";
+  import TrickplayQueue from "./TrickplayQueue.svelte";
   import WorkerCard from "./WorkerCard.svelte";
 
   let list = $state<WorkerList | null>(null);
@@ -48,6 +49,7 @@
 {/if}
 
 <MarkerQueue />
+<TrickplayQueue />
 
 <h3>Worker keys</h3>
 <p class="muted">Set <code>SKEIN_API_URL</code> to this server's address and <code>SKEIN_API_KEY</code> to a key below. Set <code>SKEIN_TARGET=scanner</code> to make a worker scan libraries too. Revoke a key to disconnect its workers.</p>

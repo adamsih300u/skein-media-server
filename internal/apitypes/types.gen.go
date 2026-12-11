@@ -3124,6 +3124,58 @@ type TranscodeSettingsView struct {
 	Settings       TranscodeSettings `json:"settings"`
 }
 
+// Trickplay defines model for Trickplay.
+type Trickplay struct {
+	// Columns Frames across one sheet
+	Columns int `json:"columns"`
+
+	// Frames Frames in the title
+	Frames int `json:"frames"`
+
+	// Height Height of one frame in pixels
+	Height int `json:"height"`
+
+	// IntervalMs Time between two frames
+	IntervalMs int `json:"intervalMs"`
+
+	// Rows Frames down one sheet
+	Rows int `json:"rows"`
+
+	// Sheets Sheets in the title; fetch 0 to sheets - 1
+	Sheets int `json:"sheets"`
+
+	// Width Width of one frame in pixels
+	Width int `json:"width"`
+}
+
+// TrickplayJobs defines model for TrickplayJobs.
+type TrickplayJobs struct {
+	Done   int64 `json:"done"`
+	Failed int64 `json:"failed"`
+
+	// Jobs Titles being cut now
+	Jobs []TrickplayRunning `json:"jobs"`
+
+	// LowSpace The disk has under 20 GB left, so no title is cut. Free space or move the derived directory.
+	LowSpace bool  `json:"lowSpace"`
+	Queued   int64 `json:"queued"`
+	Running  int64 `json:"running"`
+
+	// StoredBytes Space the sheets use in the derived store
+	StoredBytes int64 `json:"storedBytes"`
+}
+
+// TrickplayRunning defines model for TrickplayRunning.
+type TrickplayRunning struct {
+	ItemId openapi_types.UUID `json:"itemId"`
+
+	// Name Title; an episode includes its series and number
+	Name string `json:"name"`
+
+	// Node The machine that cuts it
+	Node string `json:"node"`
+}
+
 // User defines model for User.
 type User struct {
 	Id      openapi_types.UUID `json:"id"`
@@ -3897,6 +3949,12 @@ type ServerInterface interface {
 	// GetSubtitle One text subtitle track
 	// (GET /items/{id}/subtitles/{index})
 	GetSubtitle(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, index int, params GetSubtitleParams)
+	// GetTrickplay The scrub-bar preview sheets of a movie or episode
+	// (GET /items/{id}/trickplay)
+	GetTrickplay(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetTrickplaySheet One preview sheet, a JPEG
+	// (GET /items/{id}/trickplay/{sheet})
+	GetTrickplaySheet(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, sheet int)
 	// GetLanguageFilter The language filter's word list, queue and speech service (admin)
 	// (GET /language-filter)
 	GetLanguageFilter(w http.ResponseWriter, r *http.Request)
@@ -4194,6 +4252,9 @@ type ServerInterface interface {
 	// SetTranscodeSettings Change how this server converts video (admin)
 	// (PUT /transcode/settings)
 	SetTranscodeSettings(w http.ResponseWriter, r *http.Request)
+	// GetTrickplayJobs The trickplay queue and the space the sheets use (admin)
+	// (GET /trickplay-jobs)
+	GetTrickplayJobs(w http.ResponseWriter, r *http.Request)
 	// ListUsers Every account with its library access (admin)
 	// (GET /users)
 	ListUsers(w http.ResponseWriter, r *http.Request)
@@ -6075,6 +6136,67 @@ func (siw *ServerInterfaceWrapper) GetSubtitle(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetSubtitle(w, r, id, index, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTrickplay operation middleware
+func (siw *ServerInterfaceWrapper) GetTrickplay(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTrickplay(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTrickplaySheet operation middleware
+func (siw *ServerInterfaceWrapper) GetTrickplaySheet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "sheet" -------------
+	var sheet int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sheet", r.PathValue("sheet"), &sheet, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sheet", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTrickplaySheet(w, r, id, sheet)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8514,6 +8636,20 @@ func (siw *ServerInterfaceWrapper) SetTranscodeSettings(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetTrickplayJobs operation middleware
+func (siw *ServerInterfaceWrapper) GetTrickplayJobs(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTrickplayJobs(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListUsers operation middleware
 func (siw *ServerInterfaceWrapper) ListUsers(w http.ResponseWriter, r *http.Request) {
 
@@ -9072,6 +9208,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/card-images/{tag}", wrapper.GetCardImage)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/items/{id}/images/{kind}/lock", wrapper.SetItemImageLock)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/markers", wrapper.GetMarkers)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/trickplay", wrapper.GetTrickplay)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/trickplay/{sheet}", wrapper.GetTrickplaySheet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/trickplay-jobs", wrapper.GetTrickplayJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/marker-jobs", wrapper.GetMarkerJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/language-filter", wrapper.GetLanguageFilter)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/language-filter/settings", wrapper.SaveLanguageSettings)
@@ -12335,6 +12474,113 @@ func (response GetSubtitle401JSONResponse) VisitGetSubtitleResponse(w http.Respo
 type GetSubtitle404JSONResponse Error
 
 func (response GetSubtitle404JSONResponse) VisitGetSubtitleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrickplayRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetTrickplayResponseObject interface {
+	VisitGetTrickplayResponse(w http.ResponseWriter) error
+}
+
+type GetTrickplay200JSONResponse Trickplay
+
+func (response GetTrickplay200JSONResponse) VisitGetTrickplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrickplay401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetTrickplay401JSONResponse) VisitGetTrickplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrickplay404JSONResponse Error
+
+func (response GetTrickplay404JSONResponse) VisitGetTrickplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrickplaySheetRequestObject struct {
+	Id    openapi_types.UUID `json:"id"`
+	Sheet int                `json:"sheet"`
+}
+
+type GetTrickplaySheetResponseObject interface {
+	VisitGetTrickplaySheetResponse(w http.ResponseWriter) error
+}
+
+type GetTrickplaySheet200ImagejpegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetTrickplaySheet200ImagejpegResponse) VisitGetTrickplaySheetResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetTrickplaySheet401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetTrickplaySheet401JSONResponse) VisitGetTrickplaySheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrickplaySheet404JSONResponse Error
+
+func (response GetTrickplaySheet404JSONResponse) VisitGetTrickplaySheetResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -17491,6 +17737,55 @@ func (response SetTranscodeSettings403JSONResponse) VisitSetTranscodeSettingsRes
 	return err
 }
 
+type GetTrickplayJobsRequestObject struct {
+}
+
+type GetTrickplayJobsResponseObject interface {
+	VisitGetTrickplayJobsResponse(w http.ResponseWriter) error
+}
+
+type GetTrickplayJobs200JSONResponse TrickplayJobs
+
+func (response GetTrickplayJobs200JSONResponse) VisitGetTrickplayJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrickplayJobs401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetTrickplayJobs401JSONResponse) VisitGetTrickplayJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrickplayJobs403JSONResponse Error
+
+func (response GetTrickplayJobs403JSONResponse) VisitGetTrickplayJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListUsersRequestObject struct {
 }
 
@@ -18481,6 +18776,12 @@ type StrictServerInterface interface {
 	// GetSubtitle One text subtitle track
 	// (GET /items/{id}/subtitles/{index})
 	GetSubtitle(ctx context.Context, request GetSubtitleRequestObject) (GetSubtitleResponseObject, error)
+	// GetTrickplay The scrub-bar preview sheets of a movie or episode
+	// (GET /items/{id}/trickplay)
+	GetTrickplay(ctx context.Context, request GetTrickplayRequestObject) (GetTrickplayResponseObject, error)
+	// GetTrickplaySheet One preview sheet, a JPEG
+	// (GET /items/{id}/trickplay/{sheet})
+	GetTrickplaySheet(ctx context.Context, request GetTrickplaySheetRequestObject) (GetTrickplaySheetResponseObject, error)
 	// GetLanguageFilter The language filter's word list, queue and speech service (admin)
 	// (GET /language-filter)
 	GetLanguageFilter(ctx context.Context, request GetLanguageFilterRequestObject) (GetLanguageFilterResponseObject, error)
@@ -18778,6 +19079,9 @@ type StrictServerInterface interface {
 	// SetTranscodeSettings Change how this server converts video (admin)
 	// (PUT /transcode/settings)
 	SetTranscodeSettings(ctx context.Context, request SetTranscodeSettingsRequestObject) (SetTranscodeSettingsResponseObject, error)
+	// GetTrickplayJobs The trickplay queue and the space the sheets use (admin)
+	// (GET /trickplay-jobs)
+	GetTrickplayJobs(ctx context.Context, request GetTrickplayJobsRequestObject) (GetTrickplayJobsResponseObject, error)
 	// ListUsers Every account with its library access (admin)
 	// (GET /users)
 	ListUsers(ctx context.Context, request ListUsersRequestObject) (ListUsersResponseObject, error)
@@ -20571,6 +20875,59 @@ func (sh *strictHandler) GetSubtitle(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSubtitleResponseObject); ok {
 		if err := validResponse.VisitGetSubtitleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTrickplay operation middleware
+func (sh *strictHandler) GetTrickplay(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetTrickplayRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTrickplay(ctx, request.(GetTrickplayRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTrickplay")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTrickplayResponseObject); ok {
+		if err := validResponse.VisitGetTrickplayResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTrickplaySheet operation middleware
+func (sh *strictHandler) GetTrickplaySheet(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, sheet int) {
+	var request GetTrickplaySheetRequestObject
+
+	request.Id = id
+	request.Sheet = sheet
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTrickplaySheet(ctx, request.(GetTrickplaySheetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTrickplaySheet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTrickplaySheetResponseObject); ok {
+		if err := validResponse.VisitGetTrickplaySheetResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -23378,6 +23735,30 @@ func (sh *strictHandler) SetTranscodeSettings(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetTranscodeSettingsResponseObject); ok {
 		if err := validResponse.VisitSetTranscodeSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTrickplayJobs operation middleware
+func (sh *strictHandler) GetTrickplayJobs(w http.ResponseWriter, r *http.Request) {
+	var request GetTrickplayJobsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTrickplayJobs(ctx, request.(GetTrickplayJobsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTrickplayJobs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTrickplayJobsResponseObject); ok {
+		if err := validResponse.VisitGetTrickplayJobsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

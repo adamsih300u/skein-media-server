@@ -26,6 +26,7 @@ import (
 	"github.com/adamsih300u/skein/internal/scanstore"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
+	"github.com/adamsih300u/skein/internal/trickplay"
 )
 
 // Services is what an API surface depends on. Auth, Catalog and Art are nil
@@ -80,4 +81,6 @@ type Services struct {
 	Language *langjobs.Service
 	// Markers finds intros and credits; a nil one has found none.
 	Markers *markerjobs.Service
+	// Trickplay serves scrub-bar preview sheets; nil means none (ADR 0059).
+	Trickplay *trickplay.Service
 }

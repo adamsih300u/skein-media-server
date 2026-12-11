@@ -574,6 +574,24 @@ type TagJob struct {
 	FinishedAt  *time.Time
 }
 
+type TrickplayJob struct {
+	ItemID      uuid.UUID
+	State       string
+	Position    int64
+	Attempt     int32
+	Node        string
+	Error       string
+	SourceSize  int64
+	Sheets      int32
+	Frames      int32
+	ThumbWidth  int32
+	ThumbHeight int32
+	Bytes       int64
+	CreatedAt   time.Time
+	HeartbeatAt *time.Time
+	FinishedAt  *time.Time
+}
+
 type User struct {
 	ID                    uuid.UUID
 	Name                  string

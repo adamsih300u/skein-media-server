@@ -38,6 +38,8 @@ func (l Local) Analyse(ctx context.Context, req Request) (Reply, error) {
 		r.Fingerprint, err = l.fingerprint(ctx, req.Path)
 	case Credits:
 		r.CreditsAtMs, err = l.credits(ctx, req)
+	case Trickplay:
+		r.Sheets, err = l.trickplay(ctx, req.Path)
 	default:
 		err = fmt.Errorf("unknown marker operation %q", req.Op)
 	}

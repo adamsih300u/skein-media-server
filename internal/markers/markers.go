@@ -23,6 +23,8 @@ const (
 	Fingerprint Op = "fingerprint"
 	// Credits looks for the start of the end credits.
 	Credits Op = "credits"
+	// Trickplay cuts the scrub-bar preview sheets (ADR 0059).
+	Trickplay Op = "trickplay"
 )
 
 // Request is one operation on one file.
@@ -38,9 +40,10 @@ type Request struct {
 
 // Reply is what an operation found.
 type Reply struct {
-	Node        string `json:"node"`                  // the machine that did the work
-	Fingerprint []byte `json:"fingerprint,omitempty"` // Fingerprint: little-endian 32-bit items
-	CreditsAtMs *int64 `json:"creditsAtMs,omitempty"` // Credits: where they start; nil when none are found
+	Node        string   `json:"node"`                  // the machine that did the work
+	Fingerprint []byte   `json:"fingerprint,omitempty"` // Fingerprint: little-endian 32-bit items
+	CreditsAtMs *int64   `json:"creditsAtMs,omitempty"` // Credits: where they start; nil when none are found
+	Sheets      [][]byte `json:"sheets,omitempty"`      // Trickplay: JPEG sheets in order
 }
 
 // Engine analyses files.

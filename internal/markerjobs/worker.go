@@ -4,22 +4,15 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/joblane"
 )
 
-const (
-	idle       = 15 * time.Second
-	beat       = 10 * time.Second
-	queueEvery = 5 * time.Minute
-	// startDelay lets workers dial in before the first claim, so this server
-	// does not read files its workers would have taken.
-	startDelay = time.Minute
-)
+const beat = 10 * time.Second
 
 // Worker takes queued titles and analyses them.
 type Worker struct{ s *Service }
@@ -31,46 +24,15 @@ func NewWorker(s *Service) *Worker { return &Worker{s: s} }
 // may work at once. Each loop waits while no machine is free, so no job fails
 // for that.
 func (w *Worker) Run(ctx context.Context, loops int) {
-	go w.queue(ctx)
-	select {
-	case <-ctx.Done():
-		return
-	case <-time.After(startDelay):
-	}
-	var wg sync.WaitGroup
-	for range max(loops, 1) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for ctx.Err() == nil {
-				if w.next(ctx) {
-					continue
-				}
-				select {
-				case <-ctx.Done():
-				case <-time.After(idle):
-				}
-			}
-		}()
-	}
-	wg.Wait()
+	joblane.Lane{Fill: w.fill, Next: w.next}.Run(ctx, loops)
 }
 
-// queue adds jobs for new titles beside the loops.
-func (w *Worker) queue(ctx context.Context) {
-	tick := time.NewTicker(queueEvery)
-	defer tick.Stop()
-	for {
-		if n, err := w.s.Queue(ctx); err != nil && ctx.Err() == nil {
-			slog.Warn("markers: queueing failed", "err", err)
-		} else if n > 0 {
-			slog.Info("markers: titles queued", "count", n)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-		}
+// fill adds jobs for new titles.
+func (w *Worker) fill(ctx context.Context) {
+	if n, err := w.s.Queue(ctx); err != nil && ctx.Err() == nil {
+		slog.Warn("markers: queueing failed", "err", err)
+	} else if n > 0 {
+		slog.Info("markers: titles queued", "count", n)
 	}
 }
 

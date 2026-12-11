@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Chapter } from "../api/client";
   import { clock } from "../format";
+  import type { TrickplayFrames } from "../playback/trickplay";
+  import { framePlace } from "../playback/trickplay";
 
   // The one position bar, for video, music, books and podcasts. While it is
   // held it shows the held spot, so playback can't pull it back.
@@ -14,8 +16,10 @@
     onseek: (seconds: number) => void;
     /** The spot being dragged to, or null once let go. */
     ondrag?: (seconds: number | null) => void;
+    /** Preview frames for the title; the tip shows the frame under the pointer. */
+    frames?: TrickplayFrames | null;
   }
-  const { time, duration, buffered = 0, chapters = [], onseek, ondrag }: Props = $props();
+  const { time, duration, buffered = 0, chapters = [], onseek, ondrag, frames = null }: Props = $props();
 
   const KEY_SECONDS = 5;
   const BIG_KEY_SECONDS = 30;
@@ -65,6 +69,8 @@
   }
 
   const shown = $derived(hover ?? frac);
+  const place = $derived(frames ? framePlace(frames.layout, ms(shown)) : undefined);
+  const sheet = $derived(frames && place ? frames.sheetUrl(place.sheet) : undefined);
 </script>
 
 <!-- A slider: pointer to drag, arrows / Home / End from the keyboard. -->
@@ -93,7 +99,18 @@
   </div>
   <div class="thumb" style:left={`${frac * 100}%`}></div>
   {#if hover !== null}
-    <div class="tip" style:--x={`${shown * 100}%`}>
+    <div class="tip" style:--x={`${shown * 100}%`} style:--half={`${frames ? frames.layout.width / 2 + 8 : 48}px`}>
+      {#if frames && place && sheet}
+        {#await sheet then url}
+          <div
+            class="frame"
+            style:width={`${frames.layout.width}px`}
+            style:height={`${frames.layout.height}px`}
+            style:background-image={`url(${url})`}
+            style:background-position={`-${place.x}px -${place.y}px`}
+          ></div>
+        {/await}
+      {/if}
       {#if chapterAt(shown)}<small>{chapterAt(shown)}</small>{/if}
       <span>{clock(ms(shown))}</span>
     </div>
@@ -161,7 +178,7 @@
   .tip {
     position: absolute;
     bottom: 1.6rem;
-    left: clamp(3rem, var(--x), calc(100% - 3rem));
+    left: clamp(var(--half, 3rem), var(--x), calc(100% - var(--half, 3rem)));
     display: grid;
     gap: 0.1rem;
     padding: 0.25rem 0.6rem;
@@ -171,6 +188,11 @@
     transform: translateX(-50%);
     white-space: nowrap;
     pointer-events: none;
+  }
+  .frame {
+    border-radius: 0.3rem;
+    background-repeat: no-repeat;
+    justify-self: center;
   }
   .tip small {
     color: var(--muted);

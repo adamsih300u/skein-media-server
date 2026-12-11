@@ -15,6 +15,10 @@ services:
     environment:
       SKEIN_SERVER_NAME: skein
       SKEIN_TRANSCODE_DIR: /transcode
+      # Pictures the server redraws, and scrub previews that cost worker time
+      # to make (ADR 0059). Keep them off the config and Postgres disk.
+      SKEIN_CACHE_DIR: /cache
+      SKEIN_DERIVED_DIR: /derived
       # Default for how far past the player ffmpeg may run. Admin > Transcode
       # settings, once saved, win.
       SKEIN_TRANSCODE_AHEAD: ${SKEIN_TRANSCODE_AHEAD:-2m}
@@ -32,6 +36,8 @@ services:
       - "${SKEIN_PORT:-8096}:8096"
     volumes:
       - ${SKEIN_DATA:-./data}/config:/config
+      - ${SKEIN_CACHE:-./data/cache}:/cache
+      - ${SKEIN_DERIVED:-./data/derived}:/derived
       - ${SKEIN_MEDIA:-./data/media}:/media:ro
     # HLS segments live in memory, size-capped and shared by all viewers.
     # Raise SKEIN_TRANSCODE_SIZE on hosts with RAM to spare.

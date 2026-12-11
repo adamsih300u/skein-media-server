@@ -22,6 +22,7 @@ import (
 	"github.com/adamsih300u/skein/internal/config"
 	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/derived"
 	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/history"
 	"github.com/adamsih300u/skein/internal/httpserver"
@@ -48,6 +49,7 @@ import (
 	"github.com/adamsih300u/skein/internal/tagwrite"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
+	"github.com/adamsih300u/skein/internal/trickplay"
 	"github.com/adamsih300u/skein/internal/version"
 )
 
@@ -107,6 +109,7 @@ func run() error {
 	}
 	language := langjobs.New(pool, ownSpeech)
 	marks := markerjobs.New(pool, nil)
+	plays := trickplay.New(pool, derived.New(cfg.DerivedDir), nil)
 	var sc *scanner.Scanner
 	if cfg.Roles.Has(roles.Scanner) {
 		sc = scanner.New(scanstore.NewLocal(pool, cfg.DataDir), scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
@@ -164,6 +167,9 @@ func run() error {
 			Pool: workers, Local: markers.Serial(markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName}),
 		}
 		go markerjobs.NewWorker(marks).Run(ctx, markerLoops)
+		// Trickplay shares the same machines and the same slot (ADR 0059).
+		plays.Engine = marks.Engine
+		go trickplay.NewWorker(plays).Run(ctx, markerLoops)
 		// Workers read files for the scanner when this process runs both roles (ADR 0055).
 		if sc != nil {
 			sc.UseProber(cluster.Prober{Pool: workers, Local: probe.Local{Bin: cfg.FFprobe}})
@@ -191,7 +197,7 @@ func run() error {
 		live = livetv.NewStreams(ctx, filepath.Join(cfg.TranscodeDir, "live"), transcode.FFmpeg(cfg.FFmpeg), tc.Encoder)
 	}
 
-	art := artwork.NewService(pool, cfg.DataDir)
+	art := artwork.NewService(pool, cfg.CacheDir)
 	if cfg.Roles.Has(roles.API) {
 		go art.Warm(ctx) // resize covers ahead of the first visit
 	}
@@ -221,6 +227,7 @@ func run() error {
 		Parties:           party.NewHub(pool),
 		Language:          language,
 		Markers:           marks,
+		Trickplay:         plays,
 	}
 	if cfg.Roles.Has(roles.API) {
 		go svc.Parties.Run(ctx)

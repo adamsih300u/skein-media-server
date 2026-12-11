@@ -8,6 +8,7 @@
   import PlayerButton from "./PlayerButton.svelte";
   import PlayerClock from "./PlayerClock.svelte";
   import PlayerTitle from "./PlayerTitle.svelte";
+  import type { TrickplayFrames } from "../playback/trickplay";
   import Scrubber from "./Scrubber.svelte";
   import SeekButtons from "./SeekButtons.svelte";
   import VolumeSlider from "./VolumeSlider.svelte";
@@ -29,6 +30,8 @@
     subIndex: number | null;
     stats: boolean;
     chapters: Chapter[];
+    /** Preview frames for the scrub bar; null when the title has none. */
+    frames?: TrickplayFrames | null;
     /** Shown while the viewer is active (or playback is paused). */
     awake: boolean;
     onaudio: (index: number) => void;
@@ -37,7 +40,7 @@
     onstats: () => void;
     onclose: () => void;
   }
-  const { ctl, name, detail, logo, audio, subtitles, audioIndex, languageFilter, subIndex, stats, chapters, awake, onaudio, onfilter, onsub, onstats, onclose }: Props = $props();
+  const { ctl, name, detail, logo, audio, subtitles, audioIndex, languageFilter, subIndex, stats, chapters, frames = null, awake, onaudio, onfilter, onsub, onstats, onclose }: Props = $props();
 
   type Menu = "cc" | "audio" | "more";
   let open = $state<Menu | null>(null);
@@ -78,7 +81,7 @@
     <PlayerTitle {name} {detail} {logo} />
     <PlayerClock remainingMs={(ctl.duration - ctl.time) * 1000} />
   </div>
-  <Scrubber time={ctl.time} duration={ctl.duration} buffered={ctl.bufferedEnd} {chapters} onseek={(s) => ctl.seek(s)} />
+  <Scrubber time={ctl.time} duration={ctl.duration} buffered={ctl.bufferedEnd} {chapters} {frames} onseek={(s) => ctl.seek(s)} />
   <div class="row">
     <div class="cluster">
       <PlayerButton label={ctl.paused ? "Play" : "Pause"} title={`${ctl.paused ? "Play" : "Pause"} (Space)`} icon={ctl.paused ? "play" : "pause"} size={26} onclick={() => ctl.toggle()} />

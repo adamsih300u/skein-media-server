@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -16,8 +17,13 @@ import (
 
 // Config is the full runtime configuration for one Skein process.
 type Config struct {
-	Listen      string    // HTTP listen address; 8096 matches Jellyfin so clients find us
-	DataDir     string    // persistent state: server identity, later caches
+	Listen  string // HTTP listen address; 8096 matches Jellyfin so clients find us
+	DataDir string // persistent state: server identity, keys, settings
+	// CacheDir holds pictures the server redraws on demand. DerivedDir holds
+	// files that cost worker time to make, such as trickplay (ADR 0059). Both
+	// default to a folder under DataDir.
+	CacheDir    string
+	DerivedDir  string
 	ServerName  string    // friendly name shown to clients
 	Roles       roles.Set // services this process runs
 	DatabaseURL string    // Postgres connection string
@@ -59,6 +65,8 @@ func Load(args []string) (Config, error) {
 	fs := flag.NewFlagSet("skein", flag.ContinueOnError)
 	listen := fs.String("listen", env("SKEIN_LISTEN", ":8096"), "HTTP listen address")
 	dataDir := fs.String("data-dir", env("SKEIN_DATA_DIR", "/config"), "persistent data directory")
+	cacheDir := fs.String("cache-dir", env("SKEIN_CACHE_DIR", ""), "resized pictures and tiles; default <data-dir>/cache")
+	derivedDir := fs.String("derived-dir", env("SKEIN_DERIVED_DIR", ""), "trickplay and other made files; default <data-dir>/derived")
 	name := fs.String("server-name", env("SKEIN_SERVER_NAME", host), "server name shown to clients")
 	target := fs.String("target", env("SKEIN_TARGET", "all"), "roles to run: all or a list of api,catalog,scanner,transcode")
 	dbURL := fs.String("database-url", env("SKEIN_DATABASE_URL", ""), "Postgres URL, e.g. postgres://skein:pw@db:5432/skein")
@@ -82,6 +90,12 @@ func Load(args []string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("--target: %w", err)
 	}
+	if *cacheDir == "" {
+		*cacheDir = filepath.Join(*dataDir, "cache")
+	}
+	if *derivedDir == "" {
+		*derivedDir = filepath.Join(*dataDir, "derived")
+	}
 	if *name == "" {
 		*name = "Skein"
 	}
@@ -96,7 +110,7 @@ func Load(args []string) (Config, error) {
 		return Config{}, fmt.Errorf("--database-url (SKEIN_DATABASE_URL) is required")
 	}
 	return Config{
-		Listen: *listen, DataDir: *dataDir, ServerName: *name, Roles: set,
+		Listen: *listen, DataDir: *dataDir, CacheDir: *cacheDir, DerivedDir: *derivedDir, ServerName: *name, Roles: set,
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
 		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, TranscodeAhead: *tcAhead, VideoEncoder: *venc,
 		RadioAllowPrivate: *radioPrivate, SpeechURL: *speech, APIURL: strings.TrimRight(*apiURL, "/"), APIKey: *apiKey,

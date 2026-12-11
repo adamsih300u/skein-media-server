@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ApiError, withStreamToken, type Chapter, type Markers, type PlaybackPlan } from "../api/client";
+  import { TrickplayFrames } from "../playback/trickplay";
   import { getMarkers, getSubtitle, listChapters, planPlayback, setCaptionsPreference } from "../api/endpoints";
   import { browserCapabilities } from "../playback/capabilities";
   import { PlayerController } from "../playback/controller.svelte";
@@ -166,6 +167,22 @@
     };
   });
 
+  // Preview frames are optional: without them the scrub bar shows only the time.
+  let frames = $state<TrickplayFrames | null>(null);
+  $effect(() => {
+    let live = true;
+    let opened: TrickplayFrames | null = null;
+    frames = null;
+    void TrickplayFrames.open(id).then((f) => {
+      if (live) frames = opened = f;
+      else f?.close();
+    });
+    return () => {
+      live = false;
+      opened?.close();
+    };
+  });
+
   function keys(e: KeyboardEvent): void {
     idle.wake();
     if (video && handleKey(e, ctl, chapters)) e.preventDefault();
@@ -294,6 +311,7 @@
     {subIndex}
     stats={showStats}
     {chapters}
+    {frames}
     awake={idle.awake || ctl.paused}
     onaudio={chooseAudio}
     onfilter={chooseFilter}
