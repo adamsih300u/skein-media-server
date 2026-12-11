@@ -3,6 +3,10 @@ import "pkg:/source/lib/theme.gen.bs"
 sub init()
     colors = Theme.colors()
     m.top.findNode("back").color = colors.panel
+    m.ring = m.top.findNode("ring")
+    for each id in ["ringTop", "ringBottom", "ringLeft", "ringRight"]
+        m.top.findNode(id).color = colors.accent
+    end for
     m.progress = m.top.findNode("progress")
     m.progress.color = colors.accent
     m.badge = m.top.findNode("badge")
@@ -15,6 +19,10 @@ sub init()
     m.line = m.top.findNode("line")
     m.title.color = colors.text
     m.line.color = colors.muted
+end sub
+
+sub onFocus()
+    m.ring.visible = m.top.itemHasFocus
 end sub
 
 sub onContent()
@@ -62,4 +70,24 @@ sub layout(wide as boolean)
     m.line.width = width
     m.title.translation = [0, height + 6]
     m.line.translation = [0, height + 36]
+    placeRing(width, height, wide)
+end sub
+
+' The focus ring hugs the picture and its text, leaving the row label's band clear.
+sub placeRing(width as integer, height as integer, wide as boolean)
+    textBottom = height + 66
+    if wide then textBottom = height + 40
+    ringWidth = width + 12
+    ringHeight = textBottom + 12
+    m.ring.translation = [0, 46]
+    top = m.top.findNode("ringTop")
+    top.width = ringWidth
+    bottom = m.top.findNode("ringBottom")
+    bottom.width = ringWidth
+    bottom.translation = [0, ringHeight - 4]
+    left = m.top.findNode("ringLeft")
+    left.height = ringHeight
+    right = m.top.findNode("ringRight")
+    right.height = ringHeight
+    right.translation = [ringWidth - 4, 0]
 end sub

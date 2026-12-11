@@ -2,9 +2,16 @@
 <component name="PosterTile" extends="Group">
     <interface>
         <field id="itemContent" type="node" onChange="onContent" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
     </interface>
     <children>
-      <Group id="body" translation="[0, 44]">
+      <Group id="ring" visible="false">
+        <Rectangle id="ringTop" height="4" />
+        <Rectangle id="ringBottom" height="4" />
+        <Rectangle id="ringLeft" width="4" />
+        <Rectangle id="ringRight" width="4" />
+      </Group>
+      <Group id="body" translation="[6, 52]">
         <Rectangle id="back" width="220" height="330" />
         <!-- Shown in place of a poster. -->
         <Label id="face" translation="[10, 0]" width="200" height="330" horizAlign="center" vertAlign="center" wrap="true" maxLines="4" font="font:MediumBoldSystemFont" />

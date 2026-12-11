@@ -7,8 +7,9 @@
             id="grid"
             translation="[100, 150]"
             itemComponentName="PosterTile"
-            itemSize="[220, 400]"
-            itemSpacing="[30, 40]"
+            itemSize="[232, 452]"
+            itemSpacing="[18, 0]"
+            focusBitmapUri="pkg:/images/player/blank.png"
             numColumns="7"
             numRows="2" />
         <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />

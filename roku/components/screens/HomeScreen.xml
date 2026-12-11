@@ -11,11 +11,12 @@
             id="rows"
             translation="[100, 150]"
             itemComponentName="PosterTile"
-            itemSize="[1820, 474]"
-            rowItemSize="[[220, 444]]"
-            rowItemSpacing="[[30, 0]]"
+            itemSize="[1820, 490]"
+            rowItemSize="[[232, 452]]"
+            rowItemSpacing="[[18, 0]]"
             showRowLabel="[true]"
             numRows="2"
+            focusBitmapUri="pkg:/images/player/blank.png"
             rowFocusAnimationStyle="floatingFocus" />
         <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />
         <SideMenu id="menu" />
