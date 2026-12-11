@@ -33,7 +33,7 @@ sub openAudio()
         end if
         choices.push({ label: Format.track(stream), action: "audio", value: stream.index })
     end for
-    m.menu.content = { title: "Audio track", choices: choices, index: index }
+    m.menu.content = { title: "Audio", choices: choices, index: index }
 end sub
 
 sub openCaptions()

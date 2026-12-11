@@ -64,7 +64,7 @@ function transportItems() as object
     end if
     if m.video.availableSubtitleTracks.count() > 0 then items.push({ icon: "captions", label: "Captions", action: "captionList" })
     if m.plan.audioTracks <> invalid
-        if m.plan.audioTracks.count() > 1 then items.push({ icon: "audio", label: "Audio track", action: "audioList" })
+        if m.plan.audioTracks.count() > 1 then items.push({ icon: "audio", label: "Audio", action: "audioList" })
     end if
     state = filterState()
     if state <> invalid
