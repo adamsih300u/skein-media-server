@@ -3776,9 +3776,9 @@ export interface components {
             height?: number;
             /** Format: int64 */
             childCount?: number;
-            /** @description The show an episode belongs to; set in lists */
+            /** @description The show an episode belongs to */
             seriesName?: string;
-            /** @description An album's artist or a book's author; set in lists */
+            /** @description An album's artist or a book's author */
             artistName?: string;
             /** @description Latest only; how many new items this tile stands for */
             newCount?: number;

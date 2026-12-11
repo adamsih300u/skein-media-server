@@ -1,0 +1,19 @@
+import "pkg:/source/lib/theme.gen.bs"
+
+' The title page's backdrop: the fanart dimmed, fading into the page color
+' toward the bottom, as the web page does.
+namespace Backdrop
+    ' Bands of the page color, each more opaque than the one above.
+    sub addFade(parent as object, top as integer, bottom as integer, bands as integer)
+        base = Left(Theme.colors().bg, 8)
+        height = (bottom - top) \ bands
+        for i = 1 to bands
+            alpha = (255 * i) \ bands
+            band = parent.createChild("Rectangle")
+            band.translation = [0, top + (i - 1) * height]
+            band.width = 1920
+            band.height = height + 1
+            band.color = base + Right("0" + StrI(alpha, 16), 2)
+        end for
+    end sub
+end namespace

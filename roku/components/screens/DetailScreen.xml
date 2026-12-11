@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="DetailScreen" extends="BaseScreen">
     <children>
+        <Poster id="backdrop" translation="[0, 0]" width="1920" height="1080" loadDisplayMode="scaleToZoom" opacity="0.4" />
+        <Group id="fade" />
         <Poster id="poster" translation="[100, 120]" width="480" height="720" loadDisplayMode="scaleToFit" />
+        <Label id="series" translation="[660, 60]" width="1160" font="font:SmallSystemFont" />
         <Label id="title" translation="[660, 100]" width="1160" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
         <Label id="line" translation="[660, 230]" width="1160" font="font:SmallSystemFont" />
         <Label id="overview" translation="[660, 290]" width="1160" wrap="true" maxLines="6" font="font:SmallSystemFont" />

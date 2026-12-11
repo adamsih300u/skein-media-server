@@ -92,6 +92,11 @@ func (s *Server) GetItem(ctx context.Context, req apitypes.GetItemRequestObject)
 	if err := s.linkCast(ctx, d.Metadata); err != nil {
 		return nil, err
 	}
+	named := make([]apitypes.Item, 1)
+	if err := s.nameParents(ctx, []catalog.Item{it}, named); err != nil {
+		return nil, err
+	}
+	d.SeriesName, d.ArtistName = named[0].SeriesName, named[0].ArtistName
 	if d.LanguageFilter, err = s.itemFilterMark(ctx, it); err != nil {
 		return nil, err
 	}

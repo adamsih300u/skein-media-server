@@ -3,6 +3,7 @@ import "pkg:/source/lib/net.bs"
 import "pkg:/source/lib/tiles.bs"
 import "pkg:/source/lib/format.bs"
 import "pkg:/source/lib/theme.gen.bs"
+import "pkg:/components/detail/backdrop.bs"
 import "pkg:/components/detail/actions.bs"
 import "pkg:/components/detail/menus.bs"
 
@@ -10,6 +11,8 @@ import "pkg:/components/detail/menus.bs"
 sub init()
     colors = Theme.colors()
     m.top.findNode("line").color = colors.muted
+    m.top.findNode("series").color = colors.muted
+    Backdrop.addFade(m.top.findNode("fade"), 300, 1080, 8)
     m.status = m.top.findNode("status")
     m.status.color = colors.muted
     m.actions = m.top.findNode("actions")
@@ -57,12 +60,15 @@ sub onItem(event as object)
 end sub
 
 sub show(item as Api.ItemDetail)
-    tile = Tiles.item(m.global.server, item)
-    m.top.findNode("poster").uri = tile.HDPosterUrl
+    server = m.global.server
+    showArtwork(item)
+    m.top.findNode("backdrop").uri = Tiles.picture(server, item, "backdrop", 1280)
     m.top.findNode("title").text = item.name
+    series = ""
+    if item.kind = "episode" and item.seriesName <> invalid then series = item.seriesName
+    m.top.findNode("series").text = series
 
     facts = []
-    if item.seriesName <> invalid then facts.push(item.seriesName)
     if Format.itemLine(item) <> "" then facts.push(Format.itemLine(item))
     if item.durationMs <> invalid
         facts.push(Format.runtime(item.durationMs))
@@ -76,6 +82,9 @@ sub show(item as Api.ItemDetail)
     end if
     if item.metadata <> invalid
         if item.metadata.contentRating <> invalid then facts.push(item.metadata.contentRating)
+        if item.metadata.rating <> invalid
+            if item.metadata.rating > 0 then facts.push(Format.score(item.metadata.rating))
+        end if
         if item.metadata.overview <> invalid then overview = item.metadata.overview
     end if
     if item.languageFilter <> invalid
@@ -83,6 +92,20 @@ sub show(item as Api.ItemDetail)
     end if
     m.top.findNode("line").text = facts.join("   ")
     m.top.findNode("overview").text = overview
+end sub
+
+' An episode shows its 16:9 still; everything else shows its poster.
+sub showArtwork(item as Api.ItemDetail)
+    poster = m.top.findNode("poster")
+    if item.kind = "episode"
+        poster.width = 520
+        poster.height = 293
+        poster.uri = Tiles.picture(m.global.server, item, "primary", 640)
+    else
+        poster.width = 480
+        poster.height = 720
+        poster.uri = Tiles.item(m.global.server, item).HDPosterUrl
+    end if
 end sub
 
 function resumeMs() as integer

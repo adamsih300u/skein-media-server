@@ -7,6 +7,14 @@ namespace Tiles
         return server + Api.getItemImage(itemId, "primary").path + "?maxWidth=" + width.ToStr() + "&tag=" + tag.EncodeUriComponent()
     end function
 
+    ' The item's picture of this kind (primary, backdrop), or "" when it has none.
+    function picture(server as string, entry as object, kind as string, width as integer) as string
+        if entry.imageTags = invalid then return ""
+        tag = entry.imageTags[kind]
+        if tag = invalid then return ""
+        return server + Api.getItemImage(entry.id, kind).path + "?maxWidth=" + width.ToStr() + "&tag=" + tag.EncodeUriComponent()
+    end function
+
     function node(title as string, line as string, poster as string, data as object) as object
         content = CreateObject("roSGNode", "ContentNode")
         content.title = title

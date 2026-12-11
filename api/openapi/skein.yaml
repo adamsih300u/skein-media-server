@@ -4086,8 +4086,8 @@ components:
         width: { type: integer }
         height: { type: integer }
         childCount: { type: integer, format: int64 }
-        seriesName: { type: string, description: The show an episode belongs to; set in lists }
-        artistName: { type: string, description: "An album's artist or a book's author; set in lists" }
+        seriesName: { type: string, description: The show an episode belongs to }
+        artistName: { type: string, description: "An album's artist or a book's author" }
         newCount: { type: integer, description: Latest only; how many new items this tile stands for }
         dateAdded: { type: string, format: date-time }
         imageTags: { $ref: "#/components/schemas/ImageTags" }

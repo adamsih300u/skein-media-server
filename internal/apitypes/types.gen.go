@@ -1597,7 +1597,7 @@ type ImageTags map[string]string
 
 // Item defines model for Item.
 type Item struct {
-	// ArtistName An album's artist or a book's author; set in lists
+	// ArtistName An album's artist or a book's author
 	ArtistName *string            `json:"artistName,omitempty"`
 	ChildCount *int64             `json:"childCount,omitempty"`
 	DateAdded  time.Time          `json:"dateAdded"`
@@ -1618,7 +1618,7 @@ type Item struct {
 	ParentIndexNumber *int                `json:"parentIndexNumber,omitempty"`
 	SeriesId          *openapi_types.UUID `json:"seriesId,omitempty"`
 
-	// SeriesName The show an episode belongs to; set in lists
+	// SeriesName The show an episode belongs to
 	SeriesName *string `json:"seriesName,omitempty"`
 
 	// UserData The caller's own state for an item; never another user's
@@ -1629,7 +1629,7 @@ type Item struct {
 
 // ItemDetail defines model for ItemDetail.
 type ItemDetail struct {
-	// ArtistName An album's artist or a book's author; set in lists
+	// ArtistName An album's artist or a book's author
 	ArtistName *string `json:"artistName,omitempty"`
 
 	// Book What metadata says about a book. Absent fields are empty.
@@ -1664,7 +1664,7 @@ type ItemDetail struct {
 	Path     *string             `json:"path,omitempty"`
 	SeriesId *openapi_types.UUID `json:"seriesId,omitempty"`
 
-	// SeriesName The show an episode belongs to; set in lists
+	// SeriesName The show an episode belongs to
 	SeriesName *string       `json:"seriesName,omitempty"`
 	SizeBytes  *int64        `json:"sizeBytes,omitempty"`
 	Streams    []MediaStream `json:"streams"`
