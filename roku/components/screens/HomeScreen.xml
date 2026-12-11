@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="HomeScreen" extends="BaseScreen">
     <children>
-        <Label translation="[100, 50]" font="font:LargeBoldSystemFont" text="Skein" id="brand" />
-        <Group id="searchBtn" translation="[270, 46]">
+        <Poster id="brand" translation="[100, 46]" width="64" height="64" uri="pkg:/images/player/skein-mark.png" loadDisplayMode="scaleToFit" />
+        <Group id="searchBtn" translation="[184, 46]">
             <Rectangle id="searchBox" width="64" height="64" color="0x00000000" opacity="0" />
             <Poster id="searchIcon" translation="[12, 12]" width="40" height="40" uri="pkg:/images/player/search.png" loadDisplayMode="scaleToFit" />
         </Group>

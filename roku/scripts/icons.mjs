@@ -12,3 +12,10 @@ export function playerIcons(designDir, staging) {
     writeFileSync(join(out, file.replace(".svg", ".png")), png);
   }
 }
+
+// The ring and geese without lettering, for the Home screen header.
+export function brandMark(designDir, staging) {
+  const svg = readFileSync(join(designDir, "skein-mark.svg"), "utf8");
+  const png = new Resvg(svg, { fitTo: { mode: "width", value: 128 } }).render().asPng();
+  writeFileSync(join(staging, "images/player/skein-mark.png"), png);
+}

@@ -9,7 +9,6 @@ import "pkg:/source/lib/apilevel.gen.bs"
 ' new in each library.
 sub init()
     colors = Theme.colors()
-    m.top.findNode("brand").color = colors.accent
     m.searchBox = m.top.findNode("searchBox")
     m.searchIcon = m.top.findNode("searchIcon")
     paintSearch(false)
