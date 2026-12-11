@@ -4363,6 +4363,8 @@ export interface components {
             sizeBytes?: number;
             /** @description Only shown to admins */
             path?: string;
+            /** @description Movies and episodes only. Set when the language filter is on for you. notFiltered titles play unmuted; show the mark on the title page, not in the player. */
+            languageFilter?: components["schemas"]["LanguageMark"];
             metadata?: components["schemas"]["ItemMetadata"];
             music?: components["schemas"]["MusicInfo"];
             book?: components["schemas"]["BookInfo"];

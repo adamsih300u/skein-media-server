@@ -1642,10 +1642,11 @@ type ItemDetail struct {
 	Id         openapi_types.UUID `json:"id"`
 
 	// ImageTags Image tag per kind; use as the tag query parameter of the image URL
-	ImageTags   *ImageTags         `json:"imageTags,omitempty"`
-	IndexNumber *int               `json:"indexNumber,omitempty"`
-	Kind        ItemKind           `json:"kind"`
-	LibraryId   openapi_types.UUID `json:"libraryId"`
+	ImageTags      *ImageTags         `json:"imageTags,omitempty"`
+	IndexNumber    *int               `json:"indexNumber,omitempty"`
+	Kind           ItemKind           `json:"kind"`
+	LanguageFilter *LanguageMark      `json:"languageFilter,omitempty"`
+	LibraryId      openapi_types.UUID `json:"libraryId"`
 
 	// Metadata Descriptive text, resolved from the library's metadata source. Every field may be absent.
 	Metadata *ItemMetadata `json:"metadata,omitempty"`

@@ -40,6 +40,7 @@
       resolution(item.width, item.height),
       item.metadata?.contentRating ?? "",
       item.metadata?.rating ? `★ ${item.metadata.rating.toFixed(1)}` : "",
+      item.languageFilter === "notFiltered" ? "Not filtered" : "",
     ].filter(Boolean),
   );
 </script>

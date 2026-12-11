@@ -30,6 +30,7 @@ public struct TitlePage: Sendable {
             item.durationMs.flatMap(Self.runtime),
             meta?.contentRating,
             meta?.rating.flatMap(Self.score),
+            detail.value2.languageFilter == .notFiltered ? "Not filtered" : nil,
         ].compactMap { $0 }.filter { !$0.isEmpty }
     }
 

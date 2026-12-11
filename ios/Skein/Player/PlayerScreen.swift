@@ -41,18 +41,6 @@ struct PlayerContent: View {
                 } else {
                     portraitVideo
                 }
-                if model.plan?.languageFilter == .notFiltered, controlsVisible || !landscape {
-                    Text("Not filtered")
-                        .font(.footnote)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(.black.opacity(0.7), in: Capsule())
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                        .padding(.top, 52)
-                        .padding(.trailing)
-                        .allowsHitTesting(false)
-                }
                 status
             }
             .statusBarHidden(landscape && !model.isAudioOnly)

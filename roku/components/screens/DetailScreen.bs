@@ -78,6 +78,9 @@ sub show(item as Api.ItemDetail)
         if item.metadata.contentRating <> invalid then facts.push(item.metadata.contentRating)
         if item.metadata.overview <> invalid then overview = item.metadata.overview
     end if
+    if item.languageFilter <> invalid
+        if item.languageFilter = "notFiltered" then facts.push("Not filtered")
+    end if
     m.top.findNode("line").text = facts.join("   ")
     m.top.findNode("overview").text = overview
 end sub

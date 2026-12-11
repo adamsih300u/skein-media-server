@@ -147,6 +147,7 @@ namespace Api
         optional container as string
         optional sizeBytes as longinteger
         optional path as string
+        optional languageFilter as string
         optional metadata as ItemMetadata
         optional music as MusicInfo
         optional book as BookInfo

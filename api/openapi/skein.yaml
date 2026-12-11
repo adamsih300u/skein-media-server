@@ -4674,6 +4674,9 @@ components:
             container: { type: string }
             sizeBytes: { type: integer, format: int64 }
             path: { type: string, description: Only shown to admins }
+            languageFilter:
+              $ref: "#/components/schemas/LanguageMark"
+              description: Movies and episodes only. Set when the language filter is on for you. notFiltered titles play unmuted; show the mark on the title page, not in the player.
             metadata: { $ref: "#/components/schemas/ItemMetadata" }
             music: { $ref: "#/components/schemas/MusicInfo" }
             book: { $ref: "#/components/schemas/BookInfo" }

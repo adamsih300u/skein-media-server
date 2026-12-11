@@ -23,9 +23,6 @@ sub play(plan as Api.PlaybackPlan)
 
     secureStream(m.video, content)
 
-    if plan.languageFilter <> invalid
-        if plan.languageFilter = "notFiltered" then m.mark.visible = true
-    end if
     m.hint.text = "Press OK for the controls."
     m.video.content = content
     focusPlayer()

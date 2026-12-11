@@ -92,6 +92,9 @@ func (s *Server) GetItem(ctx context.Context, req apitypes.GetItemRequestObject)
 	if err := s.linkCast(ctx, d.Metadata); err != nil {
 		return nil, err
 	}
+	if d.LanguageFilter, err = s.itemFilterMark(ctx, it); err != nil {
+		return nil, err
+	}
 	mi, ok := music[it.ID]
 	d.Music = musicBody(mi, ok)
 	books, err := s.Catalog.BookDetails(ctx, []catalog.Item{it})
