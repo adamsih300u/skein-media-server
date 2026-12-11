@@ -16,7 +16,11 @@ sub openCast()
     for each person in m.item.metadata.cast
         label = person.name
         if person.role <> invalid then label = label + "  (" + person.role + ")"
-        choices.push({ label: label, action: "none" })
+        if person.id <> invalid
+            choices.push({ label: label, action: "person", value: person })
+        else
+            choices.push({ label: label, action: "none" })
+        end if
     end for
     m.menu.content = { title: "Cast and crew", choices: choices }
 end sub
@@ -44,6 +48,9 @@ sub onPick(event as object)
     focusActions()
     if choice.action = "extra"
         playTitle(choice.value.id, choice.value.name, true)
+    else if choice.action = "person"
+        query = { "personId": choice.value.id, "kinds": "movie,series", "sort": "year", "desc": "true" }
+        m.top.go = { screen: "GridScreen", params: { title: choice.value.name, query: query } }
     else if choice.action = "send"
         send(Api.recommendItem(m.item.id), "onSent", recommendation(choice.value))
     end if

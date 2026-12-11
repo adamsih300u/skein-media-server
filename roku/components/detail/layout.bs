@@ -21,11 +21,11 @@ sub layoutPage()
     y = y + line.boundingRect().height + 28
 
     overview.translation = [660, y]
-    if overview.text <> "" then y = y + overview.boundingRect().height + 56
+    if overview.text <> "" then y = y + overview.boundingRect().height + 72
 
     if y > 700 then y = 700
     row.translation = [660, y]
-    hint.translation = [660, y + 64 + 20]
+    hint.translation = [660, y + 64 + 28]
     paintSeriesLine()
 end sub
 

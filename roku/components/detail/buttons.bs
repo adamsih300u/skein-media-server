@@ -37,7 +37,7 @@ sub buildRow()
     wasText = false
     for each button in m.buttons
         ' A wider gap sets the icons apart from the text buttons.
-        if button.icon <> invalid and wasText then x = x + 20
+        if button.icon <> invalid and wasText then x = x + 40
         wasText = button.icon = invalid
         slot = row.createChild("Group")
         slot.translation = [x, 0]
@@ -61,7 +61,7 @@ sub buildRow()
             picture.uri = "pkg:/images/player/" + button.icon + ".png"
         end if
         back.width = width
-        x = x + width + 16
+        x = x + width + 24
     end for
 end sub
 
