@@ -14,6 +14,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/appearance"
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
@@ -149,9 +151,9 @@ func run() error {
 	var roster cluster.Roster
 	if cfg.Roles.Has(roles.API) {
 		workers := cluster.NewPool(
-			func(ctx context.Context, key string) error {
-				_, err := authSvc.ValidateKey(ctx, key, auth.WorkerKey)
-				return err
+			func(ctx context.Context, key string) (uuid.UUID, error) {
+				p, err := authSvc.ValidateKey(ctx, key, auth.WorkerKey)
+				return p.SessionID, err // a key's session ID is the key's ID
 			},
 			func(ctx context.Context) (cluster.Config, error) {
 				set, err := tcs.Store.Get(ctx)

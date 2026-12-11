@@ -12,7 +12,7 @@ import (
 )
 
 // ErrKeyRefused means the api process turned the worker key down.
-var ErrKeyRefused = errors.New("the api process refused the worker key: create a worker key in Admin > Workers and set it on this worker")
+var ErrKeyRefused = errors.New("the api process refused the worker key: create a worker key in Admin > API keys and set it on this worker")
 
 // Dialer is the worker side of the connection. It needs only where the api
 // process is and a worker key.

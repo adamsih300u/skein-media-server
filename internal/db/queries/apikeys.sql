@@ -7,7 +7,8 @@ RETURNING *;
 
 -- name: ListAPIKeys :many
 SELECT k.id, k.name, k.scope, k.created_at, k.last_used_at, u.name AS user_name,
-       (k.key_sealed IS NOT NULL)::boolean AS copyable
+       (k.key_sealed IS NOT NULL)::boolean AS copyable,
+       (SELECT count(*) FROM worker_settings w WHERE w.key_id = k.id)::int AS workers
 FROM api_keys k JOIN users u ON u.id = k.user_id
 ORDER BY k.created_at;
 

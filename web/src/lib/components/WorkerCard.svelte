@@ -75,6 +75,7 @@
     {:else if worker.lastSeen}
       <span class="muted">last seen {ago(worker.lastSeen)}</span>
     {/if}
+    {#if worker.keyName}<span class="muted">key: {worker.keyName}</span>{/if}
   </header>
 
   <form class="settings" onsubmit={save}>

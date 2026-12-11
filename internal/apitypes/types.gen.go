@@ -1189,6 +1189,12 @@ type ApiKey struct {
 	// Scope scan only asks for scans; server syncs any user's watched marks; worker lets a transcode worker connect. Only admins make and use keys.
 	Scope    ApiKeyScope `json:"scope"`
 	UserName string      `json:"userName"`
+
+	// Workers Workers that last connected with this key; 0 for other scopes
+	Workers int `json:"workers"`
+
+	// WorkersOnline How many of those are connected now
+	WorkersOnline int `json:"workersOnline"`
 }
 
 // ApiKeyScope scan only asks for scans; server syncs any user's watched marks; worker lets a transcode worker connect. Only admins make and use keys.
@@ -3345,6 +3351,9 @@ type Worker struct {
 
 	// Id The ID the worker saved in its scratch folder
 	Id string `json:"id"`
+
+	// KeyName The worker key it last connected with; absent when that key is revoked
+	KeyName *string `json:"keyName,omitempty"`
 
 	// LastSeen When the worker last connected
 	LastSeen *time.Time `json:"lastSeen,omitempty"`

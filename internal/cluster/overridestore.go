@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -17,15 +18,23 @@ type Store struct{ q *dbq.Queries }
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{q: dbq.New(pool)} }
 
 func fromRow(r dbq.WorkerSetting) Stored {
+	key := uuid.Nil
+	if r.KeyID != nil {
+		key = *r.KeyID
+	}
 	return Stored{
-		ID: r.WorkerID, Name: r.Name, SeenAt: r.SeenAt,
+		ID: r.WorkerID, Name: r.Name, SeenAt: r.SeenAt, KeyID: key,
 		Override: Override{Encoder: r.Encoder, AheadSeconds: int(r.AheadSeconds), MaxSessions: int(r.MaxSessions), Disabled: r.Disabled},
 	}
 }
 
 // Touch implements Overrides.
-func (s *Store) Touch(ctx context.Context, id, name string) error {
-	return s.q.TouchWorker(ctx, dbq.TouchWorkerParams{WorkerID: id, Name: name})
+func (s *Store) Touch(ctx context.Context, id, name string, key uuid.UUID) error {
+	var link *uuid.UUID // a worker with no known key is stored with none
+	if key != uuid.Nil {
+		link = &key
+	}
+	return s.q.TouchWorker(ctx, dbq.TouchWorkerParams{WorkerID: id, Name: name, KeyID: link})
 }
 
 // Get implements Overrides.

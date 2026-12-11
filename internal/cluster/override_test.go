@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/tcconfig"
@@ -22,11 +24,11 @@ type memStore struct {
 
 func newMem() *memStore { return &memStore{rows: map[string]Stored{}} }
 
-func (s *memStore) Touch(_ context.Context, id, name string) error {
+func (s *memStore) Touch(_ context.Context, id, name string, key uuid.UUID) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r := s.rows[id]
-	r.ID, r.Name, r.SeenAt = id, name, time.Now()
+	r.ID, r.Name, r.SeenAt, r.KeyID = id, name, time.Now(), key
 	s.rows[id] = r
 	return nil
 }
@@ -146,7 +148,7 @@ func TestOfflineWorkerIsListedAndForgotten(t *testing.T) {
 	pool, srv := api(t)
 	store := newMem()
 	pool.Overrides = store
-	_ = store.Touch(context.Background(), "gone", "old-pi")
+	_ = store.Touch(context.Background(), "gone", "old-pi", uuid.Nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	eng := &fakeEngine{id: "a"}

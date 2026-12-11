@@ -108,7 +108,7 @@ func Load(args []string) (Config, error) {
 		return Config{}, fmt.Errorf("--trusted-proxies: %w", err)
 	}
 	if *apiURL != "" && *apiKey == "" {
-		return Config{}, fmt.Errorf("--api-url needs --api-key (SKEIN_API_KEY): create a worker key in Admin > Workers")
+		return Config{}, fmt.Errorf("--api-url needs --api-key (SKEIN_API_KEY): create a worker key in Admin > API keys")
 	}
 	if *dbURL == "" && *apiURL == "" {
 		return Config{}, fmt.Errorf("--database-url (SKEIN_DATABASE_URL) is required")

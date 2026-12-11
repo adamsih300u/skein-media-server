@@ -15,6 +15,7 @@ import (
 
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/coder/websocket"
+	"github.com/google/uuid"
 	"golang.org/x/net/http2"
 )
 
@@ -26,6 +27,7 @@ const sessionKeep = 12 * time.Hour
 type member struct {
 	id    string
 	name  string
+	key   uuid.UUID // the worker key it connected with
 	since time.Time
 	cc    *http2.ClientConn
 	stop  context.CancelFunc
@@ -56,7 +58,7 @@ func (m *member) setOverride(o Override) {
 func (m *member) seen() Seen {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return Seen{ID: m.id, Name: m.name, Online: true, Status: m.status, ConnectedAt: m.since, SeenAt: m.since, Report: m.report, Override: m.override}
+	return Seen{ID: m.id, Name: m.name, Online: true, KeyID: m.key, Status: m.status, ConnectedAt: m.since, SeenAt: m.since, Report: m.report, Override: m.override}
 }
 
 // do sends a request down the worker's connection.
@@ -75,8 +77,8 @@ type binding struct {
 // sessions they hold. Sessions are tied to the connection, so a worker that
 // drops loses them and the player starts the video again.
 type Pool struct {
-	// Validate checks a worker key.
-	Validate func(ctx context.Context, key string) error
+	// Validate checks a worker key and returns its ID.
+	Validate func(ctx context.Context, key string) (uuid.UUID, error)
 	// Settings returns the admin's transcode settings, sent to each worker.
 	Settings func(ctx context.Context) (Config, error)
 	// Overrides keeps per-worker overrides. Nil means none.
@@ -88,15 +90,16 @@ type Pool struct {
 }
 
 // NewPool returns an empty Pool.
-func NewPool(validate func(context.Context, string) error, settings func(context.Context) (Config, error)) *Pool {
+func NewPool(validate func(context.Context, string) (uuid.UUID, error), settings func(context.Context) (Config, error)) *Pool {
 	return &Pool{Validate: validate, Settings: settings, members: map[string]*member{}, sessions: map[string]binding{}}
 }
 
 // ServeHTTP accepts a worker's connection at ConnectPath and holds it until
 // it drops.
 func (p *Pool) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if err := p.Validate(r.Context(), bearer(r)); err != nil {
-		http.Error(w, "the worker key is missing, wrong or revoked: create one in Admin > Workers", http.StatusUnauthorized)
+	key, err := p.Validate(r.Context(), bearer(r))
+	if err != nil {
+		http.Error(w, "the worker key is missing, wrong or revoked: create one in Admin > API keys", http.StatusUnauthorized)
 		return
 	}
 	c, err := websocket.Accept(w, r, nil)
@@ -112,10 +115,10 @@ func (p *Pool) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("worker handshake failed", "err", err)
 		return
 	}
-	m := p.add(r.Header.Get(IDHeader), r.Header.Get(NameHeader), cc, stop)
+	m := p.add(r.Header.Get(IDHeader), r.Header.Get(NameHeader), key, cc, stop)
 	defer p.remove(m)
 	if p.Overrides != nil {
-		if err := p.Overrides.Touch(ctx, m.id, m.name); err != nil {
+		if err := p.Overrides.Touch(ctx, m.id, m.name, m.key); err != nil {
 			slog.Warn("worker not recorded", "worker", m.name, "err", err)
 		}
 	}
@@ -231,7 +234,7 @@ func (m *member) sendWithin(ctx context.Context, wait time.Duration, method, pat
 }
 
 // add lists a worker. A name already in use gets a number after it.
-func (p *Pool) add(id, name string, cc *http2.ClientConn, stop context.CancelFunc) *member {
+func (p *Pool) add(id, name string, key uuid.UUID, cc *http2.ClientConn, stop context.CancelFunc) *member {
 	if name == "" {
 		name = "worker"
 	}
@@ -250,7 +253,7 @@ func (p *Pool) add(id, name string, cc *http2.ClientConn, stop context.CancelFun
 	for i := 2; p.members[unique] != nil; i++ {
 		unique = name + "-" + strconv.Itoa(i)
 	}
-	m := &member{id: id, name: unique, since: time.Now(), cc: cc, stop: stop}
+	m := &member{id: id, name: unique, key: key, since: time.Now(), cc: cc, stop: stop}
 	p.members[unique] = m
 	return m
 }

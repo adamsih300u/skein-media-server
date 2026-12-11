@@ -3280,6 +3280,10 @@ export interface components {
             scope: components["schemas"]["ApiKeyScope"];
         };
         ApiKey: {
+            /** @description Workers that last connected with this key; 0 for other scopes */
+            workers: number;
+            /** @description How many of those are connected now */
+            workersOnline: number;
             /** @description False for keys created before copying existed */
             copyable: boolean;
             /** Format: uuid */
@@ -3362,6 +3366,8 @@ export interface components {
              * @description When the worker last connected
              */
             lastSeen?: string;
+            /** @description The worker key it last connected with; absent when that key is revoked */
+            keyName?: string;
             report?: components["schemas"]["TranscodeReport"];
             settings: components["schemas"]["WorkerSettings"];
         };

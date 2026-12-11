@@ -11,6 +11,12 @@
 </p>
 <ApiKeysPanel scope="server" suggest="WatchState" />
 
+<h2>Worker keys</h2>
+<p class="muted">
+  A worker connects with a worker key. Set it as <code>SKEIN_API_KEY</code> on the worker.
+</p>
+<ApiKeysPanel scope="worker" suggest="Worker" />
+
 <ArrKeys />
 
 <style>

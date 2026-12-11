@@ -63,7 +63,7 @@ A remote scanner walks folders, parses names, runs ffprobe and extracts cover ar
 
 Steps:
 
-1. Open **Admin > Workers**. Under **Worker keys**, create a key. One worker key serves every remote role.
+1. Open **Admin > API keys**. Under **Worker keys**, create a key. One worker key serves every remote role.
 2. Start the `latest` image on the node with `--api-url`, `--api-key` and `--target=scanner`. Add `transcode` to the target list (`--target=transcode,scanner`) to run both roles on one node.
 3. Mount the media folders. Match the paths in the next section.
 4. Open **Admin > Libraries** and scan a library. Check that the scan finishes.
@@ -143,7 +143,7 @@ Settings:
 
 Steps:
 
-1. Open **Admin > Workers**. Under **Worker keys**, enter a name and select **Create key**.
+1. Open **Admin > API keys**. Under **Worker keys**, enter a name and select **Create key**.
 2. Store the key as a secret in your cluster.
 3. Apply `deploy/k8s/skein-worker.yaml` for RK3588 nodes, or `deploy/k8s/skein-worker-amd64.yaml` for an AMD64 node.
 4. Mount your media at the same paths the server uses.

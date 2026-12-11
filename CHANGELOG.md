@@ -7,5 +7,6 @@ One section per server version (ADR 0062). Each entry says what changed for the 
 - Add versions: the server, each client and the API level show in an About screen. The server answers 426 to a client below its oldest API level.
 - Add `X-Skein-Client` and `X-Skein-Api-Level` headers to web, iOS and Roku calls.
 - Show each worker's version on Admin > Workers.
+- Move worker keys to Admin > API keys (ADR 0063). Each key shows how many workers use it and how many are connected. Each worker shows its key.
 - Upgrade the database to Postgres 18. A later major upgrade goes through backup and restore (ADR 0061).
 - Add backup and restore on Admin > Server (ADR 0060).

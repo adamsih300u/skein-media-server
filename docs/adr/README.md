@@ -45,7 +45,7 @@
 | 0041 | Captions stay on, and the web player draws them | Accepted |
 | 0042 | Transcode workers share Postgres and the media; api forwards sessions | Superseded by 0044 (transport, reporting and naming) |
 | 0043 | Workers report to the api over HTTP and hold no database connection | Superseded by 0044 |
-| 0044 | Workers dial in with an admin key and hold one connection | Accepted |
+| 0044 | Workers dial in with an admin key and hold one connection | Accepted (key location superseded by 0063) |
 | 0045 | Each worker reports its encoders and takes its own settings | Accepted (ID rule superseded by 0046) |
 | 0046 | A worker's ID comes from its name | Accepted |
 | 0047 | A preferred audio language, chosen by the server | Accepted |
@@ -64,5 +64,6 @@
 | 0060 | Backup is an archive the server makes; restore runs at start-up before the database opens | Accepted |
 | 0061 | Postgres 18, and a major upgrade goes through backup and restore | Accepted |
 | 0062 | The server and each client have their own version, and the API has a level | Accepted |
+| 0063 | Worker keys are made in Admin > API keys | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

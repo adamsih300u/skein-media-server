@@ -659,4 +659,5 @@ type WorkerSetting struct {
 	MaxSessions  int32
 	Disabled     bool
 	SeenAt       time.Time
+	KeyID        *uuid.UUID
 }

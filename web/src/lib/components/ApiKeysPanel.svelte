@@ -34,8 +34,16 @@
     }
   }
 
+  const plural = (n: number): string => (n === 1 ? "1 worker" : `${n} workers`);
+
+  /** The one warning, shown where the admin acts on it. */
+  const warning = (k: ApiKey): string =>
+    k.workers > 0
+      ? `"${k.name}" is used by ${plural(k.workers)}, ${k.workersOnline} connected. They cannot reconnect. Revoke it?`
+      : `"${k.name}" will stop working. Revoke it?`;
+
   async function revoke(k: ApiKey): Promise<void> {
-    if (!confirm(`"${k.name}" will stop working. Continue?`)) return;
+    if (!confirm(warning(k))) return;
     await deleteApiKey(k.id).then(load, fail);
   }
 
@@ -49,6 +57,9 @@
         <span>{k.name}</span>
         {#if k.copyable}<CopyButton label="Copy key" value={() => getApiKeySecret(k.id)} />{/if}
         <span class="muted">created {day(k.createdAt)}, {k.lastUsedAt ? `last used ${day(k.lastUsedAt)}` : "never used"}{k.copyable ? "" : ", too old to copy"}</span>
+        {#if k.scope === "worker"}
+          <span class="muted">{plural(k.workers)}, {k.workersOnline} connected</span>
+        {/if}
         <button class="link" onclick={() => revoke(k)}>Revoke</button>
       </li>
     {/each}

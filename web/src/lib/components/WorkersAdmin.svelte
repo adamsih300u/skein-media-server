@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { WorkerList } from "../api/client";
   import { listWorkers } from "../api/endpoints";
-  import ApiKeysPanel from "./ApiKeysPanel.svelte";
+  import { href } from "../router.svelte";
   import MarkerQueue from "./MarkerQueue.svelte";
   import TrickplayQueue from "./TrickplayQueue.svelte";
   import WorkerCard from "./WorkerCard.svelte";
@@ -44,16 +44,12 @@
     {/each}
   </div>
   {#if list.workers.length === 0}
-    <p class="muted">No worker has connected.</p>
+    <p class="muted">No worker has connected. Make a worker key in <a href={href("/admin/keys")}>Admin &gt; API keys</a>.</p>
   {/if}
 {/if}
 
 <MarkerQueue />
 <TrickplayQueue />
-
-<h3>Worker keys</h3>
-<p class="muted">Set <code>SKEIN_API_URL</code> to this server's address and <code>SKEIN_API_KEY</code> to a key below. Set <code>SKEIN_TARGET=scanner</code> to make a worker scan libraries too. Revoke a key to disconnect its workers.</p>
-<ApiKeysPanel scope="worker" suggest="Worker" />
 
 <style>
   .cards {

@@ -1,6 +1,6 @@
 # Skein transcode worker for the RK3588 nodes (ADR 0044).
 #
-# Before you apply it, create the worker key secret (make the key in Admin > Workers):
+# Before you apply it, create the worker key secret (make the key in Admin > API keys):
 #   kubectl -n media-handling create secret generic skein-worker-key --from-literal=key=<worker key>
 # Apply:
 #   kubectl apply -f deploy/k8s/skein-worker.yaml

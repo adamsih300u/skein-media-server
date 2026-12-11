@@ -7,6 +7,8 @@ import (
 	"sort"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -23,6 +25,7 @@ type Seen struct {
 	Status      Status
 	ConnectedAt time.Time     // when it connected; zero when offline
 	SeenAt      time.Time     // when it last connected
+	KeyID       uuid.UUID     // the worker key it last connected with; Nil once revoked
 	Report      *hwenc.Report // nil until the worker has probed
 	Override    Override
 }
@@ -63,7 +66,7 @@ func (p *Pool) List(ctx context.Context) ([]Seen, error) {
 	var off []Seen
 	for _, r := range rows {
 		if !on[r.ID] {
-			off = append(off, Seen{ID: r.ID, Name: r.Name, SeenAt: r.SeenAt, Override: r.Override})
+			off = append(off, Seen{ID: r.ID, Name: r.Name, SeenAt: r.SeenAt, KeyID: r.KeyID, Override: r.Override})
 		}
 	}
 	sort.Slice(off, func(i, j int) bool { return off[i].Name < off[j].Name })

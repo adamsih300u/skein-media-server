@@ -2,8 +2,9 @@
 -- callers check admin rights first.
 
 -- name: TouchWorker :exec
-INSERT INTO worker_settings (worker_id, name) VALUES (@worker_id, @name)
-ON CONFLICT (worker_id) DO UPDATE SET name = EXCLUDED.name, seen_at = now();
+INSERT INTO worker_settings (worker_id, name, key_id) VALUES (@worker_id, @name, @key_id)
+ON CONFLICT (worker_id) DO UPDATE
+SET name = EXCLUDED.name, key_id = EXCLUDED.key_id, seen_at = now();
 
 -- name: GetWorkerSettings :one
 SELECT * FROM worker_settings WHERE worker_id = @worker_id;

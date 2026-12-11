@@ -3,7 +3,10 @@ package native
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/apitypes"
+	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/cluster"
 )
 
@@ -22,8 +25,21 @@ func (s *Server) ListWorkers(ctx context.Context, _ apitypes.ListWorkersRequestO
 		if err != nil {
 			return nil, err
 		}
+		p, _ := auth.FromContext(ctx)
+		keys, err := s.Auth.Keys(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+		names := make(map[uuid.UUID]string, len(keys))
+		for _, k := range keys {
+			names[k.ID] = k.Name
+		}
 		for _, w := range list {
-			out.Workers = append(out.Workers, workerBody(w))
+			b := workerBody(w)
+			if name, ok := names[w.KeyID]; ok {
+				b.KeyName = &name
+			}
+			out.Workers = append(out.Workers, b)
 		}
 	}
 	return apitypes.ListWorkers200JSONResponse(out), nil

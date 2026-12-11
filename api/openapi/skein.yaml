@@ -3588,8 +3588,10 @@ components:
         scope: { $ref: "#/components/schemas/ApiKeyScope" }
     ApiKey:
       type: object
-      required: [id, name, scope, userName, createdAt, copyable]
+      required: [id, name, scope, userName, createdAt, copyable, workers, workersOnline]
       properties:
+        workers: { type: integer, description: Workers that last connected with this key; 0 for other scopes }
+        workersOnline: { type: integer, description: How many of those are connected now }
         copyable: { type: boolean, description: False for keys created before copying existed }
         id: { type: string, format: uuid }
         name: { type: string }
@@ -3669,6 +3671,7 @@ components:
         active: { type: integer, description: Videos the worker is converting now }
         connectedAt: { type: string, format: date-time, description: Absent when offline }
         lastSeen: { type: string, format: date-time, description: When the worker last connected }
+        keyName: { type: string, description: The worker key it last connected with; absent when that key is revoked }
         report: { $ref: "#/components/schemas/TranscodeReport" }
         settings: { $ref: "#/components/schemas/WorkerSettings" }
     WorkerSettings:

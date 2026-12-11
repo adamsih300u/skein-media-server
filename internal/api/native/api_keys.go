@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/auth"
 )
@@ -15,11 +17,34 @@ func (s *Server) ListApiKeys(ctx context.Context, _ apitypes.ListApiKeysRequestO
 	if err != nil {
 		return nil, err
 	}
+	online, err := s.onlineWorkers(ctx)
+	if err != nil {
+		return nil, err
+	}
 	out := make(apitypes.ListApiKeys200JSONResponse, len(rows))
 	for i, k := range rows {
 		out[i] = apitypes.ApiKey{
 			Id: k.ID, Name: k.Name, Scope: apitypes.ApiKeyScope(k.Scope), UserName: k.UserName,
 			CreatedAt: k.CreatedAt, LastUsedAt: k.LastUsedAt, Copyable: k.Copyable,
+			Workers: int(k.Workers), WorkersOnline: online[k.ID],
+		}
+	}
+	return out, nil
+}
+
+// onlineWorkers counts the connected workers behind each worker key.
+func (s *Server) onlineWorkers(ctx context.Context) (map[uuid.UUID]int, error) {
+	out := map[uuid.UUID]int{}
+	if s.Workers == nil {
+		return out, nil
+	}
+	list, err := s.Workers.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range list {
+		if w.Online {
+			out[w.KeyID]++
 		}
 	}
 	return out, nil

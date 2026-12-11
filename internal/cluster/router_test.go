@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/transcode"
 )
@@ -35,15 +37,17 @@ func (f *fakeEngine) Serve(w http.ResponseWriter, _ *http.Request, o transcode.O
 
 const testKey = "worker-key"
 
+var testKeyID = uuid.MustParse("6f1c1f0e-0000-4000-8000-000000000001")
+
 // api starts an api process's side of the connection.
 func api(t *testing.T) (*Pool, *httptest.Server) {
 	t.Helper()
 	pool := NewPool(
-		func(_ context.Context, key string) error {
+		func(_ context.Context, key string) (uuid.UUID, error) {
 			if key != testKey {
-				return errors.New("no")
+				return uuid.Nil, errors.New("no")
 			}
-			return nil
+			return testKeyID, nil
 		},
 		func(context.Context) (Config, error) { return Config{AheadSeconds: 90, Encoder: "software"}, nil },
 	)

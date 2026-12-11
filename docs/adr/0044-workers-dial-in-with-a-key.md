@@ -1,6 +1,6 @@
 # 0044. Workers dial in with an admin key and hold one connection
 
-- Status: Accepted
+- Status: Accepted (key location superseded by 0063)
 - Date: 2026-12-09
 
 ## Context

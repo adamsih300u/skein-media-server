@@ -7,6 +7,8 @@ package dbq
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 const deleteWorkerSettings = `-- name: DeleteWorkerSettings :execrows
@@ -22,7 +24,7 @@ func (q *Queries) DeleteWorkerSettings(ctx context.Context, workerID string) (in
 }
 
 const getWorkerSettings = `-- name: GetWorkerSettings :one
-SELECT worker_id, name, encoder, ahead_seconds, max_sessions, disabled, seen_at FROM worker_settings WHERE worker_id = $1
+SELECT worker_id, name, encoder, ahead_seconds, max_sessions, disabled, seen_at, key_id FROM worker_settings WHERE worker_id = $1
 `
 
 func (q *Queries) GetWorkerSettings(ctx context.Context, workerID string) (WorkerSetting, error) {
@@ -36,12 +38,13 @@ func (q *Queries) GetWorkerSettings(ctx context.Context, workerID string) (Worke
 		&i.MaxSessions,
 		&i.Disabled,
 		&i.SeenAt,
+		&i.KeyID,
 	)
 	return i, err
 }
 
 const listWorkerSettings = `-- name: ListWorkerSettings :many
-SELECT worker_id, name, encoder, ahead_seconds, max_sessions, disabled, seen_at FROM worker_settings ORDER BY name, worker_id
+SELECT worker_id, name, encoder, ahead_seconds, max_sessions, disabled, seen_at, key_id FROM worker_settings ORDER BY name, worker_id
 `
 
 func (q *Queries) ListWorkerSettings(ctx context.Context) ([]WorkerSetting, error) {
@@ -61,6 +64,7 @@ func (q *Queries) ListWorkerSettings(ctx context.Context) ([]WorkerSetting, erro
 			&i.MaxSessions,
 			&i.Disabled,
 			&i.SeenAt,
+			&i.KeyID,
 		); err != nil {
 			return nil, err
 		}
@@ -103,18 +107,20 @@ func (q *Queries) SaveWorkerSettings(ctx context.Context, arg SaveWorkerSettings
 
 const touchWorker = `-- name: TouchWorker :exec
 
-INSERT INTO worker_settings (worker_id, name) VALUES ($1, $2)
-ON CONFLICT (worker_id) DO UPDATE SET name = EXCLUDED.name, seen_at = now()
+INSERT INTO worker_settings (worker_id, name, key_id) VALUES ($1, $2, $3)
+ON CONFLICT (worker_id) DO UPDATE
+SET name = EXCLUDED.name, key_id = EXCLUDED.key_id, seen_at = now()
 `
 
 type TouchWorkerParams struct {
 	WorkerID string
 	Name     string
+	KeyID    *uuid.UUID
 }
 
 // Per-worker transcode overrides (ADR 0045). Run as the owning role:
 // callers check admin rights first.
 func (q *Queries) TouchWorker(ctx context.Context, arg TouchWorkerParams) error {
-	_, err := q.db.Exec(ctx, touchWorker, arg.WorkerID, arg.Name)
+	_, err := q.db.Exec(ctx, touchWorker, arg.WorkerID, arg.Name, arg.KeyID)
 	return err
 }

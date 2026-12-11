@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/adamsih300u/skein/internal/tcconfig"
 )
 
@@ -58,13 +60,14 @@ type Stored struct {
 	ID     string
 	Name   string
 	SeenAt time.Time
+	KeyID  uuid.UUID // the worker key it last connected with; Nil once revoked
 	Override
 }
 
 // Overrides keeps per-worker overrides.
 type Overrides interface {
-	// Touch records a worker that connected, keeping any override it has.
-	Touch(ctx context.Context, id, name string) error
+	// Touch records a worker that connected with a key, keeping any override it has.
+	Touch(ctx context.Context, id, name string, key uuid.UUID) error
 	// Get returns a worker's override; a worker with none gets the zero Override.
 	Get(ctx context.Context, id string) (Override, error)
 	List(ctx context.Context) ([]Stored, error)

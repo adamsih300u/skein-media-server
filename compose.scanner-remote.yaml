@@ -1,7 +1,7 @@
 # Runs a scanner on another machine. It holds no database connection: it
 # works through the API with a worker key (ADR 0056).
 #
-# 1. Make a worker key in Admin > Workers.
+# 1. Make a worker key in Admin > API keys.
 # 2. Put SKEIN_API_URL and SKEIN_API_KEY in .env on this machine.
 # 3. Mount the media at the same paths the server uses.
 #    docker compose -f compose.scanner-remote.yaml up -d
