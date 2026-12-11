@@ -8,6 +8,7 @@ import "pkg:/components/detail/actions.bs"
 import "pkg:/components/detail/menus.bs"
 import "pkg:/components/detail/buttons.bs"
 import "pkg:/components/detail/zones.bs"
+import "pkg:/components/detail/layout.bs"
 
 ' The title page of a movie, episode or series.
 sub init()
@@ -90,16 +91,19 @@ sub show(item as Api.ItemDetail)
     end if
     m.top.findNode("line").text = facts.join("   ")
     m.top.findNode("overview").text = overview
+    layoutPage()
 end sub
 
 ' An episode shows its 16:9 still; everything else shows its poster.
 sub showArtwork(item as Api.ItemDetail)
     poster = m.top.findNode("poster")
     if item.kind = "episode"
+        poster.translation = [100, 80]
         poster.width = 520
         poster.height = 293
         poster.uri = Tiles.picture(m.global.server, item, "primary", 640)
     else
+        poster.translation = [100, 120]
         poster.width = 480
         poster.height = 720
         poster.uri = Tiles.item(m.global.server, item).HDPosterUrl

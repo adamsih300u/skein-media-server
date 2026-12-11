@@ -8,7 +8,7 @@
         <Rectangle id="seriesLine" translation="[660, 94]" width="0" height="3" visible="false" />
         <Label id="title" translation="[660, 100]" width="1160" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
         <Label id="line" translation="[660, 230]" width="1160" font="font:SmallSystemFont" />
-        <Label id="overview" translation="[660, 290]" width="1160" wrap="true" maxLines="6" font="font:SmallSystemFont" />
+        <Label id="overview" translation="[660, 290]" width="1160" wrap="true" maxLines="6" lineSpacing="8" font="font:SmallSystemFont" />
         <Group id="buttons" translation="[660, 600]" />
         <Label id="hint" translation="[660, 684]" width="1160" font="font:SmallSystemFont" />
         <Label id="status" translation="[660, 1008]" width="1160" wrap="true" maxLines="1" font="font:SmallSystemFont" />

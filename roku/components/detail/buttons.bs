@@ -34,7 +34,11 @@ sub buildRow()
     row = m.top.findNode("buttons")
     row.removeChildrenIndex(row.getChildCount(), 0)
     x = 0
+    wasText = false
     for each button in m.buttons
+        ' A wider gap sets the icons apart from the text buttons.
+        if button.icon <> invalid and wasText then x = x + 20
+        wasText = button.icon = invalid
         slot = row.createChild("Group")
         slot.translation = [x, 0]
         back = slot.createChild("Rectangle")
@@ -57,7 +61,7 @@ sub buildRow()
             picture.uri = "pkg:/images/player/" + button.icon + ".png"
         end if
         back.width = width
-        x = x + width + 12
+        x = x + width + 16
     end for
 end sub
 

@@ -1,0 +1,35 @@
+' Vertical rhythm of the title page. Each block starts a fixed gap below the
+' one above it, so the page reads the same for short and long titles.
+
+sub layoutPage()
+    series = m.top.findNode("series")
+    title = m.top.findNode("title")
+    line = m.top.findNode("line")
+    overview = m.top.findNode("overview")
+    row = m.top.findNode("buttons")
+    hint = m.top.findNode("hint")
+
+    top = 80
+    if series.text <> ""
+        series.translation = [660, top]
+        top = top + series.boundingRect().height + 8
+    end if
+    title.translation = [660, top]
+    y = top + title.boundingRect().height + 24
+
+    line.translation = [660, y]
+    y = y + line.boundingRect().height + 28
+
+    overview.translation = [660, y]
+    if overview.text <> "" then y = y + overview.boundingRect().height + 56
+
+    if y > 700 then y = 700
+    row.translation = [660, y]
+    hint.translation = [660, y + 64 + 20]
+    paintSeriesLine()
+end sub
+
+' The underline follows the series label.
+sub paintSeriesLine()
+    m.seriesLine.translation = [660, m.series.translation[1] + m.series.boundingRect().height + 2]
+end sub
