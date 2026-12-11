@@ -194,14 +194,24 @@ sub commitScrub()
     restartIdle()
 end sub
 
+' OK or Play on the bar. With a pending scrub it jumps there and plays.
+' With none it pauses or resumes.
+sub confirmKey()
+    if m.tScrub <> invalid
+        commitScrub()
+        if m.video.state = "paused" then m.video.control = "resume"
+    else
+        togglePause()
+    end if
+end sub
+
 ' Handles a key while the bar shows. Returns true when it took the key.
 function transportKey(key as string) as boolean
     restartIdle()
     if key = "back"
         hideTransport()
     else if key = "play"
-        commitScrub()
-        togglePause()
+        confirmKey()
     else if key = "rewind"
         scrubBy(-1)
     else if key = "fastforward"
@@ -220,8 +230,7 @@ function barKey(key as string) as boolean
     else if key = "right"
         scrubBy(1)
     else if key = "OK"
-        commitScrub()
-        togglePause()
+        confirmKey()
     else if key = "down"
         commitScrub()
         m.tFocus = 0

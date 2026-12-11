@@ -13,6 +13,34 @@ sub initPreview()
     m.pvBack = m.top.findNode("tPreviewBack")
     m.pv = m.top.findNode("tPreview")
     m.pvBack.color = m.tColors.text
+    m.pvW = 256
+    m.pvH = 144
+    m.pv.observeField("loadStatus", "onPreviewPicture")
+end sub
+
+' Fits the frame to the box and wraps it in a border of the same size, so a
+' frame that is not 16:9 shows no bars.
+sub onPreviewPicture()
+    if m.pv.loadStatus <> "ready" then return
+    bw = m.pv.bitmapWidth
+    bh = m.pv.bitmapHeight
+    if bw < 1 or bh < 1 then return
+    scale = 256 / bw
+    if 144 / bh < scale then scale = 144 / bh
+    m.pvW = Int(bw * scale)
+    m.pvH = Int(bh * scale)
+    m.pv.width = m.pvW
+    m.pv.height = m.pvH
+    placePreview(m.pv.translation[0] + 0)
+    m.pvBack.visible = m.pv.visible
+end sub
+
+' Puts the frame and its border so the bottom edge stays at y 768.
+sub placePreview(x as integer)
+    m.pv.translation = [x, 768 - m.pvH]
+    m.pvBack.width = m.pvW + 8
+    m.pvBack.height = m.pvH + 8
+    m.pvBack.translation = [x - 4, 764 - m.pvH]
 end sub
 
 sub loadPreview()
@@ -47,14 +75,13 @@ sub showPreview(ms as integer)
     end if
     durationMs = Int(m.video.duration * 1000)
     if durationMs < 1 then durationMs = 1
-    x = m.tLeft + Int(m.tWidth * ms / durationMs) - 128
+    x = m.tLeft + Int(m.tWidth * ms / durationMs) - m.pvW \ 2
     if x < m.tLeft then x = m.tLeft
-    if x > m.tLeft + m.tWidth - 256 then x = m.tLeft + m.tWidth - 256
+    if x > m.tLeft + m.tWidth - m.pvW then x = m.tLeft + m.tWidth - m.pvW
     m.pv.uri = path
-    m.pv.translation = [x, 624]
-    m.pvBack.translation = [x - 4, 620]
+    placePreview(x)
     m.pv.visible = true
-    m.pvBack.visible = true
+    m.pvBack.visible = m.pv.loadStatus = "ready"
 end sub
 
 sub hidePreview()
