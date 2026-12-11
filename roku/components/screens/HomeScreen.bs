@@ -12,6 +12,7 @@ sub init()
     m.top.findNode("brand").color = colors.accent
     m.searchBox = m.top.findNode("searchBox")
     m.searchIcon = m.top.findNode("searchIcon")
+    paintSearch(false)
     m.hint = m.top.findNode("hint")
     m.hint.color = colors.muted
     m.rows = m.top.findNode("rows")
