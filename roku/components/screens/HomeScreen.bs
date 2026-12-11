@@ -10,6 +10,8 @@ import "pkg:/source/lib/apilevel.gen.bs"
 sub init()
     colors = Theme.colors()
     m.top.findNode("brand").color = colors.accent
+    m.searchBox = m.top.findNode("searchBox")
+    m.searchIcon = m.top.findNode("searchIcon")
     m.hint = m.top.findNode("hint")
     m.hint.color = colors.muted
     m.rows = m.top.findNode("rows")
@@ -50,7 +52,21 @@ sub onMe(event as object)
 end sub
 
 sub focusRows()
+    paintSearch(false)
     if m.rows.content <> invalid then m.rows.setFocus(true)
+end sub
+
+' The magnifying glass beside the title takes focus on Up from the top row.
+sub paintSearch(on as boolean)
+    colors = Theme.colors()
+    m.onSearch = on
+    m.searchBox.color = colors.accent
+    m.searchBox.opacity = 0
+    m.searchIcon.blendColor = colors.text
+    if on
+        m.searchBox.opacity = 1
+        m.searchIcon.blendColor = colors.accentText
+    end if
 end sub
 
 sub onLibraries(event as object)
@@ -130,7 +146,6 @@ sub render()
     for each entry in browse
         if not entry.doesExist("wide") then Tiles.wide(entry)
     end for
-    browse.push(Tiles.node("Search", "", "", { kind: "search" }))
     browse.push(Tiles.node("Favorites", "", "", { kind: "favorites" }))
     addRow(root, "Libraries", browse)
 
@@ -262,6 +277,21 @@ sub onSignOutButton()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    if press and m.onSearch = true
+        if key = "OK"
+            m.top.go = Tiles.target({ kind: "search" })
+            return true
+        end if
+        if key = "down"
+            focusRows()
+            return true
+        end if
+    end if
+    if press and key = "up" and m.rows.isInFocusChain() and onTopRow()
+        paintSearch(true)
+        m.top.setFocus(true)
+        return true
+    end if
     if press and key = "options"
         choices = [
             { label: "Search", action: "search" }
@@ -274,4 +304,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     return false
+end function
+
+function onTopRow() as boolean
+    at = m.rows.rowItemFocused
+    if at = invalid then return false
+    return at[0] = 0
 end function

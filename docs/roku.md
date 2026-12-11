@@ -18,7 +18,7 @@ Plays your videos, music, audiobooks, podcasts and Live TV on a Roku. You load i
 2. Sign in and type the code.
 
 ## On the home screen
-Press **\*** to search, open your favorites, switch account or sign out.
+Press **Up** from the top row to reach the magnifying glass beside the title, then **OK** to search. Press **\*** to open your favorites, switch account or sign out.
 
 Mixes, Playlists and Radio sit inside a music library. Open the library, then press **Up** from the top row to reach them beside the title.
 

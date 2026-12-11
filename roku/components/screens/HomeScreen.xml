@@ -2,6 +2,10 @@
 <component name="HomeScreen" extends="BaseScreen">
     <children>
         <Label translation="[100, 50]" font="font:LargeBoldSystemFont" text="Skein" id="brand" />
+        <Group id="searchBtn" translation="[270, 46]">
+            <Rectangle id="searchBox" width="64" height="64" />
+            <Poster id="searchIcon" translation="[12, 12]" width="40" height="40" uri="pkg:/images/player/search.png" loadDisplayMode="scaleToFit" />
+        </Group>
         <Label id="hint" translation="[820, 66]" width="1000" horizAlign="right" font="font:SmallestSystemFont" text="Press * for the menu." />
         <RowList
             id="rows"
