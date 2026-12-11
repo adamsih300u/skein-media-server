@@ -6,7 +6,11 @@
             <Rectangle id="searchBox" width="64" height="64" color="0x00000000" opacity="0" />
             <Poster id="searchIcon" translation="[12, 12]" width="40" height="40" uri="pkg:/images/player/search.png" loadDisplayMode="scaleToFit" />
         </Group>
-        <Label id="hint" translation="[820, 66]" width="1000" horizAlign="right" font="font:SmallestSystemFont" text="Press * for the menu." />
+        <Group id="userBtn" translation="[1756, 46]">
+            <Poster id="userDisc" width="64" height="64" uri="pkg:/images/player/avatar.png" loadDisplayMode="scaleToFit" />
+            <Label id="userInitial" width="64" height="64" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" />
+            <Poster id="userRing" translation="[-8, -8]" width="80" height="80" uri="pkg:/images/player/avatar-ring.png" loadDisplayMode="scaleToFit" visible="false" />
+        </Group>
         <RowList
             id="rows"
             translation="[100, 150]"

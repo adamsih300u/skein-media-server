@@ -11,9 +11,14 @@ sub init()
     colors = Theme.colors()
     m.searchBox = m.top.findNode("searchBox")
     m.searchIcon = m.top.findNode("searchIcon")
-    paintSearch(false)
-    m.hint = m.top.findNode("hint")
-    m.hint.color = colors.muted
+    m.userDisc = m.top.findNode("userDisc")
+    m.userInitial = m.top.findNode("userInitial")
+    m.userRing = m.top.findNode("userRing")
+    m.userDisc.blendColor = colors.accent
+    m.userInitial.color = colors.accentText
+    m.userRing.blendColor = colors.text
+    m.userName = ""
+    paintHeader("")
     m.rows = m.top.findNode("rows")
     m.rows.observeField("rowItemSelected", "onSelected")
     m.status = m.top.findNode("status")
@@ -40,7 +45,8 @@ sub showAccount()
     if account = invalid
         send(Api.getMe(), "onMe", invalid, {}, m.global.token)
     else
-        m.hint.text = "Signed in as " + account.name + ". Press * for the menu."
+        m.userName = account.name
+        m.userInitial.text = UCase(Left(account.name, 1))
     end if
 end sub
 
@@ -52,14 +58,17 @@ sub onMe(event as object)
 end sub
 
 sub focusRows()
-    paintSearch(false)
+    paintHeader("")
     if m.rows.content <> invalid then m.rows.setFocus(true)
 end sub
 
-' The magnifying glass beside the title takes focus on Up from the top row.
-sub paintSearch(on as boolean)
+' The magnifying glass and the account circle take focus on Up from the top row.
+' `at` is "search", "user" or "" for neither.
+sub paintHeader(at as string)
     colors = Theme.colors()
-    m.onSearch = on
+    m.headerAt = at
+    m.userRing.visible = at = "user"
+    on = at = "search"
     m.searchBox.color = colors.accent
     m.searchBox.opacity = 0
     m.searchIcon.blendColor = colors.text
@@ -94,7 +103,7 @@ sub onLibraries(event as object)
     end for
 end sub
 
-' The Wrapped tile shows when you have not opted out.
+' The Wrapped menu item shows when you have not opted out.
 sub onPreferences(event as object)
     result = event.getData()
     m.wrapped = false
@@ -150,7 +159,6 @@ sub render()
     end for
     if m.liveTv then browse.push(Tiles.node("Live TV", "", "", { kind: "liveTv" }))
     if m.podcasts then browse.push(Tiles.node("Podcasts", "", "", { kind: "podcasts" }))
-    if m.wrapped then browse.push(Tiles.node("Wrapped", "", "", { kind: "wrapped" }))
     if m.global.audio.now <> invalid
         if m.global.audio.now.active then browse.unshift(Tiles.node("Now playing", "", "", { kind: "nowPlaying" }))
     end if
@@ -292,34 +300,52 @@ sub onSignOutButton()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
-    if press and m.onSearch = true
+    if press and m.headerAt <> invalid and m.headerAt <> ""
         if key = "OK"
-            m.top.go = Tiles.target({ kind: "search" })
+            if m.headerAt = "search" then m.top.go = Tiles.target({ kind: "search" }) else openMenu()
             return true
         end if
         if key = "down"
             focusRows()
             return true
         end if
+        if key = "right" and m.headerAt = "search"
+            paintHeader("user")
+            return true
+        end if
+        if key = "left" and m.headerAt = "user"
+            paintHeader("search")
+            return true
+        end if
+        if key = "options"
+            openMenu()
+            return true
+        end if
     end if
     if press and key = "up" and m.rows.isInFocusChain() and onTopRow()
-        paintSearch(true)
+        paintHeader("search")
         m.top.setFocus(true)
         return true
     end if
     if press and key = "options"
-        choices = [
-            { label: "Search", action: "search" }
-            { label: "Favorites", action: "favorites" }
-            { label: "Switch account", action: "switchAccount" }
-            { label: "About", action: "about" }
-            { label: "Sign out", action: "signOut" }
-        ]
-        m.menu.content = { title: "Menu", choices: choices }
+        openMenu()
         return true
     end if
     return false
 end function
+
+' The account menu: Wrapped (unless you opted out), then the rest.
+sub openMenu()
+    choices = [{ label: "Search", action: "search" }]
+    if m.wrapped = true then choices.push({ label: "Wrapped", action: "wrapped" })
+    choices.push({ label: "Favorites", action: "favorites" })
+    choices.push({ label: "Switch account", action: "switchAccount" })
+    choices.push({ label: "About", action: "about" })
+    choices.push({ label: "Sign out", action: "signOut" })
+    title = "Menu"
+    if m.userName <> "" then title = m.userName
+    m.menu.content = { title: title, choices: choices }
+end sub
 
 function onTopRow() as boolean
     at = m.rows.rowItemFocused

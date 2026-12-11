@@ -26,7 +26,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Music, Mixes, radio | yes | no | no | Roku: built, awaiting check; no gapless playback or volume leveling |
 | Audiobooks, podcasts | yes | no | no | Roku: built, awaiting check; no playback speed |
 | Watch-together | yes | no | no | Roku: no (needs the live event stream; not built) |
-| Wrapped story, inferences and opt-out | yes | no | no | Roku: story built, awaiting check (Home > Wrapped tile, shown unless you opted out; slides advance by themselves; no music under it, no saved card, no details page) |
+| Wrapped story, inferences and opt-out | yes | no | no | Roku: story built, awaiting check (account circle menu > Wrapped, shown unless you opted out; slides advance by themselves; no music under it, no saved card, no details page) |
 | Continue watching, progress sync | yes | built, awaiting TestFlight check | no | Roku: built, awaiting check |
 | Next up row, and the next episode plays by itself (server side) | no (server ready) | no (server ready) | no | Roku: built, awaiting check |
 | Skip intro (ADR 0051, 0057): a button while the position is inside the intro that workers found (`GET /items/{id}/markers`); the server matches fingerprints across a season, so a season needs three analysed episodes | built, awaiting check | built (Skip intro button over the picture), awaiting TestFlight check | no (no app yet) | Roku: built, awaiting check (a button bottom right; OK presses it). Jellyfin apps get an Intro and an Outro segment from `GET /MediaSegments/{itemId}` (Jellyfin 10.10), awaiting check |
