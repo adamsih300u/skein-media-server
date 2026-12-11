@@ -12,6 +12,7 @@ import "pkg:/components/player/skip.bs"
 ' The language filter's mutes are applied by the server.
 sub init()
     m.video = m.top.findNode("video")
+    m.keyHolder = m.top.findNode("keyHolder")
     m.video.observeField("state", "onState")
     m.status = m.top.findNode("status")
     m.mark = m.top.findNode("mark")
@@ -141,9 +142,27 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
         return false
     end if
-    if m.started and (key = "up" or key = "down")
-        openMenu()
-        return true
-    end if
+    if m.started then return playerKey(key)
     return false
 end function
+
+' The screen holds focus during playback, so OK opens the menu and the Video
+' node's own overlay never shows. These keys do what the Video node would do.
+function playerKey(key as string) as boolean
+    if key = "OK" or key = "up" or key = "down" or key = "options"
+        openMenu()
+    else if key = "play"
+        togglePause()
+    else if key = "left" or key = "rewind"
+        m.video.seek = max(0, m.video.position - 10)
+    else if key = "right" or key = "fastforward"
+        m.video.seek = m.video.position + 10
+    else
+        return false
+    end if
+    return true
+end function
+
+sub focusPlayer()
+    m.keyHolder.setFocus(true)
+end sub

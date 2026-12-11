@@ -18,6 +18,10 @@ end sub
 sub openMenu()
     hideSkip()
     choices = []
+    pause = "Pause"
+    if m.video.state = "paused" then pause = "Resume"
+    choices.push({ label: pause, action: "pause" })
+    if m.video.availableSubtitleTracks.count() > 0 then choices.push({ label: "Captions", action: "captionList" })
     if m.plan.audioTracks <> invalid
         if m.plan.audioTracks.count() > 1 then choices.push({ label: "Audio track", action: "audioList" })
     end if
@@ -56,6 +60,27 @@ sub openAudio()
     m.menu.content = { title: "Audio track", choices: choices, index: index }
 end sub
 
+sub openCaptions()
+    choices = [{ label: "Off", action: "caption", value: "" }]
+    index = 0
+    for each track in m.video.availableSubtitleTracks
+        name = track.Description
+        if name = invalid or name = "" then name = track.TrackName
+        if m.video.globalCaptionMode = "On" and track.TrackName = m.video.subtitleTrack then index = choices.count()
+        choices.push({ label: name, action: "caption", value: track.TrackName })
+    end for
+    m.menu.content = { title: "Captions", choices: choices, index: index }
+end sub
+
+sub switchCaption(track as string)
+    if track = ""
+        m.video.globalCaptionMode = "Off"
+    else
+        m.video.subtitleTrack = track
+        m.video.globalCaptionMode = "On"
+    end if
+end sub
+
 sub openChapters()
     choices = []
     index = 0
@@ -72,10 +97,14 @@ sub onPick(event as object)
     choice = event.getData()
     if choice.action = "audioList"
         openAudio()
+    else if choice.action = "captionList"
+        openCaptions()
     else if choice.action = "chapterList"
         openChapters()
     else
         closeMenu()
+        if choice.action = "pause" then togglePause()
+        if choice.action = "caption" then switchCaption(choice.value)
         if choice.action = "next" then playNext(0)
         if choice.action = "seek" then m.video.seek = choice.value / 1000
         if choice.action = "audio" then switchAudio(choice.value)
@@ -87,7 +116,7 @@ sub closeMenu()
     if m.upNext.visible
         m.top.setFocus(true)
     else
-        m.video.setFocus(true)
+        focusPlayer()
     end if
 end sub
 

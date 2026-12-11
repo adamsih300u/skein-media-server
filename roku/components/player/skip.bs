@@ -26,7 +26,7 @@ sub onSkipPosition()
         hideSkip()
         return
     end if
-    if m.skip.visible and not m.top.hasFocus() then m.top.setFocus(true)
+    if m.skip.visible and not m.skip.hasFocus() then m.skip.setFocus(true)
     ms = m.video.position * 1000
     intro = m.markers.intro
     credits = m.markers.credits
@@ -51,7 +51,7 @@ sub showSkip(action as string, title as string, line as string)
     m.top.findNode("skipLine").text = line
     if not m.skip.visible
         m.skip.visible = true
-        m.top.setFocus(true)
+        m.skip.setFocus(true)
     end if
 end sub
 
@@ -59,7 +59,7 @@ sub hideSkip()
     m.skipAction = ""
     if not m.skip.visible then return
     m.skip.visible = false
-    if not m.upNext.visible and not m.menu.visible then m.video.setFocus(true)
+    if not m.upNext.visible and not m.menu.visible then focusPlayer()
 end sub
 
 ' Handles a key while the button shows. Returns true when it took the key.
@@ -80,7 +80,6 @@ end function
 
 sub pressSkip()
     action = m.skipAction
-    print "skip: OK pressed, action="; action
     if action = "intro"
         m.video.seek = m.markers.intro.endMs / 1000
         hideSkip()

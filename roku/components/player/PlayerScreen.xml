@@ -10,7 +10,8 @@
             <Label id="upNextTitle" translation="[100, 850]" width="1720" font="font:LargeBoldSystemFont" />
             <Label id="upNextLine" translation="[100, 940]" width="1720" font="font:SmallSystemFont" />
         </Group>
-        <Group id="skip" visible="false">
+        <Group id="keyHolder" focusable="true" />
+        <Group id="skip" visible="false" focusable="true">
             <Rectangle id="skipBack" translation="[1500, 940]" width="360" height="90" />
             <Label id="skipTitle" translation="[1520, 946]" width="320" font="font:SmallBoldSystemFont" />
             <Label id="skipLine" translation="[1520, 984]" width="320" font="font:SmallestSystemFont" />

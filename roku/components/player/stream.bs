@@ -26,10 +26,10 @@ sub play(plan as Api.PlaybackPlan)
     if plan.languageFilter <> invalid
         if plan.languageFilter = "notFiltered" then m.mark.visible = true
     end if
-    m.hint.text = "Press Up for chapters and more."
-    if content.SubtitleTracks.count() > 0 then m.hint.text = "Press * for captions, Up for more."
+    m.hint.text = "Press OK for chapters and more."
+    if content.SubtitleTracks.count() > 0 then m.hint.text = "Press OK for captions, audio and more."
     m.video.content = content
-    m.video.setFocus(true)
+    focusPlayer()
     m.video.control = "play"
 end sub
 
