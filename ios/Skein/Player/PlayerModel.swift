@@ -33,6 +33,8 @@ final class PlayerModel {
     var showsStats = false
     /// Where the intro and the credits are, once the server has answered.
     private(set) var markers: Markers?
+    /// Preview frames for the scrub bar; nil until the title has them.
+    private(set) var scrubFrames: ScrubFrames?
     /// Your filter choice for this playback; nil follows the account setting.
     private var filterChoice: Bool?
 
@@ -219,6 +221,7 @@ final class PlayerModel {
         guard markers == nil, !isAudioOnly, let service = session.service else { return }
         let id = tile.id
         Task { markers = try? await service.markers(id: id) }
+        Task { scrubFrames = await ScrubFrames.open(id: id, service: service) }
     }
 
     private func observe(_ item: AVPlayerItem) {

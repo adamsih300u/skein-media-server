@@ -12,6 +12,7 @@ public typealias ItemPage = Components.Schemas.ItemPage
 public typealias ItemDetail = Components.Schemas.ItemDetail
 public typealias Markers = Components.Schemas.Markers
 public typealias MarkerSpan = Components.Schemas.MarkerSpan
+public typealias Trickplay = Components.Schemas.Trickplay
 public typealias ItemKind = Components.Schemas.ItemKind
 public typealias PlaybackPlan = Components.Schemas.PlaybackPlan
 public typealias MediaStream = Components.Schemas.MediaStream

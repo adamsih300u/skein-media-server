@@ -170,6 +170,26 @@ public struct SkeinService: Sendable {
         }
     }
 
+    /// The layout of a title's scrub preview sheets; nil when it has none yet.
+    public func trickplay(id: String) async throws -> Trickplay? {
+        try await call {
+            switch try await client.getTrickplay(path: .init(id: id)) {
+            case .ok(let ok): return try ok.body.json
+            default: return nil
+            }
+        }
+    }
+
+    /// One preview sheet as JPEG data.
+    public func trickplaySheet(id: String, sheet: Int) async throws -> Data {
+        try await call {
+            switch try await client.getTrickplaySheet(path: .init(id: id, sheet: sheet)) {
+            case .ok(let ok): return try await Data(collecting: ok.body.jpeg, upTo: 16 * 1024 * 1024)
+            default: throw SkeinError.server("The preview is not ready.")
+            }
+        }
+    }
+
     // MARK: playback
 
     /// `languageFilter` turns the filter on or off for this playback; nil follows the account setting.

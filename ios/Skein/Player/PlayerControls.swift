@@ -34,10 +34,12 @@ struct ScrubberBar: View {
     /// Told when a drag starts and ends, so the controls can stay up for it.
     var onScrubbing: (Bool) -> Void = { _ in }
     @State private var dragging: Double?
+    @State private var frameTick = 0
 
     var body: some View {
         let shown = dragging ?? model.position
         VStack(spacing: 2) {
+            if !model.isAudioOnly { preview(at: shown) }
             Slider(
                 value: Binding(get: { shown }, set: { dragging = $0 }),
                 in: 0...max(model.duration, 1)
@@ -60,6 +62,28 @@ struct ScrubberBar: View {
             .font(.caption.monospacedDigit())
             .foregroundStyle(.white.opacity(0.8))
         }
+    }
+}
+
+extension ScrubberBar {
+    /// The frame for the dragged position, centred over the thumb. It shows
+    /// only during a drag; the row keeps its height so nothing moves.
+    @ViewBuilder
+    fileprivate func preview(at seconds: Double) -> some View {
+        let _ = frameTick
+        let image = dragging == nil ? nil : model.scrubFrames?.frame(at: seconds) { frameTick += 1 }
+        GeometryReader { geo in
+            if let image {
+                let width: CGFloat = 160
+                let x = geo.size.width * seconds / max(model.duration, 1)
+                Image(uiImage: image)
+                    .resizable().aspectRatio(contentMode: .fit)
+                    .frame(width: width)
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(.white, lineWidth: 2))
+                    .position(x: min(max(x, width / 2), geo.size.width - width / 2), y: geo.size.height / 2)
+            }
+        }
+        .frame(height: 96)
     }
 }
 
