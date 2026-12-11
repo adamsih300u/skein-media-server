@@ -2,6 +2,9 @@
 <component name="AccountsScreen" extends="BaseScreen">
     <children>
         <Label translation="[0, 140]" width="1920" horizAlign="center" font="font:LargeBoldSystemFont" text="Who's watching?" />
-        <LabelList id="list" translation="[560, 280]" itemSize="[800, 80]" numRows="8" />
+        <LabelList id="list" translation="[560, 280]" itemSize="[800, 80]" numRows="8"
+            focusBitmapUri="pkg:/images/player/list-focus.9.png"
+            focusFootprintBitmapUri="pkg:/images/player/blank.png"
+            focusAnimationStyle="floatingFocus" />
     </children>
 </component>

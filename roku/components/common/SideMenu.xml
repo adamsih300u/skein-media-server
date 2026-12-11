@@ -10,6 +10,9 @@
         <Rectangle id="back" translation="[1120, 0]" width="800" height="1080" />
         <Label id="title" translation="[1170, 70]" width="700" font="font:LargeBoldSystemFont" />
         <Label id="note" translation="[1170, 140]" width="700" wrap="true" maxLines="2" font="font:SmallSystemFont" />
-        <LabelList id="list" translation="[1170, 240]" itemSize="[700, 70]" numRows="10" />
+        <LabelList id="list" translation="[1170, 240]" itemSize="[700, 70]" numRows="10"
+            focusBitmapUri="pkg:/images/player/list-focus.9.png"
+            focusFootprintBitmapUri="pkg:/images/player/blank.png"
+            focusAnimationStyle="floatingFocus" />
     </children>
 </component>

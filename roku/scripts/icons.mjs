@@ -29,3 +29,12 @@ export function focusRing(staging, color) {
     ${rect(5, 0, 4, 1, "#000")}${rect(0, 51, 1, 4, "#000")}</svg>`;
   writeFileSync(join(staging, "images/player/focus.9.png"), new Resvg(svg).render().asPng());
 }
+
+// The same sliding ring for list rows (side menu, guide, music, accounts): 4 px lines, no clear band.
+export function listRing(staging, color) {
+  const rect = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" shape-rendering="crispEdges">
+    ${rect(1, 1, 12, 4, color)}${rect(1, 9, 12, 4, color)}${rect(1, 1, 4, 12, color)}${rect(9, 1, 4, 12, color)}
+    ${rect(5, 0, 4, 1, "#000")}${rect(0, 5, 1, 4, "#000")}</svg>`;
+  writeFileSync(join(staging, "images/player/list-focus.9.png"), new Resvg(svg).render().asPng());
+}

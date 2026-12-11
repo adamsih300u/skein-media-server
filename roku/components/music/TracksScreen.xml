@@ -2,7 +2,10 @@
 <component name="TracksScreen" extends="BaseScreen">
     <children>
         <Label id="title" translation="[100, 50]" width="1720" font="font:LargeBoldSystemFont" />
-        <LabelList id="list" translation="[100, 160]" itemSize="[1720, 66]" numRows="12" />
+        <LabelList id="list" translation="[100, 160]" itemSize="[1720, 66]" numRows="12"
+            focusBitmapUri="pkg:/images/player/list-focus.9.png"
+            focusFootprintBitmapUri="pkg:/images/player/blank.png"
+            focusAnimationStyle="floatingFocus" />
         <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />
     </children>
 </component>
