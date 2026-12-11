@@ -1,0 +1,101 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/format.bs"
+import "pkg:/source/lib/theme.gen.bs"
+
+' Skip intro, and Next episode inside the credits. The server finds both spans
+' (ADR 0051, 0057). The button takes focus while it shows: OK presses it, and
+' the other keys keep working as they do on the video.
+sub initSkip()
+    colors = Theme.colors()
+    m.skip = m.top.findNode("skip")
+    m.top.findNode("skipBack").color = colors.accent
+    m.top.findNode("skipTitle").color = colors.accentText
+    m.top.findNode("skipLine").color = colors.accentText
+    m.markers = {}
+    m.skipAction = ""
+    m.video.observeField("position", "onSkipPosition")
+end sub
+
+sub onMarkers(event as object)
+    result = event.getData()
+    if result.status = 200 then m.markers = result.body as Api.Markers
+end sub
+
+sub onSkipPosition()
+    if skipBlocked() then
+        hideSkip()
+        return
+    end if
+    ms = m.video.position * 1000
+    intro = m.markers.intro
+    credits = m.markers.credits
+    if intro <> invalid and ms >= intro.startMs and ms < intro.endMs
+        showSkip("intro", "Skip intro", "")
+    else if credits <> invalid and ms >= credits.startMs and m.following <> invalid
+        line = Format.itemLine(m.following) + "  " + m.following.name
+        showSkip("next", "Next episode", line)
+    else
+        hideSkip()
+    end if
+end sub
+
+function skipBlocked() as boolean
+    if not m.started or m.upNext.visible or m.menu.visible then return true
+    return false
+end function
+
+sub showSkip(action as string, title as string, line as string)
+    m.skipAction = action
+    m.top.findNode("skipTitle").text = title
+    m.top.findNode("skipLine").text = line
+    if not m.skip.visible
+        m.skip.visible = true
+        m.top.setFocus(true)
+    end if
+end sub
+
+sub hideSkip()
+    m.skipAction = ""
+    if not m.skip.visible then return
+    m.skip.visible = false
+    if not m.upNext.visible and not m.menu.visible then m.video.setFocus(true)
+end sub
+
+' Handles a key while the button shows. Returns true when it took the key.
+function skipKey(key as string) as boolean
+    if key = "OK"
+        pressSkip()
+    else if key = "play"
+        togglePause()
+    else if key = "left" or key = "rewind"
+        m.video.seek = max(0, m.video.position - 10)
+    else if key = "right" or key = "fastforward"
+        m.video.seek = m.video.position + 10
+    else
+        return false
+    end if
+    return true
+end function
+
+sub pressSkip()
+    action = m.skipAction
+    if action = "intro"
+        m.video.seek = m.markers.intro.endMs / 1000
+        hideSkip()
+    else if action = "next"
+        playNext(0, true)
+    end if
+end sub
+
+sub togglePause()
+    if m.video.state = "paused"
+        m.video.control = "resume"
+    else
+        m.video.control = "pause"
+    end if
+end sub
+
+function max(a as float, b as float) as float
+    if a > b then return a
+    return b
+end function

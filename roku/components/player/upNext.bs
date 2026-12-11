@@ -57,8 +57,10 @@ sub onCountdown()
     end if
 end sub
 
-sub playNext(autoCount as integer)
+' The Next episode button starts the episode over; the countdown and the menu
+' resume it where you left it.
+sub playNext(autoCount as integer, fromStart = false as boolean)
     m.countdown.control = "stop"
-    params = { id: m.following.id, title: m.following.name, fromStart: false, autoCount: autoCount }
+    params = { id: m.following.id, title: m.following.name, fromStart: fromStart, autoCount: autoCount }
     m.top.go = { replace: "PlayerScreen", params: params }
 end sub

@@ -10,6 +10,11 @@
             <Label id="upNextTitle" translation="[100, 850]" width="1720" font="font:LargeBoldSystemFont" />
             <Label id="upNextLine" translation="[100, 940]" width="1720" font="font:SmallSystemFont" />
         </Group>
+        <Group id="skip" visible="false">
+            <Rectangle id="skipBack" translation="[1380, 880]" width="480" height="130" />
+            <Label id="skipTitle" translation="[1410, 896]" width="420" font="font:MediumBoldSystemFont" />
+            <Label id="skipLine" translation="[1410, 956]" width="420" font="font:SmallSystemFont" />
+        </Group>
         <SideMenu id="menu" />
         <Timer id="beat" duration="10" repeat="true" />
         <Timer id="markTimer" duration="8" />

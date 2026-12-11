@@ -6,6 +6,7 @@ import "pkg:/source/lib/theme.gen.bs"
 import "pkg:/components/player/stream.bs"
 import "pkg:/components/player/menu.bs"
 import "pkg:/components/player/upNext.bs"
+import "pkg:/components/player/skip.bs"
 
 ' Asks the server how to play the title, plays it, and reports the position.
 ' The language filter's mutes are applied by the server.
@@ -21,6 +22,7 @@ sub init()
     m.markTimer.observeField("fire", "hideMark")
     initMenu()
     initUpNext()
+    initSkip()
     m.started = false
     m.lastMs = -1
     m.top.observeField("shown", "onShown")
@@ -33,6 +35,7 @@ sub onShown()
     m.status.text = "Loading " + m.top.params.title + "..."
     send(Api.listChapters(m.top.params.id), "onChapters")
     send(Api.followingEpisode(m.top.params.id), "onFollowing")
+    send(Api.getMarkers(m.top.params.id), "onMarkers")
     requestPlan()
 end sub
 
@@ -130,6 +133,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if m.skip.visible and skipKey(key) then return true
     if m.upNext.visible
         if key = "OK" or key = "play"
             playNext(0)

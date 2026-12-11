@@ -221,6 +221,14 @@ namespace Api
         sessionId as string
         hlsUrl as string
     end interface
+    interface MarkerSpan
+        startMs as longinteger
+        endMs as longinteger
+    end interface
+    interface Markers
+        optional intro as MarkerSpan
+        optional credits as MarkerSpan
+    end interface
     interface MediaStream
         index as integer
         type as string
@@ -576,6 +584,9 @@ namespace Api
     end function
     function listChapters(id as string) as Route
         return { method: "GET", path: "/api/v1/items/" + id + "/chapters" }
+    end function
+    function getMarkers(id as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/markers" }
     end function
     function followingEpisode(id as string) as Route
         return { method: "GET", path: "/api/v1/items/" + id + "/next" }

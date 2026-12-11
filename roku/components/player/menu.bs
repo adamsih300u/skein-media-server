@@ -16,6 +16,7 @@ sub onChapters(event as object)
 end sub
 
 sub openMenu()
+    hideSkip()
     choices = []
     if m.plan.audioTracks <> invalid
         if m.plan.audioTracks.count() > 1 then choices.push({ label: "Audio track", action: "audioList" })

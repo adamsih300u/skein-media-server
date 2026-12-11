@@ -49,6 +49,8 @@ Open **Wrapped** in the Libraries row. The tile shows unless you turned Wrapped 
 | Pick an audio track or chapter, turn the language filter on or off for this video, start over, or play the next episode | **Up** |
 | Stop | **Back** |
 
+**Skip intro** shows bottom right while the intro plays. **Next episode** shows there once the credits start. Press **OK** to use the button. A title with no analysed intro or credits shows none.
+
 ## While audio plays
 Music keeps playing while you browse. Open **Now playing** on the home screen to return to it.
 
