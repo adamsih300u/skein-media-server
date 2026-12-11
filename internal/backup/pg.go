@@ -31,6 +31,15 @@ func (p PG) Dump(ctx context.Context, file string) error {
 	return run(ctx, "pg_dump", "--format=custom", "--no-owner", "--file="+file, "--dbname="+p.URL)
 }
 
+// ensureRole creates the row-level-security role when the cluster lacks it,
+// as migration 0003 does. A dump holds grants to the role but not the role,
+// which belongs to the cluster, so a restore into a new cluster needs it.
+const ensureRole = `DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'skein_user') THEN
+    CREATE ROLE skein_user NOLOGIN;
+  END IF;
+END $$; GRANT skein_user TO CURRENT_USER`
+
 // Restore waits for Postgres, then replaces the public schema with the
 // dump's content in one transaction. Anything made after the dump is
 // dropped. A failure rolls back and leaves the database as it was.
@@ -41,7 +50,7 @@ func (p PG) Restore(ctx context.Context, file string) error {
 	script := exec.CommandContext(ctx, "pg_restore", "--no-owner", "--file=-", file)
 	load := exec.CommandContext(ctx, "psql", "--single-transaction", "--quiet",
 		"-v", "ON_ERROR_STOP=1", "--dbname="+p.URL,
-		"-c", "DROP SCHEMA public CASCADE", "-c", "CREATE SCHEMA public", "-f", "-")
+		"-c", ensureRole, "-c", "DROP SCHEMA public CASCADE", "-c", "CREATE SCHEMA public", "-f", "-")
 	pipe, err := script.StdoutPipe()
 	if err != nil {
 		return fmt.Errorf("pg_restore failed: %w", err)
