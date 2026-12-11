@@ -5,7 +5,12 @@
         <field id="itemHasFocus" type="boolean" onChange="onFocus" />
     </interface>
     <children>
-      <Group id="ring" visible="false">
+      <!-- The ring fades in and settles from slightly larger when a tile gains focus. -->
+      <Animation id="ringIn" duration="0.18" easeFunction="outCubic">
+        <FloatFieldInterpolator id="ringFade" fieldToInterp="ring.opacity" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" />
+        <Vector2DFieldInterpolator id="ringSettle" fieldToInterp="ring.scale" key="[0.0, 1.0]" keyValue="[[1.06, 1.06], [1.0, 1.0]]" />
+      </Animation>
+      <Group id="ring" opacity="0">
         <Rectangle id="ringTop" height="4" />
         <Rectangle id="ringBottom" height="4" />
         <Rectangle id="ringLeft" width="4" />

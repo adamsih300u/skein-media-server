@@ -22,7 +22,15 @@ sub init()
 end sub
 
 sub onFocus()
-    m.ring.visible = m.top.itemHasFocus
+    animation = m.top.findNode("ringIn")
+    animation.control = "stop"
+    if m.top.itemHasFocus then
+        m.ring.opacity = 0
+        animation.control = "start"
+    else
+        m.ring.opacity = 0
+        m.ring.scale = [1, 1]
+    end if
 end sub
 
 sub onContent()
@@ -81,6 +89,7 @@ sub placeRing(width as integer, height as integer, wide as boolean)
     ringWidth = width + 12
     ringHeight = textBottom + 12
     m.ring.translation = [0, 46]
+    m.ring.scaleRotateCenter = [ringWidth / 2, ringHeight / 2]
     top = m.top.findNode("ringTop")
     top.width = ringWidth
     bottom = m.top.findNode("ringBottom")
