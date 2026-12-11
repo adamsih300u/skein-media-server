@@ -8,6 +8,10 @@ import (
 	"github.com/adamsih300u/skein/internal/media"
 )
 
+// aviFamily is the container whose audio is encoded, not copied, when the
+// video is encoded.
+const aviFamily = "avi"
+
 // Decide picks the lightest way to deliver src to a client with caps:
 //
 //   - Direct: container, video and the starting audio track all play as is.
@@ -71,6 +75,12 @@ func Decide(src Source, caps Caps) Plan {
 	plan.Mode = Remux
 	if plan.Video == Encode {
 		plan.Mode = Transcode
+		if plan.Audio == Copy && plan.Container == aviFamily {
+			// AVI audio keeps loose source timestamps that HLS segments inherit
+			// when copied beside video built on a clean clock.
+			plan.Audio = Encode
+			plan.Reasons = append(plan.Reasons, Reason{"audio", fmt.Sprintf("%s in %s", audio.Codec, aviFamily)})
+		}
 		if plan.MaxBitRate = src.MaxBitRate; plan.MaxBitRate > 0 && hasAudio {
 			plan.Audio = Encode // so the whole stream's size is known
 		}

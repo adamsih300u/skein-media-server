@@ -66,6 +66,23 @@ func TestDecide(t *testing.T) {
 	}
 }
 
+func TestDecideAviAudio(t *testing.T) {
+	for _, tc := range []struct {
+		ext   string
+		video string
+		audio Action
+	}{
+		{"avi", "hevc", Encode},
+		{"avi", "h264", Copy},
+		{"mkv", "hevc", Copy},
+	} {
+		got := Decide(Source{Container: tc.ext, Streams: media.Streams{vid(tc.video), aud(1, "mp3", true)}}, chrome)
+		if got.Audio != tc.audio {
+			t.Errorf("%s %s: audio = %v (%v), want %v", tc.ext, tc.video, got.Audio, got.Reasons, tc.audio)
+		}
+	}
+}
+
 func TestFamily(t *testing.T) {
 	for in, want := range map[string]string{"MKV": "matroska", ".mov": "mp4", "m2ts": "mpegts", "webm": "webm"} {
 		if got := Family(in); got != want {
