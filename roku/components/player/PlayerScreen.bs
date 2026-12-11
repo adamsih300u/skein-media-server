@@ -75,6 +75,7 @@ end sub
 
 sub onState()
     state = m.video.state
+    print "player state=" + state + " pos=" + m.video.position.ToStr() + " buffering=" + FormatJson(m.video.bufferingStatus) + " streamInfo=" + FormatJson(m.video.streamInfo)
     onTransportState()
     if state = "playing"
         if not m.started

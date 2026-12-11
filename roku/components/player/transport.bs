@@ -187,6 +187,7 @@ end sub
 
 sub commitScrub()
     if m.tScrub = invalid then return
+    print "player seek to=" + (m.tScrub / 1000).ToStr() + " from=" + m.video.position.ToStr()
     m.video.seek = m.tScrub / 1000
     m.tScrub = invalid
     hidePreview()
