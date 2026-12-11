@@ -9,22 +9,8 @@
         <Label id="title" translation="[660, 100]" width="1160" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" />
         <Label id="line" translation="[660, 230]" width="1160" font="font:SmallSystemFont" />
         <Label id="overview" translation="[660, 290]" width="1160" wrap="true" maxLines="6" font="font:SmallSystemFont" />
-        <LabelList id="actions" translation="[660, 580]" itemSize="[700, 64]" numRows="5" />
-        <Group id="icons" translation="[660, 920]">
-            <Group id="icon0" translation="[0, 0]">
-                <Rectangle width="72" height="72" color="0x00000000" opacity="0" />
-                <Poster translation="[12, 12]" width="48" height="48" loadDisplayMode="scaleToFit" />
-            </Group>
-            <Group id="icon1" translation="[84, 0]">
-                <Rectangle width="72" height="72" color="0x00000000" opacity="0" />
-                <Poster translation="[12, 12]" width="48" height="48" loadDisplayMode="scaleToFit" />
-            </Group>
-            <Group id="icon2" translation="[168, 0]">
-                <Rectangle width="72" height="72" color="0x00000000" opacity="0" />
-                <Poster translation="[12, 12]" width="48" height="48" loadDisplayMode="scaleToFit" />
-            </Group>
-            <Label id="iconName" translation="[264, 20]" width="800" font="font:SmallSystemFont" />
-        </Group>
+        <Group id="buttons" translation="[660, 600]" />
+        <Label id="hint" translation="[660, 684]" width="1160" font="font:SmallSystemFont" />
         <Label id="status" translation="[660, 1008]" width="1160" wrap="true" maxLines="1" font="font:SmallSystemFont" />
         <SideMenu id="menu" />
     </children>

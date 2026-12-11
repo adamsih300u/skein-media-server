@@ -37,7 +37,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Power-aware playback (Low Power Mode, heat, metered network) | no | built, awaiting TestFlight check | no | no |
 | Lock screen and headphone controls | no | built, awaiting TestFlight check | no | no |
 | Playback statistics | yes | built, awaiting TestFlight check | no | no |
-| Title pages (synopsis, cast, extras) | yes | built, awaiting TestFlight check | no | Roku: synopsis, cast and extras built; backdrop, episode still, series name above the title and score in the facts built; the series name opens the show, and an icon row holds watched, heart and recommend, awaiting check |
+| Title pages (synopsis, cast, extras) | yes | built, awaiting TestFlight check | no | Roku: synopsis, cast and extras built; backdrop, episode still, series name above the title and score in the facts built; the series name opens the show, and one button row holds Play, Extras and Cast, then watched, heart and recommend, awaiting check |
 | Favorites and watched marks | yes | built (long-press menu on posters), awaiting TestFlight check | no | Roku: built, awaiting check |
 | Playlists and play queue | yes | no | no | Roku: play, queue and add to a playlist built, awaiting check; playlists are made on web |
 | Track menu: one More button per track (also right click) with Play next, Add to queue, Add to playlist, Remove from playlist | built, awaiting check | no (iPhone has no queue yet) | no (no app yet) | Roku: play, queue and add to a playlist built, awaiting check |

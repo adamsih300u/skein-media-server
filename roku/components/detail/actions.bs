@@ -22,24 +22,11 @@ sub showActions()
     end if
     if m.recommendation <> invalid then choices.push({ label: "Dismiss recommendation", action: "dismiss" })
 
-    at = m.actions.itemFocused
-    list = CreateObject("roSGNode", "ContentNode")
-    for each choice in choices
-        list.createChild("ContentNode").title = choice.label
-    end for
-    m.choices = choices
-    m.actions.numRows = choices.count()
-    m.actions.content = list
-    if at > 0 and at < choices.count() then m.actions.jumpToItem = at
-    showIcons(580 + choices.count() * 64 + 28)
+    showButtons(choices)
     if m.top.visible and not m.menu.visible then focusActions()
 end sub
 
-sub onAction()
-    runAction(m.choices[m.actions.itemSelected].action)
-end sub
-
-' One action, from the Play list, the icon row or the series name.
+' One action, from the button row or the series name.
 sub runAction(action as string)
     id = m.item.id
     if (action = "resume" or action = "play") and m.item.kind = "book"

@@ -6,7 +6,7 @@ import "pkg:/source/lib/theme.gen.bs"
 import "pkg:/components/detail/backdrop.bs"
 import "pkg:/components/detail/actions.bs"
 import "pkg:/components/detail/menus.bs"
-import "pkg:/components/detail/iconRow.bs"
+import "pkg:/components/detail/buttons.bs"
 import "pkg:/components/detail/zones.bs"
 
 ' The title page of a movie, episode or series.
@@ -17,8 +17,6 @@ sub init()
     Backdrop.addFade(m.top.findNode("fade"), 300, 1080, 8)
     m.status = m.top.findNode("status")
     m.status.color = colors.muted
-    m.actions = m.top.findNode("actions")
-    m.actions.observeField("itemSelected", "onAction")
     m.menu = m.top.findNode("menu")
     m.menu.observeField("picked", "onPick")
     m.menu.observeField("dismissed", "focusActions")

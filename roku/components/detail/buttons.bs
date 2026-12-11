@@ -1,0 +1,93 @@
+import "pkg:/source/lib/theme.gen.bs"
+
+' The button row on a title page: Play choices, then watched, favorite, recommend.
+' One row, left to right. Text buttons size to their label; icons are square.
+sub showButtons(choices as object)
+    buttons = []
+    for each choice in choices
+        buttons.push(choice)
+    end for
+    played = false
+    favorite = false
+    if m.item.userData <> invalid
+        played = m.item.userData.played
+        favorite = m.item.userData.isFavorite
+    end if
+    if played
+        buttons.push({ icon: "watched-on", label: "Mark unwatched", action: "unplayed" })
+    else
+        buttons.push({ icon: "watched", label: "Mark watched", action: "played" })
+    end if
+    if favorite
+        buttons.push({ icon: "heart-on", label: "Remove from favorites", action: "unfavorite" })
+    else
+        buttons.push({ icon: "heart", label: "Add to favorites", action: "favorite" })
+    end if
+    buttons.push({ icon: "send", label: "Recommend", action: "recommend" })
+    m.buttons = buttons
+    if m.at >= buttons.count() then m.at = 0
+    buildRow()
+    paintButtons()
+end sub
+
+sub buildRow()
+    row = m.top.findNode("buttons")
+    row.removeChildrenIndex(row.getChildCount(), 0)
+    x = 0
+    for each button in m.buttons
+        slot = row.createChild("Group")
+        slot.translation = [x, 0]
+        back = slot.createChild("Rectangle")
+        back.height = 64
+        width = 64
+        if button.icon = invalid
+            label = slot.createChild("Label")
+            label.font = "font:SmallSystemFont"
+            label.text = button.label
+            width = label.boundingRect().width + 48
+            label.translation = [24, 0]
+            label.height = 64
+            label.vertAlign = "center"
+        else
+            picture = slot.createChild("Poster")
+            picture.translation = [8, 8]
+            picture.width = 48
+            picture.height = 48
+            picture.loadDisplayMode = "scaleToFit"
+            picture.uri = "pkg:/images/player/" + button.icon + ".png"
+        end if
+        back.width = width
+        x = x + width + 12
+    end for
+end sub
+
+' The focused button sits on the accent color, as on the player's control bar.
+sub paintButtons()
+    colors = Theme.colors()
+    row = m.top.findNode("buttons")
+    for i = 0 to m.buttons.count() - 1
+        slot = row.getChild(i)
+        on = m.zone = "row" and i = m.at
+        back = slot.getChild(0)
+        front = slot.getChild(1)
+        back.color = "0xFFFFFF"
+        back.opacity = 0.12
+        tint = colors.text
+        if on
+            back.color = colors.accent
+            back.opacity = 1
+            tint = colors.accentText
+        end if
+        if m.buttons[i].icon = invalid
+            front.color = tint
+        else
+            front.blendColor = tint
+        end if
+    end for
+    hint = m.top.findNode("hint")
+    hint.color = colors.muted
+    hint.text = ""
+    if m.zone = "row" and m.buttons.count() > 0
+        if m.buttons[m.at].icon <> invalid then hint.text = m.buttons[m.at].label
+    end if
+end sub

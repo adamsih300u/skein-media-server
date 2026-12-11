@@ -1,12 +1,12 @@
 import "pkg:/source/lib/theme.gen.bs"
 
-' Focus on the title page moves between three places: the series name (episodes),
-' the Play list, and the icon row.
+' Focus on the title page moves between two places: the series name (episodes)
+' and the button row.
 
 sub initZones()
-    m.zone = "actions"
-    m.iconAt = 0
-    m.icons = []
+    m.zone = "row"
+    m.at = 0
+    m.buttons = []
     m.series = m.top.findNode("series")
     m.seriesLine = m.top.findNode("seriesLine")
     m.seriesLine.color = Theme.colors().accent
@@ -24,14 +24,10 @@ end sub
 
 ' Puts focus where it was. The side menu and other screens hand it back here.
 sub focusActions()
-    if m.zone = "series" and not hasSeriesLink() then m.zone = "actions"
-    if m.zone = "actions"
-        m.actions.setFocus(true)
-    else
-        m.top.setFocus(true)
-    end if
+    if m.zone = "series" and not hasSeriesLink() then m.zone = "row"
+    m.top.setFocus(true)
     paintSeries()
-    paintIcons()
+    paintButtons()
 end sub
 
 sub paintSeries()
@@ -45,44 +41,32 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.item = invalid then return false
-    if m.zone = "actions"
-        if m.choices = invalid then return false
-        if key = "up" and m.actions.itemFocused <= 0 and hasSeriesLink()
-            setZone("series")
-            return true
-        end if
-        if key = "down" and m.actions.itemFocused >= m.choices.count() - 1 and m.icons.count() > 0
-            setZone("icons")
-            return true
-        end if
-        return false
-    end if
     if m.zone = "series"
         if key = "OK"
             runAction("show")
         else if key = "down"
-            setZone("actions")
+            setZone("row")
         else
             return false
         end if
         return true
     end if
-    return iconKey(key)
+    return rowKey(key)
 end function
 
-function iconKey(key as string) as boolean
-    if key = "left" and m.iconAt > 0
-        m.iconAt = m.iconAt - 1
-    else if key = "right" and m.iconAt < m.icons.count() - 1
-        m.iconAt = m.iconAt + 1
-    else if key = "up"
-        setZone("actions")
+function rowKey(key as string) as boolean
+    if key = "left" and m.at > 0
+        m.at = m.at - 1
+    else if key = "right" and m.at < m.buttons.count() - 1
+        m.at = m.at + 1
+    else if key = "up" and hasSeriesLink()
+        setZone("series")
         return true
     else if key = "OK"
-        runAction(m.icons[m.iconAt].action)
+        runAction(m.buttons[m.at].action)
     else
         return false
     end if
-    paintIcons()
+    paintButtons()
     return true
 end function
