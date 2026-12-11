@@ -71,12 +71,14 @@ LABEL org.opencontainers.image.source="https://github.com/adamsih300u/skein-medi
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates tzdata wget libx264-164 libmp3lame0 libzimg2 libdav1d6 libchromaprint1 libva2 libva-drm2 libdrm2 \
  && rm -rf /var/lib/apt/lists/*
-# pg_dump and pg_restore for backups (ADR 0060). They must be as new as the
-# Postgres server, and bookworm ships 15, so the image takes 16 from PGDG.
+# pg_dump and pg_restore for backups (ADR 0060, 0061). They must be as new as
+# the Postgres server, and bookworm ships 15, so the image takes them from PGDG.
+# PG_MAJOR is the newest major the image supports. A client reads older servers.
+ARG PG_MAJOR=18
 RUN apt-get update && apt-get install -y --no-install-recommends gnupg \
  && wget -qO- https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/pgdg.gpg \
  && echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
- && apt-get update && apt-get install -y --no-install-recommends postgresql-client-16 \
+ && apt-get update && apt-get install -y --no-install-recommends postgresql-client-${PG_MAJOR} \
  && apt-get purge -y gnupg && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*
 RUN useradd -M -u 1000 skein \

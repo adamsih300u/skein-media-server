@@ -53,10 +53,11 @@ test: vet
 
 ## Database tests (RLS, migrations) against a throwaway Postgres
 TESTDB := skein-testdb
+PGIMAGE ?= postgres:18-alpine
 test-db:
 	docker network create $(TESTDB) >/dev/null 2>&1 || true
 	docker run -d --rm --name $(TESTDB) --network $(TESTDB) -e POSTGRES_USER=skein \
-		-e POSTGRES_PASSWORD=test -e POSTGRES_DB=skein postgres:16-alpine >/dev/null
+		-e POSTGRES_PASSWORD=test -e POSTGRES_DB=skein $(PGIMAGE) >/dev/null
 	until docker exec $(TESTDB) pg_isready -U skein -d skein >/dev/null 2>&1; do sleep 1; done; sleep 1
 	$(GO_RUN) --network $(TESTDB) -e SKEIN_TEST_DATABASE_URL=postgres://skein:test@$(TESTDB):5432/skein?sslmode=disable \
 		$(GO_IMAGE) go test -count=1 -p 1 $(TESTFLAGS) $(PKGS); s=$$?; docker stop $(TESTDB) >/dev/null; exit $$s

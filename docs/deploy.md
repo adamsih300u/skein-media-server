@@ -100,7 +100,7 @@ Settings:
 - `SKEIN_BACKUP_DIR`: where archives live. Default `/backups`. Use a different disk from Postgres.
 - Backups to keep: Admin > Server. Default 7. The server also keeps the last three safety backups made before a restore.
 
-Backup and restore need `pg_dump` and `pg_restore`, version 16 or newer. The image has them. Media, `/cache` and `/derived` are not in an archive. Workers rebuild scrub previews after a restore.
+Backup and restore need `pg_dump` and `pg_restore`, version 18 or newer. The image has them. The Postgres volume mounts at `/var/lib/postgresql`. Media, `/cache` and `/derived` are not in an archive. Workers rebuild scrub previews after a restore.
 
 Restore on a running server:
 
