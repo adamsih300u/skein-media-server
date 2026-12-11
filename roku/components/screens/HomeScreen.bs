@@ -175,7 +175,7 @@ sub render()
             heights.push(390)
         else
             sizes.push([232, 452])
-            heights.push(490)
+            heights.push(521)
         end if
     end for
     m.rows.rowItemSize = sizes

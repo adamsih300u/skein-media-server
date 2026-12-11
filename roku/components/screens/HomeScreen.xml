@@ -11,7 +11,7 @@
             id="rows"
             translation="[100, 150]"
             itemComponentName="PosterTile"
-            itemSize="[1820, 490]"
+            itemSize="[1820, 521]"
             rowItemSize="[[232, 452]]"
             rowItemSpacing="[[18, 0]]"
             showRowLabel="[true]"
