@@ -191,3 +191,5 @@ export type LibraryLayout = Schemas["LibraryLayout"];
 export type LibraryChooser = Schemas["LibraryChooser"];
 export type BudgetLimit = Schemas["BudgetLimit"];
 export type BudgetStatus = Schemas["BudgetStatus"];
+export type Backup = Schemas["Backup"];
+export type BackupList = Schemas["BackupList"];

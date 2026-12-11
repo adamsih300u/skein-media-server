@@ -147,6 +147,30 @@ func (q *Queries) GetTrickplay(ctx context.Context, itemID uuid.UUID) (GetTrickp
 	return i, err
 }
 
+const listTrickplayDone = `-- name: ListTrickplayDone :many
+SELECT item_id FROM trickplay_jobs WHERE state = 'done' AND sheets > 0
+`
+
+func (q *Queries) ListTrickplayDone(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listTrickplayDone)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var item_id uuid.UUID
+		if err := rows.Scan(&item_id); err != nil {
+			return nil, err
+		}
+		items = append(items, item_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTrickplayRunning = `-- name: ListTrickplayRunning :many
 SELECT j.item_id, j.node, i.name, i.kind, i.index_number, i.parent_index_number, coalesce(s.name, '')::text AS series_name
 FROM trickplay_jobs j JOIN items i ON i.id = j.item_id LEFT JOIN items s ON s.id = i.series_id
@@ -226,6 +250,22 @@ type ReleaseTrickplayJobParams struct {
 func (q *Queries) ReleaseTrickplayJob(ctx context.Context, arg ReleaseTrickplayJobParams) error {
 	_, err := q.db.Exec(ctx, releaseTrickplayJob, arg.ItemID, arg.Attempt)
 	return err
+}
+
+const requeueTrickplayJobs = `-- name: RequeueTrickplayJobs :execrows
+UPDATE trickplay_jobs SET state = 'queued', node = '', sheets = 0, frames = 0, bytes = 0,
+    position = nextval('trickplay_queue_order'), finished_at = NULL
+WHERE item_id = ANY($1::uuid[]) AND state = 'done'
+`
+
+// Titles whose sheets are gone from the derived store, for example after a
+// restore from a backup (ADR 0060): cut them again.
+func (q *Queries) RequeueTrickplayJobs(ctx context.Context, ids []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, requeueTrickplayJobs, ids)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setTrickplayNode = `-- name: SetTrickplayNode :exec

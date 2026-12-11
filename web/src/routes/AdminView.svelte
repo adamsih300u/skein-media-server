@@ -6,6 +6,7 @@
   import LiveTvAdmin from "../lib/components/livetv/LiveTvAdmin.svelte";
   import LanguageAdmin from "../lib/components/language/LanguageAdmin.svelte";
   import LibrariesAdmin from "../lib/components/LibrariesAdmin.svelte";
+  import BackupsAdmin from "../lib/components/BackupsAdmin.svelte";
   import NetworkSettings from "../lib/components/NetworkSettings.svelte";
   import NowPlaying from "../lib/components/NowPlaying.svelte";
   import KeysAdmin from "../lib/components/KeysAdmin.svelte";
@@ -97,6 +98,7 @@
       {#await info then server}
         <ServerCard {server} />
         <Attribution providers={server.providers} />
+        <BackupsAdmin />
       {/await}
     {/if}
   </div>

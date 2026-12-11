@@ -68,6 +68,9 @@ func main() {
 }
 
 func run() error {
+	if len(os.Args) > 1 && os.Args[1] == "restore" {
+		return runRestore(os.Args[2:])
+	}
 	cfg, err := config.Load(os.Args[1:])
 	if err != nil {
 		return err
@@ -83,6 +86,9 @@ func run() error {
 
 	if cfg.APIURL != "" {
 		return runWorker(ctx, cfg)
+	}
+	if err := applyStagedRestore(ctx, cfg); err != nil {
+		slog.Error("restore failed; starting on the current state", "err", err)
 	}
 	pool, err := db.Open(ctx, cfg.DatabaseURL, int32(cfg.DBMaxConns))
 	if err != nil {
@@ -110,6 +116,9 @@ func run() error {
 	language := langjobs.New(pool, ownSpeech)
 	marks := markerjobs.New(pool, nil)
 	plays := trickplay.New(pool, derived.New(cfg.DerivedDir), nil)
+	if cfg.Roles.Has(roles.API) {
+		go requeueLostSheets(ctx, plays)
+	}
 	var sc *scanner.Scanner
 	if cfg.Roles.Has(roles.Scanner) {
 		sc = scanner.New(scanstore.NewLocal(pool, cfg.DataDir), scanner.Options{FFprobe: cfg.FFprobe, FFmpeg: cfg.FFmpeg, DataDir: cfg.DataDir, Workers: cfg.ScanWorkers})
@@ -230,6 +239,8 @@ func run() error {
 		Trickplay:         plays,
 	}
 	if cfg.Roles.Has(roles.API) {
+		svc.Backups, svc.Restart = newBackups(cfg, pool), stop
+		go svc.Backups.Run(ctx)
 		go svc.Parties.Run(ctx)
 		svc.ScanStore = scanstore.NewLocal(pool, cfg.DataDir) // a remote scanner works through this (ADR 0056)
 		if err := svc.Auth.PrepareSetup(ctx); err != nil {

@@ -68,3 +68,23 @@ func (s *Service) SheetPath(id uuid.UUID, n int) (string, error) {
 	}
 	return s.store.Path(Kind, id, markers.SheetName(n))
 }
+
+// Reconcile queues again every title marked done whose first sheet is gone
+// from the derived store, as after a restore or a remount (ADR 0060). It
+// returns how many it queued.
+func (s *Service) Reconcile(ctx context.Context) (int64, error) {
+	done, err := s.q.ListTrickplayDone(ctx)
+	if err != nil {
+		return 0, err
+	}
+	var gone []uuid.UUID
+	for _, id := range done {
+		if _, err := s.SheetPath(id, 0); err != nil {
+			gone = append(gone, id)
+		}
+	}
+	if len(gone) == 0 {
+		return 0, nil
+	}
+	return s.q.RequeueTrickplayJobs(ctx, gone)
+}

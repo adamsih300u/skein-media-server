@@ -9,6 +9,7 @@ import (
 	"github.com/adamsih300u/skein/internal/appearance"
 	"github.com/adamsih300u/skein/internal/artwork"
 	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/backup"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/cluster"
 	"github.com/adamsih300u/skein/internal/history"
@@ -83,4 +84,9 @@ type Services struct {
 	Markers *markerjobs.Service
 	// Trickplay serves scrub-bar preview sheets; nil means none (ADR 0059).
 	Trickplay *trickplay.Service
+	// Backups makes and restores archives (ADR 0060); nil outside the api role.
+	Backups *backup.Service
+	// Restart ends the process so its container restarts. A staged restore
+	// runs at the next start.
+	Restart func()
 }

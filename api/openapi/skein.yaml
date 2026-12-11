@@ -2362,6 +2362,120 @@ paths:
               schema: { $ref: "#/components/schemas/TrickplayJobs" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /backups:
+    get:
+      operationId: getBackups
+      summary: The kept backups, how many the server keeps and the last restore result (admin)
+      responses:
+        "200":
+          description: Current state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupList" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createBackup
+      summary: Make a backup now (admin)
+      description: Returns when the archive is written. Playback continues.
+      responses:
+        "201":
+          description: Made
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Backup" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /backups/settings:
+    put:
+      operationId: saveBackupSettings
+      summary: Set how many backups the server keeps (admin)
+      description: The server deletes older archives after the next backup, or now if you lower the number.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupSettings" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupList" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /backups/upload:
+    post:
+      operationId: uploadBackup
+      summary: Add a backup archive made elsewhere (admin)
+      description: The server checks the manifest, the checksums and the migration number. A failed check deletes the upload.
+      parameters:
+        - { name: name, in: query, required: true, schema: { type: string, pattern: '^skein-[0-9A-Za-z._-]+\.tar\.zst$' } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Backup" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /backups/{name}:
+    parameters:
+      - { name: name, in: path, required: true, schema: { type: string, pattern: '^skein-[0-9A-Za-z._-]+\.tar\.zst$' } }
+    get:
+      operationId: downloadBackup
+      summary: Download an archive (admin)
+      responses:
+        "200":
+          description: The archive
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteBackup
+      summary: Delete an archive (admin)
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /backups/{name}/restore:
+    post:
+      operationId: restoreBackup
+      summary: Replace the database and settings with an archive, then restart (admin)
+      description: >
+        The server makes a safety backup, ends all sessions and restarts. The restore runs before the server opens the database.
+        `confirm` must equal the archive name.
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string, pattern: '^skein-[0-9A-Za-z._-]+\.tar\.zst$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupRestore" }
+      responses:
+        "202":
+          description: The server restarts now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupRestoreStarted" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /marker-jobs:
     get:
       operationId: getMarkerJobs
@@ -2923,6 +3037,43 @@ components:
         storedBytes: { type: integer, format: int64, description: Space the sheets use in the derived store }
         lowSpace: { type: boolean, description: "The disk has under 20 GB left, so no title is cut. Free space or move the derived directory." }
         jobs: { type: array, items: { $ref: "#/components/schemas/TrickplayRunning" }, description: Titles being cut now }
+    Backup:
+      type: object
+      required: [name, createdAt, sizeBytes, serverVersion, migration, kind, restorable]
+      properties:
+        name: { type: string, description: File name }
+        createdAt: { type: string, format: date-time }
+        sizeBytes: { type: integer, format: int64 }
+        serverVersion: { type: string }
+        migration: { type: integer, description: Newest migration in the archive }
+        kind:
+          type: string
+          enum: [nightly, manual, before-restore, uploaded]
+        restorable: { type: boolean, description: "False when the archive's migration is newer than this server" }
+    BackupSettings:
+      type: object
+      required: [keep]
+      properties:
+        keep: { type: integer, minimum: 1, maximum: 60, description: How many backups the server keeps }
+    BackupRestore:
+      type: object
+      required: [confirm]
+      properties:
+        confirm: { type: string, description: The archive name, typed by the admin }
+    BackupRestoreStarted:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+    BackupList:
+      type: object
+      required: [keep, backups, freeBytes, backupDir, lastRestoreError]
+      properties:
+        keep: { type: integer, description: How many backups the server keeps }
+        backups: { type: array, items: { $ref: "#/components/schemas/Backup" }, description: Newest first }
+        freeBytes: { type: integer, format: int64, description: Free space on the backup disk }
+        backupDir: { type: string }
+        lastRestoreError: { type: string, description: "Why the last restore failed, or empty" }
     MarkerJobs:
       type: object
       required: [queued, running, done, failed, jobs]

@@ -8,6 +8,7 @@ require (
 	github.com/getkin/kin-openapi v0.153.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/klauspost/compress v1.20.5
 	github.com/oapi-codegen/runtime v1.9.1
 	go.senan.xyz/taglib v0.15.0
 	golang.org/x/crypto v0.60.0

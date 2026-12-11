@@ -76,3 +76,4 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Transcode runs on worker machines (server side, ADR 0042) | yes (no client change) | yes (no client change) | n/a (no app yet) | Roku and Jellyfin apps: yes, they only see the server's HLS URL; not tested |
 | ffprobe on workers (server side, ADR 0055) | built | n/a (server does it) | n/a (server does it) | n/a (server does it) |
 | A scanner on another machine works through the API with a worker key and holds no database connection (server side, ADR 0056). Name `scanner` in `--target` on a worker to turn it on | built | n/a (server does it) | n/a (same) | n/a (same) |
+| Admin makes, downloads, uploads, deletes and restores backups, and sets how many the server keeps (ADR 0060; `/backups`, Admin > Server). Restore runs at start-up and restarts the server | built, awaiting check | n/a: admin tasks are on the web | no (no app yet) | n/a (no admin on TV) |

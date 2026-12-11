@@ -22,8 +22,11 @@ type Config struct {
 	// CacheDir holds pictures the server redraws on demand. DerivedDir holds
 	// files that cost worker time to make, such as trickplay (ADR 0059). Both
 	// default to a folder under DataDir.
-	CacheDir    string
-	DerivedDir  string
+	CacheDir   string
+	DerivedDir string
+	// BackupDir holds backup archives (ADR 0060). Put it on a different disk
+	// from Postgres.
+	BackupDir   string
 	ServerName  string    // friendly name shown to clients
 	Roles       roles.Set // services this process runs
 	DatabaseURL string    // Postgres connection string
@@ -67,6 +70,7 @@ func Load(args []string) (Config, error) {
 	dataDir := fs.String("data-dir", env("SKEIN_DATA_DIR", "/config"), "persistent data directory")
 	cacheDir := fs.String("cache-dir", env("SKEIN_CACHE_DIR", ""), "resized pictures and tiles; default <data-dir>/cache")
 	derivedDir := fs.String("derived-dir", env("SKEIN_DERIVED_DIR", ""), "trickplay and other made files; default <data-dir>/derived")
+	backupDir := fs.String("backup-dir", env("SKEIN_BACKUP_DIR", "/backups"), "backup archives; use a different disk from Postgres")
 	name := fs.String("server-name", env("SKEIN_SERVER_NAME", host), "server name shown to clients")
 	target := fs.String("target", env("SKEIN_TARGET", "all"), "roles to run: all or a list of api,catalog,scanner,transcode")
 	dbURL := fs.String("database-url", env("SKEIN_DATABASE_URL", ""), "Postgres URL, e.g. postgres://skein:pw@db:5432/skein")
@@ -110,7 +114,7 @@ func Load(args []string) (Config, error) {
 		return Config{}, fmt.Errorf("--database-url (SKEIN_DATABASE_URL) is required")
 	}
 	return Config{
-		Listen: *listen, DataDir: *dataDir, CacheDir: *cacheDir, DerivedDir: *derivedDir, ServerName: *name, Roles: set,
+		Listen: *listen, DataDir: *dataDir, CacheDir: *cacheDir, DerivedDir: *derivedDir, BackupDir: *backupDir, ServerName: *name, Roles: set,
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
 		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, TranscodeAhead: *tcAhead, VideoEncoder: *venc,
 		RadioAllowPrivate: *radioPrivate, SpeechURL: *speech, APIURL: strings.TrimRight(*apiURL, "/"), APIKey: *apiKey,

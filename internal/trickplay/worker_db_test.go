@@ -159,3 +159,23 @@ func TestReplacedFileIsCutAgain(t *testing.T) {
 		t.Fatalf("replaced file: calls %d", eng.calls)
 	}
 }
+
+func TestMissingSheetsAreQueuedAgain(t *testing.T) {
+	ctx := context.Background()
+	svc, w, eng, id, pool := setup(t)
+	w.Next(ctx)
+	if n, err := svc.Reconcile(ctx); err != nil || n != 0 {
+		t.Fatalf("sheets present: queued %d, %v", n, err)
+	}
+	// A restore brings the rows back but the derived disk is empty.
+	empty := trickplay.New(pool, derived.New(t.TempDir()), eng)
+	if n, err := empty.Reconcile(ctx); err != nil || n != 1 {
+		t.Fatalf("sheets gone: queued %d, %v", n, err)
+	}
+	if _, ok, _ := empty.ForItem(ctx, id); ok {
+		t.Fatal("the title still claims sheets")
+	}
+	if !trickplay.NewWorker(empty).Next(ctx) || eng.calls != 2 {
+		t.Fatalf("not cut again: calls %d", eng.calls)
+	}
+}

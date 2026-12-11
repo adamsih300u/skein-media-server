@@ -91,6 +91,35 @@ Settings for NFS:
 
 The server node also keeps `/config` for artwork, `/cache` for resized pictures and `/derived` for scrub-preview sheets (ADR 0059). Scanner nodes and workers need none of them.
 
+## Back up and restore
+
+The server makes one archive each night at 3 AM and on request. An archive holds the database, `/config` and a checksum of each file. It also holds the key secret, so keep archives as private as the database.
+
+Settings:
+
+- `SKEIN_BACKUP_DIR`: where archives live. Default `/backups`. Use a different disk from Postgres.
+- Backups to keep: Admin > Server. Default 7. The server also keeps the last three safety backups made before a restore.
+
+Backup and restore need `pg_dump` and `pg_restore`, version 16 or newer. The image has them. Media, `/cache` and `/derived` are not in an archive. Workers rebuild scrub previews after a restore.
+
+Restore on a running server:
+
+1. Open Admin > Server. Find the archive. To restore an archive from another server, choose Upload a backup first.
+2. Choose Restore and type the archive name.
+3. Wait. The server makes a safety backup, restarts and restores before it opens the database. The page reloads when the server is back.
+
+The container must restart on exit. `restart: unless-stopped` in the compose files does this, and so does a Kubernetes pod. A server that cannot restart itself stays down after you choose Restore.
+
+Restore on a new host with empty volumes:
+
+1. Start Postgres and mount empty `/config` and `/backups` volumes.
+2. Run `skein restore /path/to/skein-archive.tar.zst`. The command checks the archive and copies it into `/backups`.
+3. Start the server.
+
+A restore refuses an archive from a newer server. Update the server first.
+
+Behind a reverse proxy, raise the request body limit for `POST /api/v1/backups/upload` to the size of your archives.
+
 ## Add transcode workers
 
 A worker dials the server. It opens no port, no database and keeps no files.
