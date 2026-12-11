@@ -324,7 +324,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if press and key = "up" and m.rows.isInFocusChain() and onTopRow()
         paintHeader("search")
-        m.top.setFocus(true)
+        m.top.findNode("searchBtn").setFocus(true)
         return true
     end if
     if press and key = "options"
