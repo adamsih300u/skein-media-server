@@ -9,7 +9,7 @@
         <Label id="hint" translation="[820, 66]" width="1000" horizAlign="right" font="font:SmallestSystemFont" text="Press * for the menu." />
         <RowList
             id="rows"
-            translation="[100, 150]"
+            translation="[100, 196]"
             itemComponentName="PosterTile"
             itemSize="[1820, 470]"
             rowItemSize="[[220, 400]]"
