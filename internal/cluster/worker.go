@@ -13,6 +13,7 @@ import (
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/probe"
 	"github.com/adamsih300u/skein/internal/transcode"
+	"github.com/adamsih300u/skein/internal/version"
 )
 
 // beginRequest is the body of POST SessionsPath.
@@ -70,7 +71,7 @@ func Handler(e transcode.Engine, load Load, eng Engines, report ReportFunc, onCo
 	})
 	mux.HandleFunc("GET "+StatusPath, func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, Status{
-			Encoder: load.Encoder(), Active: load.Active(), Arch: runtime.GOARCH,
+			Encoder: load.Encoder(), Active: load.Active(), Arch: runtime.GOARCH, Version: version.Version,
 			Speech: speech != nil && speech.Ready(r.Context()),
 		})
 	})

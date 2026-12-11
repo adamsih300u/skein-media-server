@@ -2,6 +2,8 @@
 // against schema.gen.ts, which is generated from api/openapi/skein.yaml,
 // so the client cannot drift from the server contract.
 import createClient, { type Middleware } from "openapi-fetch";
+import { WEB_VERSION } from "../version";
+import { API_LEVEL } from "./level.gen";
 import type { components, paths } from "./schema.gen";
 
 type Schemas = components["schemas"];
@@ -151,6 +153,9 @@ export function withStreamToken(path: string): string {
 
 const auth: Middleware = {
   onRequest({ request }) {
+    // ADR 0062: the server refuses a level it no longer supports.
+    request.headers.set("X-Skein-Client", `web/${WEB_VERSION}`);
+    request.headers.set("X-Skein-Api-Level", String(API_LEVEL));
     if (token) request.headers.set("Authorization", `Bearer ${token}`);
     return request;
   },

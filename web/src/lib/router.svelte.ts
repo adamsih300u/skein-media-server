@@ -5,7 +5,7 @@ const BASE = "/web";
 export const adminTabs = ["playing", "libraries", "users", "language", "livetv", "keys", "appearance", "transcode", "workers", "network", "server"] as const;
 export type AdminTab = (typeof adminTabs)[number];
 
-export const accountTabs = ["account", "login", "playback", "home", "appearance"] as const;
+export const accountTabs = ["account", "login", "playback", "home", "appearance", "about"] as const;
 export type AccountTab = (typeof accountTabs)[number];
 
 const asAccountTab = (s: string | undefined): AccountTab => accountTabs.find((t) => t === s) ?? "account";

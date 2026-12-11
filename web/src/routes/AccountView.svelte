@@ -2,6 +2,7 @@
   import AccountSettings from "../lib/components/AccountSettings.svelte";
   import AccountAppearance from "../lib/components/AccountAppearance.svelte";
   import AccountLogin from "../lib/components/AccountLogin.svelte";
+  import AccountAbout from "../lib/components/AccountAbout.svelte";
   import AccountHome from "../lib/components/AccountHome.svelte";
   import AccountPlayback from "../lib/components/AccountPlayback.svelte";
   import TabBar, { type Tab } from "../lib/components/TabBar.svelte";
@@ -19,6 +20,7 @@
     { id: "playback", label: "Playback", href: href("/account/playback") },
     { id: "home", label: "Home", href: href("/account/home") },
     { id: "appearance", label: "Appearance", href: href("/account/appearance") },
+    { id: "about", label: "About", href: href("/account/about") },
   ];
 </script>
 
@@ -31,6 +33,8 @@
     <AccountPlayback />
   {:else if tab === "home"}
     <AccountHome />
+  {:else if tab === "about"}
+    <AccountAbout />
   {:else if tab === "login"}
     <AccountLogin />
   {:else}

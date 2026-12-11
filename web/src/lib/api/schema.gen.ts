@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Server identity, version and running roles */
+        /**
+         * Server identity, version, API level and running roles
+         * @description Open to every client, including one the server refuses with 426. Every other call carrying `X-Skein-Api-Level` below `minClientApiLevel` gets 426 and a message that tells the person to update the app.
+         */
         get: operations["getSystemInfo"];
         put?: never;
         post?: never;
@@ -2995,7 +2998,12 @@ export interface components {
             id: string;
             name: string;
             product: string;
+            /** @description Server SemVer, such as 0.6.0, or 0.6.0-3-gabc1234 for a build without a tag */
             version: string;
+            /** @description The API level this server speaks */
+            apiLevel: number;
+            /** @description The lowest API level a client may send */
+            minClientApiLevel: number;
             /** @description Jellyfin server version reported to Jellyfin clients */
             jellyfinCompat: string;
             roles: components["schemas"]["Role"][];
@@ -3335,6 +3343,8 @@ export interface components {
             arch: string;
             /** @description The worker has a speech engine and hears titles for the language filter */
             speech: boolean;
+            /** @description Server version the worker runs; empty when offline */
+            version: string;
             /** @description The host name the worker gave */
             name: string;
             online: boolean;

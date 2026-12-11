@@ -3145,16 +3145,24 @@ type SubtitleFormat string
 
 // SystemInfo defines model for SystemInfo.
 type SystemInfo struct {
+	// ApiLevel The API level this server speaks
+	ApiLevel int `json:"apiLevel"`
+
 	// Id Stable 32-char hex server id
 	Id string `json:"id"`
 
 	// JellyfinCompat Jellyfin server version reported to Jellyfin clients
-	JellyfinCompat string           `json:"jellyfinCompat"`
-	Name           string           `json:"name"`
-	Product        string           `json:"product"`
-	Providers      []ProviderStatus `json:"providers"`
-	Roles          []Role           `json:"roles"`
-	Version        string           `json:"version"`
+	JellyfinCompat string `json:"jellyfinCompat"`
+
+	// MinClientApiLevel The lowest API level a client may send
+	MinClientApiLevel int              `json:"minClientApiLevel"`
+	Name              string           `json:"name"`
+	Product           string           `json:"product"`
+	Providers         []ProviderStatus `json:"providers"`
+	Roles             []Role           `json:"roles"`
+
+	// Version Server SemVer, such as 0.6.0, or 0.6.0-3-gabc1234 for a build without a tag
+	Version string `json:"version"`
 }
 
 // Theme defines model for Theme.
@@ -3349,6 +3357,9 @@ type Worker struct {
 
 	// Speech The worker has a speech engine and hears titles for the language filter
 	Speech bool `json:"speech"`
+
+	// Version Server version the worker runs; empty when offline
+	Version string `json:"version"`
 }
 
 // WorkerList defines model for WorkerList.
@@ -4356,7 +4367,7 @@ type ServerInterface interface {
 	// CompleteSetup Create the first admin and sign in
 	// (POST /setup)
 	CompleteSetup(w http.ResponseWriter, r *http.Request)
-	// GetSystemInfo Server identity, version and running roles
+	// GetSystemInfo Server identity, version, API level and running roles
 	// (GET /system/info)
 	GetSystemInfo(w http.ResponseWriter, r *http.Request)
 	// GetTranscodeReport Which video encoders this server has, and whether they work (admin)
@@ -19840,7 +19851,7 @@ type StrictServerInterface interface {
 	// CompleteSetup Create the first admin and sign in
 	// (POST /setup)
 	CompleteSetup(ctx context.Context, request CompleteSetupRequestObject) (CompleteSetupResponseObject, error)
-	// GetSystemInfo Server identity, version and running roles
+	// GetSystemInfo Server identity, version, API level and running roles
 	// (GET /system/info)
 	GetSystemInfo(ctx context.Context, request GetSystemInfoRequestObject) (GetSystemInfoResponseObject, error)
 	// GetTranscodeReport Which video encoders this server has, and whether they work (admin)

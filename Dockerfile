@@ -2,6 +2,8 @@
 # One image, every role. Pick roles at runtime with --target / SKEIN_TARGET.
 
 FROM node:22-alpine AS web
+ARG VERSION=dev
+ENV VITE_SKEIN_VERSION=${VERSION}
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci

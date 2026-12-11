@@ -2,6 +2,9 @@ openapi: 3.0.3
 info:
   title: Skein native API
   version: 0.5.0
+  # ADR 0062. `make gen` writes these two numbers into the server and every client.
+  x-api-level: 1
+  x-min-client-api-level: 1
   description: >
     The single source of truth for Skein's native API. Go types and the
     strict server interface (internal/apitypes) and TypeScript types
@@ -16,7 +19,11 @@ paths:
   /system/info:
     get:
       operationId: getSystemInfo
-      summary: Server identity, version and running roles
+      summary: Server identity, version, API level and running roles
+      description: >
+        Open to every client, including one the server refuses with 426.
+        Every other call carrying `X-Skein-Api-Level` below `minClientApiLevel`
+        gets 426 and a message that tells the person to update the app.
       security: []
       responses:
         "200":
@@ -3247,12 +3254,14 @@ components:
         guideAuto: { type: boolean, description: Go back to automatic matching }
     SystemInfo:
       type: object
-      required: [id, name, product, version, jellyfinCompat, roles, providers]
+      required: [id, name, product, version, apiLevel, minClientApiLevel, jellyfinCompat, roles, providers]
       properties:
         id: { type: string, description: Stable 32-char hex server id }
         name: { type: string }
         product: { type: string }
-        version: { type: string }
+        version: { type: string, description: "Server SemVer, such as 0.6.0, or 0.6.0-3-gabc1234 for a build without a tag" }
+        apiLevel: { type: integer, description: The API level this server speaks }
+        minClientApiLevel: { type: integer, description: The lowest API level a client may send }
         jellyfinCompat: { type: string, description: Jellyfin server version reported to Jellyfin clients }
         roles:
           type: array
@@ -3648,11 +3657,12 @@ components:
         active: { type: integer, description: Videos this server is converting now }
     Worker:
       type: object
-      required: [id, name, online, encoder, active, settings, arch, speech]
+      required: [id, name, online, encoder, active, settings, arch, speech, version]
       properties:
         id: { type: string, description: The ID the worker saved in its scratch folder }
         arch: { type: string, description: "CPU architecture, such as amd64 or arm64; empty when offline" }
         speech: { type: boolean, description: "The worker has a speech engine and hears titles for the language filter" }
+        version: { type: string, description: "Server version the worker runs; empty when offline" }
         name: { type: string, description: The host name the worker gave, made unique by the server }
         online: { type: boolean }
         encoder: { type: string, description: Encoder the worker uses now; empty when offline }

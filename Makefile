@@ -13,17 +13,21 @@ GO ?= $(GO_RUN) $(GO_IMAGE) go
 # Explicit roots: ./... would walk data/, which Postgres owns at runtime.
 PKGS := ./cmd/... ./internal/...
 
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+# ADR 0062: a server/vX.Y.Z tag sets the version. Untagged builds read X.Y.Z-N-gHASH.
+VERSION ?= $(shell sh scripts/version.sh)
 LDFLAGS := -s -w -X github.com/adamsih300u/skein/internal/version.Version=$(VERSION)
 IMAGE   ?= skein:dev
 DOCKER_BUILD ?= docker build
 
-.PHONY: all gen gen-sql gen-go gen-web gen-roku roku web test test-db vet build image run tidy clean sample-media smoke
+.PHONY: all gen gen-level gen-sql gen-go gen-web gen-roku roku web test test-db vet build image run tidy clean sample-media smoke
 
 all: gen web test build
 
 ## Codegen: OpenAPI -> Go + TS types and server; SQL -> typed Go queries
-gen: gen-sql gen-go gen-web gen-roku
+gen: gen-sql gen-go gen-level gen-web gen-roku
+
+gen-level:
+	sh scripts/gen-api-level.sh
 
 gen-sql:
 	docker run --rm -u $(UID_GID) -v $(CURDIR):/src -w /src $(SQLC_IMAGE) generate
@@ -43,7 +47,7 @@ roku: gen-roku
 
 ## Web client (builds into internal/webui/dist for go:embed)
 web:
-	cd web && npm ci && npm run check && npm run build
+	cd web && npm ci && npm run check && VITE_SKEIN_VERSION=$(VERSION) npm run build
 
 vet:
 	$(GO) vet $(PKGS)

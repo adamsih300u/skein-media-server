@@ -31,7 +31,7 @@ func Register(mux *http.ServeMux, deps services.Services) {
 	apitypes.HandlerWithOptions(strict, apitypes.StdHTTPServerOptions{
 		BaseURL:          Prefix,
 		BaseRouter:       mux,
-		Middlewares:      []apitypes.MiddlewareFunc{bearer(deps.Auth), strictOptions},
+		Middlewares:      []apitypes.MiddlewareFunc{requireClientLevel, bearer(deps.Auth), strictOptions},
 		ErrorHandlerFunc: badRequest,
 	})
 }

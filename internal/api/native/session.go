@@ -24,7 +24,8 @@ func (s *Server) GetSystemInfo(context.Context, apitypes.GetSystemInfoRequestObj
 	}
 	return apitypes.GetSystemInfo200JSONResponse{
 		Id: string(s.Info.ID), Name: s.Info.Name, Product: version.ProductName,
-		Version: version.Version, JellyfinCompat: version.JellyfinCompat, Roles: roles, Providers: providers,
+		Version: version.Version, ApiLevel: version.APILevel, MinClientApiLevel: version.MinClientAPILevel,
+		JellyfinCompat: version.JellyfinCompat, Roles: roles, Providers: providers,
 	}, nil
 }
 

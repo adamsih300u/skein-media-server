@@ -12,6 +12,8 @@
   <dl>
     <dt>Version</dt>
     <dd>{server.product} {server.version}</dd>
+    <dt>API level</dt>
+    <dd>{server.apiLevel}</dd>
     <dt>Jellyfin compat</dt>
     <dd>{server.jellyfinCompat}</dd>
     <dt>Roles</dt>

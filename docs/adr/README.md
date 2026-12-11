@@ -63,5 +63,6 @@
 | 0059 | Separate cache and derived stores, and trickplay on workers | Accepted |
 | 0060 | Backup is an archive the server makes; restore runs at start-up before the database opens | Accepted |
 | 0061 | Postgres 18, and a major upgrade goes through backup and restore | Accepted |
+| 0062 | The server and each client have their own version, and the API has a level | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

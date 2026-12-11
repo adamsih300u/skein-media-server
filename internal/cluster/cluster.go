@@ -60,6 +60,7 @@ type Status struct {
 	Active  int    `json:"active"` // sessions it holds now
 	Arch    string `json:"arch"`   // CPU architecture, such as amd64
 	Speech  bool   `json:"speech"` // a speech engine answers beside the worker
+	Version string `json:"version"` // server version the worker runs (ADR 0062)
 }
 
 // bearer returns the key in an Authorization header.
