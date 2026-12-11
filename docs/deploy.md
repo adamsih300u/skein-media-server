@@ -49,6 +49,48 @@ Settings:
 
 Language analysis runs on the web server container, because speech workers dial it.
 
+## Scanner node
+
+The scanner is a role of the same image. It runs in one of three places.
+
+| Placement | You set | Database access |
+| --- | --- | --- |
+| Inside the server | Nothing. This is the default. | Yes |
+| Own container on the server host | `compose.split.yaml` (above) | Yes |
+| Remote node | `SKEIN_API_URL`, `SKEIN_API_KEY` and `--target=scanner` | None. The node works through the API. |
+
+A remote scanner walks folders, parses names, runs ffprobe and extracts cover art. It sends the results to the server in batches. The server writes them to Postgres. Postgres needs no exposed port.
+
+Steps:
+
+1. Open **Admin > Workers**. Under **Worker keys**, create a key. One worker key serves every remote role.
+2. Start the `latest` image on the node with `--api-url`, `--api-key` and `--target=scanner`. Add `transcode` to the target list (`--target=transcode,scanner`) to run both roles on one node.
+3. Mount the media folders. Match the paths in the next section.
+4. Open **Admin > Libraries** and scan a library. Check that the scan finishes.
+
+Details:
+
+- A scan whose node stops reporting returns to the queue.
+- The node needs no `/config` volume.
+- A node with no `scanner` in its target never scans. `all` does not count.
+
+## Media folders on the server node
+
+The server node mounts every media folder. The scanner node and the workers mount the same folders.
+
+Requirements:
+
+- **Same paths.** Mount each folder at the same path on every node. The scanner stores the path it sees. The server and the workers open that path.
+- **Read access.** The server reads files for direct play, remux, cover art and transcodes that no worker takes.
+- **Read-write access.** The server writes tags to music files and NFO files in Videos libraries. Mount those folders read-write on the server node. A read-only mount makes tag edits fail with a permission error.
+- **Read-only elsewhere.** Scanner nodes and workers never write media. Mount their folders read-only.
+
+Settings for NFS:
+
+- `SKEIN_NFS_MUSIC_MODE`: `rw` lets the server write music tags. Default `ro`.
+
+The server node also keeps `/config` for artwork, `/cache` for resized pictures and `/derived` for scrub-preview sheets (ADR 0059). Scanner nodes and workers need none of them.
+
 ## Add transcode workers
 
 A worker dials the server. It opens no port, no database and keeps no files.
