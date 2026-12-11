@@ -13,8 +13,10 @@ sub initPreview()
     m.pvBack = m.top.findNode("tPreviewBack")
     m.pv = m.top.findNode("tPreview")
     m.pvBack.color = m.tColors.text
-    m.pvW = 256
-    m.pvH = 144
+    m.pvMaxW = 384
+    m.pvMaxH = 216
+    m.pvW = m.pvMaxW
+    m.pvH = m.pvMaxH
     m.pv.observeField("loadStatus", "onPreviewPicture")
 end sub
 
@@ -25,8 +27,8 @@ sub onPreviewPicture()
     bw = m.pv.bitmapWidth
     bh = m.pv.bitmapHeight
     if bw < 1 or bh < 1 then return
-    scale = 256 / bw
-    if 144 / bh < scale then scale = 144 / bh
+    scale = m.pvMaxW / bw
+    if m.pvMaxH / bh < scale then scale = m.pvMaxH / bh
     m.pvW = Int(bw * scale)
     m.pvH = Int(bh * scale)
     m.pv.width = m.pvW
