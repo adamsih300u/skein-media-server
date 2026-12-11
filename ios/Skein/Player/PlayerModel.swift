@@ -26,6 +26,8 @@ final class PlayerModel {
     /// Set once you pick a track; the server's starting track then no longer applies.
     private var captionsChosen = false
     private(set) var cueText: String?
+    /// Your subtitle look from Appearance; the standard look until the server answers.
+    private(set) var captionLook = CaptionLook.standard
     /// Says that subtitles are still loading, or that they failed.
     private(set) var subtitleNotice: String?
     /// How the server is delivering this item, for the statistics panel.
@@ -79,6 +81,7 @@ final class PlayerModel {
         try? audioSession.setActive(true)
         power.onChange = { [weak self] _ in self?.retune() }
         setUpRemoteCommands()
+        Task { await loadCaptionLook() }
         await load(audioIndex: nil, resumeAt: tile.fromStart ? 0 : nil)
     }
 
@@ -87,6 +90,11 @@ final class PlayerModel {
         filterChoice = on
         let at = position
         Task { await load(audioIndex: audioIndex, resumeAt: at) }
+    }
+
+    private func loadCaptionLook() async {
+        guard let service = session.service, let look = try? await service.userAppearance() else { return }
+        captionLook = CaptionLook(look.captions)
     }
 
     func close() {

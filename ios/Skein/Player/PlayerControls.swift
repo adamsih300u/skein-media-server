@@ -131,19 +131,26 @@ struct TrackMenus: View {
 
 struct SubtitleOverlay: View {
     let text: String?
+    let look: CaptionLook
+    private static let baseSize: CGFloat = 16
 
     var body: some View {
         if let text {
-            Text(text)
-                .font(.callout.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 6))
-                .foregroundStyle(.white)
-                .padding(.bottom, 24)
-                .frame(maxHeight: .infinity, alignment: .bottom)
-                .allowsHitTesting(false)
+            GeometryReader { geo in
+                Text(text)
+                    .font(.system(size: Self.baseSize * look.scale, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(look.isYellow ? Color(red: 1, green: 0.88, blue: 0.3) : .white)
+                    .shadow(color: .black, radius: look.backing == .outline ? 3 : 0)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(
+                        look.backing == .box ? Color.black.opacity(CaptionLook.boxOpacity) : .clear,
+                        in: RoundedRectangle(cornerRadius: 6))
+                    .padding(.bottom, geo.size.height * look.bottomShare)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }
+            .allowsHitTesting(false)
         }
     }
 }

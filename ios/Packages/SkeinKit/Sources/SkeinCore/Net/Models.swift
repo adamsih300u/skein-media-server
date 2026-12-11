@@ -18,6 +18,7 @@ public typealias PlaybackPlan = Components.Schemas.PlaybackPlan
 public typealias MediaStream = Components.Schemas.MediaStream
 public typealias Appearance = Components.Schemas.Appearance
 public typealias UserAppearance = Components.Schemas.UserAppearance
+public typealias CaptionStyle = Components.Schemas.CaptionStyle
 public typealias LibraryLayout = Components.Schemas.LibraryLayout
 public typealias LibraryChooser = Components.Schemas.LibraryChooser
 public typealias Theme = Components.Schemas.Theme

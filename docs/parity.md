@@ -44,7 +44,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Recommendations between users | yes | no | no | Roku: built, awaiting check |
 | Chapters and bookmarks | yes | no | no | Roku: built, awaiting check |
 | User settings, Account tab (viewing time, recommendations, Wrapped) and Login tab (password, music app password; sign in a TV is built on iPhone) | yes | no (the iPhone has the TV sign-in only; password and preferences stay on web) | no | Roku: no (passwords and preferences stay on web) |
-| Subtitle look (position, size, background, color), set under Appearance (ADR 0037) | yes | no, not built yet; the iPhone player draws its own cues and reads the same four values next | no | Roku: no, not built yet; apply position and size where the caption API allows |
+| Subtitle look (position, size, background, color), set under Appearance (ADR 0037) | yes | built (CaptionLook in SkeinCore, tested; the player draws cues with your Appearance values), app target unbuilt here, awaiting Codemagic and TestFlight check | no | Roku: no, not built yet; apply position and size where the caption API allows |
 | Server administration | yes | no | no | no |
 | Videos kept out of movie rows, with an optional row per library you choose (ADR 0032, 0034; server enforced) | built, awaiting check | built, awaiting TestFlight check | no (server rule applies to Jellyfin apps) | Roku: built, awaiting check |
 | Watch history, last sign-in and last active per account (admin, ADR 0031) | built, awaiting check | no (admin stays on web for now) | no (same) | no (same) |

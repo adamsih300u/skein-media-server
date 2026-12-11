@@ -51,7 +51,7 @@ struct PlayerContent: View {
     private var video: some View {
         ZStack {
             VideoSurface(player: model.player, active: scenePhase == .active)
-            SubtitleOverlay(text: model.cueText ?? model.subtitleNotice)
+            SubtitleOverlay(text: model.cueText ?? model.subtitleNotice, look: model.captionLook)
             SkipIntroButton(model: model)
         }
     }
