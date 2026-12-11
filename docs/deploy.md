@@ -120,6 +120,18 @@ A restore refuses an archive from a newer server. Update the server first.
 
 Behind a reverse proxy, raise the request body limit for `POST /api/v1/backups/upload` to the size of your archives.
 
+## Upgrade Postgres to a new major
+
+A new Postgres major cannot open the old data folder. You move the data by backup and restore. The upgrade stops the server for a few minutes. It replaces the database, so you make a backup first.
+
+1. Open Admin > Server and choose Back up now. Download the archive.
+2. Stop the stack.
+3. Move the old Postgres volume aside. Keep it until the check in step 7 passes.
+4. Set the new image tag in the compose file. Raise `PG_MAJOR` when the new major is above the image's client.
+5. Start Postgres on an empty volume.
+6. Run `skein restore` on the archive, then start the server.
+7. Open Admin > Server. Check that it shows "Database upgraded from N to M" and no backup warning.
+
 ## Add transcode workers
 
 A worker dials the server. It opens no port, no database and keeps no files.

@@ -62,6 +62,6 @@
 | 0058 | The server draws the Continue watching card | Accepted |
 | 0059 | Separate cache and derived stores, and trickplay on workers | Accepted |
 | 0060 | Backup is an archive the server makes; restore runs at start-up before the database opens | Accepted |
-| 0061 | Postgres 18, and a major upgrade needs no manual dump | Proposed |
+| 0061 | Postgres 18, and a major upgrade goes through backup and restore | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.
