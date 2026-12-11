@@ -40,14 +40,19 @@ Open **Wrapped** in the Libraries row. The tile shows unless you turned Wrapped 
 | Close | **Back** |
 
 ## While a video plays
+**OK**, **Up** or **Down** shows the control bar: a scrub bar over a row of icons. The row holds Pause or Play, Captions, Audio track, Language filter, Chapters, Next episode and Start over. An icon shows only when it applies to the title. The bar hides after six seconds of playing.
+
 | To | Press |
 |----|-------|
-| Turn captions on or off, or pick a track | **\*** |
-| Pause or play | **Play/Pause** |
-| Skip back or forward | **Left** / **Right**, or **Rewind** / **Fast forward** |
-| Replay the last few seconds | **Instant replay** |
-| Pick an audio track or chapter, turn the language filter on or off for this video, start over, or play the next episode | **Up** |
-| Stop | **Back** |
+| Show the control bar | **OK**, **Up** or **Down** |
+| Scrub | **Left** / **Right** on the bar. A held key steps further. The jump happens when you stop pressing. |
+| Pause or play | **OK** on the bar, or **Play/Pause** |
+| Move to the icons | **Down** |
+| Move along the icons | **Left** / **Right** |
+| Use an icon | **OK** |
+| Back to the scrub bar | **Up** |
+| Skip back or forward with the bar hidden | **Left** / **Right**, or **Rewind** / **Fast forward** |
+| Hide the bar, or stop | **Back** |
 
 **Skip intro** shows bottom right while the intro plays. **Next episode** shows there once the credits start. Press **OK** to use the button. A title with no analysed intro or credits shows none.
 

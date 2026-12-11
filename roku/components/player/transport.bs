@@ -1,0 +1,270 @@
+import "pkg:/source/lib/format.bs"
+import "pkg:/source/lib/theme.gen.bs"
+
+' The control bar: a scrub bar over a row of icons, drawn over the picture.
+' OK, Up or Down shows it. Left and Right scrub on the bar and move along the
+' icons. It hides after a few seconds of playing, and Back hides it at once.
+sub initTransport()
+    colors = Theme.colors()
+    m.tColors = colors
+    m.tBox = m.top.findNode("transport")
+    m.tFill = m.top.findNode("tFill")
+    m.tKnob = m.top.findNode("tKnob")
+    m.tElapsed = m.top.findNode("tElapsed")
+    m.tRemaining = m.top.findNode("tRemaining")
+    m.tName = m.top.findNode("tName")
+    m.top.findNode("tTrack").color = colors.line
+    m.tFill.color = colors.accent
+    m.tElapsed.color = colors.text
+    m.tRemaining.color = colors.muted
+    m.top.findNode("tNote").color = colors.muted
+    m.tName.color = colors.text
+    m.tHide = m.top.findNode("tHide")
+    m.tHide.observeField("fire", "onTransportIdle")
+    m.tCommit = m.top.findNode("tCommit")
+    m.tCommit.observeField("fire", "commitScrub")
+    m.video.observeField("position", "onTransportPosition")
+    m.tOpen = false
+    m.tItems = []
+    m.tFocus = -1
+    m.tScrub = invalid
+    m.tRun = 0
+    m.tClock = CreateObject("roTimespan")
+end sub
+
+sub showTransport()
+    m.tItems = transportItems()
+    m.tFocus = -1
+    m.tScrub = invalid
+    m.top.findNode("tTitle").text = m.top.params.title
+    layoutTransport()
+    refreshBar(Int(m.video.position * 1000))
+    m.tBox.visible = true
+    m.tOpen = true
+    restartIdle()
+end sub
+
+sub hideTransport()
+    m.tOpen = false
+    m.tScrub = invalid
+    m.tBox.visible = false
+    m.tHide.control = "stop"
+    m.tCommit.control = "stop"
+end sub
+
+' What the icon row holds. Rows show only when they apply to this title.
+function transportItems() as object
+    items = []
+    if m.video.state = "paused"
+        items.push({ icon: "play", label: "Play", action: "pause" })
+    else
+        items.push({ icon: "pause", label: "Pause", action: "pause" })
+    end if
+    if m.video.availableSubtitleTracks.count() > 0 then items.push({ icon: "captions", label: "Captions", action: "captionList" })
+    if m.plan.audioTracks <> invalid
+        if m.plan.audioTracks.count() > 1 then items.push({ icon: "audio", label: "Audio track", action: "audioList" })
+    end if
+    state = filterState()
+    if state <> invalid
+        label = "Language filter: Off"
+        if state then label = "Language filter: On"
+        items.push({ icon: "filter", label: label, action: "filter", value: not state })
+    end if
+    if m.chapters.count() > 0 then items.push({ icon: "chapters", label: "Chapters", action: "chapterList" })
+    if m.following <> invalid then items.push({ icon: "next", label: "Next episode", action: "next" })
+    items.push({ icon: "restart", label: "Start over", action: "restart" })
+    return items
+end function
+
+sub layoutTransport()
+    count = m.tItems.count()
+    left = 960 - (count * 96) / 2
+    for i = 0 to 6
+        slot = m.tBox.findNode("slot" + i.ToStr())
+        slot.visible = i < count
+        if i < count
+            slot.translation = [left + i * 96, 950]
+            slot.getChild(1).uri = "pkg:/images/player/" + m.tItems[i].icon + ".png"
+        end if
+    end for
+    paintFocus()
+end sub
+
+' The focused icon sits on the accent color. On the bar, the knob grows.
+sub paintFocus()
+    colors = m.tColors
+    for i = 0 to m.tItems.count() - 1
+        slot = m.tBox.findNode("slot" + i.ToStr())
+        on = i = m.tFocus
+        slot.getChild(0).color = colors.accent
+        slot.getChild(0).opacity = 0
+        slot.getChild(1).blendColor = colors.text
+        if on
+            slot.getChild(0).opacity = 1
+            slot.getChild(1).blendColor = colors.accentText
+        end if
+    end for
+    if m.tFocus >= 0
+        m.tName.text = m.tItems[m.tFocus].label
+        m.tKnob.color = colors.text
+        m.tKnob.width = 20
+        m.tKnob.height = 20
+    else
+        m.tName.text = ""
+        m.tKnob.color = colors.accent
+        m.tKnob.width = 28
+        m.tKnob.height = 28
+    end if
+    placeKnob()
+end sub
+
+sub placeKnob()
+    m.tKnob.translation = [100 + m.tFill.width - m.tKnob.width / 2, 864 - m.tKnob.height / 2]
+end sub
+
+sub refreshBar(ms as integer)
+    durationMs = Int(m.video.duration * 1000)
+    if durationMs <= 0 then durationMs = 1
+    if ms < 0 then ms = 0
+    if ms > durationMs then ms = durationMs
+    m.tFill.width = Int(1720 * ms / durationMs)
+    m.tElapsed.text = Format.clock(ms)
+    m.tRemaining.text = "-" + Format.clock(durationMs - ms)
+    leftMs = Int((m.video.duration - m.video.position) * 1000)
+    m.top.findNode("tNote").text = "Ends at " + Format.endsAt(leftMs)
+    placeKnob()
+end sub
+
+sub onTransportPosition()
+    if m.tOpen and m.tScrub = invalid then refreshBar(Int(m.video.position * 1000))
+end sub
+
+' Pausing shows the bar, so you see the state. Playing again lets it hide.
+sub onTransportState()
+    if not m.started then return
+    if m.video.state = "paused" and not m.tOpen and not m.menu.visible
+        showTransport()
+    else if m.tOpen
+        m.tItems = transportItems()
+        layoutTransport()
+        restartIdle()
+    end if
+end sub
+
+sub restartIdle()
+    m.tHide.control = "stop"
+    m.tHide.control = "start"
+end sub
+
+sub onTransportIdle()
+    if m.video.state = "playing" and m.tScrub = invalid then hideTransport()
+end sub
+
+' Moves the pending position. A held key steps further the longer you hold it.
+sub scrubBy(direction as integer)
+    if m.tScrub = invalid then m.tScrub = Int(m.video.position * 1000)
+    if m.tClock.TotalMilliseconds() < 450 then m.tRun = m.tRun + 1 else m.tRun = 0
+    m.tClock.Mark()
+    jump = 10000
+    if m.tRun >= 16
+        jump = 120000
+    else if m.tRun >= 8
+        jump = 60000
+    else if m.tRun >= 3
+        jump = 30000
+    end if
+    m.tScrub = m.tScrub + direction * jump
+    durationMs = Int(m.video.duration * 1000)
+    if m.tScrub > durationMs then m.tScrub = durationMs
+    if m.tScrub < 0 then m.tScrub = 0
+    refreshBar(m.tScrub)
+    m.tCommit.control = "stop"
+    m.tCommit.control = "start"
+end sub
+
+sub commitScrub()
+    if m.tScrub = invalid then return
+    m.video.seek = m.tScrub / 1000
+    m.tScrub = invalid
+    restartIdle()
+end sub
+
+' Handles a key while the bar shows. Returns true when it took the key.
+function transportKey(key as string) as boolean
+    restartIdle()
+    if key = "back"
+        hideTransport()
+    else if key = "play"
+        commitScrub()
+        togglePause()
+    else if key = "rewind"
+        scrubBy(-1)
+    else if key = "fastforward"
+        scrubBy(1)
+    else if m.tFocus < 0
+        return barKey(key)
+    else
+        return rowKey(key)
+    end if
+    return true
+end function
+
+function barKey(key as string) as boolean
+    if key = "left"
+        scrubBy(-1)
+    else if key = "right"
+        scrubBy(1)
+    else if key = "OK"
+        commitScrub()
+        togglePause()
+    else if key = "down"
+        commitScrub()
+        m.tFocus = 0
+        paintFocus()
+    else if key = "up"
+        commitScrub()
+        hideTransport()
+    else
+        return false
+    end if
+    return true
+end function
+
+function rowKey(key as string) as boolean
+    if key = "left"
+        if m.tFocus > 0 then m.tFocus = m.tFocus - 1
+    else if key = "right"
+        if m.tFocus < m.tItems.count() - 1 then m.tFocus = m.tFocus + 1
+    else if key = "up"
+        m.tFocus = -1
+    else if key = "OK"
+        activateTransport(m.tItems[m.tFocus])
+        return true
+    else if key <> "down"
+        return false
+    end if
+    paintFocus()
+    return true
+end function
+
+sub activateTransport(item as object)
+    action = item.action
+    if action = "pause"
+        togglePause()
+        return
+    end if
+    hideTransport()
+    if action = "captionList"
+        openCaptions()
+    else if action = "audioList"
+        openAudio()
+    else if action = "chapterList"
+        openChapters()
+    else if action = "filter"
+        switchFilter(item.value)
+    else if action = "next"
+        playNext(0)
+    else if action = "restart"
+        m.video.seek = 0
+    end if
+end sub

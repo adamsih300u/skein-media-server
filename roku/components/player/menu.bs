@@ -1,8 +1,7 @@
 import "pkg:/source/api/schema.gen.bs"
 import "pkg:/source/lib/format.bs"
 
-' The player's menu: audio track, language filter, chapters, next episode,
-' start over.
+' The lists the control bar opens: captions, audio track and chapters.
 sub initMenu()
     m.menu = m.top.findNode("menu")
     m.menu.observeField("picked", "onPick")
@@ -13,29 +12,6 @@ end sub
 sub onChapters(event as object)
     result = event.getData()
     if result.status = 200 then m.chapters = result.body
-end sub
-
-sub openMenu()
-    hideSkip()
-    choices = []
-    pause = "Pause"
-    if m.video.state = "paused" then pause = "Resume"
-    choices.push({ label: pause, action: "pause" })
-    if m.video.availableSubtitleTracks.count() > 0 then choices.push({ label: "Captions", action: "captionList" })
-    if m.plan.audioTracks <> invalid
-        if m.plan.audioTracks.count() > 1 then choices.push({ label: "Audio track", action: "audioList" })
-    end if
-    state = filterState()
-    if state <> invalid
-        label = "Language filter: Off"
-        if state then label = "Language filter: On"
-        choices.push({ label: label, action: "filter", value: not state })
-    end if
-    if m.chapters.count() > 0 then choices.push({ label: "Chapters", action: "chapterList" })
-    if m.following <> invalid then choices.push({ label: "Next episode", action: "next" })
-    choices.push({ label: "Start over", action: "seek", value: 0 })
-    leftMs = Int((m.video.duration - m.video.position) * 1000)
-    m.menu.content = { title: m.top.params.title, note: "Ends at " + Format.endsAt(leftMs), choices: choices }
 end sub
 
 ' Whether the filter is on for this playback; invalid hides the row. The row
@@ -103,12 +79,9 @@ sub onPick(event as object)
         openChapters()
     else
         closeMenu()
-        if choice.action = "pause" then togglePause()
         if choice.action = "caption" then switchCaption(choice.value)
-        if choice.action = "next" then playNext(0)
         if choice.action = "seek" then m.video.seek = choice.value / 1000
         if choice.action = "audio" then switchAudio(choice.value)
-        if choice.action = "filter" then switchFilter(choice.value)
     end if
 end sub
 

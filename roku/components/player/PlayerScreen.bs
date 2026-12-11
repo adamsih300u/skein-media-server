@@ -7,6 +7,7 @@ import "pkg:/components/player/stream.bs"
 import "pkg:/components/player/menu.bs"
 import "pkg:/components/player/upNext.bs"
 import "pkg:/components/player/skip.bs"
+import "pkg:/components/player/transport.bs"
 
 ' Asks the server how to play the title, plays it, and reports the position.
 ' The language filter's mutes are applied by the server.
@@ -24,6 +25,7 @@ sub init()
     initMenu()
     initUpNext()
     initSkip()
+    initTransport()
     m.started = false
     m.lastMs = -1
     m.top.observeField("shown", "onShown")
@@ -68,6 +70,7 @@ end sub
 
 sub onState()
     state = m.video.state
+    onTransportState()
     if state = "playing"
         if not m.started
             m.hint.visible = true
@@ -80,6 +83,7 @@ sub onState()
     else if state = "paused"
         report()
     else if state = "finished"
+        hideTransport()
         finished()
     else if state = "error"
         m.beat.control = "stop"
@@ -125,6 +129,8 @@ end sub
 sub onClosing()
     m.beat.control = "stop"
     m.countdown.control = "stop"
+    m.tHide.control = "stop"
+    m.tCommit.control = "stop"
     if m.started
         report()
         send(Api.stopNowPlaying(), "", invalid, { "id": m.top.params.id })
@@ -134,7 +140,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    if m.skip.visible and skipKey(key) then return true
+    if m.skip.visible and not m.tOpen and skipKey(key) then return true
     if m.upNext.visible
         if key = "OK" or key = "play"
             playNext(0)
@@ -146,17 +152,20 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return false
 end function
 
-' The screen holds focus during playback, so OK opens the menu and the Video
-' node's own overlay never shows. These keys do what the Video node would do.
+' The screen holds focus during playback, so Skein sees every key and the
+' Video node's own overlay never shows. These keys do what it would do.
 function playerKey(key as string) as boolean
+    if m.tOpen then return transportKey(key)
     if key = "OK" or key = "up" or key = "down" or key = "options"
-        openMenu()
+        showTransport()
     else if key = "play"
         togglePause()
     else if key = "left" or key = "rewind"
-        m.video.seek = max(0, m.video.position - 10)
+        showTransport()
+        scrubBy(-1)
     else if key = "right" or key = "fastforward"
-        m.video.seek = m.video.position + 10
+        showTransport()
+        scrubBy(1)
     else
         return false
     end if
