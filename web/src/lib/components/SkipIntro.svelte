@@ -38,6 +38,6 @@
     color: #000;
   }
   .skip.raised {
-    bottom: 6rem;
+    bottom: var(--overlay-raised, 10.5rem);
   }
 </style>

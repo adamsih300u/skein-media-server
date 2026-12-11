@@ -56,6 +56,6 @@
     color: #000;
   }
   .next.raised {
-    bottom: 6rem;
+    bottom: var(--overlay-raised, 10.5rem);
   }
 </style>

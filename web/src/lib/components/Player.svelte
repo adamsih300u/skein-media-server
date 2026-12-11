@@ -355,6 +355,8 @@
 
 <style>
   dialog {
+    /* Where Skip intro and Next episode sit while the controls show: above the clock. */
+    --overlay-raised: 10.5rem;
     width: 100vw;
     height: 100dvh;
     max-width: none;
