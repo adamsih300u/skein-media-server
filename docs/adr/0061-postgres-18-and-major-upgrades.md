@@ -19,6 +19,15 @@ ADR 0060 gives a backup that restores into a newer major. That path is safe but 
 6. A major upgrade runs in place, with no manual dump. The Postgres container uses an image that runs `pg_upgrade` when it finds an older data folder. Skein adopts that image only after a 16 to 18 trial on the throwaway stack keeps every row, every migration and passes `make test-db`.
 7. Restore from an archive remains the fallback. It works across majors and across hosts.
 
+## Trial result (2026-12-11)
+`pgautoupgrade/pgautoupgrade:18-alpine` upgraded a copy of the Skein 16 data to 18.7. The migration count (47), the item, user and library counts and the item-ID checksum matched the 16 data.
+
+The image upgrades only under these conditions:
+- The data folder mounts at `/var/lib/postgresql/data` and `PGDATA` names it. With the 18 layout (`/var/lib/postgresql`, data in `16/docker`) it ignores the old data and starts an empty cluster.
+- `POSTGRES_USER` names the superuser of the old cluster (`skein`). With the default `postgres`, `pg_upgrade` fails.
+
+An empty cluster in place of the old data is the risk. Item 2 must change before this ADR is accepted, so that a deployment with in-place upgrades keeps the legacy mount. Not decided yet.
+
 ## Consequences
 - An admin raises one image tag. The database upgrades on the next start.
 - The upgrade rewrites the data folder. A failed upgrade can leave the database unusable, so the admin runs Back up now first. Admin > Server and `docs/deploy.md` state this once, at the step.
