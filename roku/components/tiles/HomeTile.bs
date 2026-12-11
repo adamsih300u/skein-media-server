@@ -1,0 +1,4 @@
+' The Home rows slide one focus ring between tiles, so the tile draws none.
+sub init()
+    m.top.drawRing = false
+end sub

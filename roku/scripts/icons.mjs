@@ -19,3 +19,13 @@ export function brandMark(designDir, staging) {
   const png = new Resvg(svg, { fitTo: { mode: "width", value: 128 } }).render().asPng();
   writeFileSync(join(staging, "images/player/skein-mark.png"), png);
 }
+
+// The Home rows' sliding focus ring, as a nine-patch: 4 px lines, 46 px clear above the top line for the row label.
+// The black marks on the outer edge show the part that stretches.
+export function focusRing(staging, color) {
+  const rect = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="60" shape-rendering="crispEdges">
+    ${rect(1, 47, 12, 4, color)}${rect(1, 55, 12, 4, color)}${rect(1, 47, 4, 12, color)}${rect(9, 47, 4, 12, color)}
+    ${rect(5, 0, 4, 1, "#000")}${rect(0, 51, 1, 4, "#000")}</svg>`;
+  writeFileSync(join(staging, "images/player/focus.9.png"), new Resvg(svg).render().asPng());
+}

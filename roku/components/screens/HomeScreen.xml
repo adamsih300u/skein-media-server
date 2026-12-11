@@ -10,13 +10,14 @@
         <RowList
             id="rows"
             translation="[100, 150]"
-            itemComponentName="PosterTile"
+            itemComponentName="HomeTile"
             itemSize="[1820, 521]"
             rowItemSize="[[232, 452]]"
             rowItemSpacing="[[18, 0]]"
             showRowLabel="[true]"
             numRows="2"
-            focusBitmapUri="pkg:/images/player/blank.png"
+            focusBitmapUri="pkg:/images/player/focus.9.png"
+            focusFootprintBitmapUri="pkg:/images/player/blank.png"
             rowFocusAnimationStyle="floatingFocus" />
         <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />
         <SideMenu id="menu" />

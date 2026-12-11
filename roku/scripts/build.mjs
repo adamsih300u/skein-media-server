@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { brandMark, playerIcons } from "./icons.mjs";
+import { brandMark, focusRing, playerIcons } from "./icons.mjs";
 import { setting } from "./env.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -31,6 +31,7 @@ artwork("icon_hd.png", 290, 218);
 artwork("splash_fhd.png", 1920, 1080);
 playerIcons(join(root, "../design"), staging);
 brandMark(join(root, "../design"), staging);
+focusRing(staging, "#6AA8FF");
 
 // Saves typing the address on a remote; empty unless you set it.
 const manifest = join(staging, "manifest");

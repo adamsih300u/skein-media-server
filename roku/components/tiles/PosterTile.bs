@@ -22,6 +22,7 @@ sub init()
 end sub
 
 sub onFocus()
+    if not m.top.drawRing then return
     animation = m.top.findNode("ringIn")
     animation.control = "stop"
     if m.top.itemHasFocus then
