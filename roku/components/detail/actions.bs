@@ -16,29 +16,10 @@ sub showActions()
         choices.push({ label: "Play", action: "play" })
     end if
 
-    played = false
-    favorite = false
-    if m.item.userData <> invalid
-        played = m.item.userData.played
-        favorite = m.item.userData.isFavorite
-    end if
-    if played
-        choices.push({ label: "Mark unwatched", action: "unplayed" })
-    else
-        choices.push({ label: "Mark watched", action: "played" })
-    end if
-    if favorite
-        choices.push({ label: "Remove from favorites", action: "unfavorite" })
-    else
-        choices.push({ label: "Add to favorites", action: "favorite" })
-    end if
-
     if m.extras.count() > 0 then choices.push({ label: "Extras", action: "extras" })
     if m.item.metadata <> invalid
         if m.item.metadata.cast.count() > 0 then choices.push({ label: "Cast and crew", action: "cast" })
     end if
-    if m.item.kind = "episode" and m.item.seriesId <> invalid then choices.push({ label: "Go to show", action: "show" })
-    choices.push({ label: "Recommend", action: "recommend" })
     if m.recommendation <> invalid then choices.push({ label: "Dismiss recommendation", action: "dismiss" })
 
     at = m.actions.itemFocused
@@ -47,13 +28,19 @@ sub showActions()
         list.createChild("ContentNode").title = choice.label
     end for
     m.choices = choices
+    m.actions.numRows = choices.count()
     m.actions.content = list
     if at > 0 and at < choices.count() then m.actions.jumpToItem = at
-    if m.top.visible and not m.menu.visible then m.actions.setFocus(true)
+    showIcons(580 + choices.count() * 64 + 28)
+    if m.top.visible and not m.menu.visible then focusActions()
 end sub
 
 sub onAction()
-    action = m.choices[m.actions.itemSelected].action
+    runAction(m.choices[m.actions.itemSelected].action)
+end sub
+
+' One action, from the Play list, the icon row or the series name.
+sub runAction(action as string)
     id = m.item.id
     if (action = "resume" or action = "play") and m.item.kind = "book"
         m.fromStart = action = "play"

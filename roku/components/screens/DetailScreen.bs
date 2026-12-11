@@ -6,6 +6,8 @@ import "pkg:/source/lib/theme.gen.bs"
 import "pkg:/components/detail/backdrop.bs"
 import "pkg:/components/detail/actions.bs"
 import "pkg:/components/detail/menus.bs"
+import "pkg:/components/detail/iconRow.bs"
+import "pkg:/components/detail/zones.bs"
 
 ' The title page of a movie, episode or series.
 sub init()
@@ -21,6 +23,7 @@ sub init()
     m.menu.observeField("picked", "onPick")
     m.menu.observeField("dismissed", "focusActions")
     m.extras = []
+    initZones()
     m.top.observeField("shown", "onShown")
 end sub
 
@@ -37,10 +40,6 @@ end sub
 
 sub reload()
     send(Api.getItem(m.top.params.id), "onItem")
-end sub
-
-sub focusActions()
-    m.actions.setFocus(true)
 end sub
 
 sub onItem(event as object)
@@ -66,7 +65,8 @@ sub show(item as Api.ItemDetail)
     m.top.findNode("title").text = item.name
     series = ""
     if item.kind = "episode" and item.seriesName <> invalid then series = item.seriesName
-    m.top.findNode("series").text = series
+    m.series.text = series
+    paintSeries()
 
     facts = []
     if Format.itemLine(item) <> "" then facts.push(Format.itemLine(item))

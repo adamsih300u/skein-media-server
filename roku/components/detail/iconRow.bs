@@ -1,0 +1,49 @@
+import "pkg:/source/lib/theme.gen.bs"
+
+' The icon row under the Play list: watched, favorite, recommend.
+sub showIcons(y as integer)
+    played = false
+    favorite = false
+    if m.item.userData <> invalid
+        played = m.item.userData.played
+        favorite = m.item.userData.isFavorite
+    end if
+    icons = []
+    if played
+        icons.push({ icon: "watched-on", label: "Mark unwatched", action: "unplayed" })
+    else
+        icons.push({ icon: "watched", label: "Mark watched", action: "played" })
+    end if
+    if favorite
+        icons.push({ icon: "heart-on", label: "Remove from favorites", action: "unfavorite" })
+    else
+        icons.push({ icon: "heart", label: "Add to favorites", action: "favorite" })
+    end if
+    icons.push({ icon: "send", label: "Recommend", action: "recommend" })
+    m.icons = icons
+    m.top.findNode("icons").translation = [660, y]
+    for i = 0 to 2
+        m.top.findNode("icon" + i.ToStr()).getChild(1).uri = "pkg:/images/player/" + icons[i].icon + ".png"
+    end for
+    paintIcons()
+end sub
+
+' The focused icon sits on the accent color, as on the player's control bar.
+sub paintIcons()
+    colors = Theme.colors()
+    for i = 0 to m.icons.count() - 1
+        slot = m.top.findNode("icon" + i.ToStr())
+        on = m.zone = "icons" and i = m.iconAt
+        slot.getChild(0).color = colors.accent
+        slot.getChild(0).opacity = 0
+        slot.getChild(1).blendColor = colors.text
+        if on
+            slot.getChild(0).opacity = 1
+            slot.getChild(1).blendColor = colors.accentText
+        end if
+    end for
+    name = m.top.findNode("iconName")
+    name.color = colors.text
+    name.text = ""
+    if m.zone = "icons" and m.icons.count() > 0 then name.text = m.icons[m.iconAt].label
+end sub
