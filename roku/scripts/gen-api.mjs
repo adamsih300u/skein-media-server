@@ -18,7 +18,7 @@ const OPERATIONS = [
   "startCodeSignIn", "claimCodeSignIn", "logout", "getMe", "listLibraries", "listItems", "latestItems",
   "resumeItems", "getItem", "planPlayback", "reportProgress", "reportNowPlaying", "stopNowPlaying",
   "getSubtitle", "getItemImage", "getLibraryImage", "continueItems", "getCardImage",
-  "listChapters", "getMarkers", "followingEpisode", "nextUpItems", "listItemExtras", "markPlayed", "markUnplayed",
+  "listChapters", "getMarkers", "getTrickplayBif", "followingEpisode", "nextUpItems", "listItemExtras", "markPlayed", "markUnplayed",
   "addFavorite", "removeFavorite", "getRecommendTargets", "recommendItem", "listRecommendations",
   "endRecommendation", "listFolders",
   "scrobbleTrack", "listMixes", "getMix", "getRadio", "listPlaylists", "getPlaylist", "addPlaylistEntries",

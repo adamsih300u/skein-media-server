@@ -4088,6 +4088,9 @@ type ServerInterface interface {
 	// GetTrickplay The scrub-bar preview sheets of a movie or episode
 	// (GET /items/{id}/trickplay)
 	GetTrickplay(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetTrickplayBif The scrub-bar preview as one BIF file (ADR 0064)
+	// (GET /items/{id}/trickplay.bif)
+	GetTrickplayBif(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// GetTrickplaySheet One preview sheet, a JPEG
 	// (GET /items/{id}/trickplay/{sheet})
 	GetTrickplaySheet(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, sheet int)
@@ -6451,6 +6454,32 @@ func (siw *ServerInterfaceWrapper) GetTrickplay(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetTrickplay(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTrickplayBif operation middleware
+func (siw *ServerInterfaceWrapper) GetTrickplayBif(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTrickplayBif(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9499,6 +9528,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/markers", wrapper.GetMarkers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/trickplay", wrapper.GetTrickplay)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/trickplay/{sheet}", wrapper.GetTrickplaySheet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/trickplay.bif", wrapper.GetTrickplayBif)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/trickplay-jobs", wrapper.GetTrickplayJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/backups", wrapper.GetBackups)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/backups", wrapper.CreateBackup)
@@ -13296,6 +13326,62 @@ func (response GetTrickplay401JSONResponse) VisitGetTrickplayResponse(w http.Res
 type GetTrickplay404JSONResponse Error
 
 func (response GetTrickplay404JSONResponse) VisitGetTrickplayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrickplayBifRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetTrickplayBifResponseObject interface {
+	VisitGetTrickplayBifResponse(w http.ResponseWriter) error
+}
+
+type GetTrickplayBif200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetTrickplayBif200ApplicationoctetStreamResponse) VisitGetTrickplayBifResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetTrickplayBif401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetTrickplayBif401JSONResponse) VisitGetTrickplayBifResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrickplayBif404JSONResponse Error
+
+func (response GetTrickplayBif404JSONResponse) VisitGetTrickplayBifResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -19572,6 +19658,9 @@ type StrictServerInterface interface {
 	// GetTrickplay The scrub-bar preview sheets of a movie or episode
 	// (GET /items/{id}/trickplay)
 	GetTrickplay(ctx context.Context, request GetTrickplayRequestObject) (GetTrickplayResponseObject, error)
+	// GetTrickplayBif The scrub-bar preview as one BIF file (ADR 0064)
+	// (GET /items/{id}/trickplay.bif)
+	GetTrickplayBif(ctx context.Context, request GetTrickplayBifRequestObject) (GetTrickplayBifResponseObject, error)
 	// GetTrickplaySheet One preview sheet, a JPEG
 	// (GET /items/{id}/trickplay/{sheet})
 	GetTrickplaySheet(ctx context.Context, request GetTrickplaySheetRequestObject) (GetTrickplaySheetResponseObject, error)
@@ -21886,6 +21975,32 @@ func (sh *strictHandler) GetTrickplay(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetTrickplayResponseObject); ok {
 		if err := validResponse.VisitGetTrickplayResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTrickplayBif operation middleware
+func (sh *strictHandler) GetTrickplayBif(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetTrickplayBifRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTrickplayBif(ctx, request.(GetTrickplayBifRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTrickplayBif")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTrickplayBifResponseObject); ok {
+		if err := validResponse.VisitGetTrickplayBifResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

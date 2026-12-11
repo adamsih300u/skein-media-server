@@ -16,6 +16,8 @@
             <Label id="tSeries" translation="[100, 802]" width="1100" font="font:MediumBoldSystemFont" />
             <Label id="tTitle" translation="[100, 848]" width="1100" font="font:SmallSystemFont" />
             <Label id="tNote" translation="[1220, 812]" width="600" horizAlign="right" font="font:SmallSystemFont" />
+            <Rectangle id="tPreviewBack" translation="[0, 620]" width="264" height="152" color="0xFFFFFFFF" visible="false" />
+            <Poster id="tPreview" translation="[0, 624]" width="256" height="144" loadDisplayMode="scaleToFit" visible="false" />
             <Rectangle id="tTrack" translation="[100, 908]" width="1720" height="8" />
             <Rectangle id="tFill" translation="[100, 908]" width="0" height="8" />
             <Rectangle id="tKnob" translation="[90, 898]" width="20" height="20" />

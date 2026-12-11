@@ -2357,6 +2357,24 @@ paths:
               schema: { type: string, format: binary }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/trickplay.bif:
+    get:
+      operationId: getTrickplayBif
+      summary: The scrub-bar preview as one BIF file (ADR 0064)
+      description: >
+        Use it on a client that cannot cut frames from a sheet, such as a TV.
+        Frame n shows at n times intervalMs. A title with no sheets answers
+        404: show no preview.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The BIF file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /trickplay-jobs:
     get:
       operationId: getTrickplayJobs

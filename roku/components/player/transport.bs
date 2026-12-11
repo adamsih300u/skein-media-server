@@ -49,6 +49,7 @@ sub hideTransport()
     m.tOpen = false
     m.tScrub = invalid
     m.tBox.visible = false
+    hidePreview()
     m.tHide.control = "stop"
     m.tCommit.control = "stop"
 end sub
@@ -179,6 +180,7 @@ sub scrubBy(direction as integer)
     if m.tScrub > durationMs then m.tScrub = durationMs
     if m.tScrub < 0 then m.tScrub = 0
     refreshBar(m.tScrub)
+    showPreview(m.tScrub)
     m.tCommit.control = "stop"
     m.tCommit.control = "start"
 end sub
@@ -187,6 +189,7 @@ sub commitScrub()
     if m.tScrub = invalid then return
     m.video.seek = m.tScrub / 1000
     m.tScrub = invalid
+    hidePreview()
     restartIdle()
 end sub
 

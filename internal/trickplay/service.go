@@ -27,6 +27,9 @@ type Service struct {
 	// Engine cuts the sheets; nil when there is none. Set it before the
 	// worker starts.
 	Engine markers.Engine
+	// CacheDir holds the BIF files the server redraws on demand (ADR 0064);
+	// empty means build one per request.
+	CacheDir string
 }
 
 // New returns a Service. The engine may be nil.

@@ -1,0 +1,74 @@
+import "pkg:/source/lib/net.bs"
+
+' The frame above the scrub bar (ADR 0064). The server sends one BIF file: an
+' index of times and offsets, then one small JPEG per time step. The player
+' reads the file once, then writes the frame you point at to a file the
+' picture can show.
+sub initPreview()
+    m.bifFile = "tmp:/preview.bif"
+    m.bif = invalid
+    m.bifStep = 0
+    m.bifCount = 0
+    m.bifMade = {}
+    m.pvBack = m.top.findNode("tPreviewBack")
+    m.pv = m.top.findNode("tPreview")
+    m.pvBack.color = m.tColors.text
+end sub
+
+sub loadPreview()
+    send(Api.getTrickplayBif(m.top.params.id), "onPreviewLoaded", invalid, {}, "", m.bifFile)
+end sub
+
+sub onPreviewLoaded(event as object)
+    if event.getData().status <> 200 then return
+    bytes = CreateObject("roByteArray")
+    if not bytes.ReadFile(m.bifFile) then return
+    ' Header: 8 magic bytes, then version, image count and step in ms.
+    m.bifCount = bytes.GetSignedLong(3)
+    m.bifStep = bytes.GetSignedLong(4)
+    if m.bifCount < 1 or m.bifStep < 1 then return
+    m.bif = bytes
+end sub
+
+' Shows the frame for a position in ms, centred over the knob.
+sub showPreview(ms as integer)
+    if m.bif = invalid then return
+    i = ms \ m.bifStep
+    if i >= m.bifCount then i = m.bifCount - 1
+    if i < 0 then i = 0
+    ' The index starts at byte 64: a time and an offset for each image, then
+    ' one more entry that marks the end.
+    first = m.bif.GetSignedLong(17 + i * 2)
+    size = m.bif.GetSignedLong(19 + i * 2) - first
+    path = "tmp:/pv" + i.ToStr() + ".jpg"
+    if m.bifMade[path] = invalid
+        if not m.bif.WriteFile(path, first, size) then return
+        m.bifMade[path] = true
+    end if
+    durationMs = Int(m.video.duration * 1000)
+    if durationMs < 1 then durationMs = 1
+    x = m.tLeft + Int(m.tWidth * ms / durationMs) - 128
+    if x < m.tLeft then x = m.tLeft
+    if x > m.tLeft + m.tWidth - 256 then x = m.tLeft + m.tWidth - 256
+    m.pv.uri = path
+    m.pv.translation = [x, 624]
+    m.pvBack.translation = [x - 4, 620]
+    m.pv.visible = true
+    m.pvBack.visible = true
+end sub
+
+sub hidePreview()
+    m.pv.visible = false
+    m.pvBack.visible = false
+end sub
+
+' Removes the files the frames were written to.
+sub clearPreview()
+    fs = CreateObject("roFileSystem")
+    for each path in m.bifMade
+        fs.Delete(path)
+    end for
+    fs.Delete(m.bifFile)
+    m.bifMade = {}
+    m.bif = invalid
+end sub

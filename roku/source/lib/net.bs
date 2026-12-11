@@ -2,7 +2,7 @@ import "pkg:/source/api/schema.gen.bs"
 
 ' Calls the server through the shared ApiTask. `handler` names a function in
 ' the calling component; it gets the reply's {status, body, error}.
-sub send(route as Api.Route, handler = "" as string, body = invalid as dynamic, query = {} as object, tag = "" as string)
+sub send(route as Api.Route, handler = "" as string, body = invalid as dynamic, query = {} as object, tag = "" as string, file = "" as string)
     reply = CreateObject("roSGNode", "Reply")
     reply.id = tag
     if handler <> "" then reply.observeField("result", handler)
@@ -12,6 +12,7 @@ sub send(route as Api.Route, handler = "" as string, body = invalid as dynamic, 
         body: body
         token: m.global.token
         reply: reply
+        file: file
     }
 end sub
 

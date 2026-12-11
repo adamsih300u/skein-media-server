@@ -65,5 +65,6 @@
 | 0061 | Postgres 18, and a major upgrade goes through backup and restore | Accepted |
 | 0062 | The server and each client have their own version, and the API has a level | Accepted |
 | 0063 | Worker keys are made in Admin > API keys | Accepted |
+| 0064 | The server builds a BIF scrub preview for TV clients | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

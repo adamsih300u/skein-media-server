@@ -35,7 +35,10 @@ sub start(job as object, pending as object)
     if job.token <> "" then transfer.AddHeader("Authorization", "Bearer " + job.token)
 
     started = false
-    if job.method = "GET" or job.method = "DELETE"
+    if job.file <> invalid and job.file <> ""
+        ' A file download: the reply names the file, not a body.
+        started = transfer.AsyncGetToFile(job.file)
+    else if job.method = "GET" or job.method = "DELETE"
         started = transfer.AsyncGetToString()
     else
         payload = ""
@@ -61,7 +64,7 @@ sub finish(msg as object, pending as object)
     status = msg.GetResponseCode()
     body = invalid
     text = msg.GetString()
-    if text <> "" then body = ParseJson(text)
+    if text <> "" and (entry.job.file = invalid or entry.job.file = "") then body = ParseJson(text)
     if status = 401 and entry.job.token <> "" then m.top.unauthorized = entry.job.token
     entry.job.reply.result = { status: status, body: body }
 end sub

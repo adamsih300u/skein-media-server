@@ -118,6 +118,7 @@ func run() error {
 	language := langjobs.New(pool, ownSpeech)
 	marks := markerjobs.New(pool, nil)
 	plays := trickplay.New(pool, derived.New(cfg.DerivedDir), nil)
+	plays.CacheDir = cfg.CacheDir
 	if cfg.Roles.Has(roles.API) {
 		go requeueLostSheets(ctx, plays)
 	}

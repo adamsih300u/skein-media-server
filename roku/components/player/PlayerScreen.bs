@@ -9,6 +9,7 @@ import "pkg:/components/player/upNext.bs"
 import "pkg:/components/player/skip.bs"
 import "pkg:/components/player/transport.bs"
 import "pkg:/components/player/header.bs"
+import "pkg:/components/player/preview.bs"
 
 ' Asks the server how to play the title, plays it, and reports the position.
 ' The language filter's mutes are applied by the server.
@@ -27,6 +28,7 @@ sub init()
     initUpNext()
     initSkip()
     initTransport()
+    initPreview()
     m.started = false
     m.lastMs = -1
     m.top.observeField("shown", "onShown")
@@ -41,6 +43,7 @@ sub onShown()
     send(Api.followingEpisode(m.top.params.id), "onFollowing")
     send(Api.getMarkers(m.top.params.id), "onMarkers")
     loadHeader()
+    loadPreview()
     requestPlan()
 end sub
 
@@ -138,6 +141,7 @@ sub onClosing()
         send(Api.stopNowPlaying(), "", invalid, { "id": m.top.params.id })
     end if
     m.video.control = "stop"
+    clearPreview()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

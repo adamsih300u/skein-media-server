@@ -600,6 +600,9 @@ namespace Api
     function getMarkers(id as string) as Route
         return { method: "GET", path: "/api/v1/items/" + id + "/markers" }
     end function
+    function getTrickplayBif(id as string) as Route
+        return { method: "GET", path: "/api/v1/items/" + id + "/trickplay.bif" }
+    end function
     function followingEpisode(id as string) as Route
         return { method: "GET", path: "/api/v1/items/" + id + "/next" }
     end function

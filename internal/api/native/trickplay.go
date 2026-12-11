@@ -1,6 +1,7 @@
 package native
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -98,4 +99,19 @@ func (s *Server) GetTrickplayJobs(ctx context.Context, _ apitypes.GetTrickplayJo
 		out.Jobs = append(out.Jobs, apitypes.TrickplayRunning{ItemId: r.ItemID, Name: r.Name, Node: r.Node})
 	}
 	return out, nil
+}
+
+// GetTrickplayBif returns the preview as one BIF file.
+func (s *Server) GetTrickplayBif(ctx context.Context, req apitypes.GetTrickplayBifRequestObject) (apitypes.GetTrickplayBifResponseObject, error) {
+	if err := s.openable(ctx, req.Id); err != nil {
+		return apitypes.GetTrickplayBif404JSONResponse(errBody("no such item")), nil
+	}
+	b, err := s.Trickplay.BIF(ctx, req.Id)
+	if errors.Is(err, os.ErrNotExist) {
+		return apitypes.GetTrickplayBif404JSONResponse(errBody("no preview yet")), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return apitypes.GetTrickplayBif200ApplicationoctetStreamResponse{Body: bytes.NewReader(b), ContentLength: int64(len(b))}, nil
 }
