@@ -121,14 +121,6 @@ sub render()
     for each entry in m.libraries
         browse.push(Tiles.library(m.global.server, entry))
     end for
-    for each entry in m.libraries
-        if entry.kind = "music"
-            browse.push(Tiles.node("Mixes", "", "", { kind: "mixes" }))
-            browse.push(Tiles.node("Playlists", "", "", { kind: "playlists" }))
-            browse.push(Tiles.node("Radio", "", "", { kind: "stations" }))
-            exit for
-        end if
-    end for
     if m.liveTv then browse.push(Tiles.node("Live TV", "", "", { kind: "liveTv" }))
     if m.podcasts then browse.push(Tiles.node("Podcasts", "", "", { kind: "podcasts" }))
     if m.wrapped then browse.push(Tiles.node("Wrapped", "", "", { kind: "wrapped" }))

@@ -12,15 +12,22 @@ sub init()
     m.grid.observeField("itemSelected", "onSelected")
     m.grid.observeField("itemFocused", "onFocused")
     m.status = m.top.findNode("status")
+    m.shelf = m.top.findNode("shelf")
+    m.shelf.observeField("buttonSelected", "onShelf")
     m.top.observeField("shown", "onShown")
 end sub
 
 sub onShown()
     if m.grid.content <> invalid
+        if m.shelf.visible and m.shelf.isInFocusChain() then return
         m.grid.setFocus(true)
         return
     end if
     params = m.top.params
+    if params.shelf = true
+        m.shelf.buttons = ["Mixes", "Playlists", "Radio"]
+        m.shelf.visible = true
+    end if
     m.top.findNode("title").text = params.title
     m.status.text = "Loading..."
     m.top.setFocus(true)
@@ -96,3 +103,23 @@ sub onSelected()
     content = m.grid.content.getChild(m.grid.itemSelected)
     m.top.go = Tiles.target(content.data)
 end sub
+
+' Mixes, Playlists and Radio sit inside a music library.
+sub onShelf()
+    kinds = ["mixes", "playlists", "stations"]
+    m.top.go = Tiles.target({ kind: kinds[m.shelf.buttonSelected] })
+end sub
+
+' Up from the top row reaches the shelf; Down returns to the grid.
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press or not m.shelf.visible then return false
+    if key = "up" and m.grid.hasFocus() and m.grid.itemFocused < 7
+        m.shelf.setFocus(true)
+        return true
+    end if
+    if key = "down" and m.shelf.isInFocusChain() and m.grid.content <> invalid
+        m.grid.setFocus(true)
+        return true
+    end if
+    return false
+end function

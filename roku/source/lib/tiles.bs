@@ -56,7 +56,10 @@ namespace Tiles
             if data.libraryKind = "videos" then return folder(data.name, data.id, "")
             kindsByLibrary = { "movies": "movie", "shows": "series", "music": "artist", "audiobooks": "book" }
             itemKind = kindsByLibrary[data.libraryKind]
-            return grid(data.name, { "libraryId": data.id, "kinds": itemKind, "sort": "name" })
+            target = grid(data.name, { "libraryId": data.id, "kinds": itemKind, "sort": "name" })
+            ' A music library carries Mixes, Playlists and Radio beside its title.
+            if data.libraryKind = "music" then target.params.shelf = true
+            return target
         end if
         if data.kind = "folder" then return folder(data.name, data.libraryId, data.folder)
         if data.kind = "search" then return { screen: "SearchScreen", params: {} }

@@ -20,6 +20,8 @@ Plays your videos, music, audiobooks, podcasts and Live TV on a Roku. You load i
 ## On the home screen
 Press **\*** to search, open your favorites, switch account or sign out.
 
+Mixes, Playlists and Radio sit inside a music library. Open the library, then press **Up** from the top row to reach them beside the title.
+
 ## Add and switch accounts
 Anyone using this Roku can switch to any account on it, with no PIN. Don't add an account without a language filter or viewing limits to a Roku that a child uses.
 

@@ -2,6 +2,7 @@
 <component name="GridScreen" extends="BaseScreen">
     <children>
         <Label id="title" translation="[100, 50]" width="1720" font="font:LargeBoldSystemFont" />
+        <ButtonGroup id="shelf" visible="false" layoutDirection="horiz" translation="[760, 36]" minWidth="220" />
         <MarkupGrid
             id="grid"
             translation="[100, 150]"
