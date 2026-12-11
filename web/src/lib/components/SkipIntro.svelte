@@ -20,6 +20,7 @@
 <style>
   .skip {
     position: absolute;
+    z-index: 2; /* Above the gesture layer (1), level with the dock. */
     right: 1.5rem;
     bottom: 2rem;
     padding: 0.6rem 1.2rem;
