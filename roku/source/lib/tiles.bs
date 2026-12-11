@@ -30,6 +30,19 @@ namespace Tiles
         return node(title, line, poster, entry)
     end function
 
+    ' A Continue watching card: the server's 16:9 picture, the show or title, and its caption.
+    function card(server as string, entry as Api.Item, caption as dynamic, tag as dynamic) as object
+        picture = ""
+        if type(tag) = "roString" or type(tag) = "String"
+            picture = server + Api.getCardImage(tag).path + "?maxWidth=480"
+        end if
+        line = ""
+        if type(caption) = "roString" or type(caption) = "String" then line = caption
+        title = entry.name
+        if entry.kind = "episode" and entry.seriesName <> invalid then title = entry.seriesName
+        return wide(node(title, line, picture, entry))
+    end function
+
     function library(server as string, entry as Api.Library) as object
         ' The server draws the tile picture (ADR 0033); this shows it as is.
         poster = server + Api.getLibraryImage(entry.imageTag).path + "?maxWidth=480"

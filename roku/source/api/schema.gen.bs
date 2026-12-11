@@ -81,6 +81,12 @@ namespace Api
         days as integer
         name as string
     end interface
+    interface ContinuePage
+        items as Item[]
+        total as integer
+        captions as object
+        cards as object
+    end interface
     interface Error
         message as string
     end interface
@@ -581,6 +587,12 @@ namespace Api
     end function
     function getLibraryImage(tag as string) as Route
         return { method: "GET", path: "/api/v1/library-images/" + tag }
+    end function
+    function continueItems() as Route
+        return { method: "GET", path: "/api/v1/items/continue" }
+    end function
+    function getCardImage(tag as string) as Route
+        return { method: "GET", path: "/api/v1/card-images/" + tag }
     end function
     function listChapters(id as string) as Route
         return { method: "GET", path: "/api/v1/items/" + id + "/chapters" }

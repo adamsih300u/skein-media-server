@@ -83,12 +83,11 @@ sub onLibraries(event as object)
         if entry.homeRow then rows.push(entry)
     end for
     m.rowLibraries = rows
-    m.waiting = rows.count() + 6
+    m.waiting = rows.count() + 5
     send(Api.getPreferences(), "onPreferences")
     send(Api.getLiveGuide(), "onGuide", invalid, { "hours": 1 })
     send(Api.listPodcasts(), "onPodcasts")
-    send(Api.resumeItems(), "onRow", invalid, { "limit": 20 }, "resume")
-    send(Api.nextUpItems(), "onRow", invalid, { "limit": 20 }, "next")
+    send(Api.continueItems(), "onContinue", invalid, { "limit": 20 })
     send(Api.listRecommendations(), "onRow", invalid, { "limit": 20 }, "recommended")
     for each entry in m.rowLibraries
         send(Api.latestItems(), "onRow", invalid, { "libraryId": entry.id, "limit": 20 }, entry.id)
@@ -122,6 +121,18 @@ sub settle()
     if m.waiting = 0 then render()
 end sub
 
+' Continue watching comes from the server with a caption and a 16:9 card per title.
+sub onContinue(event as object)
+    result = event.getData()
+    m.continued = []
+    if result.status = 200
+        for each entry in result.body.items
+            m.continued.push(Tiles.card(m.global.server, entry, result.body.captions[entry.id], result.body.cards[entry.id]))
+        end for
+    end if
+    settle()
+end sub
+
 sub onRow(event as object)
     result = event.getData()
     tag = event.getRoSGNode().id
@@ -149,8 +160,7 @@ sub render()
     browse.push(Tiles.node("Favorites", "", "", { kind: "favorites" }))
     addRow(root, "Libraries", browse)
 
-    addRow(root, "Continue watching", itemTiles(m.found["resume"]))
-    addRow(root, "Next up", itemTiles(m.found["next"]))
+    addRow(root, "Continue watching", m.continued)
     addRow(root, "Recommended to you", recommendedTiles(m.found["recommended"]))
 
     for each entry in m.rowLibraries

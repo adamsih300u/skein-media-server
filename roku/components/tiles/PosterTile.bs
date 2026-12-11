@@ -46,7 +46,7 @@ sub onContent()
     end if
     m.badge.visible = played
     m.progress.visible = watched > 0
-    m.progress.width = 220 * watched
+    m.progress.width = m.cardWidth * watched
 end sub
 
 ' Tall posters for titles; 16:9 pictures for the Libraries row.
@@ -64,6 +64,8 @@ sub layout(wide as boolean)
     end for
     m.poster.loadDisplayMode = "scaleToFill"
     if not wide then m.poster.loadDisplayMode = "scaleToFit"
+    m.cardWidth = width
+    m.progress.translation = [0, height - 8]
     m.face.width = width - 20
     m.face.height = height
     m.title.width = width
