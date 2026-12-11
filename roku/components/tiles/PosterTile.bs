@@ -78,7 +78,6 @@ end sub
 ' The focus ring hugs the picture and its text, leaving the row label's band clear.
 sub placeRing(width as integer, height as integer, wide as boolean)
     textBottom = height + 66
-    if wide then textBottom = height + 40
     ringWidth = width + 12
     ringHeight = textBottom + 12
     m.ring.translation = [0, 46]
