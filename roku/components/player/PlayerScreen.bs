@@ -8,6 +8,7 @@ import "pkg:/components/player/menu.bs"
 import "pkg:/components/player/upNext.bs"
 import "pkg:/components/player/skip.bs"
 import "pkg:/components/player/transport.bs"
+import "pkg:/components/player/header.bs"
 
 ' Asks the server how to play the title, plays it, and reports the position.
 ' The language filter's mutes are applied by the server.
@@ -39,6 +40,7 @@ sub onShown()
     send(Api.listChapters(m.top.params.id), "onChapters")
     send(Api.followingEpisode(m.top.params.id), "onFollowing")
     send(Api.getMarkers(m.top.params.id), "onMarkers")
+    loadHeader()
     requestPlan()
 end sub
 

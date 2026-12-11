@@ -40,7 +40,7 @@ Open **Wrapped** in the Libraries row. The tile shows unless you turned Wrapped 
 | Close | **Back** |
 
 ## While a video plays
-**OK**, **Up** or **Down** shows the control bar: a scrub bar over a row of icons. The row holds Pause or Play, Captions, Audio track, Language filter, Chapters, Next episode and Start over. An icon shows only when it applies to the title. The bar hides after six seconds of playing.
+**OK**, **Up** or **Down** shows the control bar: a scrub bar over a row of icons. The row holds Pause or Play, Captions, Audio track, Language filter, Chapters, Next episode and Start over. An icon shows only when it applies to the title. The bar heads with the show poster and name, then the season, episode and title. A film shows its poster, name and year. The bar hides after six seconds of playing.
 
 | To | Press |
 |----|-------|

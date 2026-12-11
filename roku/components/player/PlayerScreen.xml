@@ -11,14 +11,16 @@
             <Label id="upNextLine" translation="[100, 940]" width="1720" font="font:SmallSystemFont" />
         </Group>
         <Group id="transport" visible="false">
-            <Rectangle id="tScrim" translation="[0, 800]" width="1920" height="280" color="0x000000C8" />
-            <Label id="tTitle" translation="[100, 826]" width="1200" font="font:MediumBoldSystemFont" />
-            <Label id="tNote" translation="[1220, 838]" width="600" horizAlign="right" font="font:SmallSystemFont" />
-            <Rectangle id="tTrack" translation="[100, 886]" width="1720" height="8" />
-            <Rectangle id="tFill" translation="[100, 886]" width="0" height="8" />
-            <Rectangle id="tKnob" translation="[90, 876]" width="20" height="20" />
-            <Label id="tElapsed" translation="[100, 904]" width="400" font="font:SmallestSystemFont" />
-            <Label id="tRemaining" translation="[1420, 904]" width="400" horizAlign="right" font="font:SmallestSystemFont" />
+            <Rectangle id="tScrim" translation="[0, 790]" width="1920" height="290" color="0x000000C8" />
+            <Poster id="tPoster" translation="[100, 806]" width="140" height="210" loadDisplayMode="scaleToFit" visible="false" />
+            <Label id="tSeries" translation="[100, 802]" width="1100" font="font:MediumBoldSystemFont" />
+            <Label id="tTitle" translation="[100, 848]" width="1100" font="font:SmallSystemFont" />
+            <Label id="tNote" translation="[1220, 812]" width="600" horizAlign="right" font="font:SmallSystemFont" />
+            <Rectangle id="tTrack" translation="[100, 908]" width="1720" height="8" />
+            <Rectangle id="tFill" translation="[100, 908]" width="0" height="8" />
+            <Rectangle id="tKnob" translation="[90, 898]" width="20" height="20" />
+            <Label id="tElapsed" translation="[100, 926]" width="400" font="font:SmallestSystemFont" />
+            <Label id="tRemaining" translation="[1420, 926]" width="400" horizAlign="right" font="font:SmallestSystemFont" />
         <Group id="slot0" visible="false">
             <Rectangle width="64" height="64" />
             <Poster translation="[12, 12]" width="40" height="40" loadDisplayMode="scaleToFit" />
@@ -47,7 +49,7 @@
             <Rectangle width="64" height="64" />
             <Poster translation="[12, 12]" width="40" height="40" loadDisplayMode="scaleToFit" />
         </Group>
-            <Label id="tName" translation="[0, 1022]" width="1920" horizAlign="center" font="font:SmallestSystemFont" />
+            <Label id="tName" translation="[100, 926]" width="1720" horizAlign="center" font="font:SmallestSystemFont" />
         </Group>
         <Group id="keyHolder" focusable="true" />
         <Group id="skip" visible="false" focusable="true">

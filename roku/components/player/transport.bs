@@ -30,13 +30,14 @@ sub initTransport()
     m.tScrub = invalid
     m.tRun = 0
     m.tClock = CreateObject("roTimespan")
+    initHeader()
 end sub
 
 sub showTransport()
     m.tItems = transportItems()
     m.tFocus = -1
     m.tScrub = invalid
-    m.top.findNode("tTitle").text = m.top.params.title
+    paintHeader()
     layoutTransport()
     refreshBar(Int(m.video.position * 1000))
     m.tBox.visible = true
@@ -78,12 +79,12 @@ end function
 
 sub layoutTransport()
     count = m.tItems.count()
-    left = 960 - (count * 76) / 2
+    left = m.tLeft + m.tWidth / 2 - (count * 76) / 2
     for i = 0 to 6
         slot = m.tBox.findNode("slot" + i.ToStr())
         slot.visible = i < count
         if i < count
-            slot.translation = [left + i * 76, 948]
+            slot.translation = [left + i * 76, 960]
             slot.getChild(1).uri = "pkg:/images/player/" + m.tItems[i].icon + ".png"
         end if
     end for
@@ -119,7 +120,7 @@ sub paintFocus()
 end sub
 
 sub placeKnob()
-    m.tKnob.translation = [100 + m.tFill.width - m.tKnob.width / 2, 890 - m.tKnob.height / 2]
+    m.tKnob.translation = [m.tLeft + m.tFill.width - m.tKnob.width / 2, 912 - m.tKnob.height / 2]
 end sub
 
 sub refreshBar(ms as integer)
@@ -127,7 +128,7 @@ sub refreshBar(ms as integer)
     if durationMs <= 0 then durationMs = 1
     if ms < 0 then ms = 0
     if ms > durationMs then ms = durationMs
-    m.tFill.width = Int(1720 * ms / durationMs)
+    m.tFill.width = Int(m.tWidth * ms / durationMs)
     m.tElapsed.text = Format.clock(ms)
     m.tRemaining.text = "-" + Format.clock(durationMs - ms)
     leftMs = Int((m.video.duration - m.video.position) * 1000)

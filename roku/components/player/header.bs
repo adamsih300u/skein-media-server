@@ -1,0 +1,99 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/tiles.bs"
+
+' The control bar's heading: the show's poster and name, then "S1 E7  Title".
+' A film shows its own poster, its name and its year.
+sub initHeader()
+    m.tPoster = m.top.findNode("tPoster")
+    m.tSeries = m.top.findNode("tSeries")
+    m.tTitle = m.top.findNode("tTitle")
+    m.tLeft = 100
+    m.tWidth = 1720
+    m.hName = ""
+    m.hLine = ""
+    m.hPoster = ""
+end sub
+
+sub loadHeader()
+    m.hName = m.top.params.title
+    m.hLine = ""
+    m.hPoster = ""
+    send(Api.getItem(m.top.params.id), "onHeaderItem")
+end sub
+
+sub onHeaderItem(event as object)
+    result = event.getData()
+    if result.status <> 200 then return
+    item = result.body as Api.Item
+    m.hItem = item
+    m.hName = item.name
+    m.hPoster = posterOf(item)
+    if item.seriesId <> invalid
+        m.hLine = episodeLine(item)
+        send(Api.getItem(item.seriesId), "onHeaderSeries")
+    else if item.year <> invalid
+        m.hLine = Int(item.year).ToStr()
+    end if
+    refreshHeader()
+end sub
+
+sub onHeaderSeries(event as object)
+    result = event.getData()
+    if result.status = 200
+        series = result.body as Api.Item
+        m.hName = series.name
+        m.hLine = episodeLine(m.hItem)
+        poster = posterOf(series)
+        if poster <> "" then m.hPoster = poster
+    else
+        m.hLine = ""
+    end if
+    refreshHeader()
+end sub
+
+function posterOf(item as Api.Item) as string
+    if item.imageTags = invalid then return ""
+    if item.imageTags.primary = invalid then return ""
+    return Tiles.imageUrl(m.global.server, item.id, item.imageTags.primary, 300)
+end function
+
+function episodeLine(item as Api.Item) as string
+    line = ""
+    if item.parentIndexNumber <> invalid then line = "S" + Int(item.parentIndexNumber).ToStr() + " "
+    if item.indexNumber <> invalid then line = line + "E" + Int(item.indexNumber).ToStr()
+    if line <> "" then line = line + "  "
+    return line + item.name
+end function
+
+sub refreshHeader()
+    paintHeader()
+    if m.tOpen then layoutTransport()
+end sub
+
+sub paintHeader()
+    m.tSeries.text = m.hName
+    m.tTitle.text = m.hLine
+    m.tPoster.uri = m.hPoster
+    m.tPoster.visible = m.hPoster <> ""
+    placeTransport()
+end sub
+
+' With a poster the bar starts at 260 px; without one it starts at 100 px.
+sub placeTransport()
+    left = 100
+    if m.tPoster.visible then left = 260
+    m.tLeft = left
+    m.tWidth = 1820 - left
+    m.tSeries.translation = [left, 802]
+    m.tSeries.width = m.tWidth - 620
+    m.tTitle.translation = [left, 848]
+    m.tTitle.width = m.tWidth - 620
+    m.top.findNode("tTrack").translation = [left, 908]
+    m.top.findNode("tTrack").width = m.tWidth
+    m.tFill.translation = [left, 908]
+    m.tElapsed.translation = [left, 926]
+    m.tRemaining.translation = [1820 - 400, 926]
+    m.tName.translation = [left, 926]
+    m.tName.width = m.tWidth
+end sub
