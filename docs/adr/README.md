@@ -61,5 +61,6 @@
 | 0057 | Marker jobs, intro matching and the analysis slot | Accepted |
 | 0058 | The server draws the Continue watching card | Accepted |
 | 0059 | Separate cache and derived stores, and trickplay on workers | Accepted |
+| 0060 | Backup is an archive the server makes; restore runs on a stopped server | Proposed |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.
