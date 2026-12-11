@@ -3,6 +3,7 @@ import "pkg:/source/lib/net.bs"
 import "pkg:/source/lib/accounts.bs"
 import "pkg:/source/lib/tiles.bs"
 import "pkg:/source/lib/theme.gen.bs"
+import "pkg:/source/lib/apilevel.gen.bs"
 
 ' The libraries, then continue watching, next up, recommendations and what is
 ' new in each library.
@@ -216,8 +217,36 @@ sub onPick(event as object)
         m.top.go = { screen: "AccountsScreen", params: {} }
         return
     end if
+    if action = "about"
+        send(Api.getSystemInfo(), "onAbout")
+        return
+    end if
     focusRows()
     m.top.go = Tiles.target({ kind: action })
+end sub
+
+' About: this app's version and level, then the server's.
+sub onAbout(event as object)
+    result = event.getData()
+    lines = ["Skein for Roku " + CreateObject("roAppInfo").GetVersion(), "API level " + ApiLevel.current().ToStr()]
+    if result.status = 200
+        lines.push("Server " + result.body.version)
+        lines.push("Server API level " + result.body.apiLevel.ToStr() + ", oldest client " + result.body.minClientApiLevel.ToStr())
+    else
+        lines.push(failure(result))
+    end if
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = "About"
+    dialog.message = lines
+    dialog.buttons = ["Close"]
+    dialog.observeField("buttonSelected", "onAboutClose")
+    dialog.observeField("wasClosed", "focusRows")
+    m.dialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onAboutClose()
+    m.dialog.close = true
 end sub
 
 sub confirmSignOut()
@@ -246,6 +275,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             { label: "Search", action: "search" }
             { label: "Favorites", action: "favorites" }
             { label: "Switch account", action: "switchAccount" }
+            { label: "About", action: "about" }
             { label: "Sign out", action: "signOut" }
         ]
         m.menu.content = { title: "Menu", choices: choices }

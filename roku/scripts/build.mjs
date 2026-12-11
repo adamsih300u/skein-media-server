@@ -2,6 +2,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import { ProgramBuilder } from "brighterscript";
 import JSZip from "jszip";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,6 +32,16 @@ artwork("splash_fhd.png", 1920, 1080);
 // Saves typing the address on a remote; empty unless you set it.
 const manifest = join(staging, "manifest");
 writeFileSync(manifest, readFileSync(manifest, "utf8").replace(/^skein_default_server=.*$/m, `skein_default_server=${setting("ROKU_SKEIN_URL")}`));
+
+// ADR 0062: a roku/vX.Y.Z tag sets the version. With no tag the manifest's own numbers stay.
+try {
+  const tag = execFileSync("git", ["describe", "--tags", "--match", "roku/v*", "--abbrev=0"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  const [major, minor, build] = tag.replace("roku/v", "").split(".");
+  const text = readFileSync(manifest, "utf8");
+  writeFileSync(manifest, text.replace(/^major_version=.*$/m, `major_version=${major}`).replace(/^minor_version=.*$/m, `minor_version=${minor}`).replace(/^build_version=.*$/m, `build_version=${build}`));
+} catch {
+  // No tag yet.
+}
 
 const zip = new JSZip();
 for (const entry of readdirSync(staging, { recursive: true, withFileTypes: true })) {

@@ -19,12 +19,12 @@ workflows:
       vars:
         XCODE_PROJECT: ios/Skein.xcodeproj
         XCODE_SCHEME: Skein
-    # Manual start, or push a tag such as ios-1.0.1. No build on every commit.
+    # Manual start, or push a tag such as ios/v1.0.1 (ADR 0062). No build on every commit.
     triggering:
       events:
         - tag
       tag_patterns:
-        - pattern: "ios-*"
+        - pattern: "ios/v*"
           include: true
       cancel_previous_builds: true
     scripts:
@@ -38,7 +38,11 @@ workflows:
         # App Store Connect rejects a repeated CFBundleVersion, so each build needs its own.
         script: |
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/g" ios/Skein.xcodeproj/project.pbxproj
-          grep -m3 CURRENT_PROJECT_VERSION ios/Skein.xcodeproj/project.pbxproj
+          # The ios/vX.Y.Z tag sets the app version (ADR 0062). A manual build keeps project.yml's.
+          case "${CM_TAG:-}" in
+            ios/v*) sed -i '' "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = ${CM_TAG#ios/v};/g" ios/Skein.xcodeproj/project.pbxproj ;;
+          esac
+          grep -m3 "CURRENT_PROJECT_VERSION\|MARKETING_VERSION" ios/Skein.xcodeproj/project.pbxproj
       - name: Apply signing profiles
         script: xcode-project use-profiles
       - name: Build the IPA

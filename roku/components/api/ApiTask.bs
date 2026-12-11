@@ -1,3 +1,5 @@
+import "pkg:/source/lib/apilevel.gen.bs"
+
 ' One long-running task for every server call. Requests run concurrently.
 sub init()
     m.port = CreateObject("roMessagePort")
@@ -27,6 +29,9 @@ sub start(job as object, pending as object)
     transfer.RetainBodyOnError(true)
     transfer.SetRequest(job.method)
     transfer.AddHeader("Accept", "application/json")
+    ' ADR 0062: the server refuses an API level it no longer supports.
+    transfer.AddHeader("X-Skein-Client", "roku/" + CreateObject("roAppInfo").GetVersion())
+    transfer.AddHeader("X-Skein-Api-Level", ApiLevel.current().ToStr())
     if job.token <> "" then transfer.AddHeader("Authorization", "Bearer " + job.token)
 
     started = false

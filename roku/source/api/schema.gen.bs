@@ -4,6 +4,10 @@ namespace Api
         method as string
         path as string
     end interface
+    enum ArtProvider
+        tmdb = "tmdb"
+        fanarttv = "fanarttv"
+    end enum
     interface ArtStatus
         state as string
         optional error as string
@@ -370,6 +374,12 @@ namespace Api
     interface ProgressReport
         positionMs as longinteger
     end interface
+    interface ProviderStatus
+        name as string
+        enabled as boolean
+        keySource as string
+        optional personalKey as boolean
+    end interface
     interface Recipient
         id as string
         name as string
@@ -398,6 +408,12 @@ namespace Api
         optional albumGain as float
         optional albumPeak as float
     end interface
+    enum Role
+        api = "api"
+        catalog = "catalog"
+        scanner = "scanner"
+        transcode = "transcode"
+    end enum
     enum ScanState
         queued = "queued"
         running = "running"
@@ -438,6 +454,17 @@ namespace Api
         vtt = "vtt"
         srt = "srt"
     end enum
+    interface SystemInfo
+        id as string
+        name as string
+        product as string
+        version as string
+        apiLevel as integer
+        minClientApiLevel as integer
+        jellyfinCompat as string
+        roles as string[]
+        providers as ProviderStatus[]
+    end interface
     interface User
         id as string
         name as string
@@ -648,5 +675,8 @@ namespace Api
     end function
     function getPreferences() as Route
         return { method: "GET", path: "/api/v1/account/preferences" }
+    end function
+    function getSystemInfo() as Route
+        return { method: "GET", path: "/api/v1/system/info" }
     end function
 end namespace

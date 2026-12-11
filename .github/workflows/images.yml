@@ -37,6 +37,11 @@ jobs:
           make gen-roku
           git diff --exit-code -- roku/source
           cd roku && npm run build
+      # The API level in every client must match skein.yaml (ADR 0062).
+      - name: API level
+        run: |
+          sh scripts/gen-api-level.sh
+          git diff --exit-code -- internal/version web/src/lib/api roku/source/lib ios/Packages/SkeinKit/Sources/SkeinCore/Net
       - name: Server
         run: make test
       - name: Database

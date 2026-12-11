@@ -21,7 +21,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tv.skein.iosplayer
-        # Never lower this: TestFlight ranks versions, and 1.0 has already been uploaded.
+        # An ios/vX.Y.Z tag sets this in CI (ADR 0062). Never lower it: TestFlight ranks versions, and 1.0 has already been uploaded.
         MARKETING_VERSION: 1.0.1
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "5.0"

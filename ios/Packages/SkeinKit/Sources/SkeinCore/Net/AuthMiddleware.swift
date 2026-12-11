@@ -18,6 +18,9 @@ struct AuthMiddleware: ClientMiddleware {
         next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)
     ) async throws -> (HTTPResponse, HTTPBody?) {
         var request = request
+        // ADR 0062: the server refuses an API level it no longer supports.
+        request.headerFields[HTTPField.Name("X-Skein-Client")!] = ClientInfo.header
+        request.headerFields[HTTPField.Name("X-Skein-Api-Level")!] = String(skeinAPILevel)
         let sentToken = token()
         if let sentToken { request.headerFields[.authorization] = "Bearer \(sentToken)" }
         let (response, responseBody) = try await next(request, body, baseURL)
