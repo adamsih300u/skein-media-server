@@ -25,7 +25,7 @@ Mixes, Playlists and Radio sit inside a music library. Open the library, then pr
 ## Add and switch accounts
 Anyone using this Roku can switch to any account on it, with no PIN. Don't add an account without a language filter or viewing limits to a Roku that a child uses.
 
-1. Press **\*** and choose **Switch account**.
+1. Press **\*** and choose **Switch user**.
 2. Choose **Add account**.
 3. On your phone or computer, sign in as that person and open **User settings** > **Sign in a TV**.
 4. Enter the code from the TV.

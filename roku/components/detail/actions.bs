@@ -11,7 +11,7 @@ sub showActions()
         choices.push({ label: "Seasons", action: "seasons" })
     else if resumeMs() > 0
         choices.push({ label: "Resume from " + Format.clock(resumeMs()), action: "resume" })
-        choices.push({ label: "Play from start", action: "play" })
+        choices.push({ label: "Start over", action: "play" })
     else
         choices.push({ label: "Play", action: "play" })
     end if

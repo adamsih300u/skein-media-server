@@ -339,7 +339,7 @@ sub openMenu()
     choices = [{ label: "Search", action: "search" }]
     if m.wrapped = true then choices.push({ label: "Wrapped", action: "wrapped" })
     choices.push({ label: "Favorites", action: "favorites" })
-    choices.push({ label: "Switch account", action: "switchAccount" })
+    choices.push({ label: "Switch user", action: "switchAccount" })
     choices.push({ label: "About", action: "about" })
     choices.push({ label: "Sign out", action: "signOut" })
     title = "Menu"
