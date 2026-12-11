@@ -41,9 +41,10 @@ func (s *Server) backupList(ctx context.Context) (apitypes.BackupList, error) {
 		return apitypes.BackupList{}, err
 	}
 	free, _ := s.Backups.Store.Free()
+	warning, notice := s.Backups.Health(ctx)
 	out := apitypes.BackupList{
 		BackupDir: s.Backups.Store.Dir(), Keep: keep, FreeBytes: int64(min(free, 1<<62)),
-		LastRestoreError: s.Backups.Store.LastFailure(), Backups: []apitypes.Backup{},
+		LastRestoreError: s.Backups.Store.LastFailure(), Warning: warning, Notice: notice, Backups: []apitypes.Backup{},
 	}
 	for _, in := range list {
 		out.Backups = append(out.Backups, s.backupInfo(in))

@@ -1270,6 +1270,12 @@ type BackupList struct {
 
 	// LastRestoreError Why the last restore failed, or empty
 	LastRestoreError string `json:"lastRestoreError"`
+
+	// Notice Shows for 30 days after the database major version rises, or empty
+	Notice string `json:"notice"`
+
+	// Warning Why backups fail, or empty. Set when pg_dump is older than the database.
+	Warning string `json:"warning"`
 }
 
 // BackupRestore defines model for BackupRestore.

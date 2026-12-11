@@ -117,6 +117,8 @@
   {#if note}<p class="settings muted">{note}</p>{/if}
   {#if error}<p class="settings error">{error}</p>{/if}
   {#if view.lastRestoreError}<p class="settings error">{view.lastRestoreError}</p>{/if}
+  {#if view.warning}<p class="settings error">{view.warning}</p>{/if}
+  {#if view.notice}<p class="settings muted">{view.notice}</p>{/if}
 
   <table>
     <thead>

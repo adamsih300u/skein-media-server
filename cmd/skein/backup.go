@@ -28,7 +28,7 @@ func backupSkip(cfg config.Config) []string {
 func newBackups(cfg config.Config, pool *pgxpool.Pool) *backup.Service {
 	return &backup.Service{
 		Store: backup.NewStore(cfg.BackupDir), DB: backup.PG{URL: cfg.DatabaseURL}, Setting: backup.NewKeepSetting(pool),
-		DataDir: cfg.DataDir, Skip: backupSkip(cfg), Version: version.Version, Newest: db.Newest(),
+		DataDir: cfg.DataDir, Skip: backupSkip(cfg), Version: version.Version, Newest: db.Newest(), Probe: backup.NewProbe(pool),
 		Migration: func(ctx context.Context) (int, error) { return db.Applied(ctx, pool) },
 	}
 }

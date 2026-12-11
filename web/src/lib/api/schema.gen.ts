@@ -2811,6 +2811,10 @@ export interface components {
         BackupList: {
             /** @description How many backups the server keeps */
             keep: number;
+            /** @description Why backups fail, or empty. Set when pg_dump is older than the database. */
+            warning: string;
+            /** @description Shows for 30 days after the database major version rises, or empty */
+            notice: string;
             /** @description Newest first */
             backups: components["schemas"]["Backup"][];
             /**

@@ -24,6 +24,8 @@ type Service struct {
 	Migration func(context.Context) (int, error)
 	Newest    int
 	Now       func() time.Time
+	// Probe reads the database's version; nil skips the version checks.
+	Probe *Probe
 
 	mu sync.Mutex
 }
@@ -123,4 +125,22 @@ func (s *Service) Upload(name string, r io.Reader) (Info, error) {
 		return Info{}, ErrTooNew
 	}
 	return in, nil
+}
+
+// Health compares pg_dump with the database and reads the upgrade notice. A
+// warning means backups fail. Errors reading the version are logged and
+// leave both empty.
+func (s *Service) Health(ctx context.Context) (warning, notice string) {
+	if s.Probe == nil {
+		return "", ""
+	}
+	major, err := s.Probe.ServerMajor(ctx)
+	if err != nil {
+		slog.Warn("backup: read database version failed", "err", err)
+		return "", ""
+	}
+	if notice, err = s.Probe.Track(ctx, major); err != nil {
+		slog.Warn("backup: record database version failed", "err", err)
+	}
+	return Versions{Server: major, Client: ClientMajor(ctx)}.Warning(), notice
 }
