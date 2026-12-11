@@ -64,11 +64,10 @@ end sub
 
 ' Removes the files the frames were written to.
 sub clearPreview()
-    fs = CreateObject("roFileSystem")
     for each path in m.bifMade
-        fs.Delete(path)
+        DeleteFile(path)
     end for
-    fs.Delete(m.bifFile)
+    DeleteFile(m.bifFile)
     m.bifMade = {}
     m.bif = invalid
 end sub
