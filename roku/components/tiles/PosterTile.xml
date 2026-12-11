@@ -4,6 +4,7 @@
         <field id="itemContent" type="node" onChange="onContent" />
     </interface>
     <children>
+      <Group id="body" translation="[0, 44]">
         <Rectangle id="back" width="220" height="330" />
         <!-- Shown in place of a poster. -->
         <Label id="face" translation="[10, 0]" width="200" height="330" horizAlign="center" vertAlign="center" wrap="true" maxLines="4" font="font:MediumBoldSystemFont" />
@@ -14,5 +15,6 @@
         </Rectangle>
         <Label id="title" translation="[0, 336]" width="220" font="font:SmallestBoldSystemFont" />
         <Label id="line" translation="[0, 366]" width="220" font="font:SmallestSystemFont" />
+      </Group>
     </children>
 </component>
