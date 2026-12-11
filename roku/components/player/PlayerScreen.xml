@@ -11,9 +11,9 @@
             <Label id="upNextLine" translation="[100, 940]" width="1720" font="font:SmallSystemFont" />
         </Group>
         <Group id="skip" visible="false">
-            <Rectangle id="skipBack" translation="[1380, 880]" width="480" height="130" />
-            <Label id="skipTitle" translation="[1410, 896]" width="420" font="font:MediumBoldSystemFont" />
-            <Label id="skipLine" translation="[1410, 956]" width="420" font="font:SmallSystemFont" />
+            <Rectangle id="skipBack" translation="[1500, 940]" width="360" height="90" />
+            <Label id="skipTitle" translation="[1520, 946]" width="320" font="font:SmallBoldSystemFont" />
+            <Label id="skipLine" translation="[1520, 984]" width="320" font="font:SmallestSystemFont" />
         </Group>
         <SideMenu id="menu" />
         <Timer id="beat" duration="10" repeat="true" />

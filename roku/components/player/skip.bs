@@ -26,6 +26,7 @@ sub onSkipPosition()
         hideSkip()
         return
     end if
+    if m.skip.visible and not m.top.hasFocus() then m.top.setFocus(true)
     ms = m.video.position * 1000
     intro = m.markers.intro
     credits = m.markers.credits
@@ -79,6 +80,7 @@ end function
 
 sub pressSkip()
     action = m.skipAction
+    print "skip: OK pressed, action="; action
     if action = "intro"
         m.video.seek = m.markers.intro.endMs / 1000
         hideSkip()
