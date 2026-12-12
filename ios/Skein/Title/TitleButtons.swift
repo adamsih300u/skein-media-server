@@ -17,13 +17,11 @@ struct TitleButtons: View {
                     Button { join(invite) } label: { Label("Join room", systemImage: "person.2.fill") }
                         .buttonStyle(.borderedProminent)
                 }
-                Button {
-                    play(page.tile)
-                } label: {
-                    Label(page.resumeSeconds > 0 ? "Resume from \(clockText(page.resumeSeconds))" : "Play",
-                          systemImage: "play.fill")
+                if invite == nil {
+                    playButton.buttonStyle(.borderedProminent)
+                } else {
+                    playButton.buttonStyle(.bordered)
                 }
-                .buttonStyle(invite == nil ? .borderedProminent : .bordered)
                 if page.resumeSeconds > 0 {
                     Button("Start over") {
                         var tile = page.tile
@@ -37,6 +35,15 @@ struct TitleButtons: View {
             if let notice { Text(notice).font(.footnote).foregroundStyle(theme.colors.muted) }
         }
         .tint(theme.colors.accent)
+    }
+
+    private var playButton: some View {
+        Button {
+            play(page.tile)
+        } label: {
+            Label(page.resumeSeconds > 0 ? "Resume from \(clockText(page.resumeSeconds))" : "Play",
+                  systemImage: "play.fill")
+        }
     }
 
     private var canWatchTogether: Bool { page.tile.kind == .movie || page.tile.kind == .episode }
