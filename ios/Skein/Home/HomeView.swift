@@ -31,10 +31,10 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if let message { Text(message).foregroundStyle(.red).padding(.horizontal) }
+                LibraryShelf(libraries: libraries, server: account.server)
                 TileRow(
                     title: "Continue watching", tiles: resume, server: account.server,
                     playsDirectly: true, canDismiss: true, landscape: true)
-                LibraryShelf(libraries: libraries, server: account.server)
                 TileRow(title: "Recently added", tiles: latest, server: account.server)
                 ForEach(libraryRows) { row in
                     TileRow(title: row.title, tiles: row.tiles, server: account.server)
