@@ -19,7 +19,7 @@ LDFLAGS := -s -w -X github.com/adamsih300u/skein/internal/version.Version=$(VERS
 IMAGE   ?= skein:dev
 DOCKER_BUILD ?= docker build
 
-.PHONY: all gen gen-level gen-sql gen-go gen-web gen-roku roku web test test-db vet build image run tidy clean sample-media smoke
+.PHONY: all gen gen-level gen-sql gen-go gen-web gen-roku roku roku-release web test test-db vet build image run tidy clean sample-media smoke
 
 all: gen web test build
 
@@ -44,6 +44,10 @@ gen-roku:
 ## Roku app: build and sideload onto ROKU_HOST (docs/roku.md)
 roku: gen-roku
 	cd roku && npm run build && npm run install-app
+
+## Roku app for packaging: no default server address (docs/roku.md, Publish)
+roku-release: gen-roku
+	cd roku && npm run build:release && npm run install-app
 
 ## Web client (builds into internal/webui/dist for go:embed)
 web:

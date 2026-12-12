@@ -5,6 +5,7 @@
   "scripts": {
     "gen": "node scripts/gen-api.mjs && node scripts/gen-theme.mjs",
     "build": "node scripts/build.mjs",
+    "build:release": "node scripts/build.mjs --release",
     "check": "bsc --create-package false",
     "install-app": "node scripts/install.mjs",
     "logs": "node scripts/logs.mjs"

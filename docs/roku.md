@@ -68,10 +68,55 @@ Music keeps playing while you browse. Open **Now playing** on the home screen to
 | Skip 30 seconds | **Rewind** / **Fast forward** |
 | Open the queue, shuffle, repeat, bookmarks and the sleep timer | **\*** |
 
+## Publish as a beta app
+A beta app lets up to 20 people install Skein with an access code. They need no developer mode. Roku deletes a beta app 120 days after you create it (ADR 0066).
+
+You need a Roku developer account and one Roku in developer mode that is linked to it.
+
+### Make the signing key (once)
+1. In a terminal, run `telnet <Roku IP address> 8080`.
+2. Run `genkey`.
+3. Write down the password and the Dev ID.
+
+A second `genkey` replaces the key. Every package you share must come from the same key.
+
+### Make a package
+1. Run `make roku-release`.
+2. Open `http://<Roku IP address>` and choose **Packager**.
+3. Check that the Dev ID matches the one you wrote down.
+4. Enter an app name and a version, and the password. Choose **Package**.
+5. Download the `.pkg` file.
+6. Store the `.pkg` and the password outside this repository. They are the backup of the key.
+
+Raise the version for each upload. Tag the release `roku/vX.Y.Z` before you build (ADR 0062).
+
+### Create the beta app (once per 120 days)
+1. Sign in to the Roku Developer Dashboard and choose **Beta apps** > **Create app**.
+2. Enter a name and choose a country.
+3. Open **Package and testing** and upload the `.pkg`.
+4. Copy the access code from **Preview and Publish**.
+5. Send the access code to your testers.
+
+### Update the beta app
+1. Make a new package with the same key and a higher version.
+2. Upload it to the same beta app. Testers get it without a new code.
+
+### Install as a tester
+1. Open the link that Roku gives you for the access code, and sign in to your Roku account.
+2. Add the app.
+3. Open it and enter your server address.
+
+### Replace the beta app
+1. Create a new beta app and upload the latest `.pkg`.
+2. Send the new access code to your testers.
+
+Testers of the old app lose access when it expires.
+
 ## Develop
 | Task | Command (in `roku/`) |
 |------|----------------------|
 | Check types | `npm run check` |
 | Regenerate API types and colors | `npm run gen` |
 | Build the package | `npm run build` |
+| Build for sharing, with no default server | `npm run build:release` |
 | Read the debug console | `npm run logs` |

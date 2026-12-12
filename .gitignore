@@ -25,6 +25,7 @@ node_modules/
 *.pem
 *.key
 *.p12
+*.pkg
 *.log
 
 # OS, editors, agents

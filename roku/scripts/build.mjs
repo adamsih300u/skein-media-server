@@ -35,8 +35,10 @@ focusRing(staging, "#6AA8FF");
 listRing(staging, "#6AA8FF");
 
 // Saves typing the address on a remote; empty unless you set it.
+// A --release build leaves it empty, so a package you share holds no address of yours.
+const defaultServer = process.argv.includes("--release") ? "" : setting("ROKU_SKEIN_URL");
 const manifest = join(staging, "manifest");
-writeFileSync(manifest, readFileSync(manifest, "utf8").replace(/^skein_default_server=.*$/m, `skein_default_server=${setting("ROKU_SKEIN_URL")}`));
+writeFileSync(manifest, readFileSync(manifest, "utf8").replace(/^skein_default_server=.*$/m, `skein_default_server=${defaultServer}`));
 
 // ADR 0062: a roku/vX.Y.Z tag sets the version. With no tag the manifest's own numbers stay.
 try {
