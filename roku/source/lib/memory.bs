@@ -22,9 +22,12 @@ namespace Memory
             monitor = CreateObject("roAppMemoryMonitor")
             print "memory: warning, " + monitor.GetMemoryLimitPercent().ToStr() + "% of the limit used"
             return true
-        else if kind = "roDeviceInfoEvent" and msg.isLowGeneralMemory()
-            print "memory: the device is low on memory"
-            return true
+        else if kind = "roDeviceInfoEvent"
+            level = msg.getInfo().generalMemoryLevel
+            if level <> invalid
+                print "memory: the device reports general memory level " + level.ToStr()
+                return true
+            end if
         end if
         return false
     end function
