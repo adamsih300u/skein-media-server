@@ -31,7 +31,7 @@ public enum SkeinError: Error, Equatable, Sendable {
             return secs.map { "Too many attempts. Try again in \($0) seconds." } ?? "Too many attempts. Try again later."
         case .budgetExhausted: return "Your viewing limit for now has been reached."
         case .server(let text): return text
-        case .notASkeinServer: return "That address doesn't look like a Skein server."
+        case .notASkeinServer: return "That address is not a Skein server. Check the address and choose Connect."
         case .network(let text): return text
         }
     }
