@@ -53,6 +53,7 @@ type Recommendation struct {
 	Note      string
 	CreatedAt time.Time
 	Item      Item
+	PartyID   string // set for an invite to a watch-together room
 }
 
 // RecommendationPage is the caller's inbox with each item's user data.
@@ -95,6 +96,16 @@ func (s *Store) RecommendTargets(ctx context.Context, id uuid.UUID) (RecommendTa
 // item, doesn't accept recommendations or doesn't exist is ErrNotFound, the
 // same answer as for a hidden item, so no one learns who has access to what.
 func (s *Store) Recommend(ctx context.Context, id, to uuid.UUID, note string) error {
+	return s.send(ctx, id, to, note, nil)
+}
+
+// Invite sends item id to another user as an invite to watch-together room
+// party (ADR 0065). The rules are those of Recommend.
+func (s *Store) Invite(ctx context.Context, id, to uuid.UUID, note, party string) error {
+	return s.send(ctx, id, to, note, &party)
+}
+
+func (s *Store) send(ctx context.Context, id, to uuid.UUID, note string, party *string) error {
 	if len([]rune(note)) > MaxNoteLen {
 		return ErrNoteTooLong
 	}
@@ -110,7 +121,7 @@ func (s *Store) Recommend(ctx context.Context, id, to uuid.UUID, note string) er
 			return ErrRateLimited
 		}
 		// No row back means the recipient dismissed an earlier send: a quiet no-op.
-		_, err = q.SendRecommendation(ctx, dbq.SendRecommendationParams{ItemID: id, ToUser: to, Note: note})
+		_, err = q.SendRecommendation(ctx, dbq.SendRecommendationParams{ItemID: id, ToUser: to, Note: note, PartyID: party})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -138,7 +149,7 @@ func (s *Store) Recommendations(ctx context.Context, limit int) (RecommendationP
 		page.Items = make([]Recommendation, len(rows))
 		for i, r := range rows {
 			items[i] = r.Item
-			page.Items[i] = Recommendation{ID: r.RecommendationID, From: r.FromName, Note: r.Note, CreatedAt: r.RecommendedAt, Item: r.Item}
+			page.Items[i] = Recommendation{ID: r.RecommendationID, From: r.FromName, Note: r.Note, CreatedAt: r.RecommendedAt, Item: r.Item, PartyID: deref(r.PartyID)}
 		}
 		page.UserData, err = userData(ctx, q, items)
 		return err

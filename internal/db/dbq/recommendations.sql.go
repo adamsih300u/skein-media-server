@@ -39,12 +39,14 @@ func (q *Queries) DismissRecommendation(ctx context.Context, id uuid.UUID) (int6
 
 const receivedRecommendations = `-- name: ReceivedRecommendations :many
 SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, r.id AS recommendation_id, r.note,
-       r.created_at AS recommended_at, recommendation_name(r.from_user)::text AS from_name
+       r.created_at AS recommended_at, recommendation_name(r.from_user)::text AS from_name,
+       r.party_id
 FROM recommendations r
 JOIN items i ON i.id = r.item_id
 WHERE r.to_user = skein_user_id() AND r.dismissed_at IS NULL
-  AND NOT EXISTS (SELECT 1 FROM user_item_data d
-                  WHERE d.user_id = skein_user_id() AND d.item_id = r.item_id AND d.played)
+  AND (r.party_id IS NULL OR party_open(r.party_id))
+  AND (r.party_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM user_item_data d
+                  WHERE d.user_id = skein_user_id() AND d.item_id = r.item_id AND d.played))
 ORDER BY r.created_at DESC
 LIMIT $1::int
 `
@@ -55,6 +57,7 @@ type ReceivedRecommendationsRow struct {
 	Note             string
 	RecommendedAt    time.Time
 	FromName         string
+	PartyID          *string
 }
 
 // Open recommendations for the caller, newest first. A watched title drops
@@ -98,6 +101,7 @@ func (q *Queries) ReceivedRecommendations(ctx context.Context, maxRows int32) ([
 			&i.Note,
 			&i.RecommendedAt,
 			&i.FromName,
+			&i.PartyID,
 		); err != nil {
 			return nil, err
 		}
@@ -143,23 +147,33 @@ func (q *Queries) RecommendableUsers(ctx context.Context, itemID uuid.UUID) ([]R
 }
 
 const sendRecommendation = `-- name: SendRecommendation :one
-INSERT INTO recommendations (item_id, from_user, to_user, note)
-VALUES ($1::uuid, skein_user_id(), $2::uuid, $3::text)
-ON CONFLICT (item_id, from_user, to_user) DO UPDATE SET note = EXCLUDED.note
+INSERT INTO recommendations (item_id, from_user, to_user, note, party_id)
+VALUES ($1::uuid, skein_user_id(), $2::uuid, $3::text, $4::text)
+ON CONFLICT (item_id, from_user, to_user) DO UPDATE SET note = EXCLUDED.note,
+    party_id = EXCLUDED.party_id,
+    dismissed_at = CASE WHEN EXCLUDED.party_id IS DISTINCT FROM recommendations.party_id THEN NULL
+                        ELSE recommendations.dismissed_at END
 WHERE recommendations.dismissed_at IS NULL
+   OR EXCLUDED.party_id IS DISTINCT FROM recommendations.party_id
 RETURNING id
 `
 
 type SendRecommendationParams struct {
-	ItemID uuid.UUID
-	ToUser uuid.UUID
-	Note   string
+	ItemID  uuid.UUID
+	ToUser  uuid.UUID
+	Note    string
+	PartyID *string
 }
 
 // Sending again updates the note, unless the recipient already dismissed it
 // (then no row comes back, and the sender can't nag).
 func (q *Queries) SendRecommendation(ctx context.Context, arg SendRecommendationParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, sendRecommendation, arg.ItemID, arg.ToUser, arg.Note)
+	row := q.db.QueryRow(ctx, sendRecommendation,
+		arg.ItemID,
+		arg.ToUser,
+		arg.Note,
+		arg.PartyID,
+	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err

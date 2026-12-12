@@ -53,6 +53,8 @@ sub onPick(event as object)
         m.top.go = { screen: "GridScreen", params: { title: choice.value.name, query: query } }
     else if choice.action = "send"
         send(Api.recommendItem(m.item.id), "onSent", recommendation(choice.value))
+    else if choice.action = "partyStart" or choice.action = "invite"
+        withParty(choice)
     end if
 end sub
 
@@ -64,6 +66,61 @@ sub onSent(event as object)
     result = event.getData()
     if result.status = 204
         m.status.text = "Recommendation sent."
+    else
+        m.status.text = failure(result)
+    end if
+end sub
+
+' Watch together: start a room, or invite someone to it (ADR 0065).
+sub onTogether(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    targets = result.body as Api.RecommendTargets
+    choices = [{ label: "Start watching", action: "partyStart" }]
+    for each person in targets.candidates
+        choices.push({ label: "Invite " + person.name, action: "invite", value: person })
+    end for
+    m.menu.content = { title: "Watch together", choices: choices }
+end sub
+
+' The room is made on first use and kept while this page is open.
+sub withParty(choice as object)
+    m.partyNext = choice
+    if m.party <> invalid
+        runPartyChoice()
+    else
+        send(Api.createParty(), "onPartyMade", { itemId: m.item.id } as Api.NewParty)
+    end if
+end sub
+
+sub onPartyMade(event as object)
+    result = event.getData()
+    if result.status <> 201
+        m.status.text = failure(result)
+        return
+    end if
+    m.party = result.body.id
+    runPartyChoice()
+end sub
+
+sub runPartyChoice()
+    choice = m.partyNext
+    if choice.action = "partyStart"
+        params = { id: m.item.id, title: m.item.name, fromStart: true, party: m.party, host: true }
+        m.top.go = { screen: "PlayerScreen", params: params }
+    else
+        m.invited = choice.value.name
+        send(Api.inviteToParty(m.party), "onInvited", { toUser: choice.value.id } as Api.RecommendRequest)
+    end if
+end sub
+
+sub onInvited(event as object)
+    result = event.getData()
+    if result.status = 204
+        m.status.text = "Invited " + m.invited + ". Choose Start watching when you are ready."
     else
         m.status.text = failure(result)
     end if

@@ -80,7 +80,7 @@ sub onPick(event as object)
     else
         closeMenu()
         if choice.action = "caption" then switchCaption(choice.value)
-        if choice.action = "seek" then m.video.seek = choice.value / 1000
+        if choice.action = "seek" then seekTo(choice.value / 1000)
         if choice.action = "audio" then switchAudio(choice.value)
     end if
 end sub

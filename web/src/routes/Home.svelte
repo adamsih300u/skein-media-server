@@ -13,6 +13,9 @@
   const refresh = (): Promise<void> => home.refresh();
   const recommendedItems = $derived(home.recommended.map((r) => r.item));
   const captions = $derived(new Map(home.recommended.map((r) => [r.item.id, r.caption])));
+  const invites = $derived(
+    new Map(home.recommended.flatMap((r) => (r.partyId ? [[r.item.id, href(`/party/${r.partyId}`)] as const] : []))),
+  );
   const resumingCaptions = $derived(new Map(Object.entries(home.resumingCaptions)));
   const resumingCards = $derived(new Map(Object.entries(home.resumingCards)));
 
@@ -65,6 +68,7 @@
       title="Recommended for you"
       items={recommendedItems}
       {captions}
+      links={invites}
       ondismiss={(id) => void home.dismiss(id)}
       dismissLabel="Not interested"
     />

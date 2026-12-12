@@ -278,6 +278,9 @@ namespace Api
         positionMs as longinteger
         optional title as string
     end interface
+    interface NewParty
+        itemId as string
+    end interface
     interface NowPlayingReport
         kind as string
         id as string
@@ -285,6 +288,23 @@ namespace Api
         optional durationMs as longinteger
         paused as boolean
         optional client as string
+    end interface
+    interface PartyCommand
+        action as string
+        positionMs as longinteger
+    end interface
+    interface PartyInfo
+        id as string
+        itemId as string
+        itemName as string
+    end interface
+    interface PartyState
+        id as string
+        itemId as string
+        playing as boolean
+        positionMs as longinteger
+        members as string[]
+        rev as longinteger
     end interface
     interface Person
         optional id as string
@@ -413,6 +433,7 @@ namespace Api
         note as string
         createdAt as string
         item as Item
+        optional partyId as string
     end interface
     interface RecommendationPage
         items as Recommendation[]
@@ -639,6 +660,21 @@ namespace Api
     end function
     function listFolders(id as string) as Route
         return { method: "GET", path: "/api/v1/libraries/" + id + "/folders" }
+    end function
+    function createParty() as Route
+        return { method: "POST", path: "/api/v1/parties" }
+    end function
+    function pollParty(id as string) as Route
+        return { method: "GET", path: "/api/v1/parties/" + id + "/state" }
+    end function
+    function leaveParty(id as string) as Route
+        return { method: "DELETE", path: "/api/v1/parties/" + id + "/state" }
+    end function
+    function inviteToParty(id as string) as Route
+        return { method: "POST", path: "/api/v1/parties/" + id + "/invitations" }
+    end function
+    function sendPartyCommand(id as string) as Route
+        return { method: "POST", path: "/api/v1/parties/" + id + "/commands" }
     end function
     function scrobbleTrack(id as string) as Route
         return { method: "POST", path: "/api/v1/items/" + id + "/scrobble" }

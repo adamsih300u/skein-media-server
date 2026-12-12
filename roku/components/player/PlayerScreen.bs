@@ -10,6 +10,7 @@ import "pkg:/components/player/skip.bs"
 import "pkg:/components/player/transport.bs"
 import "pkg:/components/player/header.bs"
 import "pkg:/components/player/preview.bs"
+import "pkg:/components/player/party.bs"
 
 ' Asks the server how to play the title, plays it, and reports the position.
 ' The language filter's mutes are applied by the server.
@@ -28,6 +29,7 @@ sub init()
     initSkip()
     initTransport()
     initPreview()
+    initParty()
     m.started = false
     m.lastMs = -1
     m.top.observeField("shown", "onShown")
@@ -43,6 +45,7 @@ sub onShown()
     send(Api.getMarkers(m.top.params.id), "onMarkers")
     loadHeader()
     loadPreview()
+    startParty()
     requestPlan()
 end sub
 
@@ -80,6 +83,9 @@ sub onState()
         if not m.started
             m.hint.visible = true
             m.markTimer.control = "start"
+            m.started = true
+            hostParty()
+            applyParty()
         end if
         m.started = true
         m.status.text = ""
@@ -132,6 +138,7 @@ end sub
 
 sub onClosing()
     m.beat.control = "stop"
+    stopParty()
     m.countdown.control = "stop"
     m.tHide.control = "stop"
     m.tCommit.control = "stop"

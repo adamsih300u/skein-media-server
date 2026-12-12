@@ -1585,6 +1585,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/parties/{id}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Join a room and read its state, for a client that cannot hold an event stream
+         * @description Returns a PartyState. Call it every 3 seconds. Each call keeps you in
+         *     the room for 30 seconds.
+         */
+        get: operations["pollParty"];
+        put?: never;
+        post?: never;
+        /** Leave a room you joined by polling */
+        delete: operations["leaveParty"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties/{id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite another user to a room
+         * @description The invite shows on their Home row "Recommended to you". The rules are
+         *     those of recommendItem. Pick the user from getRecommendTargets.
+         */
+        post: operations["inviteToParty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mixes": {
         parameters: {
             query?: never;
@@ -3906,6 +3953,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             item: components["schemas"]["Item"];
+            /** @description Set when this is an invite to a watch-together room. Opening it joins the room. */
+            partyId?: string;
         };
         RecommendationPage: {
             items: components["schemas"]["Recommendation"][];
@@ -7598,6 +7647,80 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    pollParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyState"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    leaveParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    inviteToParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            429: components["responses"]["Error"];
         };
     };
     listMixes: {

@@ -7,6 +7,8 @@ export interface RecommendedTitle {
   ids: string[];
   /** "From Sam" or "From Sam and Alex", with the note when one person sent it. */
   caption: string;
+  /** The watch-together room, when the card is an invite. Opening it goes to the room. */
+  partyId: string | undefined;
 }
 
 function joinNames(names: string[]): string {
@@ -22,6 +24,8 @@ export function groupRecommendations(recs: readonly Recommendation[]): Recommend
     const first = group[0] as Recommendation;
     const names = [...new Set(group.map((r) => r.from))];
     const note = group.length === 1 && first.note ? `: ${first.note}` : "";
-    return { item: first.item, ids: group.map((r) => r.id), caption: `From ${joinNames(names)}${note}` };
+    const invite = group.find((r) => r.partyId);
+    const caption = invite ? `${invite.from} invited you to watch together` : `From ${joinNames(names)}${note}`;
+    return { item: first.item, ids: group.map((r) => r.id), caption, partyId: invite?.partyId };
   });
 }

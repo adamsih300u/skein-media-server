@@ -16,10 +16,13 @@ sub showActions()
         choices.push({ label: "Play", action: "play" })
     end if
 
+    if m.invite <> invalid then choices.unshift({ label: "Join room", action: "join" })
+
     if m.extras.count() > 0 then choices.push({ label: "Extras", action: "extras" })
     if m.item.metadata <> invalid
         if m.item.metadata.cast.count() > 0 then choices.push({ label: "Cast and crew", action: "cast" })
     end if
+    if m.item.kind = "movie" or m.item.kind = "episode" then choices.push({ label: "Watch together", action: "together" })
     if m.recommendation <> invalid then choices.push({ label: "Dismiss recommendation", action: "dismiss" })
 
     showButtons(choices)
@@ -54,6 +57,10 @@ sub runAction(action as string)
         openCast()
     else if action = "recommend"
         send(Api.getRecommendTargets(id), "onTargets")
+    else if action = "together"
+        send(Api.getRecommendTargets(id), "onTogether")
+    else if action = "join"
+        m.top.go = { screen: "PlayerScreen", params: { id: id, title: m.item.name, fromStart: true, party: m.invite } }
     else if action = "dismiss"
         send(Api.endRecommendation(m.recommendation))
         m.recommendation = invalid

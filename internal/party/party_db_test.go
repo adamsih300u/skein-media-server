@@ -191,3 +191,40 @@ func TestRoomFull(t *testing.T) {
 		t.Errorf("a second tab was refused: %v", err)
 	}
 }
+
+// A client that polls joins once, stays in for as long as it polls, and
+// leaves on request (ADR 0065).
+func TestPollJoinsOnce(t *testing.T) {
+	pool := dbtest.Fresh(t, 4)
+	ctx := context.Background()
+	hub := NewHub(pool)
+	ann := users(t, pool, 1)[0]
+	id, err := hub.Create(ctx, uuid.New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := hub.Poll(ctx, id, ann, "Ann")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first.Members) != 1 || first.Members[0] != "Ann" {
+		t.Fatalf("members after first poll = %v", first.Members)
+	}
+	second, err := hub.Poll(ctx, id, ann, "Ann")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(second.Members) != 1 || second.Rev != first.Rev {
+		t.Errorf("second poll: members %v, rev %d, want one member and rev %d", second.Members, second.Rev, first.Rev)
+	}
+	if _, err := hub.Poll(ctx, "nope", ann, "Ann"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("poll of a missing room: %v, want ErrNotFound", err)
+	}
+	if err := hub.Quit(ctx, id, ann); err != nil {
+		t.Fatal(err)
+	}
+	left, err := hub.Current(ctx, id)
+	if err != nil || len(left.Members) != 0 {
+		t.Errorf("after leaving: %+v, %v", left.Members, err)
+	}
+}

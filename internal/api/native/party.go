@@ -167,3 +167,69 @@ func (v partyStream) VisitStreamPartyResponse(w http.ResponseWriter) error {
 		}
 	}
 }
+
+// PollParty joins the caller to a room and returns its state. A client that
+// cannot stream calls it every few seconds (ADR 0065).
+func (s *Server) PollParty(ctx context.Context, req apitypes.PollPartyRequestObject) (apitypes.PollPartyResponseObject, error) {
+	if s.Parties == nil {
+		return apitypes.PollParty404JSONResponse(errBody(msgNoParty)), nil
+	}
+	if _, err := s.partyItem(ctx, req.Id); errors.Is(err, catalog.ErrNotFound) {
+		return apitypes.PollParty404JSONResponse(errBody(msgNoParty)), nil
+	} else if err != nil {
+		return nil, err
+	}
+	p, _ := auth.FromContext(ctx)
+	snap, err := s.Parties.Poll(ctx, req.Id, p.UserID, p.UserName)
+	switch {
+	case errors.Is(err, party.ErrNotFound):
+		return apitypes.PollParty404JSONResponse(errBody(msgNoParty)), nil
+	case errors.Is(err, party.ErrFull):
+		return apitypes.PollParty409JSONResponse(errBody(err.Error())), nil
+	case err != nil:
+		return nil, err
+	}
+	return apitypes.PollParty200JSONResponse(partyState(snap)), nil
+}
+
+// LeaveParty ends the caller's stay in a room they joined by polling.
+func (s *Server) LeaveParty(ctx context.Context, req apitypes.LeavePartyRequestObject) (apitypes.LeavePartyResponseObject, error) {
+	if s.Parties == nil {
+		return apitypes.LeaveParty204Response{}, nil
+	}
+	p, _ := auth.FromContext(ctx)
+	if err := s.Parties.Quit(ctx, req.Id, p.UserID); err != nil {
+		return nil, err
+	}
+	return apitypes.LeaveParty204Response{}, nil
+}
+
+// InviteToParty sends a room to another user as a recommendation of its item.
+func (s *Server) InviteToParty(ctx context.Context, req apitypes.InviteToPartyRequestObject) (apitypes.InviteToPartyResponseObject, error) {
+	if s.Parties == nil {
+		return apitypes.InviteToParty404JSONResponse(errBody(msgNoParty)), nil
+	}
+	info, err := s.partyItem(ctx, req.Id)
+	if errors.Is(err, catalog.ErrNotFound) {
+		return apitypes.InviteToParty404JSONResponse(errBody(msgNoParty)), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	note := ""
+	if req.Body.Note != nil {
+		note = *req.Body.Note
+	}
+	err = s.Catalog.Invite(ctx, info.ItemId, req.Body.ToUser, note, req.Id)
+	switch {
+	case errors.Is(err, catalog.ErrNotFound):
+		return apitypes.InviteToParty404JSONResponse(errBody("room or recipient not found")), nil
+	case errors.Is(err, catalog.ErrNoteTooLong):
+		return apitypes.InviteToParty400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
+	case errors.Is(err, catalog.ErrRateLimited):
+		return apitypes.InviteToParty429JSONResponse(errBody(err.Error())), nil
+	case err != nil:
+		return nil, err
+	}
+	return apitypes.InviteToParty204Response{}, nil
+}

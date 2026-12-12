@@ -2,6 +2,7 @@
   import type { PartyInfo } from "../lib/api/client";
   import { getParty } from "../lib/api/partyEndpoints";
   import Player from "../lib/components/Player.svelte";
+  import PartyInvite from "../lib/components/PartyInvite.svelte";
   import { router, href } from "../lib/router.svelte";
 
   interface Props {
@@ -40,6 +41,7 @@
       <button onclick={() => void copy()}>{copied ? "Copied" : "Copy link"}</button>
     </p>
     <p><button class="primary" onclick={() => (watching = true)}>Join the room</button></p>
+    <PartyInvite partyId={id} itemId={info.itemId} />
     {#if watching}
       <Player id={info.itemId} name={info.itemName} party={id} onclose={() => ((watching = false), router.back())} />
     {/if}

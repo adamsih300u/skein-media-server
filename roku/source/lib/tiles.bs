@@ -96,6 +96,6 @@ namespace Tiles
         if data.kind = "artist" then return grid(data.name, { "parentId": data.id, "sort": "year" })
         if data.kind = "album" then return { screen: "TracksScreen", params: { source: "album", id: data.id, title: data.name } }
         if data.kind = "season" then return grid(data.name, { "parentId": data.id, "sort": "index" })
-        return { screen: "DetailScreen", params: { id: data.id, recommendation: data.recommendation } }
+        return { screen: "DetailScreen", params: { id: data.id, recommendation: data.recommendation, party: data.party } }
     end function
 end namespace

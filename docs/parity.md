@@ -25,7 +25,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Continue watching card picture (ADR 0058): every card is 16:9, drawn by the server from the show backdrop or the item image (`ContinuePage.cards`, `GET /card-images/{tag}`) | built, awaiting check | built (SkeinCore `Tile.cardTag`, `PosterView`), awaiting TestFlight check | no (no app yet) | built (16:9 `/card-images`), awaiting check; Jellyfin apps keep their own images |
 | Music, Mixes, radio | yes | no | no | Roku: built, awaiting check; no gapless playback or volume leveling |
 | Audiobooks, podcasts | yes | no | no | Roku: built, awaiting check; no playback speed |
-| Watch-together | yes | no | no | Roku: no (needs the live event stream; not built) |
+| Watch-together (ADR 0011, ADR 0065): a room per title, with an invite that shows on the invited user's Home row | yes (room link, Invite list, Home card opens the room) | no, the iPhone shows an invite as a plain recommendation and opens the title; no issue filed yet | no | Roku: built, awaiting check on the stick (Watch together button on movies and episodes: Start watching, Invite a user; "Join room" on an invited title; the player polls the room every 3 seconds, no live stream) |
 | Wrapped story, inferences and opt-out | yes | no | no | Roku: story built, awaiting check (account circle menu > Wrapped, shown unless you opted out; slides advance by themselves; no music under it, no saved card, no details page) |
 | Continue watching, progress sync | yes | built, awaiting TestFlight check | no | Roku: built, awaiting check |
 | Next up row, and the next episode plays by itself (server side) | no (server ready) | no (server ready) | no | Roku: built, awaiting check |
@@ -41,7 +41,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Favorites and watched marks | yes | built (long-press menu on posters), awaiting TestFlight check | no | Roku: built, awaiting check |
 | Playlists and play queue | yes | no | no | Roku: play, queue and add to a playlist built, awaiting check; playlists are made on web |
 | Track menu: one More button per track (also right click) with Play next, Add to queue, Add to playlist, Remove from playlist | built, awaiting check | no (iPhone has no queue yet) | no (no app yet) | Roku: play, queue and add to a playlist built, awaiting check |
-| Recommendations between users | yes | no | no | Roku: built, awaiting check |
+| Recommendations between users | yes | no | no | Roku: built, awaiting check; the Home row is "Recommended for you" on web and Roku |
 | Chapters and bookmarks | yes | no | no | Roku: built, awaiting check |
 | User settings, Account tab (viewing time, recommendations, Wrapped) and Login tab (password, music app password; sign in a TV is built on iPhone) | yes | no (the iPhone has the TV sign-in only; password and preferences stay on web) | no | Roku: no (passwords and preferences stay on web) |
 | Subtitle look (position, size, background, color), set under Appearance (ADR 0037) | yes | built (CaptionLook in SkeinCore, tested; the player draws cues with your Appearance values), app target unbuilt here, awaiting Codemagic and TestFlight check | no | Roku: no, not built yet; apply position and size where the caption API allows |

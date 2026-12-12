@@ -69,9 +69,9 @@ function skipKey(key as string) as boolean
     else if key = "play"
         togglePause()
     else if key = "left" or key = "rewind"
-        m.video.seek = max(0, m.video.position - 10)
+        seekTo(max(0, m.video.position - 10))
     else if key = "right" or key = "fastforward"
-        m.video.seek = m.video.position + 10
+        seekTo(m.video.position + 10)
     else
         return false
     end if
@@ -81,7 +81,7 @@ end function
 sub pressSkip()
     action = m.skipAction
     if action = "intro"
-        m.video.seek = m.markers.intro.endMs / 1000
+        seekTo(m.markers.intro.endMs / 1000)
         hideSkip()
     else if action = "next"
         playNext(0, true)
@@ -89,10 +89,13 @@ sub pressSkip()
 end sub
 
 sub togglePause()
+    positionMs = Int(m.video.position * 1000)
     if m.video.state = "paused"
         m.video.control = "resume"
+        partySay("play", positionMs)
     else
         m.video.control = "pause"
+        partySay("pause", positionMs)
     end if
 end sub
 

@@ -1,0 +1,115 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+
+' Watch together. The player follows a room by asking for its state every
+' 3 seconds, because a Roku cannot hold an event stream (ADR 0065).
+' Your own pause, play and seek go to the room at once. A state older than
+' your last command is ignored until the room has moved on or 6 seconds pass.
+sub initParty()
+    m.partyId = m.top.params.party
+    m.partyState = invalid
+    m.partyAt = 0
+    m.partySaid = -100000
+    m.partyPending = false
+    m.partyRev = -1
+    m.partyNames = ""
+    m.partyClock = CreateObject("roTimespan")
+    m.partyTimer = m.top.findNode("partyTimer")
+    m.partyTimer.observeField("fire", "onPartyBeat")
+end sub
+
+sub startParty()
+    if m.partyId = invalid then return
+    m.partyTimer.control = "start"
+    onPartyBeat()
+end sub
+
+sub stopParty()
+    if m.partyId = invalid then return
+    m.partyTimer.control = "stop"
+    send(Api.leaveParty(m.partyId))
+end sub
+
+sub onPartyBeat()
+    send(Api.pollParty(m.partyId), "onPartyState")
+end sub
+
+sub onPartyState(event as object)
+    result = event.getData()
+    if m.top.closing then return
+    if result.status = 404
+        m.partyTimer.control = "stop"
+        m.hint.text = "The room has closed."
+        m.hint.visible = true
+        return
+    end if
+    if result.status = 409
+        m.partyTimer.control = "stop"
+        m.status.text = "The room is full. Press Back."
+        return
+    end if
+    if result.status <> 200 then return
+    state = result.body as Api.PartyState
+    m.partyState = state
+    m.partyAt = m.partyClock.TotalMilliseconds()
+    if m.partyPending
+        waiting = m.partyAt - m.partySaid < 6000
+        if state.rev = m.partyRev and waiting then return
+        m.partyPending = false
+    end if
+    m.partyRev = state.rev
+    showMembers(state.members)
+    applyParty()
+end sub
+
+' Moves the video to where the room is. Nothing happens before playback starts
+' or while you are choosing a scrub position.
+sub applyParty()
+    if m.partyState = invalid or not m.started or m.tScrub <> invalid then return
+    seconds = m.partyState.positionMs / 1000
+    if m.partyState.playing then seconds = seconds + (m.partyClock.TotalMilliseconds() - m.partyAt) / 1000
+    paused = m.video.state = "paused"
+    if m.partyState.playing and paused
+        m.video.control = "resume"
+    else if not m.partyState.playing and m.video.state = "playing"
+        m.video.control = "pause"
+    end if
+    drift = m.video.position - seconds
+    if drift > 1 or drift < -1 then m.video.seek = seconds
+end sub
+
+sub showMembers(members as object)
+    names = ""
+    for each name in members
+        if names <> "" then names = names + ", "
+        names = names + name
+    end for
+    if names = m.partyNames then return
+    m.partyNames = names
+    if m.started and members.count() > 1
+        m.hint.text = "Watching together: " + names
+        m.hint.visible = true
+        m.markTimer.control = "stop"
+        m.markTimer.control = "start"
+    end if
+end sub
+
+' Tells the room what you just did.
+sub partySay(action as string, positionMs as integer)
+    if m.partyId = invalid then return
+    m.partyPending = true
+    m.partySaid = m.partyClock.TotalMilliseconds()
+    send(Api.sendPartyCommand(m.partyId), "", { action: action, positionMs: positionMs } as Api.PartyCommand)
+end sub
+
+' Seeks, and tells the room.
+sub seekTo(seconds as float)
+    if seconds < 0 then seconds = 0
+    m.video.seek = seconds
+    partySay("seek", Int(seconds * 1000))
+end sub
+
+' The host starts the room playing from the top once the video runs.
+sub hostParty()
+    if m.partyId <> invalid and m.top.params.host = true then partySay("play", 0)
+end sub

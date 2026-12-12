@@ -169,7 +169,7 @@ sub render()
     addRow(root, "Libraries", browse)
 
     addRow(root, "Continue watching", m.continued)
-    addRow(root, "Recommended to you", recommendedTiles(m.found["recommended"]))
+    addRow(root, "Recommended for you", recommendedTiles(m.found["recommended"]))
 
     for each entry in m.rowLibraries
         addRow(root, "Recently added in " + entry.name, itemTiles(m.found[entry.id]))
@@ -218,6 +218,10 @@ function recommendedTiles(items as object) as object
         node.shortDescriptionLine1 = "From " + entry.from
         data = node.data
         data.recommendation = entry.id
+        if entry.partyId <> invalid
+            node.shortDescriptionLine1 = entry.from + " invited you"
+            data.party = entry.partyId
+        end if
         node.data = data
         nodes.push(node)
     end for

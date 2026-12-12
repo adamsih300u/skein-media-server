@@ -20,8 +20,10 @@
     codeInCaption?: boolean;
     /** The server's 16:9 card picture. It replaces the item's own image and makes the poster wide. */
     card?: string | undefined;
+    /** Where the poster goes when it is not the title page, such as a watch-together room. */
+    to?: string | undefined;
   }
-  const { item, wide: wideProp = false, withYear = false, action, codeInCaption = false, card }: Props = $props();
+  const { item, wide: wideProp = false, withYear = false, action, codeInCaption = false, card, to }: Props = $props();
   const wide = $derived(wideProp || card !== undefined);
 
   // Wide cards show an episode still, or a landscape thumb, else a backdrop,
@@ -74,7 +76,7 @@
   class="poster"
   class:wide
   class:square={!wide && isSquare(item.kind)}
-  href={href(`/item/${item.id}`)}
+  href={to ?? href(`/item/${item.id}`)}
   title={label}
   oncontextmenu={(e) => {
     e.preventDefault();

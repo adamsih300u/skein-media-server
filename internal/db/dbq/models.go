@@ -500,6 +500,7 @@ type Recommendation struct {
 	Note        string
 	CreatedAt   time.Time
 	DismissedAt *time.Time
+	PartyID     *string
 }
 
 type ScanJob struct {

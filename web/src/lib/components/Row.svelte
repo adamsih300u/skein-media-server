@@ -16,8 +16,10 @@
     codeInCaption?: boolean;
     /** The server's 16:9 picture tag by item id. Given, the row draws wide cards. */
     cards?: ReadonlyMap<string, string>;
+    /** Where a poster goes instead of its title page, by item id. */
+    links?: ReadonlyMap<string, string>;
   }
-  const { title, items, more, captions, ondismiss, dismissLabel = "Dismiss", codeInCaption = false, cards }: Props = $props();
+  const { title, items, more, captions, ondismiss, dismissLabel = "Dismiss", codeInCaption = false, cards, links }: Props = $props();
 
   const CELL = $derived(cards ? 256 : 152); // a 16rem card or a 9.5rem poster column, px
   const GAP = 16;
@@ -68,7 +70,7 @@
         <div class="page" style:--cell="{CELL}px" in:fly={{ x: dir * 40, duration: 180 }}>
           {#each visible as item (item.id)}
             <div class="cell">
-              <Poster {item} {codeInCaption} card={cards ? (cards.get(item.id) ?? "") : undefined} action={ondismiss ? { label: dismissLabel, run: () => ondismiss(item.id) } : undefined} />
+              <Poster {item} {codeInCaption} to={links?.get(item.id)} card={cards ? (cards.get(item.id) ?? "") : undefined} action={ondismiss ? { label: dismissLabel, run: () => ondismiss(item.id) } : undefined} />
               {#if captions?.get(item.id)}<p class="caption" title={captions.get(item.id)}>{captions.get(item.id)}</p>{/if}
             </div>
           {/each}

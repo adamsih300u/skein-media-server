@@ -12,7 +12,7 @@ const TYPES = [
   "Chapter", "Extra", "UserData", "RecommendationPage", "RecommendTargets", "RecommendRequest", "FolderList",
   "MixInfo", "MixDetail", "Playlist", "PlaylistDetail", "PlaylistAdd", "Station", "Bookmark", "NewBookmark",
   "Podcast", "PodcastEpisode", "PodcastProgress", "LiveGuide", "LiveSession", "Wrapped", "Preferences", "SystemInfo",
-  "Markers", "ContinuePage",
+  "Markers", "ContinuePage", "NewParty", "PartyInfo", "PartyState", "PartyCommand",
 ];
 const OPERATIONS = [
   "startCodeSignIn", "claimCodeSignIn", "logout", "getMe", "listLibraries", "listItems", "latestItems",
@@ -20,7 +20,7 @@ const OPERATIONS = [
   "getSubtitle", "getItemImage", "getLibraryImage", "continueItems", "getCardImage",
   "listChapters", "getMarkers", "getTrickplayBif", "followingEpisode", "nextUpItems", "listItemExtras", "markPlayed", "markUnplayed",
   "addFavorite", "removeFavorite", "getRecommendTargets", "recommendItem", "listRecommendations",
-  "endRecommendation", "listFolders",
+  "endRecommendation", "listFolders", "createParty", "pollParty", "leaveParty", "inviteToParty", "sendPartyCommand",
   "scrobbleTrack", "listMixes", "getMix", "getRadio", "listPlaylists", "getPlaylist", "addPlaylistEntries",
   "listStations", "getStationStream", "listBookmarks", "addBookmark", "removeBookmark",
   "listPodcasts", "listPodcastEpisodes", "setPodcastProgress", "getPodcastAudio",

@@ -2648,6 +2648,9 @@ type Recommendation struct {
 	Id   openapi_types.UUID `json:"id"`
 	Item Item               `json:"item"`
 	Note string             `json:"note"`
+
+	// PartyId Set when this is an invite to a watch-together room. Opening it joins the room.
+	PartyId *string `json:"partyId,omitempty"`
 }
 
 // RecommendationPage defines model for RecommendationPage.
@@ -3781,6 +3784,9 @@ type CreatePartyJSONRequestBody = NewParty
 // SendPartyCommandJSONRequestBody defines body for SendPartyCommand for application/json ContentType.
 type SendPartyCommandJSONRequestBody = PartyCommand
 
+// InviteToPartyJSONRequestBody defines body for InviteToParty for application/json ContentType.
+type InviteToPartyJSONRequestBody = RecommendRequest
+
 // PatchPersonJSONRequestBody defines body for PatchPerson for application/json ContentType.
 type PatchPersonJSONRequestBody = PersonPatch
 
@@ -4221,6 +4227,15 @@ type ServerInterface interface {
 	// StreamParty Join a room and follow its state
 	// (GET /parties/{id}/events)
 	StreamParty(w http.ResponseWriter, r *http.Request, id string)
+	// InviteToParty Invite another user to a room
+	// (POST /parties/{id}/invitations)
+	InviteToParty(w http.ResponseWriter, r *http.Request, id string)
+	// LeaveParty Leave a room you joined by polling
+	// (DELETE /parties/{id}/state)
+	LeaveParty(w http.ResponseWriter, r *http.Request, id string)
+	// PollParty Join a room and read its state, for a client that cannot hold an event stream
+	// (GET /parties/{id}/state)
+	PollParty(w http.ResponseWriter, r *http.Request, id string)
 	// GetPerson One person, with photo, bio and credited roles
 	// (GET /people/{id})
 	GetPerson(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -7576,6 +7591,84 @@ func (siw *ServerInterfaceWrapper) StreamParty(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// InviteToParty operation middleware
+func (siw *ServerInterfaceWrapper) InviteToParty(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.InviteToParty(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LeaveParty operation middleware
+func (siw *ServerInterfaceWrapper) LeaveParty(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LeaveParty(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PollParty operation middleware
+func (siw *ServerInterfaceWrapper) PollParty(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PollParty(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPerson operation middleware
 func (siw *ServerInterfaceWrapper) GetPerson(w http.ResponseWriter, r *http.Request) {
 
@@ -9493,6 +9586,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/parties/{id}", wrapper.GetParty)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/parties/{id}/events", wrapper.StreamParty)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/parties/{id}/commands", wrapper.SendPartyCommand)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/parties/{id}/state", wrapper.LeaveParty)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/parties/{id}/state", wrapper.PollParty)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/parties/{id}/invitations", wrapper.InviteToParty)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/mixes", wrapper.ListMixes)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/mixes/{id}", wrapper.GetMix)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/radio", wrapper.GetRadio)
@@ -15705,6 +15801,173 @@ func (response StreamParty409JSONResponse) VisitStreamPartyResponse(w http.Respo
 	return err
 }
 
+type InviteToPartyRequestObject struct {
+	Id   string `json:"id"`
+	Body *InviteToPartyJSONRequestBody
+}
+
+type InviteToPartyResponseObject interface {
+	VisitInviteToPartyResponse(w http.ResponseWriter) error
+}
+
+type InviteToParty204Response struct {
+}
+
+func (response InviteToParty204Response) VisitInviteToPartyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type InviteToParty400JSONResponse struct{ ErrorJSONResponse }
+
+func (response InviteToParty400JSONResponse) VisitInviteToPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InviteToParty401JSONResponse Error
+
+func (response InviteToParty401JSONResponse) VisitInviteToPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InviteToParty404JSONResponse Error
+
+func (response InviteToParty404JSONResponse) VisitInviteToPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type InviteToParty429JSONResponse Error
+
+func (response InviteToParty429JSONResponse) VisitInviteToPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LeavePartyRequestObject struct {
+	Id string `json:"id"`
+}
+
+type LeavePartyResponseObject interface {
+	VisitLeavePartyResponse(w http.ResponseWriter) error
+}
+
+type LeaveParty204Response struct {
+}
+
+func (response LeaveParty204Response) VisitLeavePartyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type LeaveParty401JSONResponse struct{ ErrorJSONResponse }
+
+func (response LeaveParty401JSONResponse) VisitLeavePartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PollPartyRequestObject struct {
+	Id string `json:"id"`
+}
+
+type PollPartyResponseObject interface {
+	VisitPollPartyResponse(w http.ResponseWriter) error
+}
+
+type PollParty200JSONResponse PartyState
+
+func (response PollParty200JSONResponse) VisitPollPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PollParty401JSONResponse struct{ ErrorJSONResponse }
+
+func (response PollParty401JSONResponse) VisitPollPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PollParty404JSONResponse Error
+
+func (response PollParty404JSONResponse) VisitPollPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PollParty409JSONResponse Error
+
+func (response PollParty409JSONResponse) VisitPollPartyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPersonRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -19791,6 +20054,15 @@ type StrictServerInterface interface {
 	// StreamParty Join a room and follow its state
 	// (GET /parties/{id}/events)
 	StreamParty(ctx context.Context, request StreamPartyRequestObject) (StreamPartyResponseObject, error)
+	// InviteToParty Invite another user to a room
+	// (POST /parties/{id}/invitations)
+	InviteToParty(ctx context.Context, request InviteToPartyRequestObject) (InviteToPartyResponseObject, error)
+	// LeaveParty Leave a room you joined by polling
+	// (DELETE /parties/{id}/state)
+	LeaveParty(ctx context.Context, request LeavePartyRequestObject) (LeavePartyResponseObject, error)
+	// PollParty Join a room and read its state, for a client that cannot hold an event stream
+	// (GET /parties/{id}/state)
+	PollParty(ctx context.Context, request PollPartyRequestObject) (PollPartyResponseObject, error)
 	// GetPerson One person, with photo, bio and credited roles
 	// (GET /people/{id})
 	GetPerson(ctx context.Context, request GetPersonRequestObject) (GetPersonResponseObject, error)
@@ -23189,6 +23461,91 @@ func (sh *strictHandler) StreamParty(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(StreamPartyResponseObject); ok {
 		if err := validResponse.VisitStreamPartyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// InviteToParty operation middleware
+func (sh *strictHandler) InviteToParty(w http.ResponseWriter, r *http.Request, id string) {
+	var request InviteToPartyRequestObject
+
+	request.Id = id
+
+	var body InviteToPartyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.InviteToParty(ctx, request.(InviteToPartyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "InviteToParty")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(InviteToPartyResponseObject); ok {
+		if err := validResponse.VisitInviteToPartyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LeaveParty operation middleware
+func (sh *strictHandler) LeaveParty(w http.ResponseWriter, r *http.Request, id string) {
+	var request LeavePartyRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.LeaveParty(ctx, request.(LeavePartyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LeaveParty")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LeavePartyResponseObject); ok {
+		if err := validResponse.VisitLeavePartyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PollParty operation middleware
+func (sh *strictHandler) PollParty(w http.ResponseWriter, r *http.Request, id string) {
+	var request PollPartyRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PollParty(ctx, request.(PollPartyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PollParty")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PollPartyResponseObject); ok {
+		if err := validResponse.VisitPollPartyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

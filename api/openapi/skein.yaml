@@ -1808,6 +1808,50 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /parties/{id}/state:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: pollParty
+      summary: Join a room and read its state, for a client that cannot hold an event stream
+      description: |
+        Returns a PartyState. Call it every 3 seconds. Each call keeps you in
+        the room for 30 seconds.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartyState" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: leaveParty
+      summary: Leave a room you joined by polling
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Error" }
+  /parties/{id}/invitations:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: inviteToParty
+      summary: Invite another user to a room
+      description: |
+        The invite shows on their Home row "Recommended to you". The rules are
+        those of recommendItem. Pick the user from getRecommendTargets.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecommendRequest" }
+      responses:
+        "204": { description: Sent }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /mixes:
     get:
       operationId: listMixes
@@ -4245,6 +4289,7 @@ components:
         note: { type: string }
         createdAt: { type: string, format: date-time }
         item: { $ref: "#/components/schemas/Item" }
+        partyId: { type: string, description: Set when this is an invite to a watch-together room. Opening it joins the room. }
     RecommendationPage:
       type: object
       required: [items]

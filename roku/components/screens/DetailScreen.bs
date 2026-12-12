@@ -30,6 +30,7 @@ end sub
 sub onShown()
     if m.item = invalid
         m.recommendation = m.top.params.recommendation
+        m.invite = m.top.params.party
         m.top.setFocus(true)
     else
         focusActions()

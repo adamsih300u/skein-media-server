@@ -188,7 +188,7 @@ end sub
 sub commitScrub()
     if m.tScrub = invalid then return
     print "player seek to=" + (m.tScrub / 1000).ToStr() + " from=" + m.video.position.ToStr()
-    m.video.seek = m.tScrub / 1000
+    seekTo(m.tScrub / 1000)
     m.tScrub = invalid
     hidePreview()
     restartIdle()
@@ -198,8 +198,12 @@ end sub
 ' With none it pauses or resumes.
 sub confirmKey()
     if m.tScrub <> invalid
+        at = m.tScrub
         commitScrub()
-        if m.video.state = "paused" then m.video.control = "resume"
+        if m.video.state = "paused"
+            m.video.control = "resume"
+            partySay("play", at)
+        end if
     else
         togglePause()
     end if
@@ -279,6 +283,6 @@ sub activateTransport(item as object)
     else if action = "next"
         playNext(0)
     else if action = "restart"
-        m.video.seek = 0
+        seekTo(0)
     end if
 end sub

@@ -75,7 +75,7 @@ func (s *Server) ListRecommendations(ctx context.Context, req apitypes.ListRecom
 	}
 	out := apitypes.ListRecommendations200JSONResponse{Items: make([]apitypes.Recommendation, len(page.Items))}
 	for i, r := range page.Items {
-		out.Items[i] = apitypes.Recommendation{Id: r.ID, From: r.From, Note: r.Note, CreatedAt: r.CreatedAt, Item: bodies[i]}
+		out.Items[i] = apitypes.Recommendation{Id: r.ID, From: r.From, Note: r.Note, CreatedAt: r.CreatedAt, Item: bodies[i], PartyId: partyRef(r.PartyID)}
 	}
 	return out, nil
 }
@@ -149,4 +149,12 @@ func preferencesBody(pr auth.Preferences) apitypes.Preferences {
 
 func recipientBody(r catalog.Recipient) apitypes.Recipient {
 	return apitypes.Recipient{Id: r.ID, Name: r.Name}
+}
+
+// partyRef is the invite's room, or nil for a plain recommendation.
+func partyRef(id string) *string {
+	if id == "" {
+		return nil
+	}
+	return &id
 }
