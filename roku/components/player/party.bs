@@ -6,7 +6,7 @@ import "pkg:/source/lib/net.bs"
 ' Your own pause, play and seek go to the room at once. A state older than
 ' your last command is ignored until the room has moved on or 6 seconds pass.
 sub initParty()
-    m.partyId = m.top.params.party
+    m.partyId = invalid
     m.partyState = invalid
     m.partyAt = 0
     m.partySaid = -100000
@@ -19,6 +19,8 @@ sub initParty()
 end sub
 
 sub startParty()
+    ' The scene sets params after init(), so the room is read here.
+    m.partyId = m.top.params.party
     if m.partyId = invalid then return
     m.partyTimer.control = "start"
     onPartyBeat()
