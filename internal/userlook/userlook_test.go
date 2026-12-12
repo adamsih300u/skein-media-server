@@ -97,3 +97,12 @@ func TestCaptionsOnSurvivesStorage(t *testing.T) {
 		t.Error("captions must start off")
 	}
 }
+
+func TestRecentlyAddedAllIsOffUntilChosen(t *testing.T) {
+	if Parse([]byte(`{"chooser":"tiles","libraries":[{"libraryId":"` + uuid.New().String() + `","hidden":false}]}`)).RecentlyAddedAll {
+		t.Error("a look saved before ADR 0067 must read as off")
+	}
+	if !Parse([]byte(`{"recentlyAddedAll":true}`)).RecentlyAddedAll {
+		t.Error("a saved choice of on must read as on")
+	}
+}

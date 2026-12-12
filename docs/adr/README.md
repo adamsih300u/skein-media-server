@@ -68,5 +68,6 @@
 | 0064 | The server builds a BIF scrub preview for TV clients | Accepted |
 | 0065 | Watch-together invites ride on recommendations, and a client without a live stream polls | Accepted |
 | 0066 | Roku ships as a beta app, signed with one dev key | Accepted |
+| 0067 | The all-libraries Recently added row is a setting, off by default | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

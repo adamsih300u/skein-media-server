@@ -4345,12 +4345,13 @@ components:
         color: { type: string, enum: [white, yellow] }
     UserAppearance:
       type: object
-      required: [theme, effectiveTheme, libraryChooser, libraries, captions]
+      required: [theme, effectiveTheme, libraryChooser, libraries, captions, recentlyAddedAll]
       properties:
         theme: { type: string, description: A theme id from Appearance.themes. Empty uses the server's theme. }
         effectiveTheme: { type: string, description: The theme to show. Ignored when you save. }
         libraryChooser: { $ref: "#/components/schemas/LibraryChooser" }
         captions: { $ref: "#/components/schemas/CaptionStyle" }
+        recentlyAddedAll: { type: boolean, description: Show a Recently added row for all libraries on Home. Off by default. }
         libraries:
           type: array
           description: Every library you can see, in your order. A library missing from a save goes last.

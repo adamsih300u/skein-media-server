@@ -35,7 +35,9 @@ struct HomeView: View {
                 TileRow(
                     title: "Continue watching", tiles: resume, server: account.server,
                     playsDirectly: true, canDismiss: true, landscape: true)
-                TileRow(title: "Recently added", tiles: latest, server: account.server)
+                if theme.look?.recentlyAddedAll == true {
+                    TileRow(title: "Recently added", tiles: latest, server: account.server)
+                }
                 ForEach(libraryRows) { row in
                     TileRow(title: row.title, tiles: row.tiles, server: account.server)
                 }

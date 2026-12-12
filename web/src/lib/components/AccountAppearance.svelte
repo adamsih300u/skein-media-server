@@ -14,6 +14,7 @@
   let theme = $state("");
   let chooser = $state<LibraryChooser>("tiles");
   let layout = $state<LibraryLayout[]>([]);
+  let allRow = $state(false);
   let captions = $state<CaptionStyle>(defaultCaptions);
   let busy = $state(false);
   let saved = $state(false);
@@ -29,6 +30,7 @@
     theme = look.theme;
     chooser = look.libraryChooser;
     layout = look.libraries;
+    allRow = look.recentlyAddedAll;
     captions = look.captions;
   });
 
@@ -43,7 +45,7 @@
     saved = false;
     error = null;
     try {
-      await userLook.save({ ...look, theme, libraryChooser: chooser, libraries: layout, captions });
+      await userLook.save({ ...look, theme, libraryChooser: chooser, libraries: layout, captions, recentlyAddedAll: allRow });
       saved = true;
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
@@ -69,6 +71,7 @@
       </select>
     </label>
     <h2>Libraries on Home</h2>
+    <label class="check"><input type="checkbox" bind:checked={allRow} /> Recently added row (all libraries)</label>
     <LayoutEditor entries={layout} onchange={(next) => (layout = next)} />
     <h2>Subtitles</h2>
     <CaptionEditor value={captions} onchange={(next) => (captions = next)} />
@@ -107,5 +110,10 @@
   .error {
     color: var(--error);
     margin: 0;
+  }
+  label.check {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
   }
 </style>

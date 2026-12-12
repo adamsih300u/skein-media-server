@@ -3299,6 +3299,9 @@ type UserAppearance struct {
 	// LibraryChooser How the library chooser looks. tiles shows the server's picture (Library.imageTag). chips shows the name on the theme's panel color.
 	LibraryChooser LibraryChooser `json:"libraryChooser"`
 
+	// RecentlyAddedAll Show a Recently added row for all libraries on Home. Off by default.
+	RecentlyAddedAll bool `json:"recentlyAddedAll"`
+
 	// Theme A theme id from Appearance.themes. Empty uses the server's theme.
 	Theme string `json:"theme"`
 }

@@ -36,6 +36,8 @@ type Look struct {
 	Libraries []Entry `json:"libraries"`
 	// Captions is nil until the person chooses, so the defaults apply (ADR 0037).
 	Captions *Captions `json:"captions,omitempty"`
+	// RecentlyAddedAll shows the all-libraries Recently added row on Home (ADR 0067).
+	RecentlyAddedAll bool `json:"recentlyAddedAll,omitempty"`
 	// CaptionsOn keeps subtitles on from one title to the next (ADR 0041).
 	CaptionsOn bool `json:"captionsOn,omitempty"`
 }

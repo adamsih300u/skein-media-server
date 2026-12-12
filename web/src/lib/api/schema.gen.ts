@@ -4020,6 +4020,8 @@ export interface components {
             effectiveTheme: string;
             libraryChooser: components["schemas"]["LibraryChooser"];
             captions: components["schemas"]["CaptionStyle"];
+            /** @description Show a Recently added row for all libraries on Home. Off by default. */
+            recentlyAddedAll: boolean;
             /** @description Every library you can see, in your order. A library missing from a save goes last. */
             libraries: components["schemas"]["LibraryLayout"][];
         };

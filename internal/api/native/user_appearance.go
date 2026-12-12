@@ -23,7 +23,7 @@ func (s *Server) GetUserAppearance(ctx context.Context, _ apitypes.GetUserAppear
 // SetUserAppearance saves the caller's theme, chooser and layout.
 func (s *Server) SetUserAppearance(ctx context.Context, req apitypes.SetUserAppearanceRequestObject) (apitypes.SetUserAppearanceResponseObject, error) {
 	b := req.Body
-	look := userlook.Look{Theme: b.Theme, Chooser: userlook.Chooser(b.LibraryChooser)}
+	look := userlook.Look{Theme: b.Theme, Chooser: userlook.Chooser(b.LibraryChooser), RecentlyAddedAll: b.RecentlyAddedAll}
 	for _, e := range b.Libraries {
 		row := e.HomeRow
 		look.Libraries = append(look.Libraries, userlook.Entry{LibraryID: e.LibraryId, Hidden: e.Hidden, HomeRow: &row})
@@ -77,7 +77,7 @@ func (s *Server) userAppearanceBody(ctx context.Context) (apitypes.UserAppearanc
 	}
 	out := apitypes.UserAppearance{
 		Theme: look.Theme, EffectiveTheme: effective, LibraryChooser: apitypes.LibraryChooser(look.Chooser),
-		Libraries: make([]apitypes.LibraryLayout, len(slots)),
+		RecentlyAddedAll: look.RecentlyAddedAll, Libraries: make([]apitypes.LibraryLayout, len(slots)),
 	}
 	c := look.CaptionStyle()
 	out.Captions = apitypes.CaptionStyle{

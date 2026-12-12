@@ -28,6 +28,9 @@ struct AppearanceSection: View {
             }
             if let count = draft?.libraries.count, count > 0 {
                 Section("Libraries on Home") {
+                    Toggle("Recently added row (all libraries)", isOn: Binding(
+                        get: { draft?.recentlyAddedAll ?? false },
+                        set: { draft?.recentlyAddedAll = $0 }))
                     ForEach(0..<count, id: \.self) { index in row(index, last: count - 1) }
                     if let message { Text(message).foregroundStyle(.red) }
                     Button("Save") { Task { await save() } }.disabled(saving)

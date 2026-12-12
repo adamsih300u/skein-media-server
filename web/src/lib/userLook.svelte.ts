@@ -12,6 +12,11 @@ class UserLookStore {
     return this.current?.libraryChooser ?? "tiles";
   }
 
+  /** Off until the server says otherwise (ADR 0067). */
+  get recentlyAddedAll(): boolean {
+    return this.current?.recentlyAddedAll ?? false;
+  }
+
   async refresh(): Promise<void> {
     const look = await getUserAppearance().catch(() => null);
     if (look) this.take(look);
