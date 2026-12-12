@@ -6,6 +6,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 |---------|-----|-----|---------|----|
 | Sign in, switch user | yes | yes (switching users not yet checked) | no | Roku: several accounts and switching built, awaiting check (ADR 0030) |
 | Sign in a TV by code (ADR 0019): web and iPhone approve, TV shows the code | built (User settings), awaiting check | built (User settings), awaiting TestFlight check | no (no app yet) | Roku: yes |
+| Server address screen: type the address, the app checks it (`GET /system/info`), then sign-in starts | n/a (the server serves the web app) | yes: Connect screen; does not yet check `/system/info` first | no (no app yet) | Roku: built, awaiting check |
 | Browse libraries | yes | yes | no | Roku: movies, shows, videos, music and audiobooks built, awaiting check |
 | Library tiles: one 16:9 picture drawn by the server, name drawn by the client (ADR 0033; Jellyfin apps get it as the library image) | built, awaiting check | built, awaiting TestFlight check | no (no app yet) | Roku: built, awaiting check; Libraries row is 16:9 |
 | Your look: theme, library chooser (tiles or chips) and Home layout (order, shown or hidden, Recently added row) saved on the server (ADR 0034) | built, awaiting check | built, awaiting TestFlight check | no (no app yet) | Roku: order, hidden libraries and rows built, awaiting check. Theme and chips no: Roku draws one fixed palette and a picture row; planned |

@@ -30,7 +30,7 @@ sub onShown()
         m.top.findNode("hint").text = "Press OK for a new code. Press Back to cancel."
     end if
     if m.global.server = ""
-        askServer()
+        m.top.go = { replace: "ServerScreen", params: {} }
     else
         requestCode()
     end if
@@ -45,32 +45,9 @@ sub onClosing()
     m.poll.control = "stop"
 end sub
 
-sub askServer()
+sub changeServer()
     m.poll.control = "stop"
-    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
-    dialog.title = "Server address"
-    dialog.text = m.global.server
-    dialog.buttons = ["OK", "Cancel"]
-    dialog.observeField("buttonSelected", "onServerButton")
-    dialog.observeField("wasClosed", "onDialogClosed")
-    m.dialog = dialog
-    m.top.getScene().dialog = dialog
-end sub
-
-sub onServerButton()
-    if m.dialog.buttonSelected = 0
-        server = Store.serverAddress(m.dialog.text)
-        if server <> ""
-            m.global.server = server
-            Store.write("server", server)
-        end if
-    end if
-    m.dialog.close = true
-end sub
-
-sub onDialogClosed()
-    m.top.setFocus(true)
-    if m.global.server <> "" then requestCode()
+    m.top.go = { screen: "ServerScreen", params: {} }
 end sub
 
 sub requestCode()
@@ -133,7 +110,7 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if key = "options" and not adding()
-        askServer()
+        changeServer()
         return true
     end if
     if key = "OK"

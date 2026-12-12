@@ -13,6 +13,14 @@ Plays your videos, music, audiobooks, podcasts and Live TV on a Roku. You load i
    - `ROKU_SKEIN_URL`: your server address (optional; fills in the first screen)
 2. Run `make roku`.
 
+## Connect to your server
+The first screen asks for your server address. It checks the address before it goes on.
+
+1. Choose the address row and type the address you use in a browser.
+2. Choose **Connect**.
+
+Press `*` on the sign-in screen to change the server later.
+
 ## Sign in
 1. Open the address the TV shows.
 2. Sign in and type the code.
@@ -104,7 +112,7 @@ Raise the version for each upload. Tag the release `roku/vX.Y.Z` before you buil
 ### Install as a tester
 1. Open the link that Roku gives you for the access code, and sign in to your Roku account.
 2. Add the app.
-3. Open it and enter your server address.
+3. Open it and type your server address on the first screen.
 
 ### Replace the beta app
 1. Create a new beta app and upload the latest `.pkg`.

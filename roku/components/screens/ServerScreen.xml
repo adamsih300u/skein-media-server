@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ServerScreen" extends="BaseScreen">
+    <children>
+        <Label id="title" translation="[0, 140]" width="1920" horizAlign="center" font="font:LargeBoldSystemFont" text="Connect to your server" />
+        <Label id="help" translation="[460, 250]" width="1000" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" text="Type the address you use to open Skein in a browser. Example: skein.example.com" />
+        <LabelList id="list" translation="[510, 430]" itemSize="[900, 90]" numRows="2"
+            focusBitmapUri="pkg:/images/player/list-focus.9.png"
+            focusFootprintBitmapUri="pkg:/images/player/blank.png"
+            focusAnimationStyle="floatingFocus" />
+        <Label id="status" translation="[460, 700]" width="1000" horizAlign="center" wrap="true" maxLines="3" font="font:SmallSystemFont" />
+        <Label id="hint" translation="[0, 940]" width="1920" horizAlign="center" font="font:SmallestSystemFont" />
+    </children>
+</component>

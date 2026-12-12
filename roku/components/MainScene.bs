@@ -25,6 +25,8 @@ sub init()
         reset("HomeScreen")
     else if Accounts.list().count() > 0
         reset("AccountsScreen")
+    else if server = ""
+        reset("ServerScreen")
     else
         reset("SignInScreen")
     end if

@@ -1,0 +1,131 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/store.bs"
+import "pkg:/source/lib/theme.gen.bs"
+
+' Asks for the server address and checks it before sign-in starts.
+sub init()
+    colors = Theme.colors()
+    m.colors = colors
+    m.list = m.top.findNode("list")
+    m.status = m.top.findNode("status")
+    m.top.findNode("help").color = colors.muted
+    m.top.findNode("hint").color = colors.muted
+    m.list.observeField("itemSelected", "onSelected")
+    m.top.observeField("shown", "onShown")
+    m.busy = false
+end sub
+
+sub onShown()
+    m.first = m.global.server = ""
+    m.address = m.global.server
+    m.top.findNode("hint").text = "Press OK to choose."
+    if not m.first then m.top.findNode("hint").text = "Press OK to choose. Press Back to keep the current server."
+    showList()
+    m.list.setFocus(true)
+end sub
+
+sub showList()
+    content = CreateObject("roSGNode", "ContentNode")
+    label = "Press OK to type the address"
+    if m.address <> "" then label = "Address:  " + shortAddress(m.address)
+    content.createChild("ContentNode").title = label
+    content.createChild("ContentNode").title = "Connect"
+    m.list.content = content
+end sub
+
+' Drops the scheme from the display so a long address fits.
+function shortAddress(address as string) as string
+    if Left(address, 8) = "https://" then return Mid(address, 9)
+    return address
+end function
+
+sub onSelected()
+    if m.busy then return
+    if m.list.itemSelected = 0
+        askAddress()
+    else
+        connect()
+    end if
+end sub
+
+sub askAddress()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = "Server address"
+    dialog.text = shortAddress(m.address)
+    dialog.buttons = ["OK", "Cancel"]
+    dialog.observeField("buttonSelected", "onTyped")
+    dialog.observeField("wasClosed", "onDialogClosed")
+    m.dialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onTyped()
+    typed = ""
+    if m.dialog.buttonSelected = 0 then typed = Store.serverAddress(m.dialog.text)
+    m.dialog.close = true
+    if typed <> ""
+        m.address = typed
+        m.status.text = ""
+        showList()
+        m.list.jumpToItem = 1
+    end if
+end sub
+
+sub onDialogClosed()
+    m.top.setFocus(true)
+    m.list.setFocus(true)
+end sub
+
+sub connect()
+    if m.address = ""
+        say("Type your server address first.", m.colors.error)
+        m.list.jumpToItem = 0
+        return
+    end if
+    m.busy = true
+    say("Checking " + shortAddress(m.address) + "...", m.colors.muted)
+    m.previous = m.global.server
+    m.global.server = m.address
+    send(Api.getSystemInfo(), "onInfo")
+end sub
+
+sub onInfo(event as object)
+    result = event.getData()
+    m.busy = false
+    if result.status = 200 and result.body <> invalid and result.body.apiLevel <> invalid
+        Store.write("server", m.address)
+        if m.first
+            m.top.go = { replace: "SignInScreen", params: {} }
+        else
+            m.top.go = { back: true }
+        end if
+        return
+    end if
+    m.global.server = m.previous
+    say(problem(result), m.colors.error)
+end sub
+
+' Says what failed and what to do next.
+function problem(result as object) as string
+    shown = shortAddress(m.address)
+    if result.status <= 0
+        return "Can't reach " + shown + ". Check the address and that the server is running, then choose Connect."
+    end if
+    if result.status = 426 then return failure(result)
+    return shown + " answered, but it is not a Skein server. Check the address and choose Connect."
+end function
+
+sub say(text as string, color as string)
+    m.status.text = text
+    m.status.color = color
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "back" and not m.first and not m.busy
+        m.top.go = { back: true }
+        return true
+    end if
+    return false
+end function
