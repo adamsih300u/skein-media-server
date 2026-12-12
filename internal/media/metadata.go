@@ -6,6 +6,8 @@ import "slices"
 type Person struct {
 	Name string `json:"name"`
 	Role string `json:"role,omitempty"`
+	// TMDBID is the person's id at TMDB, kept so a lookup needs no name search (ADR 0068).
+	TMDBID string `json:"tmdbId,omitempty"`
 }
 
 // Metadata is the descriptive text of an item. The same shape holds what an

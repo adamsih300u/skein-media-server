@@ -21,6 +21,7 @@ import (
 	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/nowplaying"
 	"github.com/adamsih300u/skein/internal/party"
+	"github.com/adamsih300u/skein/internal/personjobs"
 	"github.com/adamsih300u/skein/internal/personsrc"
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/radio"
@@ -41,6 +42,8 @@ type Services struct {
 	Appearance *appearance.Store
 	// PersonSources is the admin's choice of photo and bio lookups (ADR 0053).
 	PersonSources *personsrc.Store
+	// People looks up photos and bios and serves the photos (ADR 0068); nil means none.
+	People *personjobs.Service
 	// ScanStore serves the scanner operations of ADR 0056; nil without the api role.
 	ScanStore scanstore.Store
 	// Transcode runs ffmpeg for remux and transcode plans; nil when this

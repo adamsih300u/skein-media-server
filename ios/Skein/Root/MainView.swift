@@ -18,6 +18,7 @@ struct MainView: View {
                         ChildrenView(tile: tile, account: account)
                     }
                 }
+                .navigationDestination(for: PersonRef.self) { PersonView(person: $0, account: account) }
                 .navigationDestination(for: Library.self) { LibraryView(library: $0, account: account) }
         }
         .environment(\.playAction, PlayAction { playing = $0 })

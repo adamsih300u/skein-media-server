@@ -69,6 +69,9 @@ func (c *Client) get(ctx context.Context, path string, q url.Values, out any) er
 // ImageURL turns a file_path into a full-size image URL.
 func (c *Client) ImageURL(filePath string) string { return c.imgBase + "original" + filePath }
 
+// PhotoURL turns a person's profile_path into a 500 px photo URL.
+func (c *Client) PhotoURL(filePath string) string { return c.imgBase + "w500" + filePath }
+
 // Find looks a movie or series up by an external id. source is imdb_id or tvdb_id.
 func (c *Client) Find(ctx context.Context, id, source string) (FindResult, error) {
 	var out FindResult

@@ -3642,6 +3642,11 @@ type GetWrappedParams struct {
 	Tz *string `form:"tz,omitempty" json:"tz,omitempty"`
 }
 
+// GetPersonImageParams defines parameters for GetPersonImage.
+type GetPersonImageParams struct {
+	Tag *string `form:"tag,omitempty" json:"tag,omitempty"`
+}
+
 // OrderPlaylistEntriesJSONBody defines body for OrderPlaylistEntries for application/json ContentType.
 type OrderPlaylistEntriesJSONBody struct {
 	EntryIds []openapi_types.UUID `json:"entryIds"`
@@ -4245,6 +4250,9 @@ type ServerInterface interface {
 	// PatchPerson Edit a person's bio (admin)
 	// (PATCH /people/{id})
 	PatchPerson(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetPersonImage A person's photo, 500 px wide
+	// (GET /people/{id}/image)
+	GetPersonImage(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetPersonImageParams)
 	// GetPersonSources Where Skein looks up photos and bios (admin)
 	// (GET /person-sources)
 	GetPersonSources(w http.ResponseWriter, r *http.Request)
@@ -7724,6 +7732,48 @@ func (siw *ServerInterfaceWrapper) PatchPerson(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// GetPersonImage operation middleware
+func (siw *ServerInterfaceWrapper) GetPersonImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPersonImageParams
+
+	// ------------- Optional query parameter "tag" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tag", r.URL.Query(), &params.Tag, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tag"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPersonImage(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPersonSources operation middleware
 func (siw *ServerInterfaceWrapper) GetPersonSources(w http.ResponseWriter, r *http.Request) {
 
@@ -9552,6 +9602,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}", wrapper.GetItem)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people/{id}", wrapper.GetPerson)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/people/{id}", wrapper.PatchPerson)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people/{id}/image", wrapper.GetPersonImage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/person-sources", wrapper.GetPersonSources)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/person-sources", wrapper.SavePersonSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/{id}/extras", wrapper.ListItemExtras)
@@ -16100,6 +16151,51 @@ func (response PatchPerson404JSONResponse) VisitPatchPersonResponse(w http.Respo
 	return err
 }
 
+type GetPersonImageRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Params GetPersonImageParams
+}
+
+type GetPersonImageResponseObject interface {
+	VisitGetPersonImageResponse(w http.ResponseWriter) error
+}
+
+type GetPersonImage200ImagejpegResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetPersonImage200ImagejpegResponse) VisitGetPersonImageResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetPersonImage304Response struct {
+}
+
+func (response GetPersonImage304Response) VisitGetPersonImageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetPersonImage404Response struct {
+}
+
+func (response GetPersonImage404Response) VisitGetPersonImageResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 type GetPersonSourcesRequestObject struct {
 }
 
@@ -20072,6 +20168,9 @@ type StrictServerInterface interface {
 	// PatchPerson Edit a person's bio (admin)
 	// (PATCH /people/{id})
 	PatchPerson(ctx context.Context, request PatchPersonRequestObject) (PatchPersonResponseObject, error)
+	// GetPersonImage A person's photo, 500 px wide
+	// (GET /people/{id}/image)
+	GetPersonImage(ctx context.Context, request GetPersonImageRequestObject) (GetPersonImageResponseObject, error)
 	// GetPersonSources Where Skein looks up photos and bios (admin)
 	// (GET /person-sources)
 	GetPersonSources(ctx context.Context, request GetPersonSourcesRequestObject) (GetPersonSourcesResponseObject, error)
@@ -23608,6 +23707,33 @@ func (sh *strictHandler) PatchPerson(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PatchPersonResponseObject); ok {
 		if err := validResponse.VisitPatchPersonResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPersonImage operation middleware
+func (sh *strictHandler) GetPersonImage(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params GetPersonImageParams) {
+	var request GetPersonImageRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPersonImage(ctx, request.(GetPersonImageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPersonImage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPersonImageResponseObject); ok {
+		if err := validResponse.VisitGetPersonImageResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

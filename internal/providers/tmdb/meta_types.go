@@ -23,6 +23,7 @@ type detail struct {
 	FirstAirDate string  `json:"first_air_date"`
 	Credits      struct {
 		Cast []struct {
+			ID        int    `json:"id"`
 			Name      string `json:"name"`
 			Character string `json:"character"`
 		} `json:"cast"`

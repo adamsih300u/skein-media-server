@@ -26,6 +26,14 @@ public enum ImageURL {
         return parts?.url
     }
 
+    /// A person's photo, 500 px wide (ADR 0068). The tag is `PersonDetail.imageTag`.
+    public static func person(server: ServerAddress, id: String, tag: String) -> URL? {
+        var parts = URLComponents(url: server.apiBase.appendingPathComponent("people/\(id)/image"),
+                                  resolvingAgainstBaseURL: false)
+        parts?.queryItems = [URLQueryItem(name: "tag", value: tag)]
+        return parts?.url
+    }
+
     /// A library's tile picture, 16:9, drawn by the server (ADR 0033). Every
     /// client shows it as is and draws the library name itself.
     public static func library(server: ServerAddress, tag: String, maxWidth: Int) -> URL? {

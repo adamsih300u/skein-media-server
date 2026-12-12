@@ -116,6 +116,10 @@ func run() error {
 		Speech: hear.NewSpeech(cfg.SpeechURL), Node: cfg.ServerName,
 	}
 	language := langjobs.New(pool, ownSpeech)
+	people := newPeople(pool, cfg.DataDir, ks)
+	if cfg.Roles.Has(roles.Catalog) {
+		go people.Run(ctx)
+	}
 	marks := markerjobs.New(pool, nil)
 	plays := trickplay.New(pool, derived.New(cfg.DerivedDir), nil)
 	plays.CacheDir = cfg.CacheDir
@@ -239,6 +243,7 @@ func run() error {
 		Parties:           party.NewHub(pool),
 		Language:          language,
 		Markers:           marks,
+		People:            people,
 		Trickplay:         plays,
 	}
 	if cfg.Roles.Has(roles.API) {

@@ -28,6 +28,11 @@ export function libraryImageUrl(lib: Pick<Library, "imageTag">, maxWidth: number
   return `/api/v1/library-images/${lib.imageTag}?maxWidth=${maxWidth}`;
 }
 
+/** A person's photo, 500 px wide. The tag comes from PersonDetail.imageTag. */
+export function personImageUrl(id: string, tag: string): string {
+  return `/api/v1/people/${id}/image?tag=${encodeURIComponent(tag)}`;
+}
+
 /** A Continue watching card's picture. The server draws it 16:9; every client shows it as is. */
 export function cardImageUrl(tag: string, maxWidth: number): string {
   return `/api/v1/card-images/${tag}?maxWidth=${maxWidth}`;

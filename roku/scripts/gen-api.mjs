@@ -12,12 +12,12 @@ const TYPES = [
   "Chapter", "Extra", "UserData", "RecommendationPage", "RecommendTargets", "RecommendRequest", "FolderList",
   "MixInfo", "MixDetail", "Playlist", "PlaylistDetail", "PlaylistAdd", "Station", "Bookmark", "NewBookmark",
   "Podcast", "PodcastEpisode", "PodcastProgress", "LiveGuide", "LiveSession", "Wrapped", "Preferences", "SystemInfo",
-  "Markers", "ContinuePage", "NewParty", "PartyInfo", "PartyState", "PartyCommand",
+  "Markers", "PersonDetail", "ContinuePage", "NewParty", "PartyInfo", "PartyState", "PartyCommand",
 ];
 const OPERATIONS = [
   "startCodeSignIn", "claimCodeSignIn", "logout", "getMe", "listLibraries", "listItems", "latestItems",
   "resumeItems", "getItem", "planPlayback", "reportProgress", "reportNowPlaying", "stopNowPlaying",
-  "getSubtitle", "getItemImage", "getLibraryImage", "continueItems", "getCardImage",
+  "getSubtitle", "getItemImage", "getPerson", "getPersonImage", "getLibraryImage", "continueItems", "getCardImage",
   "listChapters", "getMarkers", "getTrickplayBif", "followingEpisode", "nextUpItems", "listItemExtras", "markPlayed", "markUnplayed",
   "addFavorite", "removeFavorite", "getRecommendTargets", "recommendItem", "listRecommendations",
   "endRecommendation", "listFolders", "createParty", "pollParty", "leaveParty", "inviteToParty", "sendPartyCommand",

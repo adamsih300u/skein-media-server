@@ -45,16 +45,25 @@ struct CastSection: View {
                 Text("Cast").font(.title3.bold())
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
                     ForEach(Array(cast.enumerated()), id: \.offset) { _, person in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(person.name).font(.subheadline.weight(.semibold))
-                            if let role = person.role {
-                                Text(role).font(.caption).foregroundStyle(theme.colors.muted)
-                            }
+                        if let id = person.id {
+                            NavigationLink(value: PersonRef(id: id, name: person.name)) { label(person) }
+                                .buttonStyle(.plain)
+                        } else {
+                            label(person)
                         }
                     }
                 }
             }
             .padding(.horizontal)
+        }
+    }
+
+    private func label(_ person: Person) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(person.name).font(.subheadline.weight(.semibold))
+            if let role = person.role {
+                Text(role).font(.caption).foregroundStyle(theme.colors.muted)
+            }
         }
     }
 }

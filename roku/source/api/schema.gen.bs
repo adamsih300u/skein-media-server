@@ -311,6 +311,21 @@ namespace Api
         name as string
         optional role as string
     end interface
+    interface PersonBioSource
+        name as string
+        url as string
+        optional licence as string
+    end interface
+    interface PersonDetail
+        id as string
+        name as string
+        optional birthYear as integer
+        optional bio as string
+        optional bioSource as PersonBioSource
+        bioLocked as boolean
+        optional imageTag as string
+        roles as string[]
+    end interface
     interface PlaybackCaps
         profiles as CodecProfile[]
         optional limits as CodecLimit[]
@@ -606,6 +621,12 @@ namespace Api
     end function
     function getItemImage(id as string, kind as string) as Route
         return { method: "GET", path: "/api/v1/items/" + id + "/images/" + kind }
+    end function
+    function getPerson(id as string) as Route
+        return { method: "GET", path: "/api/v1/people/" + id }
+    end function
+    function getPersonImage(id as string) as Route
+        return { method: "GET", path: "/api/v1/people/" + id + "/image" }
     end function
     function getLibraryImage(tag as string) as Route
         return { method: "GET", path: "/api/v1/library-images/" + tag }

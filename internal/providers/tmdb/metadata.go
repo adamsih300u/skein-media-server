@@ -107,7 +107,7 @@ func (d detail) common() media.Metadata {
 		if len(m.Cast) == maxCast {
 			break
 		}
-		m.Cast = append(m.Cast, media.Person{Name: p.Name, Role: p.Character})
+		m.Cast = append(m.Cast, media.Person{Name: p.Name, Role: p.Character, TMDBID: idText(p.ID)})
 	}
 	return m
 }
@@ -124,4 +124,12 @@ func score(avg float64, votes int) float64 {
 		return 0
 	}
 	return avg
+}
+
+// idText is a TMDB id as text, or "" when TMDB sent none.
+func idText(id int) string {
+	if id <= 0 {
+		return ""
+	}
+	return strconv.Itoa(id)
 }

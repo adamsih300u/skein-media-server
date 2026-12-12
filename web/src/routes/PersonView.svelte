@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PersonDetail } from "../lib/api/client";
   import { getPerson, listItems } from "../lib/api/endpoints";
+  import PersonHeader from "../lib/components/PersonHeader.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
 
   interface Props {
@@ -28,7 +29,7 @@
   {#if error}
     <p class="error">{error}</p>
   {:else if person}
-    <h1>{person.name}</h1>
+    <PersonHeader {person} />
     <PosterGrid withYear {load} empty="No titles you can see." />
   {/if}
 </main>
@@ -36,10 +37,6 @@
 <style>
   main {
     padding: 1.5rem 2rem 6rem;
-  }
-  h1 {
-    margin: 0 0 1rem;
-    font-size: 1.5rem;
   }
   .error {
     color: var(--error);

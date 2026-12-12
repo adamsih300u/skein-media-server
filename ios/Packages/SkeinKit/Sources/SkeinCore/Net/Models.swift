@@ -26,4 +26,5 @@ public typealias Palette = Components.Schemas.Palette
 public typealias UserData = Components.Schemas.UserData
 public typealias ItemMetadata = Components.Schemas.ItemMetadata
 public typealias Person = Components.Schemas.Person
+public typealias PersonDetail = Components.Schemas.PersonDetail
 public typealias Extra = Components.Schemas.Extra

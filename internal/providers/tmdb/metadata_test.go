@@ -13,7 +13,7 @@ import (
 
 const movieJSON = `{"overview":"Thieves.","tagline":"Saga","genres":[{"name":"Crime"},{"name":"Drama"}],
 "production_companies":[{"name":"Regency"}],"vote_average":7.9,"vote_count":900,"release_date":"1995-12-15",
-"credits":{"cast":[{"name":"Al Pacino","character":"Hanna"}]},
+"credits":{"cast":[{"id":1158,"name":"Al Pacino","character":"Hanna"}]},
 "release_dates":{"results":[{"iso_3166_1":"GB","release_dates":[{"certification":"18"}]},
 {"iso_3166_1":"US","release_dates":[{"certification":""},{"certification":"R"}]}]}}`
 
@@ -48,7 +48,7 @@ func TestMovieMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	if m.Overview != "Thieves." || m.Studio != "Regency" || m.ContentRating != "R" || m.Premiered != "1995-12-15" ||
-		m.Rating != 7.9 || len(m.Genres) != 2 || len(m.Cast) != 1 || m.Cast[0].Role != "Hanna" {
+		m.Rating != 7.9 || len(m.Genres) != 2 || len(m.Cast) != 1 || m.Cast[0].Role != "Hanna" || m.Cast[0].TMDBID != "1158" {
 		t.Errorf("got %+v", m)
 	}
 }

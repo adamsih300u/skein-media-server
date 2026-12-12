@@ -7,6 +7,7 @@ sub init()
     m.pageSize = 140
     m.total = 0
     m.folders = 0
+    m.person = invalid
     m.loading = false
     ' Same four orders as the web library page. Options (*) steps through them.
     m.sorts = [
@@ -37,6 +38,7 @@ sub onShown()
         m.shelf.visible = true
     end if
     m.top.findNode("title").text = params.title
+    if params.query <> invalid and params.query.personId <> invalid then send(Api.getPerson(params.query.personId), "onPerson")
     if sortable() then showSort()
     m.status.text = "Loading..."
     m.top.setFocus(true)
@@ -119,6 +121,10 @@ end sub
 
 ' Mixes, Playlists and Radio sit inside a music library.
 sub onShelf()
+    if m.person <> invalid
+        showBio()
+        return
+    end if
     kinds = ["mixes", "playlists", "stations"]
     m.top.go = Tiles.target({ kind: kinds[m.shelf.buttonSelected] })
 end sub
@@ -160,4 +166,59 @@ sub nextSort()
     m.grid.content = invalid
     m.status.text = "Loading..."
     load(0)
+end sub
+
+' A person's page: photo beside the name, roles and birth year on the right,
+' and About for the bio (ADR 0053, 0068). The grid still lists their titles
+' when this call fails.
+sub onPerson(event as object)
+    result = event.getData()
+    if result.status <> 200 then return
+    m.person = result.body as Api.PersonDetail
+    facts = []
+    for each role in m.person.roles
+        facts.push(role)
+    end for
+    if m.person.birthYear <> invalid then facts.push("born " + m.person.birthYear.ToStr())
+    m.top.findNode("sortLabel").text = facts.join(" - ")
+    if m.person.imageTag <> invalid
+        photo = m.top.findNode("photo")
+        photo.uri = m.global.server + Api.getPersonImage(m.person.id).path + "?tag=" + m.person.imageTag.EncodeUriComponent()
+        photo.visible = true
+        title = m.top.findNode("title")
+        title.translation = [200, 50]
+        title.width = 1620
+    end if
+    if m.person.bio <> invalid
+        m.shelf.translation = [1500, 36]
+        m.shelf.buttons = ["About"]
+        m.shelf.visible = true
+    end if
+end sub
+
+sub showBio()
+    lines = [m.person.bio]
+    source = m.person.bioSource
+    if source <> invalid
+        credit = "Source: " + source.name
+        if source.licence <> invalid then credit += ", " + source.licence
+        lines.push("")
+        lines.push(credit)
+    end if
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = m.person.name
+    dialog.message = lines
+    dialog.buttons = ["Close"]
+    dialog.observeField("buttonSelected", "onBioClose")
+    dialog.observeField("wasClosed", "onBioClosed")
+    m.dialog = dialog
+    m.top.getScene().dialog = dialog
+end sub
+
+sub onBioClose()
+    m.dialog.close = true
+end sub
+
+sub onBioClosed()
+    m.shelf.setFocus(true)
 end sub

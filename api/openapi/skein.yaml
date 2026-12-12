@@ -1189,6 +1189,26 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /people/{id}/image:
+    get:
+      operationId: getPersonImage
+      summary: A person's photo, 500 px wide
+      description: >
+        Public like item images, so <img> tags work without a token. Pass
+        PersonDetail.imageTag as tag. With tag set the response is cacheable
+        forever. 404 when the person has no photo.
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: tag, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: The photo
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "304": { description: Not modified }
+        "404": { description: No photo }
   /person-sources:
     get:
       operationId: getPersonSources

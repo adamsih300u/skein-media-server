@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="GridScreen" extends="BaseScreen">
     <children>
+        <Poster id="photo" visible="false" translation="[100, 30]" width="75" height="112" loadDisplayMode="scaleToZoom" />
         <Label id="title" translation="[100, 50]" width="1720" font="font:LargeBoldSystemFont" />
         <Label id="sortLabel" translation="[1100, 112]" width="720" horizAlign="right" color="0xB0B0B0FF" font="font:SmallSystemFont" />
         <ButtonGroup id="shelf" visible="false" layoutDirection="horiz" translation="[760, 36]" minWidth="220" />
