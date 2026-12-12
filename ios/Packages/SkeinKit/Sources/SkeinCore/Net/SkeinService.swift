@@ -170,6 +170,16 @@ public struct SkeinService: Sendable {
         }
     }
 
+    /// The episode that plays after this one; nil after the last one.
+    public func followingEpisode(id: String) async throws -> Item? {
+        try await call {
+            switch try await client.followingEpisode(path: .init(id: id)) {
+            case .ok(let ok): return try ok.body.json.items.first
+            default: throw SkeinError.server("Unexpected answer.")
+            }
+        }
+    }
+
     /// The layout of a title's scrub preview sheets; nil when it has none yet.
     public func trickplay(id: String) async throws -> Trickplay? {
         try await call {

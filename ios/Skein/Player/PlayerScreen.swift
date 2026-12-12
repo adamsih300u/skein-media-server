@@ -3,16 +3,28 @@ import SwiftUI
 
 /// Creates the playback session when the player opens and closes it when it goes.
 struct PlayerScreen: View {
-    let tile: Tile
+    @State private var current: Tile
     @Environment(SessionManager.self) private var session
     @State private var model: PlayerModel?
 
+    init(tile: Tile) { _current = State(initialValue: tile) }
+
     var body: some View {
         Group {
-            if let model { PlayerContent(model: model) } else { Color.black.ignoresSafeArea() }
+            if let model {
+                PlayerContent(model: model) { next in
+                    var episode = next
+                    episode.fromStart = true
+                    current = episode
+                }
+            } else {
+                Color.black.ignoresSafeArea()
+            }
         }
-        .task {
-            let created = PlayerModel(tile: tile, session: session)
+        // A new tile closes the old session and opens the next one.
+        .task(id: current.id) {
+            model?.close()
+            let created = PlayerModel(tile: current, session: session)
             model = created
             await created.start()
         }
@@ -24,6 +36,7 @@ struct PlayerScreen: View {
 /// with the picture and floats the controls over it, hiding them while playing.
 struct PlayerContent: View {
     let model: PlayerModel
+    let playNext: (Tile) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var controlsVisible = true
@@ -53,6 +66,7 @@ struct PlayerContent: View {
             VideoSurface(player: model.player, active: scenePhase == .active)
             SubtitleOverlay(text: model.cueText ?? model.subtitleNotice, look: model.captionLook)
             SkipIntroButton(model: model)
+            NextEpisodeButton(model: model, play: playNext)
         }
     }
 
@@ -65,6 +79,7 @@ struct PlayerContent: View {
             VStack(spacing: 20) {
                 ScrubberBar(model: model)
                 TransportRow(model: model)
+                PlayerOptionsRow(model: model)
                 StatsPanel(model: model)
             }
             .padding(.horizontal)
@@ -89,6 +104,7 @@ struct PlayerContent: View {
                     ScrubberBar(model: model) { scrubbing in
                         if scrubbing { hideTimer?.cancel() } else { show() }
                     }
+                    PlayerOptionsRow(model: model).padding(.top, 8)
                 }
                 .padding()
                 .background(

@@ -43,6 +43,7 @@ struct AudioLayout: View {
             }
             ScrubberBar(model: model)
             TransportRow(model: model)
+            PlayerOptionsRow(model: model)
         }
     }
 }

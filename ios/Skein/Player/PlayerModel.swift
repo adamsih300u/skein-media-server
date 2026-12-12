@@ -35,6 +35,8 @@ final class PlayerModel {
     var showsStats = false
     /// Where the intro and the credits are, once the server has answered.
     private(set) var markers: Markers?
+    /// The episode that plays next; nil after the last one or before the server answers.
+    private(set) var following: Tile?
     /// Preview frames for the scrub bar; nil until the title has them.
     private(set) var scrubFrames: ScrubFrames?
     /// Your filter choice for this playback; nil follows the account setting.
@@ -49,6 +51,11 @@ final class PlayerModel {
 
     /// Where "Skip intro" jumps to, in seconds; nil outside the intro.
     var skipIntroTarget: Double? { IntroSkip.target(intro: markers?.intro, position: position) }
+
+    /// The next episode to offer once the position is inside the credits.
+    var nextEpisodeOffer: Tile? {
+        NextEpisodeCue.shows(credits: markers?.credits, position: position) ? following : nil
+    }
 
     var isAudioOnly: Bool { tile.kind == .track || tile.kind == .part }
 
@@ -229,6 +236,12 @@ final class PlayerModel {
         guard markers == nil, !isAudioOnly, let service = session.service else { return }
         let id = tile.id
         Task { markers = try? await service.markers(id: id) }
+        if tile.kind == .episode {
+            Task {
+                guard let next = try? await service.followingEpisode(id: id) else { return }
+                following = Tile(item: next)
+            }
+        }
         Task { scrubFrames = await ScrubFrames.open(id: id, service: service) }
     }
 

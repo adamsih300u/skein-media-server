@@ -87,48 +87,6 @@ extension ScrubberBar {
     }
 }
 
-/// The Audio and Subtitles buttons; each shows only when there is a choice.
-struct TrackMenus: View {
-    let model: PlayerModel
-
-    var body: some View {
-        HStack(spacing: 18) {
-            if model.audioTracks.count > 1 || model.languageFilter != nil {
-                Menu {
-                    if model.audioTracks.count > 1 {
-                        Picker("Audio", selection: Binding(
-                            get: { model.audioIndex },
-                            set: { if let index = $0 { model.selectAudio(index) } })
-                        ) {
-                            ForEach(model.audioTracks) { Text($0.label).tag(Int?.some($0.id)) }
-                        }
-                    }
-                    if let filtered = model.languageFilter {
-                        Toggle("Language filter", isOn: Binding(
-                            get: { filtered },
-                            set: { model.selectLanguageFilter($0) }))
-                    }
-                } label: { Image(systemName: "speaker.wave.2") }
-                .accessibilityLabel("Audio")
-            }
-            if !model.subtitleTracks.isEmpty {
-                Menu {
-                    Picker("Subtitles", selection: Binding(
-                        get: { model.subtitleIndex },
-                        set: { model.selectSubtitle($0) })
-                    ) {
-                        Text("Off").tag(Int?.none)
-                        ForEach(model.subtitleTracks) { Text($0.label).tag(Int?.some($0.id)) }
-                    }
-                } label: { Image(systemName: "captions.bubble") }
-                .accessibilityLabel("Subtitles")
-            }
-        }
-        .font(.title3)
-        .foregroundStyle(.white)
-    }
-}
-
 struct SubtitleOverlay: View {
     let text: String?
     let look: CaptionLook
@@ -165,11 +123,6 @@ struct PlayerTopBar: View {
                 .accessibilityLabel("Close player")
             Text(model.tile.title).font(.headline).lineLimit(1)
             Spacer()
-            Button { model.showsStats.toggle() } label: {
-                Image(systemName: model.showsStats ? "chart.bar.fill" : "chart.bar")
-            }
-            .accessibilityLabel(model.showsStats ? "Hide stats" : "Show stats")
-            TrackMenus(model: model)
         }
         .font(.title3)
         .foregroundStyle(.white)
