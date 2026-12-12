@@ -33,6 +33,8 @@ sub init()
     m.advance = m.top.findNode("advance")
     m.advance.observeField("fire", "goNext")
     m.slides = []
+    m.years = []
+    m.year = 0
     m.at = 0
     m.paused = false
     m.top.observeField("shown", "onShown")
@@ -42,8 +44,15 @@ end sub
 sub onShown()
     m.top.setFocus(true)
     if m.slides.count() > 0 then return
+    load(0)
+end sub
+
+' Loads one year's story; 0 asks for this year.
+sub load(year as integer)
     m.status.text = "Loading..."
-    send(Api.getWrapped(), "onWrapped")
+    query = {}
+    if year > 0 then query.year = year.ToStr()
+    send(Api.getWrapped(), "onWrapped", invalid, query)
 end sub
 
 sub onWrapped(event as object)
@@ -57,6 +66,9 @@ sub onWrapped(event as object)
         m.status.text = failure(result) + " Press Back."
         return
     end if
+    m.year = result.body.year
+    m.years = result.body.years
+    if m.years.count() > 1 then m.hint.text = "Left and Right: move   Up and Down: year   Play/Pause: hold   Back: close"
     m.slides = WrappedSlides.build(result.body)
     if m.slides.count() = 0
         m.status.text = "Nothing played in " + result.body.year.ToStr() + " yet. Press Back."
@@ -111,6 +123,20 @@ sub onClosing()
     m.advance.control = "stop"
 end sub
 
+' Up steps to an earlier year, Down to a later one, among the years with plays.
+sub switchYear(earlier as boolean)
+    index = -1
+    for i = 0 to m.years.count() - 1
+        if m.years[i] = m.year then index = i
+    end for
+    if index < 0 then return
+    ' years are newest first.
+    if earlier then index = index + 1 else index = index - 1
+    if index < 0 or index >= m.years.count() then return
+    m.advance.control = "stop"
+    load(m.years[index])
+end sub
+
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or m.slides.count() = 0 then return false
     if key = "right" or key = "OK" or key = "fastforward"
@@ -119,6 +145,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "left" or key = "rewind"
         if m.at > 0 then show(m.at - 1)
+        return true
+    end if
+    if key = "up" or key = "down"
+        switchYear(key = "up")
         return true
     end if
     if key = "play"
