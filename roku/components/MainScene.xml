@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="MainScene" extends="Scene">
+    <interface>
+        <!-- True when the first screen is a sign-in or server dialog. -->
+        <field id="needsLogin" type="boolean" />
+        <!-- A launch or roInput link: contentId and mediaType. -->
+        <field id="deepLink" type="assocarray" onChange="onDeepLink" alwaysNotify="true" />
+    </interface>
     <children>
         <Group id="screens" />
     </children>

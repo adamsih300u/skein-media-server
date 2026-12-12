@@ -1,12 +1,36 @@
-sub main()
+import "pkg:/source/lib/memory.bs"
+
+' args holds the launch parameters; contentId and mediaType deep-link to a title.
+sub main(args as object)
     screen = CreateObject("roSGScreen")
     port = CreateObject("roMessagePort")
     screen.setMessagePort(port)
+    input = CreateObject("roInput")
+    input.setMessagePort(port)
+    Memory.watch(port)
     scene = screen.CreateScene("MainScene")
     screen.show()
-    scene.signalBeacon("AppLaunchComplete")
+    ' With a sign-in dialog first, MainScene sends the launch beacon when it closes.
+    if scene.needsLogin
+        scene.signalBeacon("AppDialogInitiate")
+    else
+        scene.signalBeacon("AppLaunchComplete")
+    end if
+    openLink(scene, args)
     while true
         msg = wait(0, port)
-        if type(msg) = "roSGScreenEvent" and msg.isScreenClosed() then return
+        if type(msg) = "roSGScreenEvent" and msg.isScreenClosed()
+            return
+        else if type(msg) = "roInputEvent" and msg.isInput()
+            openLink(scene, msg.getInfo())
+        else
+            Memory.log(msg)
+        end if
     end while
+end sub
+
+' Hands a deep link to the scene. Links without a contentId are ignored.
+sub openLink(scene as object, info as object)
+    if info = invalid or info.contentId = invalid then return
+    scene.deepLink = { contentId: info.contentId, mediaType: info.mediaType }
 end sub

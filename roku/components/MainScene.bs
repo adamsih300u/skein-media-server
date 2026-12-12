@@ -9,7 +9,6 @@ sub init()
 
     agent = CreateObject("roHttpAgent")
     agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    agent.InitClientCertificates()
     m.top.setHttpAgent(agent)
 
     api = CreateObject("roSGNode", "ApiTask")
@@ -21,6 +20,8 @@ sub init()
     m.top.appendChild(audio)
 
     m.screens = m.top.findNode("screens")
+    m.dialogOpen = m.global.token = ""
+    m.top.needsLogin = m.dialogOpen
     if m.global.token <> ""
         reset("HomeScreen")
     else if Accounts.list().count() > 0
@@ -32,7 +33,23 @@ sub init()
     end if
 end sub
 
+' Roku asks for these beacons around any sign-in dialog shown before Home.
+sub endDialog()
+    if not m.dialogOpen then return
+    m.dialogOpen = false
+    m.top.signalBeacon("AppDialogComplete")
+    m.top.signalBeacon("AppLaunchComplete")
+end sub
+
+' Plays the title a launch or roInput link names. Signed-out links are ignored.
+sub onDeepLink(event as object)
+    link = event.getData()
+    if m.global.token = "" or link.contentId = invalid then return
+    push("PlayerScreen", { id: link.contentId, title: "", fromStart: false })
+end sub
+
 sub push(name as string, params as object)
+    if name = "HomeScreen" then endDialog()
     below = top()
     if below <> invalid then below.visible = false
     screen = CreateObject("roSGNode", name)

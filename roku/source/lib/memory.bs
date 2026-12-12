@@ -1,0 +1,29 @@
+' Memory monitoring Roku certification asks for. A warning is logged to the
+' debug console; the app holds no cache it can drop yet.
+namespace Memory
+    ' Subscribes the port to memory warning and low memory events.
+    sub watch(port as object)
+        ' Roku's documented sample sets the port here; the type definitions omit it.
+        monitor = CreateObject("roAppMemoryMonitor") as dynamic
+        monitor.setMessagePort(port)
+        monitor.EnableMemoryWarningEvent(true)
+        info = CreateObject("roDeviceInfo")
+        info.setMessagePort(port)
+        info.EnableLowGeneralMemoryEvent(true)
+        print "memory: limit " + monitor.GetChannelMemoryLimit().ToStr() + " B, available " + monitor.GetChannelAvailableMemory().ToStr() + " B, used " + monitor.GetMemoryLimitPercent().ToStr() + "%"
+    end sub
+
+    ' Logs a memory event. Returns true when msg was one.
+    function log(msg as object) as boolean
+        kind = type(msg)
+        if kind = "roAppMemoryNotificationEvent"
+            monitor = CreateObject("roAppMemoryMonitor")
+            print "memory: warning, " + monitor.GetMemoryLimitPercent().ToStr() + "% of the limit used"
+            return true
+        else if kind = "roDeviceInfoEvent" and msg.isLowGeneralMemory()
+            print "memory: the device is low on memory"
+            return true
+        end if
+        return false
+    end function
+end namespace

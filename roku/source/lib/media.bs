@@ -6,7 +6,6 @@ sub secureStream(node as object, content as object)
     content.HttpSendClientCertificates = true
     agent = CreateObject("roHttpAgent")
     agent.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    agent.InitClientCertificates()
     agent.AddHeader("Authorization", "Bearer " + m.global.token)
     node.setHttpAgent(agent)
 end sub

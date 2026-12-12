@@ -29,6 +29,7 @@ mkdirSync(join(staging, "images"), { recursive: true });
 artwork("icon_fhd.png", 540, 405);
 artwork("icon_hd.png", 290, 218);
 artwork("splash_fhd.png", 1920, 1080);
+artwork("splash_hd.png", 1280, 720);
 playerIcons(join(root, "../design"), staging);
 brandMark(join(root, "../design"), staging);
 focusRing(staging, "#6AA8FF");
