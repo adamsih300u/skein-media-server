@@ -10,7 +10,9 @@ namespace Memory
         info = CreateObject("roDeviceInfo")
         info.setMessagePort(port)
         info.EnableLowGeneralMemoryEvent(true)
-        print "memory: limit " + monitor.GetChannelMemoryLimit().ToStr() + " B, available " + monitor.GetChannelAvailableMemory().ToStr() + " B, used " + monitor.GetMemoryLimitPercent().ToStr() + "%"
+        ' GetChannelMemoryLimit returns an associative array; sizes are in KB.
+        limits = monitor.GetChannelMemoryLimit()
+        print "memory: foreground limit " + limits.maxForegroundMemory.ToStr() + " KB, available " + monitor.GetChannelAvailableMemory().ToStr() + " KB, used " + monitor.GetMemoryLimitPercent().ToStr() + "%"
     end sub
 
     ' Logs a memory event. Returns true when msg was one.
