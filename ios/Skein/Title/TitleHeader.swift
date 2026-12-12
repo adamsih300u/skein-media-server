@@ -7,6 +7,7 @@ struct TitleHeader: View {
     let page: TitlePage
     let server: ServerAddress
     let layout: TitleLayout
+    var invite: String?
 
     var body: some View {
         if layout.isWide { wide } else { stacked }
@@ -17,7 +18,7 @@ struct TitleHeader: View {
             poster
             VStack(alignment: .leading, spacing: 10) {
                 TitleFacts(page: page)
-                if page.isPlayable { TitleButtons(page: page) }
+                if page.isPlayable { TitleButtons(page: page, invite: invite) }
                 synopsis
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -36,7 +37,7 @@ struct TitleHeader: View {
                 .padding(.horizontal)
                 .padding(.top, page.backdropTag == nil ? 0 : layout.headerTop)
             }
-            if page.isPlayable { TitleButtons(page: page).padding(.horizontal) }
+            if page.isPlayable { TitleButtons(page: page, invite: invite).padding(.horizontal) }
             synopsis.padding(.horizontal)
         }
     }

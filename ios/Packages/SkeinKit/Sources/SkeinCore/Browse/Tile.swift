@@ -23,6 +23,10 @@ public struct Tile: Identifiable, Hashable, Sendable {
     public let opensPage: Bool
     /// Set to play from the beginning instead of the saved position.
     public var fromStart = false
+    /// The watch-together room to follow (ADR 0065); set when you arrive from an invite or start one.
+    public var partyID: String?
+    /// True for the person who opened the room: playback starts it.
+    public var isHost = false
 
     public init(item: Item) {
         id = item.id

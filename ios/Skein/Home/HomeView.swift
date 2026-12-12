@@ -9,6 +9,7 @@ struct HomeView: View {
     @State private var libraries: [Library] = []
     @State private var resume: [Tile] = []
     @State private var latest: [Tile] = []
+    @State private var recommended: [Tile] = []
     @State private var libraryRows: [LibraryRow] = []
     @State private var message: String?
     @State private var query = ""
@@ -35,6 +36,7 @@ struct HomeView: View {
                 TileRow(
                     title: "Continue watching", tiles: resume, server: account.server,
                     playsDirectly: true, canDismiss: true, landscape: true)
+                TileRow(title: "Recommended to you", tiles: recommended, server: account.server)
                 if theme.look?.recentlyAddedAll == true {
                     TileRow(title: "Recently added", tiles: latest, server: account.server)
                 }
@@ -69,6 +71,8 @@ struct HomeView: View {
                     tiles: page.items.map(Tile.init(item:))))
             }
             libraryRows = rows
+            // Recommendations are optional: Home still loads without them.
+            recommended = (try? await service.recommendations()) ?? []
         } catch is CancellationError {
             // The view moved on; the next appearance loads again.
         } catch let error as SkeinError {

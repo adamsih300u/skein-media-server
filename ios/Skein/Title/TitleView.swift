@@ -31,7 +31,7 @@ struct TitleView: View {
         VStack(alignment: .leading, spacing: 20) {
             if let message { Text(message).foregroundStyle(.red).padding(.horizontal) }
             if let page {
-                TitleHeader(page: page, server: account.server, layout: layout)
+                TitleHeader(page: page, server: account.server, layout: layout, invite: tile.partyID)
                 if tile.hasChildren { ChildList(parentID: tile.id, account: account) }
                 ExtrasSection(groups: extras)
                 if let cast = page.metadata?.cast { CastSection(cast: cast) }

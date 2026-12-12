@@ -41,6 +41,8 @@ final class PlayerModel {
     private(set) var scrubFrames: ScrubFrames?
     /// Your filter choice for this playback; nil follows the account setting.
     private var filterChoice: Bool?
+    /// The watch-together room this playback follows; nil when you watch alone.
+    private(set) var party: PartyFollower?
 
     /// Whether the language filter is on, for titles it covers; nil hides the switch.
     /// Once you turn it off here, the switch stays so you can turn it back on.
@@ -89,6 +91,9 @@ final class PlayerModel {
         power.onChange = { [weak self] _ in self?.retune() }
         setUpRemoteCommands()
         Task { await loadCaptionLook() }
+        if let room = tile.partyID, let service = session.service {
+            party = PartyFollower(id: room, host: tile.isHost, service: service, model: self)
+        }
         await load(audioIndex: nil, resumeAt: tile.fromStart ? 0 : nil)
     }
 
@@ -105,6 +110,8 @@ final class PlayerModel {
     }
 
     func close() {
+        party?.stop()
+        party = nil
         report(force: true)
         endPresence()
         player.pause()
@@ -119,11 +126,15 @@ final class PlayerModel {
 
     // MARK: controls
 
-    func play() { player.play() }
+    func play() {
+        player.play()
+        party?.say(.play, seconds: player.currentTime().seconds)
+    }
 
     func pause() {
         player.pause()
         report(force: true)
+        party?.say(.pause, seconds: player.currentTime().seconds)
     }
 
     func togglePlay() { isPlaying ? pause() : play() }
@@ -131,6 +142,15 @@ final class PlayerModel {
     func skip(by seconds: Double) { seek(to: position + seconds) }
 
     func seek(to seconds: Double) {
+        let target = moveTo(seconds)
+        party?.say(.seek, seconds: target)
+    }
+
+    /// The room moved: seek without telling it back.
+    func follow(seekTo seconds: Double) { moveTo(seconds) }
+
+    @discardableResult
+    private func moveTo(_ seconds: Double) -> Double {
         let target = min(max(seconds, 0), duration > 0 ? duration : seconds)
         position = target
         cueText = timeline.text(at: target)
@@ -144,6 +164,7 @@ final class PlayerModel {
             report(force: true)
             publishNowPlaying()
         }
+        return target
     }
 
     /// Switching audio asks the server for a new plan and keeps the position.
@@ -225,6 +246,7 @@ final class PlayerModel {
         reporter.reset()
         player.play()
         phase = .ready
+        party?.opened(at: player.currentTime().seconds)
         loadMarkers()
         installTimeObserver()
         publishNowPlaying()
