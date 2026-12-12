@@ -71,5 +71,6 @@
 | 0067 | The all-libraries Recently added row is a setting, off by default | Accepted |
 | 0068 | TMDB fills actor photos and bios | Accepted |
 | 0069 | Episodes take TMDB guest stars as cast | Accepted |
+| 0070 | One native Kotlin app serves Fire TV, Android TV and Google TV | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.
