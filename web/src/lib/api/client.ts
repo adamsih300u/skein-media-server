@@ -26,6 +26,7 @@ export type ItemEdit = Schemas["ItemEdit"];
 export type ItemEditor = Schemas["ItemEditor"];
 export type AdminTags = Schemas["AdminTags"];
 export type FolderList = Schemas["FolderList"];
+export type FolderListing = Schemas["FolderListing"];
 export type MusicTagEdit = Schemas["MusicTagEdit"];
 export type MusicTagState = Schemas["MusicTagState"];
 export type ItemPage = Schemas["ItemPage"];

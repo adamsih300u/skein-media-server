@@ -8,6 +8,7 @@ import (
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
+	"github.com/adamsih300u/skein/internal/dirbrowse"
 	"github.com/adamsih300u/skein/internal/libtile"
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/userlook"
@@ -50,6 +51,11 @@ func (s *Server) ListLibraries(ctx context.Context, req apitypes.ListLibrariesRe
 func (s *Server) CreateLibrary(ctx context.Context, req apitypes.CreateLibraryRequestObject) (apitypes.CreateLibraryResponseObject, error) {
 	if !isAdmin(ctx) {
 		return apitypes.CreateLibrary403JSONResponse(errBody(adminOnly)), nil
+	}
+	for _, p := range req.Body.Paths {
+		if err := dirbrowse.Check(p); err != nil {
+			return apitypes.CreateLibrary400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
+		}
 	}
 	lib, err := s.Catalog.CreateLibrary(manage(ctx), req.Body.Name, media.LibraryKind(req.Body.Kind), req.Body.Paths)
 	if errors.Is(err, catalog.ErrInvalid) {

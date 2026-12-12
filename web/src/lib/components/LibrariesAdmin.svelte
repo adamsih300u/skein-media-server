@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Library, LibraryKind } from "../api/client";
   import { createLibrary, scanLibrary } from "../api/endpoints";
+  import FolderPicker from "./FolderPicker.svelte";
   import LibrarySettings from "./LibrarySettings.svelte";
   import ScanBadge from "./ScanBadge.svelte";
 
@@ -12,7 +13,12 @@
 
   let name = $state("");
   let kind = $state<LibraryKind>("movies");
-  let paths = $state("");
+  let paths = $state<string[]>([]);
+  let picker = $state<FolderPicker>();
+
+  const addPath = (p: string): void => {
+    if (!paths.includes(p)) paths = [...paths, p];
+  };
   let error = $state<string | null>(null);
   let busy = $state(false);
   let open = $state<string | null>(null);
@@ -22,10 +28,9 @@
     busy = true;
     error = null;
     try {
-      const list = paths.split("\n").map((p) => p.trim()).filter(Boolean);
-      await createLibrary(name, kind, list);
+      await createLibrary(name, kind, paths);
       name = "";
-      paths = "";
+      paths = [];
       await refresh();
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
@@ -74,15 +79,35 @@
       <option value="videos">Videos</option>
     </select>
   </label>
-  <label>
-    Folders (one per line, as the server sees them)
-    <textarea bind:value={paths} required rows="3" placeholder="/media/movies"></textarea>
-  </label>
+  <div class="folders">
+    <span>Folders</span>
+    {#each paths as p (p)}
+      <div class="picked">
+        <code>{p}</code>
+        <button type="button" aria-label={`Remove ${p}`} onclick={() => (paths = paths.filter((x) => x !== p))}>Remove</button>
+      </div>
+    {/each}
+    <button type="button" onclick={() => picker?.show()}>Add a folder</button>
+  </div>
   {#if error}<p class="error">{error}</p>{/if}
-  <button class="primary" disabled={busy}>Add and scan</button>
+  <button class="primary" disabled={busy || paths.length === 0}>Add and scan</button>
 </form>
+<FolderPicker bind:this={picker} onpick={addPath} />
 
 <style>
+  .folders {
+    display: grid;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    justify-items: start;
+  }
+  .picked {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    color: var(--text, inherit);
+  }
   table {
     width: 100%;
     border-collapse: collapse;

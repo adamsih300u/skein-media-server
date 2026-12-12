@@ -1578,6 +1578,17 @@ type FolderList struct {
 	Tags *[]string `json:"tags,omitempty"`
 }
 
+// FolderListing defines model for FolderListing.
+type FolderListing struct {
+	Folders []ServerFolder `json:"folders"`
+
+	// Parent The folder above. Absent at the root.
+	Parent *string `json:"parent,omitempty"`
+
+	// Path The folder listed.
+	Path string `json:"path"`
+}
+
 // HistoryGroup defines model for HistoryGroup.
 type HistoryGroup string
 
@@ -3063,6 +3074,12 @@ type SeriesSummary struct {
 	Name        string             `json:"name"`
 }
 
+// ServerFolder defines model for ServerFolder.
+type ServerFolder struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+}
+
 // Session defines model for Session.
 type Session struct {
 	Token string `json:"token"`
@@ -3681,6 +3698,12 @@ type ScannerOwnersParams struct {
 
 // ScannerOwnersParamsKind defines parameters for ScannerOwners.
 type ScannerOwnersParamsKind string
+
+// BrowseServerFoldersParams defines parameters for BrowseServerFolders.
+type BrowseServerFoldersParams struct {
+	// Path Absolute folder path as the server sees it. Omit for the root.
+	Path *string `form:"path,omitempty" json:"path,omitempty"`
+}
 
 // GetWatchHistoryParams defines parameters for GetWatchHistory.
 type GetWatchHistoryParams struct {
@@ -4400,6 +4423,9 @@ type ServerInterface interface {
 	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
 	// (GET /series/{id})
 	GetBookSeries(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// BrowseServerFolders Lists the folders inside a folder on the server (admin). Files are never listed.
+	// (GET /server/browse)
+	BrowseServerFolders(w http.ResponseWriter, r *http.Request, params BrowseServerFoldersParams)
 	// GetSetupState Whether the server still needs its first admin
 	// (GET /setup)
 	GetSetupState(w http.ResponseWriter, r *http.Request)
@@ -9017,6 +9043,39 @@ func (siw *ServerInterfaceWrapper) GetBookSeries(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// BrowseServerFolders operation middleware
+func (siw *ServerInterfaceWrapper) BrowseServerFolders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params BrowseServerFoldersParams
+
+	// ------------- Optional query parameter "path" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "path", r.URL.Query(), &params.Path, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "path"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "path", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BrowseServerFolders(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSetupState operation middleware
 func (siw *ServerInterfaceWrapper) GetSetupState(w http.ResponseWriter, r *http.Request) {
 
@@ -9564,6 +9623,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/{id}/budget", wrapper.SetBudget)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries", wrapper.ListLibraries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries", wrapper.CreateLibrary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/server/browse", wrapper.BrowseServerFolders)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries/{id}/series", wrapper.ListBookSeries)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/series/{id}", wrapper.GetBookSeries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries/{id}/scan", wrapper.ScanLibrary)
@@ -18676,6 +18736,70 @@ func (response GetBookSeries404JSONResponse) VisitGetBookSeriesResponse(w http.R
 	return err
 }
 
+type BrowseServerFoldersRequestObject struct {
+	Params BrowseServerFoldersParams
+}
+
+type BrowseServerFoldersResponseObject interface {
+	VisitBrowseServerFoldersResponse(w http.ResponseWriter) error
+}
+
+type BrowseServerFolders200JSONResponse FolderListing
+
+func (response BrowseServerFolders200JSONResponse) VisitBrowseServerFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BrowseServerFolders400JSONResponse struct{ ErrorJSONResponse }
+
+func (response BrowseServerFolders400JSONResponse) VisitBrowseServerFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BrowseServerFolders401JSONResponse Error
+
+func (response BrowseServerFolders401JSONResponse) VisitBrowseServerFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BrowseServerFolders403JSONResponse Error
+
+func (response BrowseServerFolders403JSONResponse) VisitBrowseServerFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSetupStateRequestObject struct {
 }
 
@@ -20318,6 +20442,9 @@ type StrictServerInterface interface {
 	// GetBookSeries One audiobook series; a series with no book visible to you is a 404
 	// (GET /series/{id})
 	GetBookSeries(ctx context.Context, request GetBookSeriesRequestObject) (GetBookSeriesResponseObject, error)
+	// BrowseServerFolders Lists the folders inside a folder on the server (admin). Files are never listed.
+	// (GET /server/browse)
+	BrowseServerFolders(ctx context.Context, request BrowseServerFoldersRequestObject) (BrowseServerFoldersResponseObject, error)
 	// GetSetupState Whether the server still needs its first admin
 	// (GET /setup)
 	GetSetupState(ctx context.Context, request GetSetupStateRequestObject) (GetSetupStateResponseObject, error)
@@ -25164,6 +25291,32 @@ func (sh *strictHandler) GetBookSeries(w http.ResponseWriter, r *http.Request, i
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetBookSeriesResponseObject); ok {
 		if err := validResponse.VisitGetBookSeriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BrowseServerFolders operation middleware
+func (sh *strictHandler) BrowseServerFolders(w http.ResponseWriter, r *http.Request, params BrowseServerFoldersParams) {
+	var request BrowseServerFoldersRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.BrowseServerFolders(ctx, request.(BrowseServerFoldersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BrowseServerFolders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BrowseServerFoldersResponseObject); ok {
+		if err := validResponse.VisitBrowseServerFoldersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

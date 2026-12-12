@@ -578,6 +578,25 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /server/browse:
+    get:
+      operationId: browseServerFolders
+      summary: Lists the folders inside a folder on the server (admin). Files are never listed.
+      parameters:
+        - name: path
+          in: query
+          required: false
+          description: Absolute folder path as the server sees it. Omit for the root.
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FolderListing" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /libraries/{id}/series:
     get:
       operationId: listBookSeries
@@ -3975,6 +3994,23 @@ components:
           type: array
           minItems: 1
           items: { type: string }
+    FolderListing:
+      type: object
+      required: [path, folders]
+      properties:
+        path: { type: string, description: The folder listed. }
+        parent:
+          type: string
+          description: The folder above. Absent at the root.
+        folders:
+          type: array
+          items: { $ref: "#/components/schemas/ServerFolder" }
+    ServerFolder:
+      type: object
+      required: [name, path]
+      properties:
+        name: { type: string }
+        path: { type: string }
     ItemKind:
       type: string
       enum: [movie, series, season, episode, artist, album, track, author, book, part]
