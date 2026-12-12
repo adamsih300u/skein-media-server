@@ -8,6 +8,14 @@ sub init()
     m.total = 0
     m.folders = 0
     m.loading = false
+    ' Same four orders as the web library page. Options (*) steps through them.
+    m.sorts = [
+        { label: "Name", sort: "name", desc: false },
+        { label: "Recently added", sort: "dateAdded", desc: true },
+        { label: "Year", sort: "year", desc: true },
+        { label: "Shuffle", sort: "random", desc: false }
+    ]
+    m.sortIndex = 0
     m.grid = m.top.findNode("grid")
     m.grid.observeField("itemSelected", "onSelected")
     m.grid.observeField("itemFocused", "onFocused")
@@ -29,6 +37,7 @@ sub onShown()
         m.shelf.visible = true
     end if
     m.top.findNode("title").text = params.title
+    if sortable() then showSort()
     m.status.text = "Loading..."
     m.top.setFocus(true)
     if params.folder <> invalid
@@ -63,6 +72,10 @@ sub load(offset as integer)
         query.append({ "libraryId": params.libraryId, "folder": params.folder, "sort": "name" })
     else
         query.append(params.query)
+        if sortable()
+            order = m.sorts[m.sortIndex]
+            query.append({ "sort": order.sort, "desc": order.desc })
+        end if
     end if
     send(Api.listItems(), "onPage", invalid, query)
 end sub
@@ -112,7 +125,12 @@ end sub
 
 ' Up from the top row reaches the shelf; Down returns to the grid.
 function onKeyEvent(key as string, press as boolean) as boolean
-    if not press or not m.shelf.visible then return false
+    if not press then return false
+    if key = "options" and sortable()
+        nextSort()
+        return true
+    end if
+    if not m.shelf.visible then return false
     if key = "up" and m.grid.hasFocus() and m.grid.itemFocused < 7
         m.shelf.setFocus(true)
         return true
@@ -123,3 +141,23 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+' A library listing (a query with a library id) can be re-ordered.
+function sortable() as boolean
+    params = m.top.params
+    return params.folder = invalid and params.query <> invalid and params.query.libraryId <> invalid
+end function
+
+sub showSort()
+    m.top.findNode("sortLabel").text = "Sort: " + m.sorts[m.sortIndex].label + "   (press * to change)"
+end sub
+
+sub nextSort()
+    if m.loading then return
+    m.sortIndex = (m.sortIndex + 1) mod m.sorts.count()
+    showSort()
+    m.total = 0
+    m.grid.content = invalid
+    m.status.text = "Loading..."
+    load(0)
+end sub

@@ -12,7 +12,7 @@ Legend: yes = shipped, no = planned (issue linked), n/a = does not apply (reason
 | Videos libraries (ADR 0029): folders, folder tags, edits saved to .nfo | built, awaiting check | flat list, awaiting TestFlight check; no folders or editing yet | no | Roku: folders built, awaiting check; editing is web only |
 | Admin edits item details and tags (ADR 0020, 0024, server enforced) | built, awaiting check | shows edits; editing is web only for now | no (shows edits via Jellyfin apps) | n/a (no admin on TV) |
 | Admin writes album and track tags into files (ADR 0021, 0024) | built, awaiting check | web only for now | no (admin task, web) | n/a (no admin on TV) |
-| Albums and books labelled by artist or author, sortable | built, awaiting check | built, awaiting TestFlight check | no | Roku: labelled, awaiting check; sorted by name only |
+| Albums and books labelled by artist or author, sortable | built, awaiting check | built, awaiting TestFlight check | no | Roku: labelled, awaiting check; Name, Recently added, Year or Shuffle with the * key on library lists (not the artist or author order) |
 | Search | yes | built, awaiting TestFlight check | no | Roku: built, awaiting check |
 | Video playback, direct play and transcode | yes | yes | no | Roku: converted playback yes; direct play awaiting check |
 | Scrub and resume anywhere in converted video (server side, ADR 0008) | built, awaiting check | built, awaiting check | no | Roku: built, awaiting check; scrub bar and icon row with the d-pad |
