@@ -17,7 +17,7 @@ extension SkeinService {
         try await call {
             switch try await client.listItems(
                 query: .init(
-                    kinds: [.movie, .series], sort: .year, desc: true, personId: personID,
+                    personId: personID, kinds: [.movie, .series], sort: .year, desc: true,
                     offset: offset, limit: limit)
             ) {
             case .ok(let ok): return try ok.body.json
