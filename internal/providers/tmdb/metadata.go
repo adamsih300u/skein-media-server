@@ -61,6 +61,7 @@ func (c *Client) episodeMeta(ctx context.Context, id string, seasonNo, episodeNo
 		if e.Number == episodeNo {
 			return media.Metadata{
 				Overview: e.Overview, Rating: score(e.VoteAverage, e.VoteCount), Premiered: e.AirDate,
+				Cast: people(e.GuestStars),
 			}, nil
 		}
 	}
@@ -103,13 +104,20 @@ func (d detail) common() media.Metadata {
 	for _, g := range d.Genres {
 		m.Genres = append(m.Genres, g.Name)
 	}
-	for _, p := range d.Credits.Cast {
-		if len(m.Cast) == maxCast {
+	m.Cast = people(d.Credits.Cast)
+	return m
+}
+
+// people maps TMDB cast entries, at most maxCast of them.
+func people(in []cast) []media.Person {
+	var out []media.Person
+	for _, p := range in {
+		if len(out) == maxCast {
 			break
 		}
-		m.Cast = append(m.Cast, media.Person{Name: p.Name, Role: p.Character, TMDBID: idText(p.ID)})
+		out = append(out, media.Person{Name: p.Name, Role: p.Character, TMDBID: idText(p.ID)})
 	}
-	return m
+	return out
 }
 
 func first(in []named) string {

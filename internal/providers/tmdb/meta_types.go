@@ -22,11 +22,7 @@ type detail struct {
 	ReleaseDate  string  `json:"release_date"`
 	FirstAirDate string  `json:"first_air_date"`
 	Credits      struct {
-		Cast []struct {
-			ID        int    `json:"id"`
-			Name      string `json:"name"`
-			Character string `json:"character"`
-		} `json:"cast"`
+		Cast []cast `json:"cast"`
 	} `json:"credits"`
 	ReleaseDates struct {
 		Results []struct {
@@ -55,6 +51,14 @@ type episode struct {
 	VoteAverage float64 `json:"vote_average"`
 	VoteCount   int     `json:"vote_count"`
 	AirDate     string  `json:"air_date"`
+	GuestStars  []cast  `json:"guest_stars"`
+}
+
+// cast is one credited actor in a TMDB response.
+type cast struct {
+	ID        int    `json:"id"`
+	Name      string `json:"name"`
+	Character string `json:"character"`
 }
 
 // seasonCache keeps recent season responses, so a season's episodes cost

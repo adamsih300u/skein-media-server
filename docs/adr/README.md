@@ -70,5 +70,6 @@
 | 0066 | Roku ships as a beta app, signed with one dev key | Accepted |
 | 0067 | The all-libraries Recently added row is a setting, off by default | Accepted |
 | 0068 | TMDB fills actor photos and bios | Accepted |
+| 0069 | Episodes take TMDB guest stars as cast | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

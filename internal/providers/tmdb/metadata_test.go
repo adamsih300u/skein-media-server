@@ -17,7 +17,8 @@ const movieJSON = `{"overview":"Thieves.","tagline":"Saga","genres":[{"name":"Cr
 "release_dates":{"results":[{"iso_3166_1":"GB","release_dates":[{"certification":"18"}]},
 {"iso_3166_1":"US","release_dates":[{"certification":""},{"certification":"R"}]}]}}`
 
-const seasonJSON = `{"episodes":[{"episode_number":1,"overview":"Pilot.","vote_average":8.1,"vote_count":40,"air_date":"2002-06-02"},
+const seasonJSON = `{"episodes":[{"episode_number":1,"overview":"Pilot.","vote_average":8.1,"vote_count":40,"air_date":"2002-06-02",
+"guest_stars":[{"id":77,"name":"Ann Guest","character":"Nurse"}]},
 {"episode_number":2,"overview":"Two.","vote_average":3,"vote_count":1,"air_date":"2002-06-09"}]}`
 
 func metaClient(t *testing.T) (*Client, *atomic.Int32) {
@@ -58,7 +59,8 @@ func TestEpisodeMetadataSharesOneSeasonRequest(t *testing.T) {
 	ctx := context.Background()
 	tgt := providers.Target{Kind: media.Episode, IDs: media.ProviderIDs{TMDB: "1438"}, Season: 1, Episode: 1}
 	m, err := c.Metadata(ctx, tgt, "en")
-	if err != nil || m.Overview != "Pilot." || m.Rating != 8.1 || m.Premiered != "2002-06-02" {
+	if err != nil || m.Overview != "Pilot." || m.Rating != 8.1 || m.Premiered != "2002-06-02" ||
+		len(m.Cast) != 1 || m.Cast[0].Name != "Ann Guest" || m.Cast[0].TMDBID != "77" {
 		t.Fatalf("episode 1: %+v %v", m, err)
 	}
 	tgt.Episode = 2
