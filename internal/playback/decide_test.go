@@ -107,3 +107,16 @@ func TestFamily(t *testing.T) {
 		}
 	}
 }
+
+func TestDecideSegmentsFollowTheClient(t *testing.T) {
+	src := Source{Container: "mkv", Streams: media.Streams{vid("h264"), aud(1, "ac3", true)}}
+	for _, tc := range []struct{ ask, want Segments }{
+		{"", FMP4}, {FMP4, FMP4}, {MPEGTS, MPEGTS}, {"bogus", FMP4},
+	} {
+		caps := chrome
+		caps.Segments = tc.ask
+		if got := Decide(src, caps).Segments; got != tc.want {
+			t.Errorf("asked %q: segments = %q, want %q", tc.ask, got, tc.want)
+		}
+	}
+}

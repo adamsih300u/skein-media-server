@@ -253,6 +253,24 @@ func (e HistoryGroup) Valid() bool {
 	}
 }
 
+// Defines values for HlsSegments.
+const (
+	Fmp4   HlsSegments = "fmp4"
+	Mpegts HlsSegments = "mpegts"
+)
+
+// Valid indicates whether the value is a known member of the HlsSegments enum.
+func (e HlsSegments) Valid() bool {
+	switch e {
+	case Fmp4:
+		return true
+	case Mpegts:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImageKind.
 const (
 	Art      ImageKind = "art"
@@ -1592,6 +1610,9 @@ type FolderListing struct {
 // HistoryGroup defines model for HistoryGroup.
 type HistoryGroup string
 
+// HlsSegments The HLS segment container the client plays with sound. The server uses fmp4 when omitted.
+type HlsSegments string
+
 // ImageKind defines model for ImageKind.
 type ImageKind string
 
@@ -2403,8 +2424,10 @@ type PersonSourcesPatch struct {
 
 // PlaybackCaps defines model for PlaybackCaps.
 type PlaybackCaps struct {
-	Limits   *[]CodecLimit  `json:"limits,omitempty"`
-	Profiles []CodecProfile `json:"profiles"`
+	// HlsSegments The HLS segment container the client plays with sound. The server uses fmp4 when omitted.
+	HlsSegments *HlsSegments   `json:"hlsSegments,omitempty"`
+	Limits      *[]CodecLimit  `json:"limits,omitempty"`
+	Profiles    []CodecProfile `json:"profiles"`
 }
 
 // PlaybackMode defines model for PlaybackMode.

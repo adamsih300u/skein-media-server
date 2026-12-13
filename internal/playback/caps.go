@@ -37,6 +37,9 @@ type Limit struct {
 type Caps struct {
 	Profiles []Profile
 	Limits   []Limit
+	// Segments is the HLS segment container the client plays with sound.
+	// Empty means FMP4.
+	Segments Segments
 }
 
 // Reason says why direct play wasn't possible: which part of the file
@@ -85,4 +88,6 @@ type Plan struct {
 	MaxBitRate int64
 	// AudioFilter is applied to encoded audio (see Source.AudioFilter).
 	AudioFilter string
+	// Segments is the HLS container the pieces are cut into. Empty means FMP4.
+	Segments Segments
 }

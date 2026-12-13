@@ -1834,7 +1834,7 @@ export interface paths {
         };
         /**
          * The playlist, init segment or a media segment of an HLS session
-         * @description `name` is `index.m3u8`, `init.mp4` or `segNNNNN.m4s`. The session belongs to the user who planned it. A media element can't send headers, so a session token may also be given as `api_key`.
+         * @description `name` is `index.m3u8`, `init.mp4`, `segNNNNN.m4s` or `segNNNNN.ts`. The session belongs to the user who planned it. A media element can't send headers, so a session token may also be given as `api_key`.
          */
         get: operations["getHlsFile"];
         put?: never;
@@ -3727,7 +3727,13 @@ export interface components {
         PlaybackCaps: {
             profiles: components["schemas"]["CodecProfile"][];
             limits?: components["schemas"]["CodecLimit"][];
+            hlsSegments?: components["schemas"]["HlsSegments"];
         };
+        /**
+         * @description The HLS segment container the client plays with sound. The server uses fmp4 when omitted.
+         * @enum {string}
+         */
+        HlsSegments: "fmp4" | "mpegts";
         PlaybackRequest: {
             capabilities: components["schemas"]["PlaybackCaps"];
             /** @description Stream index of the audio track to play; the file's default when omitted */

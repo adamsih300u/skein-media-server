@@ -5,6 +5,8 @@ import (
 	"math"
 	"sort"
 	"strings"
+
+	"github.com/adamsih300u/skein/internal/playback"
 )
 
 // slack is how far a piece's start may sit from a planned cut and still
@@ -57,20 +59,22 @@ func (l layout) at(t float64) int {
 }
 
 // playlist is the complete VOD playlist, valid before any segment exists.
-func (l layout) playlist() string {
+func (l layout) playlist(p playback.Plan) string {
 	longest := 0.0
 	for i := range l.count() {
 		longest = max(longest, l.end(i)-l.start(i))
 	}
+	version, header := 7, fmt.Sprintf("#EXT-X-MAP:URI=%q\n", InitFile) // fMP4 needs the init segment
+	if isTS(p) {
+		version, header = 3, ""
+	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:%d\n"+
-		"#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-INDEPENDENT-SEGMENTS\n"+
-		"#EXT-X-MAP:URI=%q\n", int(math.Ceil(longest)), InitFile)
+	fmt.Fprintf(&b, "#EXTM3U\n#EXT-X-VERSION:%d\n#EXT-X-TARGETDURATION:%d\n"+
+		"#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-INDEPENDENT-SEGMENTS\n%s",
+		version, int(math.Ceil(longest)), header)
 	for i := range l.count() {
-		fmt.Fprintf(&b, "#EXTINF:%.6f,\n%s\n", l.end(i)-l.start(i), segmentName(i))
+		fmt.Fprintf(&b, "#EXTINF:%.6f,\n%s\n", l.end(i)-l.start(i), segmentName(i, p))
 	}
 	b.WriteString("#EXT-X-ENDLIST\n")
 	return b.String()
 }
-
-func segmentName(i int) string { return fmt.Sprintf("seg%05d.m4s", i) }

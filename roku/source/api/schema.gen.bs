@@ -122,6 +122,10 @@ namespace Api
         folders as Folder[]
         optional tags as string[]
     end interface
+    enum HlsSegments
+        fmp4 = "fmp4"
+        mpegts = "mpegts"
+    end enum
     interface Item
         id as string
         libraryId as string
@@ -329,6 +333,7 @@ namespace Api
     interface PlaybackCaps
         profiles as CodecProfile[]
         optional limits as CodecLimit[]
+        optional hlsSegments as string
     end interface
     enum PlaybackMode
         direct = "direct"

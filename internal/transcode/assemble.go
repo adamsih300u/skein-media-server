@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 )
 
-// join writes pieces as one fMP4 segment at dst and removes them. The
-// per-piece styp and sidx boxes are dropped after the first piece, since
-// they would describe only part of the segment.
-func join(dst string, pieces []string) (size int64, err error) {
+// join writes pieces as one segment at dst and removes them. For fMP4 (box)
+// the per-piece styp and sidx boxes are dropped after the first piece, since
+// they would describe only part of the segment. MPEG-TS pieces join as bytes.
+func join(dst string, pieces []string, box bool) (size int64, err error) {
 	tmp := dst + ".tmp"
 	out, err := os.Create(tmp)
 	if err != nil {
@@ -25,7 +25,7 @@ func join(dst string, pieces []string) (size int64, err error) {
 		}
 	}()
 	for i, p := range pieces {
-		n, err := appendPiece(out, p, i > 0)
+		n, err := appendPiece(out, p, box && i > 0)
 		if err != nil {
 			return size, err
 		}

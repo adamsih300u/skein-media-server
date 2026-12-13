@@ -2,6 +2,7 @@ package transcode
 
 import (
 	"errors"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -124,5 +125,27 @@ func TestArgsNoAudio(t *testing.T) {
 	args, _ := Args(j)
 	if !slices.Contains(args, "-an") {
 		t.Errorf("want -an: %v", args)
+	}
+}
+
+func TestArgsMPEGTS(t *testing.T) {
+	j := job(playback.Copy, playback.Encode, hevc, eac3)
+	j.Plan.Segments = playback.MPEGTS
+	args, err := Args(j)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, kv := range [][2]string{{"-hls_segment_type", "mpegts"}, {"-muxdelay", "0.7"}} {
+		if !has(args, kv[0], kv[1]) {
+			t.Errorf("missing %s %s in %v", kv[0], kv[1], args)
+		}
+	}
+	for _, bad := range []string{"-hls_fmp4_init_filename", "-tag:v", "-hls_segment_options"} {
+		if slices.Contains(args, bad) {
+			t.Errorf("MPEG-TS must not set %s: %v", bad, args)
+		}
+	}
+	if !slices.Contains(args, filepath.Join(j.Dir, "p%06d.ts")) {
+		t.Errorf("pieces are not .ts: %v", args)
 	}
 }

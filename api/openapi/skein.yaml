@@ -2058,7 +2058,7 @@ paths:
       operationId: getHlsFile
       summary: The playlist, init segment or a media segment of an HLS session
       description: >
-        `name` is `index.m3u8`, `init.mp4` or `segNNNNN.m4s`. The session
+        `name` is `index.m3u8`, `init.mp4`, `segNNNNN.m4s` or `segNNNNN.ts`. The session
         belongs to the user who planned it. A media element can't send
         headers, so a session token may also be given as `api_key`.
       security:
@@ -4057,6 +4057,12 @@ components:
         limits:
           type: array
           items: { $ref: "#/components/schemas/CodecLimit" }
+        hlsSegments:
+          $ref: "#/components/schemas/HlsSegments"
+    HlsSegments:
+      type: string
+      enum: [fmp4, mpegts]
+      description: The HLS segment container the client plays with sound. The server uses fmp4 when omitted.
     PlaybackRequest:
       type: object
       required: [capabilities]

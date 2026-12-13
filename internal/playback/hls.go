@@ -5,9 +5,10 @@ import (
 	"slices"
 )
 
-// Codecs HLS can carry when copied. HEVC needs fMP4 segments, which the
-// transcoder always uses, so one list covers every client. AC-3 is absent:
-// a Roku reports it as decodable, then plays an fMP4 HLS copy without sound.
+// Codecs HLS can carry when copied, in either segment container, so one list
+// covers every client. AC-3 is absent: a Roku reports it as decodable, then
+// plays an fMP4 HLS copy without sound. Whether it plays in MPEG-TS is not
+// tested yet.
 var (
 	hlsVideo = []string{"h264", "hevc"}
 	hlsAudio = []string{"aac", "mp3"}

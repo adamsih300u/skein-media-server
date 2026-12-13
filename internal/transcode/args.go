@@ -83,25 +83,34 @@ func Args(j Job) ([]string, error) {
 	return append(args, hlsArgs(j)...), nil
 }
 
-// hlsArgs is the muxer half: one fMP4 piece (needed for HEVC copy) per
-// keyframe. The session joins pieces into the planned segments.
+// hlsArgs is the muxer half: one piece per keyframe, fMP4 or MPEG-TS as the
+// plan says. The session joins pieces into the planned segments.
 func hlsArgs(j Job) []string {
 	each := "0.001"
 	if j.Plan.Video == playback.None { // every audio packet is a keyframe
 		each = "1"
 	}
-	return []string{
+	args := []string{
 		"-f", "hls",
 		"-hls_time", each,
 		"-hls_playlist_type", "event",
 		"-hls_list_size", "0",
-		"-hls_segment_type", "fmp4",
-		"-hls_fmp4_init_filename", InitFile,
-		"-hls_segment_options", "movflags=+frag_discont",
-		"-hls_flags", "independent_segments+temp_file",
-		"-hls_segment_filename", filepath.Join(j.Dir, "p%06d.m4s"),
-		filepath.Join(j.Dir, Playlist),
 	}
+	if isTS(j.Plan) {
+		// -muxdelay pins the timestamp shift that mpegtsOffset undoes.
+		args = append([]string{"-muxdelay", strconv.FormatFloat(mpegtsDelay, 'f', 1, 64)}, args...)
+		args = append(args, "-hls_segment_type", "mpegts")
+	} else {
+		args = append(args,
+			"-hls_segment_type", "fmp4",
+			"-hls_fmp4_init_filename", InitFile,
+			"-hls_segment_options", "movflags=+frag_discont")
+	}
+	return append(args,
+		"-hls_flags", "independent_segments+temp_file",
+		"-hls_segment_filename", filepath.Join(j.Dir, "p%06d."+segmentExt(j.Plan)),
+		filepath.Join(j.Dir, Playlist),
+	)
 }
 
 func unknown(kind string, a playback.Action) error {

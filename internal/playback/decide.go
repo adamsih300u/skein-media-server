@@ -72,6 +72,7 @@ func Decide(src Source, caps Caps) Plan {
 		return plan
 	}
 	hlsFit(&plan, video.Codec, audio.Codec)
+	plan.Segments = segmentsFor(caps.Segments)
 	plan.Mode = Remux
 	if plan.Video == Encode {
 		plan.Mode = Transcode

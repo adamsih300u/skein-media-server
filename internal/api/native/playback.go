@@ -125,7 +125,10 @@ func streamURL(id uuid.UUID) string { return Prefix + "/items/" + id.String() + 
 // capsFrom turns the wire form into the decider's, lower-casing names so a
 // client's "H264" or ".MKV" still matches ffprobe's spelling.
 func capsFrom(c apitypes.PlaybackCaps) playback.Caps {
-	var out playback.Caps
+	out := playback.Caps{}
+	if c.HlsSegments != nil {
+		out.Segments = playback.Segments(*c.HlsSegments)
+	}
 	for _, p := range c.Profiles[:min(len(c.Profiles), maxProfiles)] {
 		out.Profiles = append(out.Profiles, playback.Profile{
 			Container: playback.Family(p.Container), Video: lowerAll(p.Video), Audio: lowerAll(p.Audio),

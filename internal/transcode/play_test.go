@@ -67,29 +67,36 @@ func order(count int) []int {
 // startOf is the video time at which a served segment begins.
 func startOf(t *testing.T, s *Session, name string) float64 {
 	t.Helper()
+	plan := s.job.Plan
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	seg, err := s.Wait(ctx, name)
 	if err != nil {
 		t.Fatalf("%s: %v", name, err)
 	}
-	init, err := s.Wait(ctx, InitFile)
-	if err != nil {
-		t.Fatalf("init: %v", err)
+	init := ""
+	if !isTS(plan) {
+		if init, err = s.Wait(ctx, InitFile); err != nil {
+			t.Fatalf("init: %v", err)
+		}
 	}
 	at, err := FFprobe("ffprobe")(ctx, init, seg, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return at
+	return at - clockShift(plan)
 }
 
 func TestSeekingStaysOnThePlannedTimeline(t *testing.T) {
 	for _, c := range []struct {
 		file string
 		v    playback.Action
-	}{{"a.mkv", playback.Copy}, {"a.mp4", playback.Copy}, {"a.mkv", playback.Encode}} {
-		t.Run(c.file+" "+string(c.v), func(t *testing.T) {
+		seg  playback.Segments
+	}{
+		{"a.mkv", playback.Copy, playback.FMP4}, {"a.mp4", playback.Copy, playback.FMP4}, {"a.mkv", playback.Encode, playback.FMP4},
+		{"a.mkv", playback.Copy, playback.MPEGTS}, {"a.mkv", playback.Encode, playback.MPEGTS},
+	} {
+		t.Run(c.file+" "+string(c.v)+" "+string(c.seg), func(t *testing.T) {
 			path := sample(t, c.file)
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
@@ -108,14 +115,14 @@ func TestSeekingStaysOnThePlannedTimeline(t *testing.T) {
 			if c.v == playback.Encode {
 				mode = playback.Transcode
 			}
-			id, err := m.Begin(ctx, Owner{}, src, playback.Plan{Mode: mode, AudioIdx: 1, Video: c.v, Audio: playback.Encode}, 0)
+			id, err := m.Begin(ctx, Owner{}, src, playback.Plan{Mode: mode, AudioIdx: 1, Video: c.v, Audio: playback.Encode, Segments: c.seg}, 0)
 			if err != nil {
 				t.Fatal(err)
 			}
 			s, _ := m.Get(id)
 			for _, n := range order(s.plan.count()) {
 				asked := time.Now()
-				got, want := startOf(t, s, segmentName(n)), s.plan.start(n)
+				got, want := startOf(t, s, segmentName(n, s.job.Plan)), s.plan.start(n)
 				t.Logf("segment %d ready in %v", n, time.Since(asked).Round(time.Millisecond))
 				if got < want-slack || got > want+slack {
 					t.Errorf("segment %d starts at %v, playlist says %v", n, got, want)
@@ -126,7 +133,7 @@ func TestSeekingStaysOnThePlannedTimeline(t *testing.T) {
 				t.Error("playlist must be complete")
 			}
 			// Left alone, ffmpeg stops a little past the player.
-			startOf(t, s, segmentName(0))
+			startOf(t, s, segmentName(0, s.job.Plan))
 			time.Sleep(2 * time.Second)
 			s.mu.Lock()
 			defer s.mu.Unlock()

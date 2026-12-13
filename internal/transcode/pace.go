@@ -50,14 +50,19 @@ func (s *Session) step() {
 func (s *Session) take(r *run, p piece) error {
 	if r.clock < 0 {
 		init := filepath.Join(r.dir, InitFile)
+		if isTS(s.job.Plan) { // MPEG-TS pieces carry their own headers
+			init = ""
+		}
 		at, err := s.origin(s.ctx, init, p.path, s.job.Video.Codec != "")
 		if err != nil {
 			return err
 		}
-		r.clock = max(at, 0)
+		r.clock = max(at-clockShift(s.job.Plan), 0)
 		if !s.hasInit {
-			if err := copyFile(filepath.Join(s.Dir, InitFile), init); err != nil {
-				return err
+			if init != "" {
+				if err := copyFile(filepath.Join(s.Dir, InitFile), init); err != nil {
+					return err
+				}
 			}
 			s.hasInit = true
 		}
@@ -82,7 +87,7 @@ func (s *Session) take(r *run, p piece) error {
 
 func (s *Session) finish(r *run) {
 	if len(r.held) > 0 {
-		size, err := join(filepath.Join(s.Dir, segmentName(r.next)), r.held)
+		size, err := join(filepath.Join(s.Dir, segmentName(r.next, s.job.Plan)), r.held, !isTS(s.job.Plan))
 		if err != nil {
 			slog.Warn("transcode segment", "session", s.ID, "err", err)
 		} else {

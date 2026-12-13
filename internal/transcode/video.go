@@ -23,8 +23,8 @@ func videoArgs(j Job) ([]string, error) {
 		return []string{"-vn"}, nil
 	case playback.Copy:
 		args := []string{"-map", "0:" + strconv.Itoa(j.Video.Index), "-c:v", "copy"}
-		if j.Video.Codec == "hevc" {
-			args = append(args, "-tag:v", "hvc1") // what Apple and browsers expect
+		if j.Video.Codec == "hevc" && !isTS(j.Plan) {
+			args = append(args, "-tag:v", "hvc1") // what Apple and browsers expect in MP4
 		}
 		return args, nil
 	case playback.Encode:

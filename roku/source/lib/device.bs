@@ -32,9 +32,11 @@ namespace Device
             profiles.push({ container: file[0], video: [], audio: file[1] })
         end for
 
+        ' Roku plays HLS with sound from MPEG-TS segments (ADR 0072).
         return {
             profiles: profiles
             limits: limits
+            hlsSegments: "mpegts"
         }
     end function
 

@@ -16,7 +16,7 @@ import (
 // ErrBadName is returned for a file name a session doesn't serve.
 var ErrBadName = errors.New("transcode: not a session file")
 
-var fileName = regexp.MustCompile(`^(index\.m3u8|init\.mp4|seg\d{5}\.m4s)$`)
+var fileName = regexp.MustCompile(`^(index\.m3u8|init\.mp4|seg\d{5}\.(m4s|ts))$`)
 
 // Session is one playback: its planned segments, those on disk, and the
 // ffmpeg run (if any) that is making more.
@@ -51,7 +51,7 @@ func newSession(ctx context.Context, id, dir string, j Job, plan layout, m *Mana
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, Playlist), []byte(plan.playlist()), 0o640); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, Playlist), []byte(plan.playlist(j.Plan)), 0o640); err != nil {
 		return nil, err
 	}
 	return &Session{
@@ -121,7 +121,7 @@ func (s *Session) park() {
 }
 
 func (s *Session) drop(i int) {
-	_ = os.Remove(filepath.Join(s.Dir, segmentName(i)))
+	_ = os.Remove(filepath.Join(s.Dir, segmentName(i, s.job.Plan)))
 	delete(s.have, i)
 }
 

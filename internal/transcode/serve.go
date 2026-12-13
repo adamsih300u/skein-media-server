@@ -73,6 +73,8 @@ func contentType(name string) string {
 		return "application/vnd.apple.mpegurl"
 	case ".m4s":
 		return "video/iso.segment"
+	case ".ts":
+		return "video/mp2t"
 	default:
 		return "video/mp4"
 	}
