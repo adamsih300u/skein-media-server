@@ -6,11 +6,11 @@ import (
 	"github.com/adamsih300u/skein/internal/playback"
 )
 
-// Encoded audio is stereo or 5.1, at 64 kbit/s per channel.
+// Encoded audio is mono or stereo, at 96 kbit/s per channel (192k stereo).
+// Roku plays no sound from 5.1 AAC in HLS; stereo plays everywhere.
 const (
-	maxChannels  = 6
 	stereo       = 2
-	bitratePerCh = 64
+	bitratePerCh = 96
 )
 
 func audioArgs(j Job) ([]string, error) {
@@ -35,15 +35,11 @@ func audioArgs(j Job) ([]string, error) {
 	return nil, unknown("audio", j.Plan.Audio)
 }
 
-// outChannels keeps mono and stereo, and maps anything larger (or unknown
-// as stereo) to 5.1.
+// outChannels keeps mono and stereo, and mixes anything larger (or unknown)
+// down to stereo.
 func outChannels(in int) int {
-	switch {
-	case in <= 0:
+	if in <= 0 || in > stereo {
 		return stereo
-	case in <= stereo:
-		return in
-	default:
-		return maxChannels
 	}
+	return in
 }

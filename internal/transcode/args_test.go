@@ -75,7 +75,7 @@ func TestArgsCopyExactlyWhenPlanned(t *testing.T) {
 func TestArgsDetails(t *testing.T) {
 	args, _ := Args(job(playback.Copy, playback.Encode, hevc, eac3))
 	for _, kv := range [][2]string{
-		{"-tag:v", "hvc1"}, {"-ac", "6"}, {"-b:a", "384k"}, {"-hls_segment_type", "fmp4"},
+		{"-tag:v", "hvc1"}, {"-ac", "2"}, {"-b:a", "192k"}, {"-hls_segment_type", "fmp4"},
 	} {
 		if !has(args, kv[0], kv[1]) {
 			t.Errorf("missing %s %s in %v", kv[0], kv[1], args)
@@ -83,7 +83,7 @@ func TestArgsDetails(t *testing.T) {
 	}
 	stereo := media.Stream{Index: 1, Type: media.Audio, Codec: "eac3", Channels: 2}
 	args, _ = Args(job(playback.Copy, playback.Encode, h264, stereo))
-	if !has(args, "-b:a", "128k") {
+	if !has(args, "-b:a", "192k") {
 		t.Errorf("stereo bitrate: %v", args)
 	}
 	if slices.Contains(args, "-tag:v") {

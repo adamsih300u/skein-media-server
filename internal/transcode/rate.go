@@ -4,18 +4,11 @@ import "strconv"
 
 // Keeping a conversion under a bitrate limit (ADR 0013).
 
-const (
-	surroundFloor = 4_000_000 // below this limit, audio is stereo
-	videoFloor    = 400_000
-)
+const videoFloor = 400_000
 
-// audioChannels is how many channels encoded audio gets under limit.
-func audioChannels(in int, limit int64) int {
-	if limit > 0 && limit < surroundFloor {
-		return min(outChannels(in), stereo)
-	}
-	return outChannels(in)
-}
+// audioChannels is how many channels encoded audio gets. The limit no longer
+// matters: encoded audio is never wider than stereo.
+func audioChannels(in int, _ int64) int { return outChannels(in) }
 
 // videoBudget is the bits per second left for video: the limit less the
 // audio and a twentieth for the container. 0 for no limit.

@@ -20,11 +20,11 @@ func TestArgsUnderLimit(t *testing.T) {
 		}
 		return strings.Join(slices.Clone(args), " ")
 	}
-	if got := job(0); strings.Contains(got, "-maxrate") || !strings.Contains(got, "min(ih,1080)") || !strings.Contains(got, "-ac 6") {
+	if got := job(0); strings.Contains(got, "-maxrate") || !strings.Contains(got, "min(ih,1080)") || !strings.Contains(got, "-ac 2") {
 		t.Errorf("no limit: %s", got)
 	}
 	got := job(2_000_000)
-	for _, want := range []string{"-maxrate 1772k", "-bufsize 3544k", "min(ih,720)", "-ac 2", "-b:a 128k"} {
+	for _, want := range []string{"-maxrate 1708k", "-bufsize 3416k", "min(ih,720)", "-ac 2", "-b:a 192k"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("2 Mbps: missing %q in %s", want, got)
 		}
