@@ -15,7 +15,7 @@ sub init()
     colors = Theme.colors()
     m.top.findNode("line").color = colors.muted
     m.top.findNode("series").color = colors.muted
-    Backdrop.addFade(m.top.findNode("fade"), 300, 1080, 8)
+    Backdrop.addFade(m.top.findNode("fade"), 300, 1080, 78)
     m.status = m.top.findNode("status")
     m.status.color = colors.muted
     m.menu = m.top.findNode("menu")

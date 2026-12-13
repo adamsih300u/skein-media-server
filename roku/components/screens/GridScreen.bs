@@ -9,6 +9,7 @@ sub init()
     m.folders = 0
     m.person = invalid
     m.loading = false
+    m.lastFocus = 0
     ' Same four orders as the web library page. Options (*) steps through them.
     m.sorts = [
         { label: "Name", sort: "name", desc: false },
@@ -104,14 +105,25 @@ sub append(nodes as object)
     if nodes.count() = 0 then return
     first = m.grid.content = invalid
     if first then m.grid.content = CreateObject("roSGNode", "ContentNode")
+    keep = m.lastFocus
     m.grid.content.appendChildren(nodes)
     if first and m.top.visible then m.grid.setFocus(true)
+    if not first and keep > 0 then m.grid.jumpToItem = keep
 end sub
 
 sub onFocused()
-    if m.loading or m.grid.content = invalid then return
+    if m.grid.content = invalid then return
+    at = m.grid.itemFocused
+    ' Adding a page can reset focus to the first tile. A held key moves a few
+    ' tiles at a time, so a drop to the top from deep in the list is that reset.
+    if at = 0 and m.lastFocus > 40
+        m.grid.jumpToItem = m.lastFocus
+        return
+    end if
+    m.lastFocus = at
+    if m.loading then return
     count = m.grid.content.getChildCount() - m.folders
-    if count < m.total and m.grid.itemFocused >= m.grid.content.getChildCount() - 21 then load(count)
+    if count < m.total and at >= m.grid.content.getChildCount() - 70 then load(count)
 end sub
 
 sub onSelected()
@@ -163,6 +175,7 @@ sub nextSort()
     m.sortIndex = (m.sortIndex + 1) mod m.sorts.count()
     showSort()
     m.total = 0
+    m.lastFocus = 0
     m.grid.content = invalid
     m.status.text = "Loading..."
     load(0)
