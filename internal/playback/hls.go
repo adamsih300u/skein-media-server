@@ -6,10 +6,11 @@ import (
 )
 
 // Codecs HLS can carry when copied. HEVC needs fMP4 segments, which the
-// transcoder always uses, so one list covers every client.
+// transcoder always uses, so one list covers every client. AC-3 is absent:
+// a Roku reports it as decodable, then plays an fMP4 HLS copy without sound.
 var (
 	hlsVideo = []string{"h264", "hevc"}
-	hlsAudio = []string{"aac", "mp3", "ac3"}
+	hlsAudio = []string{"aac", "mp3"}
 )
 
 // hlsFit downgrades copied streams HLS can't carry to encode, with a reason.

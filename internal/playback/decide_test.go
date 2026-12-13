@@ -83,6 +83,23 @@ func TestDecideAviAudio(t *testing.T) {
 	}
 }
 
+// A client that decodes AC-3 still gets it as AAC when the file is repackaged
+// into HLS, because a Roku plays an AC-3 copy in fMP4 HLS without sound.
+func TestDecideHLSAudioIsEncodedForAC3(t *testing.T) {
+	roku := Caps{Profiles: []Profile{
+		{Container: "matroska", Video: []string{"h264"}, Audio: []string{"aac", "ac3"}},
+	}}
+	src := Source{Container: "mkv", Streams: media.Streams{vid("vc1"), aud(1, "ac3", true)}}
+	got := Decide(src, roku)
+	if got.Mode != Transcode || got.Audio != Encode {
+		t.Fatalf("mode = %s, audio = %v (%v), want transcode with encoded audio", got.Mode, got.Audio, got.Reasons)
+	}
+	direct := Decide(Source{Container: "mkv", Streams: media.Streams{vid("h264"), aud(1, "ac3", true)}}, roku)
+	if direct.Mode != Direct || direct.Audio != Copy {
+		t.Fatalf("direct play changed: mode = %s, audio = %v", direct.Mode, direct.Audio)
+	}
+}
+
 func TestFamily(t *testing.T) {
 	for in, want := range map[string]string{"MKV": "matroska", ".mov": "mp4", "m2ts": "mpegts", "webm": "webm"} {
 		if got := Family(in); got != want {
