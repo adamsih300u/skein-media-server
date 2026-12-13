@@ -1885,6 +1885,20 @@ type LanguageTitleChange struct {
 // LanguageTitleChangeAction defines model for LanguageTitleChange.Action.
 type LanguageTitleChangeAction string
 
+// LetterEntry defines model for LetterEntry.
+type LetterEntry struct {
+	Letter string `json:"letter"`
+
+	// Offset Position of the first title with this letter in the name-ordered list
+	Offset int `json:"offset"`
+}
+
+// LetterIndex defines model for LetterIndex.
+type LetterIndex struct {
+	// Letters One entry per first letter that has titles, in list order.
+	Letters []LetterEntry `json:"letters"`
+}
+
 // Library defines model for Library.
 type Library struct {
 	Art *ArtStatus `json:"art,omitempty"`
@@ -3588,6 +3602,15 @@ type LatestItemsParams struct {
 	Limit         *int  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ItemLettersParams defines parameters for ItemLetters.
+type ItemLettersParams struct {
+	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
+	PersonId  *openapi_types.UUID `form:"personId,omitempty" json:"personId,omitempty"`
+	Kinds     *[]ItemKind         `form:"kinds,omitempty" json:"kinds,omitempty"`
+	Played    *bool               `form:"played,omitempty" json:"played,omitempty"`
+	Favorite  *bool               `form:"favorite,omitempty" json:"favorite,omitempty"`
+}
+
 // NextUpItemsParams defines parameters for NextUpItems.
 type NextUpItemsParams struct {
 	// SeriesId Only this show
@@ -4044,6 +4067,9 @@ type ServerInterface interface {
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(w http.ResponseWriter, r *http.Request, params LatestItemsParams)
+	// ItemLetters Where each first letter starts in the name-ordered list
+	// (GET /items/letters)
+	ItemLetters(w http.ResponseWriter, r *http.Request, params ItemLettersParams)
 	// NextUpItems The next episode of each show you are watching
 	// (GET /items/next-up)
 	NextUpItems(w http.ResponseWriter, r *http.Request, params NextUpItemsParams)
@@ -5406,6 +5432,91 @@ func (siw *ServerInterfaceWrapper) LatestItems(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.LatestItems(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ItemLetters operation middleware
+func (siw *ServerInterfaceWrapper) ItemLetters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ItemLettersParams
+
+	// ------------- Optional query parameter "libraryId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "libraryId", r.URL.Query(), &params.LibraryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "libraryId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "personId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "personId", r.URL.Query(), &params.PersonId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "personId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "personId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kinds" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "kinds", r.URL.Query(), &params.Kinds, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kinds"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kinds", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "played" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "played", r.URL.Query(), &params.Played, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "played"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "played", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "favorite" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "favorite", r.URL.Query(), &params.Favorite, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "favorite"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "favorite", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ItemLetters(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9676,6 +9787,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/livetv/channels", wrapper.ListLiveChannels)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/livetv/channels/{id}", wrapper.UpdateLiveChannel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/letters", wrapper.ItemLetters)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/resume", wrapper.ResumeItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/next-up", wrapper.NextUpItems)
@@ -11522,6 +11634,42 @@ func (response LatestItems200JSONResponse) VisitLatestItemsResponse(w http.Respo
 type LatestItems401JSONResponse struct{ ErrorJSONResponse }
 
 func (response LatestItems401JSONResponse) VisitLatestItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ItemLettersRequestObject struct {
+	Params ItemLettersParams
+}
+
+type ItemLettersResponseObject interface {
+	VisitItemLettersResponse(w http.ResponseWriter) error
+}
+
+type ItemLetters200JSONResponse LetterIndex
+
+func (response ItemLetters200JSONResponse) VisitItemLettersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ItemLetters401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ItemLetters401JSONResponse) VisitItemLettersResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
@@ -20063,6 +20211,9 @@ type StrictServerInterface interface {
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(ctx context.Context, request LatestItemsRequestObject) (LatestItemsResponseObject, error)
+	// ItemLetters Where each first letter starts in the name-ordered list
+	// (GET /items/letters)
+	ItemLetters(ctx context.Context, request ItemLettersRequestObject) (ItemLettersResponseObject, error)
 	// NextUpItems The next episode of each show you are watching
 	// (GET /items/next-up)
 	NextUpItems(ctx context.Context, request NextUpItemsRequestObject) (NextUpItemsResponseObject, error)
@@ -21518,6 +21669,32 @@ func (sh *strictHandler) LatestItems(w http.ResponseWriter, r *http.Request, par
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(LatestItemsResponseObject); ok {
 		if err := validResponse.VisitLatestItemsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ItemLetters operation middleware
+func (sh *strictHandler) ItemLetters(w http.ResponseWriter, r *http.Request, params ItemLettersParams) {
+	var request ItemLettersRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ItemLetters(ctx, request.(ItemLettersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ItemLetters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ItemLettersResponseObject); ok {
+		if err := validResponse.VisitItemLettersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

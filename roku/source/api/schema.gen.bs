@@ -187,6 +187,13 @@ namespace Api
         filtered = "filtered"
         notFiltered = "notFiltered"
     end enum
+    interface LetterEntry
+        letter as string
+        offset as integer
+    end interface
+    interface LetterIndex
+        letters as LetterEntry[]
+    end interface
     interface Library
         imageTag as string
         id as string
@@ -599,6 +606,9 @@ namespace Api
     end function
     function listItems() as Route
         return { method: "GET", path: "/api/v1/items" }
+    end function
+    function itemLetters() as Route
+        return { method: "GET", path: "/api/v1/items/letters" }
     end function
     function latestItems() as Route
         return { method: "GET", path: "/api/v1/items/latest" }

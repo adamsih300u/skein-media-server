@@ -1055,6 +1055,30 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ItemPage" }
         "401": { $ref: "#/components/responses/Error" }
+  /items/letters:
+    get:
+      operationId: itemLetters
+      summary: Where each first letter starts in the name-ordered list
+      description: Takes the filters of listItems. The offsets match listItems with sort=name.
+      parameters:
+        - { name: libraryId, in: query, schema: { type: string, format: uuid } }
+        - { name: personId, in: query, schema: { type: string, format: uuid } }
+        - name: kinds
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { $ref: "#/components/schemas/ItemKind" }
+        - { name: played, in: query, schema: { type: boolean } }
+        - { name: favorite, in: query, schema: { type: boolean } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LetterIndex" }
+        "401": { $ref: "#/components/responses/Error" }
   /items/latest:
     get:
       operationId: latestItems
@@ -4279,6 +4303,20 @@ components:
         writable: { type: boolean }
         reason: { type: string, description: Why the files cannot be changed; empty when writable }
         job: { $ref: "#/components/schemas/MusicTagJob" }
+    LetterIndex:
+      type: object
+      required: [letters]
+      properties:
+        letters:
+          type: array
+          description: One entry per first letter that has titles, in list order. # holds names that start with a digit or symbol.
+          items: { $ref: "#/components/schemas/LetterEntry" }
+    LetterEntry:
+      type: object
+      required: [letter, offset]
+      properties:
+        letter: { type: string, minLength: 1, maxLength: 1 }
+        offset: { type: integer, minimum: 0, description: Position of the first title with this letter in the name-ordered list }
     ItemPage:
       type: object
       required: [items, total]

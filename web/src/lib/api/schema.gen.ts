@@ -936,6 +936,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/letters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where each first letter starts in the name-ordered list
+         * @description Takes the filters of listItems. The offsets match listItems with sort=name.
+         */
+        get: operations["itemLetters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/latest": {
         parameters: {
             query?: never;
@@ -3953,6 +3973,15 @@ export interface components {
             reason: string;
             job?: components["schemas"]["MusicTagJob"];
         };
+        LetterIndex: {
+            /** @description One entry per first letter that has titles, in list order. */
+            letters: components["schemas"]["LetterEntry"][];
+        };
+        LetterEntry: {
+            letter: string;
+            /** @description Position of the first title with this letter in the name-ordered list */
+            offset: number;
+        };
         ItemPage: {
             items: components["schemas"]["Item"][];
             total: number;
@@ -6511,6 +6540,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemPage"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    itemLetters: {
+        parameters: {
+            query?: {
+                libraryId?: string;
+                personId?: string;
+                kinds?: components["schemas"]["ItemKind"][];
+                played?: boolean;
+                favorite?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterIndex"];
                 };
             };
             401: components["responses"]["Error"];
