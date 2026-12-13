@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import type { Library, SortField } from "../lib/api/client";
-  import { listItems, listLibraries } from "../lib/api/endpoints";
+  import type { LetterEntry, Library, SortField } from "../lib/api/client";
+  import { itemLetters, listItems, listLibraries } from "../lib/api/endpoints";
+  import LetterRail from "../lib/components/LetterRail.svelte";
   import AudiobookLibrary from "../lib/components/AudiobookLibrary.svelte";
   import MusicLibrary from "../lib/components/MusicLibrary.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
@@ -41,6 +42,25 @@
   });
   $effect(() => {
     if (fresh > 0 && (total ?? 0) < 120) reload();
+  });
+
+  // Movies and TV shows in Name order get an A to Z rail (GET /items/letters).
+  let grid = $state<ReturnType<typeof PosterGrid>>();
+  let letters = $state<LetterEntry[]>([]);
+  const railed = $derived(sort === "name" && (library?.kind === "movies" || library?.kind === "shows"));
+  $effect(() => {
+    void version;
+    if (!railed) {
+      letters = [];
+      return;
+    }
+    let live = true;
+    itemLetters({ libraryId: id })
+      .then((l) => live && (letters = l))
+      .catch(() => live && (letters = []));
+    return () => {
+      live = false;
+    };
   });
 
   const sorts: { value: SortField; label: string; desc: boolean }[] = [
@@ -84,7 +104,12 @@
       </select>
     </label>
   </header>
-  <PosterGrid {load} empty="This library is empty. If a scan is running, items will appear shortly." />
+  <div class="body">
+    <div class="fill">
+      <PosterGrid bind:this={grid} {load} empty="This library is empty. If a scan is running, items will appear shortly." />
+    </div>
+    {#if letters.length > 1}<LetterRail {letters} onjump={(o) => void grid?.jumpTo(o)} />{/if}
+  </div>
 </main>
 {/if}
 
@@ -101,6 +126,14 @@
   h1 {
     margin: 0;
     font-size: 1.5rem;
+  }
+  .body {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .fill {
+    flex: 1;
+    min-width: 0;
   }
   .count {
     color: var(--muted);

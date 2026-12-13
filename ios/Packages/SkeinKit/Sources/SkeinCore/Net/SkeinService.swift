@@ -139,6 +139,16 @@ public struct SkeinService: Sendable {
         }
     }
 
+    /// Where each first letter starts in the list `items` gives in title order.
+    public func letters(libraryID: String, kinds: [ItemKind]) async throws -> [LetterEntry] {
+        try await call {
+            switch try await client.itemLetters(query: .init(libraryId: libraryID, kinds: kinds)) {
+            case .ok(let ok): return try ok.body.json.letters
+            default: throw SkeinError.server("The letter index did not load. Scroll the list instead.")
+            }
+        }
+    }
+
     /// What is inside a series, season, artist, album, author or book, in order.
     public func children(parentID: String, offset: Int = 0, limit: Int = 200) async throws -> ItemPage {
         try await call {

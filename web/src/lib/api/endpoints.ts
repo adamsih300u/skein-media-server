@@ -23,6 +23,8 @@ import {
   type LibraryOptionsPatch,
   type LatestItemsQuery,
   type ListItemsQuery,
+  type LetterEntry,
+  type LetterIndexQuery,
   type Account,
   type Bookmark,
   type Chapter,
@@ -128,6 +130,10 @@ export const refreshLibraryArt = async (id: string, force: boolean): Promise<voi
 
 export const listItems = async (query: ListItemsQuery): Promise<ItemPage> =>
   unwrap(await api.GET("/items", { params: { query } }));
+
+/** Where each first letter starts in the list that listItems gives with sort=name. */
+export const itemLetters = async (query: LetterIndexQuery): Promise<LetterEntry[]> =>
+  (await unwrap(await api.GET("/items/letters", { params: { query } }))).letters;
 
 /** Recently added, with several new episodes of a show folded into one tile. */
 export const latestItems = async (query: LatestItemsQuery = {}): Promise<ItemPage> =>

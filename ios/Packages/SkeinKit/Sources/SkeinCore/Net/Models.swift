@@ -9,6 +9,7 @@ public typealias Session = Components.Schemas.Session
 public typealias Library = Components.Schemas.Library
 public typealias Item = Components.Schemas.Item
 public typealias ItemPage = Components.Schemas.ItemPage
+public typealias LetterEntry = Components.Schemas.LetterEntry
 public typealias ItemDetail = Components.Schemas.ItemDetail
 public typealias Markers = Components.Schemas.Markers
 public typealias MarkerSpan = Components.Schemas.MarkerSpan
