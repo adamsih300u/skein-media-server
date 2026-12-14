@@ -32,6 +32,9 @@ type Reply struct {
 	ResultSize int64         `json:"resultSize,omitempty"`
 	DurationMs int64         `json:"durationMs,omitempty"`
 	Streams    media.Streams `json:"streams,omitempty"` // what the result holds
+	Encoder    string        `json:"encoder,omitempty"` // the FFmpeg encoder that made it
+	Quality    int           `json:"quality,omitempty"` // the CRF or QP it encoded at
+	Score      float64       `json:"score,omitempty"`   // the VMAF the search measured at that quality
 }
 
 // Engine converts files.

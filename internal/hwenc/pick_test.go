@@ -20,3 +20,15 @@ func TestPickTakesFirstReadyHardwareEncoder(t *testing.T) {
 		t.Errorf("other codec: Pick = %q", got)
 	}
 }
+
+func TestReadyListsOnlyWorkingHardware(t *testing.T) {
+	rep := Report{Codecs: []CodecReport{{Codec: "hevc", Encoders: []Result{
+		{Encoder: Encoder{Name: "libx265", Family: Software}, Status: Builtin},
+		{Encoder: Encoder{Name: "hevc_vaapi", Family: VAAPI}, Status: Ready},
+		{Encoder: Encoder{Name: "hevc_rkmpp", Family: Rockchip}, Status: Failed},
+	}}}}
+	got := rep.Ready()
+	if len(got) != 1 || got[0] != "hevc_vaapi" {
+		t.Fatalf("got %v", got)
+	}
+}

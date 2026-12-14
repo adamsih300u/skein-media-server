@@ -181,3 +181,16 @@ func devices(fams map[Family]bool) []Device {
 	}
 	return devs
 }
+
+// Ready names every hardware encoder whose test encode worked.
+func (r Report) Ready() []string {
+	var names []string
+	for _, c := range r.Codecs {
+		for _, e := range c.Encoders {
+			if e.Hardware() && e.Status == Ready {
+				names = append(names, e.Name)
+			}
+		}
+	}
+	return names
+}

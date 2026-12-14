@@ -34,7 +34,7 @@ func TestMatches(t *testing.T) {
 
 func TestArgsMapByIndexAndCopyTheCover(t *testing.T) {
 	p := Profile{Mode: CRF, Codec: H265, CRF: 22, Languages: []string{"eng"}, Output: Replace}
-	got := Args(p, "in.mp4", "out.mkv", sample, "libx265", 22)
+	got := Args(p, "in.mp4", "out.mkv", sample, SoftwareEncoder(H265), 22)
 	for _, want := range [][]string{
 		{"-map", "0:0"}, {"-map", "0:1"}, {"-map", "0:3"}, {"-map", "0:4"},
 		{"-c:v:0", "libx265"}, {"-c:s:0", "srt"}, {"-crf", "22"},

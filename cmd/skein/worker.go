@@ -75,7 +75,7 @@ func runWorker(ctx context.Context, cfg config.Config) error {
 		Handler: cluster.Handler(tc, tc, cluster.Engines{
 			Speech: speech, Probe: probe.Local{Bin: cfg.FFprobe},
 			Markers: markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName},
-			Convert: convert.Local{FFmpeg: cfg.FFmpeg, Probe: probe.Local{Bin: cfg.FFprobe}, Node: cfg.ServerName},
+			Convert: convert.Local{FFmpeg: cfg.FFmpeg, Probe: probe.Local{Bin: cfg.FFprobe}, Node: cfg.ServerName, Hardware: readyHardware(enc)},
 		}, enc.Get, onConfig),
 	}.Run(ctx)
 	return nil

@@ -154,3 +154,60 @@ func TestVerifyCountsStreams(t *testing.T) {
 		t.Fatal("a missing audio stream must fail")
 	}
 }
+
+// scoringFFmpeg stands in for an encoder and for libvmaf. An encode writes its
+// quality number into the output; a score reads it back as 112 minus that
+// number; anything else is a copy.
+func scoringFFmpeg(t *testing.T) string {
+	t.Helper()
+	bin := filepath.Join(t.TempDir(), "ffmpeg")
+	script := `#!/bin/sh
+for a; do case "$a" in *libvmaf*) isscore=1;; esac; done
+prev=; q=; in=; first=
+for a; do
+  if [ "$prev" = -crf ] || [ "$prev" = -qp ]; then q=$a; fi
+  if [ "$prev" = -i ]; then in=$a; if [ -z "$first" ]; then first=$a; fi; fi
+  prev=$a; out=$a
+done
+if [ -n "$isscore" ]; then n=$(cat "$first"); echo "VMAF score: $((112 - n)).0" >&2; exit 0; fi
+if [ -n "$q" ]; then echo "$q" > "$out"; else cp "$in" "$out"; fi
+`
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return bin
+}
+
+func TestVMAFProfileSearchesAndEncodesAtTheFoundQuality(t *testing.T) {
+	dir, path := setup(t, "Title.2020.x264-GRP.mp4")
+	e := engine(t, srcStreams, 60_000)
+	e.FFmpeg = scoringFFmpeg(t)
+	p := Profile{Name: "q", Mode: VMAF, Codec: H265, VMAF: 95, Output: Replace}
+	rep, err := e.Convert(context.Background(), Request{Path: path, Profile: p})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Encoder != "libx265" || rep.Quality != 17 || rep.Score != 95 {
+		t.Fatalf("encoder=%s quality=%d score=%v, want libx265 17 95", rep.Encoder, rep.Quality, rep.Score)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "Title.2020.x265-GRP.mkv"))
+	if err != nil || strings.TrimSpace(string(got)) != "17" {
+		t.Fatalf("the result was encoded at %q (%v), want 17", got, err)
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, ".skein-convert-*")); len(left) != 0 {
+		t.Errorf("left behind: %v", left)
+	}
+}
+
+func TestVMAFProfileThatCannotMeetItsTargetLeavesTheOriginal(t *testing.T) {
+	dir, path := setup(t, "Title.2020.x264-GRP.mp4")
+	e := engine(t, srcStreams, 60_000)
+	e.FFmpeg = scoringFFmpeg(t)
+	p := Profile{Name: "q", Mode: VMAF, Codec: H265, VMAF: 99, Output: Replace}
+	if _, err := e.Convert(context.Background(), Request{Path: path, Profile: p}); err == nil {
+		t.Fatal("want an error")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Title.2020.x264-GRP.mp4")); err != nil {
+		t.Fatal("the original must stay")
+	}
+}

@@ -77,5 +77,6 @@
 | 0073 | The server draws images at fixed widths | Accepted |
 | 0074 | Admins queue files for conversion by profile | Accepted |
 | 0075 | Conversion extracts embedded subtitles | Proposed |
+| 0076 | A VMAF search picks the quality number | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

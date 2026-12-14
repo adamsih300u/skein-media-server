@@ -1,0 +1,79 @@
+package convert
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+
+	"github.com/adamsih300u/skein/internal/media"
+)
+
+// findQuality searches for the quality number that meets the profile's VMAF
+// target. It cuts samples beside the original, encodes them at each number
+// the search tries, and removes everything before it returns.
+func (l Local) findQuality(ctx context.Context, p Profile, path string, v media.Stream, srcMs int64, enc Encoder) (Found, error) {
+	if err := checkScorable(v); err != nil {
+		return Found{}, err
+	}
+	dir := filepath.Join(filepath.Dir(path), ".skein-convert-"+filepath.Base(path)+".samples")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return Found{}, fmt.Errorf("make the sample folder: %w", err)
+	}
+	defer os.RemoveAll(dir)
+
+	var refs []string
+	for i, s := range Samples(srcMs) {
+		ref := filepath.Join(dir, "ref"+strconv.Itoa(i)+".mkv")
+		if err := encode(ctx, l.FFmpeg, SampleArgs(path, ref, s, v), 0, nil); err != nil {
+			return Found{}, fmt.Errorf("cut a sample: %w", err)
+		}
+		refs = append(refs, ref)
+	}
+	// Each sample holds one video stream, at index 0.
+	one := v
+	one.Index = 0
+	sample := media.Streams{one}
+	threads := min(runtime.NumCPU(), 8)
+
+	score := func(ctx context.Context, q int) (float64, error) {
+		var sum float64
+		for i, ref := range refs {
+			got := filepath.Join(dir, "enc"+strconv.Itoa(i)+".mkv")
+			if err := encode(ctx, l.FFmpeg, Args(p, ref, got, sample, enc, q), 0, nil); err != nil {
+				return 0, err
+			}
+			s, err := l.vmaf(ctx, got, ref, v.Depth(), threads)
+			os.Remove(got)
+			if err != nil {
+				return 0, err
+			}
+			sum += s
+		}
+		return sum / float64(len(refs)), nil
+	}
+	found, err := Search(ctx, enc, p.VMAF, score)
+	for _, t := range found.Tried {
+		slog.Info("convert: vmaf try", "file", filepath.Base(path), "encoder", enc.Name, "quality", t.Quality, "score", t.Score)
+	}
+	return found, err
+}
+
+// vmaf scores one encode against its reference.
+func (l Local) vmaf(ctx context.Context, encoded, ref string, depth, threads int) (float64, error) {
+	cmd := exec.CommandContext(ctx, l.FFmpeg, ScoreArgs(encoded, ref, depth, threads)...)
+	var out bytes.Buffer
+	cmd.Stderr, cmd.Stdout = &out, &out
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return 0, ctx.Err()
+		}
+		return 0, fmt.Errorf("score a sample: %w", err)
+	}
+	return ParseScore(out.String())
+}

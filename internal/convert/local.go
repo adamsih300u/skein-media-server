@@ -2,8 +2,8 @@ package convert
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -14,16 +14,15 @@ import (
 // runLimit stops a hung mount from holding a machine for ever.
 const runLimit = 48 * time.Hour
 
-// defaultCRF is used when a profile encodes at a VMAF target; the search for
-// the right value is not built yet.
-const defaultCRF = 23
-
 // Local runs FFmpeg on this machine. It reads the file, writes the result
 // beside it under a temporary name, checks it, then puts it in place.
 type Local struct {
 	FFmpeg string
 	Probe  probe.Engine
 	Node   string // this machine's name, reported with each answer
+	// Hardware lists the hardware encoders whose test encode worked here. Nil
+	// means software only.
+	Hardware func(context.Context) []string
 }
 
 // Ready implements Engine.
@@ -35,9 +34,6 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	defer cancel()
 	if err := req.Profile.Validate(); err != nil {
 		return Reply{}, err
-	}
-	if req.Profile.Mode == VMAF {
-		return Reply{}, errors.New("a VMAF target is not supported yet: edit the profile to use CRF")
 	}
 	if req.Started != nil {
 		req.Started(l.Node)
@@ -62,7 +58,11 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	dir, base := filepath.Split(req.Path)
 	tmp := filepath.Join(dir, ".skein-convert-"+base+".part.mkv")
 	defer os.Remove(tmp)
-	args := Args(req.Profile, req.Path, tmp, src.Streams, SoftwareEncoder(req.Profile.Codec), crfOf(req.Profile))
+	enc, q, err := l.settle(ctx, req.Profile, req.Path, src, srcMs, &rep)
+	if err != nil {
+		return Reply{}, err
+	}
+	args := Args(req.Profile, req.Path, tmp, src.Streams, enc, q)
 	if err := encode(ctx, l.FFmpeg, args, srcMs, req.Progress); err != nil {
 		return Reply{}, err
 	}
@@ -89,9 +89,28 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	return rep, nil
 }
 
-func crfOf(p Profile) int {
-	if p.Mode == CRF {
-		return p.CRF
+// settle picks the encoder and the quality number for a file, and records
+// both on the reply. A CRF profile uses its own number; a VMAF profile
+// searches for one.
+func (l Local) settle(ctx context.Context, p Profile, path string, src probe.Result, srcMs int64, rep *Reply) (Encoder, int, error) {
+	v, _ := mainVideo(src.Streams)
+	var ready []string
+	if l.Hardware != nil {
+		ready = l.Hardware(ctx)
 	}
-	return defaultCRF
+	enc, why := Choose(p, v, ready)
+	if why != "" && enc.Name != "" && len(ready) > 0 {
+		slog.Info("convert: software encoder", "file", filepath.Base(path), "reason", why)
+	}
+	rep.Encoder = enc.Name
+	if p.Mode == CRF {
+		rep.Quality = p.CRF
+		return enc, p.CRF, nil
+	}
+	found, err := l.findQuality(ctx, p, path, v, srcMs, enc)
+	if err != nil {
+		return enc, 0, err
+	}
+	rep.Quality, rep.Score = found.Quality, found.Score
+	return enc, found.Quality, nil
 }
