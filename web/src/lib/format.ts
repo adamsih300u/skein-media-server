@@ -1,4 +1,4 @@
-import type { Item } from "./api/client";
+import type { Item, ItemDetail } from "./api/client";
 
 export function duration(ms: number | undefined): string {
   if (!ms) return "";
@@ -68,4 +68,14 @@ export function clock(ms: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+}
+
+/** The Details heading: one file shows its container and size, several show the file count and the total. */
+export function detailsSummary(item: Pick<ItemDetail, "container" | "sizeBytes" | "versions">): string {
+  const files = item.versions ?? [];
+  if (files.length > 1) {
+    const total = files.reduce((sum, f) => sum + (f.sizeBytes ?? 0), 0);
+    return ["Details", `${files.length} files`, bytes(total)].filter(Boolean).join(" · ");
+  }
+  return ["Details", item.container?.toUpperCase(), bytes(item.sizeBytes)].filter(Boolean).join(" · ");
 }

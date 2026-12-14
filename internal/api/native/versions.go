@@ -49,7 +49,7 @@ func versionsBody(files []catalog.File, admin bool) *[]apitypes.ItemVersion {
 	}
 	out := make([]apitypes.ItemVersion, len(files))
 	for i, f := range files {
-		v := apitypes.ItemVersion{Id: f.ID, Name: f.Label(), Lead: i == 0, SizeBytes: &f.SizeBytes}
+		v := apitypes.ItemVersion{Id: f.ID, Name: f.Label(), Lead: i == 0, SizeBytes: &f.SizeBytes, Streams: streamsBody(f.Streams)}
 		if f.Container != "" {
 			v.Container = &f.Container
 		}

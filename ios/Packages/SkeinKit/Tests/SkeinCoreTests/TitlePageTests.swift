@@ -29,8 +29,8 @@ final class TitlePageTests: XCTestCase {
         let detail = try decode(ItemDetail.self, """
         {"id":"a","libraryId":"b","kind":"episode","name":"Ep","dateAdded":"2026-01-01T00:00:00Z","streams":[],
          "versions":[
-          {"id":"11111111-1111-1111-1111-111111111111","name":"1080p h264","container":"mkv","sizeBytes":5368709120,"lead":true,"path":"/tv/a.mkv"},
-          {"id":"22222222-2222-2222-2222-222222222222","name":"1080p hevc","container":"mkv","sizeBytes":1395864371,"lead":false}]}
+          {"id":"11111111-1111-1111-1111-111111111111","name":"1080p h264","container":"mkv","sizeBytes":5368709120,"lead":true,"path":"/tv/a.mkv","streams":[]},
+          {"id":"22222222-2222-2222-2222-222222222222","name":"1080p hevc","container":"mkv","sizeBytes":1395864371,"lead":false,"streams":[]}]}
         """)
         let files = TitlePage(detail: detail).files
         XCTAssertEqual(files.map(\.name), ["1080p h264", "1080p hevc"])

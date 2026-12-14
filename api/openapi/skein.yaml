@@ -5142,7 +5142,7 @@ components:
               items: { $ref: "#/components/schemas/ItemVersion" }
     ItemVersion:
       type: object
-      required: [id, name, lead]
+      required: [id, name, lead, streams]
       properties:
         id: { type: string, format: uuid }
         name: { type: string, description: "Reads like 1080p hevc" }
@@ -5150,6 +5150,10 @@ components:
         sizeBytes: { type: integer, format: int64 }
         lead: { type: boolean, description: The file that holds watch state and edits }
         path: { type: string, description: Only shown to admins }
+        streams:
+          type: array
+          description: This file's own video, audio and subtitle streams
+          items: { $ref: "#/components/schemas/MediaStream" }
     ScannerClaim:
       type: object
       required: [jobId, library]

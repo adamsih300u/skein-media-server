@@ -191,6 +191,7 @@ namespace Api
         optional sizeBytes as longinteger
         lead as boolean
         optional path as string
+        streams as MediaStream[]
     end interface
     enum LanguageMark
         filtered = "filtered"

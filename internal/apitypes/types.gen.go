@@ -2184,6 +2184,9 @@ type ItemVersion struct {
 	// Path Only shown to admins
 	Path      *string `json:"path,omitempty"`
 	SizeBytes *int64  `json:"sizeBytes,omitempty"`
+
+	// Streams This file's own video, audio and subtitle streams
+	Streams []MediaStream `json:"streams"`
 }
 
 // LanguageAnalysis defines model for LanguageAnalysis.

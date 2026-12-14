@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ItemDetail } from "../api/client";
   import { bytes } from "../format";
+  import StreamTable from "./StreamTable.svelte";
 
   type Version = NonNullable<ItemDetail["versions"]>[number];
   interface Props {
@@ -18,6 +19,7 @@
         {[v.container?.toUpperCase(), v.sizeBytes ? bytes(v.sizeBytes) : "", v.lead ? "main file" : ""].filter(Boolean).join(" · ")}
       </span>
       {#if v.path}<code>{v.path}</code>{/if}
+      <StreamTable streams={v.streams} />
     </li>
   {/each}
 </ul>

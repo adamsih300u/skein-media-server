@@ -4793,6 +4793,8 @@ export interface components {
             lead: boolean;
             /** @description Only shown to admins */
             path?: string;
+            /** @description This file's own video, audio and subtitle streams */
+            streams: components["schemas"]["MediaStream"][];
         };
         ScannerClaim: {
             /** Format: int64 */

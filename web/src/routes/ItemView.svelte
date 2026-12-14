@@ -14,7 +14,7 @@
   import PosterGrid from "../lib/components/PosterGrid.svelte";
   import StreamTable from "../lib/components/StreamTable.svelte";
   import VersionList from "../lib/components/VersionList.svelte";
-  import { bytes, episodeCode } from "../lib/format";
+  import { detailsSummary, episodeCode } from "../lib/format";
   import { imageUrl } from "../lib/images";
   import { href, router } from "../lib/router.svelte";
 
@@ -118,10 +118,13 @@
     {#if item.metadata}<CastList cast={item.metadata.cast} />{/if}
     {#if playable}
       <details>
-        <summary>Details{item.container ? ` · ${item.container.toUpperCase()}` : ""}{item.sizeBytes ? ` · ${bytes(item.sizeBytes)}` : ""}</summary>
-        {#if item.versions}<VersionList versions={item.versions} />{/if}
-        <StreamTable streams={item.streams} />
-        {#if item.path}<p class="path"><code>{item.path}</code></p>{/if}
+        <summary>{detailsSummary(item)}</summary>
+        {#if item.versions}
+          <VersionList versions={item.versions} />
+        {:else}
+          <StreamTable streams={item.streams} />
+          {#if item.path}<p class="path"><code>{item.path}</code></p>{/if}
+        {/if}
       </details>
     {/if}
   {:else}
