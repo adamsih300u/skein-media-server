@@ -58,12 +58,16 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	dir, base := filepath.Split(req.Path)
 	tmp := filepath.Join(dir, ".skein-convert-"+base+".part.mkv")
 	defer os.Remove(tmp)
-	enc, q, err := l.settle(ctx, req.Profile, req.Path, src, srcMs, &rep)
+	enc, q, err := l.settle(ctx, req.Profile, req.Path, src, srcMs, &rep, req.Progress)
 	if err != nil {
 		return Reply{}, err
 	}
 	args := Args(req.Profile, req.Path, tmp, src.Streams, enc, q)
-	if err := encode(ctx, l.FFmpeg, args, srcMs, req.Progress); err != nil {
+	encProgress := req.Progress
+	if req.Profile.Mode == VMAF && encProgress != nil {
+		encProgress = func(f float64) { req.Progress(searchShare + f*(1-searchShare)) }
+	}
+	if err := encode(ctx, l.FFmpeg, args, srcMs, encProgress); err != nil {
 		return Reply{}, err
 	}
 	out, err := l.Probe.Probe(ctx, tmp)
@@ -92,7 +96,7 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 // settle picks the encoder and the quality number for a file, and records
 // both on the reply. A CRF profile uses its own number; a VMAF profile
 // searches for one.
-func (l Local) settle(ctx context.Context, p Profile, path string, src probe.Result, srcMs int64, rep *Reply) (Encoder, int, error) {
+func (l Local) settle(ctx context.Context, p Profile, path string, src probe.Result, srcMs int64, rep *Reply, progress func(float64)) (Encoder, int, error) {
 	v, _ := mainVideo(src.Streams)
 	var ready []string
 	if l.Hardware != nil {
@@ -107,7 +111,7 @@ func (l Local) settle(ctx context.Context, p Profile, path string, src probe.Res
 		rep.Quality = p.CRF
 		return enc, p.CRF, nil
 	}
-	found, err := l.findQuality(ctx, p, path, v, srcMs, enc)
+	found, err := l.findQuality(ctx, p, path, v, srcMs, enc, progress)
 	if err != nil {
 		return enc, 0, err
 	}

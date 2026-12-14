@@ -14,10 +14,14 @@ import (
 	"github.com/adamsih300u/skein/internal/media"
 )
 
+// searchShare is the part of a VMAF job's progress bar the quality search
+// fills. The full encode fills the rest.
+const searchShare = 0.2
+
 // findQuality searches for the quality number that meets the profile's VMAF
 // target. It cuts samples beside the original, encodes them at each number
 // the search tries, and removes everything before it returns.
-func (l Local) findQuality(ctx context.Context, p Profile, path string, v media.Stream, srcMs int64, enc Encoder) (Found, error) {
+func (l Local) findQuality(ctx context.Context, p Profile, path string, v media.Stream, srcMs int64, enc Encoder, progress func(float64)) (Found, error) {
 	if err := checkScorable(v); err != nil {
 		return Found{}, err
 	}
@@ -41,6 +45,7 @@ func (l Local) findQuality(ctx context.Context, p Profile, path string, v media.
 	sample := media.Streams{one}
 	threads := min(runtime.NumCPU(), 8)
 
+	var scored int
 	score := func(ctx context.Context, q int) (float64, error) {
 		var sum float64
 		for i, ref := range refs {
@@ -54,6 +59,11 @@ func (l Local) findQuality(ctx context.Context, p Profile, path string, v media.
 				return 0, err
 			}
 			sum += s
+			scored++
+			if progress != nil {
+				// The search reports up to searchShare, assuming the most tries.
+				progress(searchShare * min(float64(scored)/float64(maxTries*len(refs)), 1))
+			}
 		}
 		return sum / float64(len(refs)), nil
 	}
