@@ -25,6 +25,28 @@ final class TitlePageTests: XCTestCase {
         XCTAssertTrue(page.tile.opensPage)
     }
 
+    func testFilesListEveryVersionLeadFirst() throws {
+        let detail = try decode(ItemDetail.self, """
+        {"id":"a","libraryId":"b","kind":"episode","name":"Ep","dateAdded":"2026-01-01T00:00:00Z","streams":[],
+         "versions":[
+          {"id":"11111111-1111-1111-1111-111111111111","name":"1080p h264","container":"mkv","sizeBytes":5368709120,"lead":true,"path":"/tv/a.mkv"},
+          {"id":"22222222-2222-2222-2222-222222222222","name":"1080p hevc","container":"mkv","sizeBytes":1395864371,"lead":false}]}
+        """)
+        let files = TitlePage(detail: detail).files
+        XCTAssertEqual(files.map(\.name), ["1080p h264", "1080p hevc"])
+        XCTAssertEqual(files[0].facts, "MKV · 5 GB · main file")
+        XCTAssertEqual(files[1].facts, "MKV · 1.3 GB")
+        XCTAssertEqual(files[0].path, "/tv/a.mkv")
+        XCTAssertNil(files[1].path)
+    }
+
+    func testSingleFileHasNoFilesList() throws {
+        let detail = try decode(ItemDetail.self, """
+        {"id":"a","libraryId":"b","kind":"movie","name":"Film","dateAdded":"2026-01-01T00:00:00Z","streams":[]}
+        """)
+        XCTAssertTrue(TitlePage(detail: detail).files.isEmpty)
+    }
+
     func testExtrasKeepServerOrderAndStartFromTheBeginning() throws {
         let extras = try decode([Extra].self, """
         [{"id":"1","parentId":"p","kind":"trailer","heading":"Trailers","name":"One"},

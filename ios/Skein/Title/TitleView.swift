@@ -35,6 +35,7 @@ struct TitleView: View {
                 if tile.hasChildren { ChildList(parentID: tile.id, account: account) }
                 ExtrasSection(groups: extras)
                 if let cast = page.metadata?.cast { CastSection(cast: cast) }
+                FilesSection(files: page.files)
             } else if message == nil {
                 ProgressView().frame(maxWidth: .infinity)
             }

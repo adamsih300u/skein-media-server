@@ -11,6 +11,7 @@ public typealias Item = Components.Schemas.Item
 public typealias ItemPage = Components.Schemas.ItemPage
 public typealias LetterEntry = Components.Schemas.LetterEntry
 public typealias ItemDetail = Components.Schemas.ItemDetail
+public typealias ItemVersion = Components.Schemas.ItemVersion
 public typealias Markers = Components.Schemas.Markers
 public typealias MarkerSpan = Components.Schemas.MarkerSpan
 public typealias Trickplay = Components.Schemas.Trickplay

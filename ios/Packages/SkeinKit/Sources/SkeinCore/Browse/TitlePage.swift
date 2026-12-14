@@ -12,6 +12,8 @@ public struct TitlePage: Sendable {
     /// What is left to watch if started now; 0 for anything not playable.
     public let secondsLeft: Double
     public let backdropTag: String?
+    /// Every file of a movie or episode that has more than one; empty otherwise.
+    public let files: [FileRow]
 
     public var isPlayable: Bool { tile.kind == .movie || tile.kind == .episode }
 
@@ -20,6 +22,7 @@ public struct TitlePage: Sendable {
         let meta = detail.value2.metadata
         tile = Tile(item: item)
         metadata = meta
+        files = (detail.value2.versions ?? []).map(FileRow.init(version:))
         resumeSeconds = Double(item.userData?.positionMs ?? 0) / 1000
         let watchable = item.kind == .movie || item.kind == .episode
         secondsLeft = watchable ? max(Double(item.durationMs ?? 0) / 1000 - resumeSeconds, 0) : 0
