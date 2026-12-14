@@ -14,7 +14,7 @@ func TestStatusKeepsWhatIsNotSent(t *testing.T) {
 	f := seed(t)
 	ctx := context.Background()
 	q := dbq.New(f.pool)
-	if _, err := f.svc.Queue(ctx, uuid.MustParse(profile(t, f.svc).ID), []uuid.UUID{f.movie}); err != nil {
+	if _, _, err := f.svc.Queue(ctx, uuid.MustParse(profile(t, f.svc).ID), []uuid.UUID{f.movie}); err != nil {
 		t.Fatal(err)
 	}
 	job, err := q.ClaimConvertJob(ctx)
@@ -48,7 +48,7 @@ func TestLogKeepsTheLast200Lines(t *testing.T) {
 	f := seed(t)
 	ctx := context.Background()
 	q := dbq.New(f.pool)
-	if _, err := f.svc.Queue(ctx, uuid.MustParse(profile(t, f.svc).ID), []uuid.UUID{f.movie}); err != nil {
+	if _, _, err := f.svc.Queue(ctx, uuid.MustParse(profile(t, f.svc).ID), []uuid.UUID{f.movie}); err != nil {
 		t.Fatal(err)
 	}
 	job, err := q.ClaimConvertJob(ctx)

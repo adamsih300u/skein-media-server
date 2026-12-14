@@ -107,14 +107,14 @@ func (s *Server) QueueConversion(ctx context.Context, req apitypes.QueueConversi
 	if !isAdmin(ctx) {
 		return apitypes.QueueConversion403JSONResponse(errBody(adminOnly)), nil
 	}
-	n, err := s.Convert.Queue(ctx, req.Body.ProfileId, req.Body.ItemIds)
+	n, skipped, err := s.Convert.Queue(ctx, req.Body.ProfileId, req.Body.ItemIds)
 	if errors.Is(err, convertjobs.ErrNotFound) {
 		return apitypes.QueueConversion404JSONResponse(errBody(noProfile)), nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return apitypes.QueueConversion200JSONResponse{Queued: int(n)}, nil
+	return apitypes.QueueConversion200JSONResponse{Queued: int(n), Skipped: int(skipped)}, nil
 }
 
 // ClearConvertQueue drops finished jobs from the list.

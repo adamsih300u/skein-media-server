@@ -171,9 +171,9 @@ func (q *Queries) CountConvertJobs(ctx context.Context) ([]CountConvertJobsRow, 
 }
 
 const createConvertProfile = `-- name: CreateConvertProfile :one
-INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at
+INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs
 `
 
 type CreateConvertProfileParams struct {
@@ -185,6 +185,7 @@ type CreateConvertProfileParams struct {
 	Languages    []string
 	Output       string
 	SoftwareOnly bool
+	SourceCodecs []string
 }
 
 func (q *Queries) CreateConvertProfile(ctx context.Context, arg CreateConvertProfileParams) (ConvertProfile, error) {
@@ -197,6 +198,7 @@ func (q *Queries) CreateConvertProfile(ctx context.Context, arg CreateConvertPro
 		arg.Languages,
 		arg.Output,
 		arg.SoftwareOnly,
+		arg.SourceCodecs,
 	)
 	var i ConvertProfile
 	err := row.Scan(
@@ -210,6 +212,7 @@ func (q *Queries) CreateConvertProfile(ctx context.Context, arg CreateConvertPro
 		&i.Output,
 		&i.SoftwareOnly,
 		&i.CreatedAt,
+		&i.SourceCodecs,
 	)
 	return i, err
 }
@@ -289,7 +292,7 @@ func (q *Queries) GetConvertPaused(ctx context.Context) (bool, error) {
 }
 
 const getConvertProfile = `-- name: GetConvertProfile :one
-SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at FROM convert_profiles WHERE id = $1
+SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs FROM convert_profiles WHERE id = $1
 `
 
 func (q *Queries) GetConvertProfile(ctx context.Context, id uuid.UUID) (ConvertProfile, error) {
@@ -306,6 +309,7 @@ func (q *Queries) GetConvertProfile(ctx context.Context, id uuid.UUID) (ConvertP
 		&i.Output,
 		&i.SoftwareOnly,
 		&i.CreatedAt,
+		&i.SourceCodecs,
 	)
 	return i, err
 }
@@ -431,7 +435,7 @@ func (q *Queries) ListConvertJobs(ctx context.Context) ([]ListConvertJobsRow, er
 
 const listConvertProfiles = `-- name: ListConvertProfiles :many
 
-SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at FROM convert_profiles ORDER BY name
+SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs FROM convert_profiles ORDER BY name
 `
 
 // Conversion profiles and queue (ADR 0074). Run as the owning role.
@@ -455,6 +459,7 @@ func (q *Queries) ListConvertProfiles(ctx context.Context) ([]ConvertProfile, er
 			&i.Output,
 			&i.SoftwareOnly,
 			&i.CreatedAt,
+			&i.SourceCodecs,
 		); err != nil {
 			return nil, err
 		}
@@ -469,8 +474,10 @@ func (q *Queries) ListConvertProfiles(ctx context.Context) ([]ConvertProfile, er
 const queueConvertAuto = `-- name: QueueConvertAuto :execrows
 INSERT INTO convert_jobs (item_id, profile_id)
 SELECT i.id, a.profile_id FROM convert_auto a
+JOIN convert_profiles p ON p.id = a.profile_id
 JOIN items i ON i.series_id = a.series_id AND i.kind = 'episode' AND i.path IS NOT NULL
 WHERE i.date_added > a.since
+  AND (cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs))
   AND NOT EXISTS (SELECT 1 FROM convert_jobs j WHERE j.item_id = i.id)
 ORDER BY i.date_added
 ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING
@@ -486,13 +493,22 @@ func (q *Queries) QueueConvertAuto(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
-const queueConvertItems = `-- name: QueueConvertItems :execrows
-INSERT INTO convert_jobs (item_id, profile_id)
-SELECT i.id, $1 FROM items i
-WHERE i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
-  AND (i.id = ANY($2::uuid[]) OR i.parent_id = ANY($2::uuid[]) OR i.series_id = ANY($2::uuid[]))
-ORDER BY i.parent_index_number, i.index_number, i.sort_name
-ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING
+const queueConvertItems = `-- name: QueueConvertItems :one
+WITH eligible AS (
+    SELECT i.id, i.parent_index_number, i.index_number, i.sort_name,
+           (cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs)) AS wanted
+    FROM items i, convert_profiles p
+    WHERE p.id = $1 AND i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
+      AND (i.id = ANY($2::uuid[]) OR i.parent_id = ANY($2::uuid[]) OR i.series_id = ANY($2::uuid[]))
+), added AS (
+    INSERT INTO convert_jobs (item_id, profile_id)
+    SELECT id, $1 FROM eligible WHERE wanted
+    ORDER BY parent_index_number, index_number, sort_name
+    ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING
+    RETURNING 1
+)
+SELECT (SELECT count(*) FROM added)::bigint AS queued,
+       (SELECT count(*) FROM eligible WHERE NOT wanted)::bigint AS skipped
 `
 
 type QueueConvertItemsParams struct {
@@ -500,14 +516,20 @@ type QueueConvertItemsParams struct {
 	Ids       []uuid.UUID
 }
 
+type QueueConvertItemsRow struct {
+	Queued  int64
+	Skipped int64
+}
+
 // Every movie and episode under the given titles (a movie, a season, a show)
-// that has a file and no open job. A title already queued keeps its place.
-func (q *Queries) QueueConvertItems(ctx context.Context, arg QueueConvertItemsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, queueConvertItems, arg.ProfileID, arg.Ids)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+// that has a file and no open job. A title already queued keeps its place. A
+// file whose video codec is not in the profile's source list is skipped and
+// counted (ADR 0081).
+func (q *Queries) QueueConvertItems(ctx context.Context, arg QueueConvertItemsParams) (QueueConvertItemsRow, error) {
+	row := q.db.QueryRow(ctx, queueConvertItems, arg.ProfileID, arg.Ids)
+	var i QueueConvertItemsRow
+	err := row.Scan(&i.Queued, &i.Skipped)
+	return i, err
 }
 
 const releaseConvertJob = `-- name: ReleaseConvertJob :exec
@@ -630,8 +652,8 @@ func (q *Queries) SetConvertStatus(ctx context.Context, arg SetConvertStatusPara
 
 const updateConvertProfile = `-- name: UpdateConvertProfile :one
 UPDATE convert_profiles SET name = $1, mode = $2, codec = $3, crf = $4, vmaf = $5,
-    languages = $6, output = $7, software_only = $8
-WHERE id = $9 RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at
+    languages = $6, output = $7, software_only = $8, source_codecs = $9
+WHERE id = $10 RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs
 `
 
 type UpdateConvertProfileParams struct {
@@ -643,6 +665,7 @@ type UpdateConvertProfileParams struct {
 	Languages    []string
 	Output       string
 	SoftwareOnly bool
+	SourceCodecs []string
 	ID           uuid.UUID
 }
 
@@ -656,6 +679,7 @@ func (q *Queries) UpdateConvertProfile(ctx context.Context, arg UpdateConvertPro
 		arg.Languages,
 		arg.Output,
 		arg.SoftwareOnly,
+		arg.SourceCodecs,
 		arg.ID,
 	)
 	var i ConvertProfile
@@ -670,6 +694,7 @@ func (q *Queries) UpdateConvertProfile(ctx context.Context, arg UpdateConvertPro
 		&i.Output,
 		&i.SoftwareOnly,
 		&i.CreatedAt,
+		&i.SourceCodecs,
 	)
 	return i, err
 }

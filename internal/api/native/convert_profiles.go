@@ -13,11 +13,30 @@ import (
 func profileIn(b apitypes.ConvertProfileInput) convert.Profile {
 	p := convert.Profile{Name: b.Name, Mode: convert.VideoMode(b.Mode), Output: convert.Output(b.Output),
 		SoftwareOnly: deref(b.SoftwareOnly), CRF: deref(b.Crf), VMAF: float64(deref(b.Vmaf)),
-		Languages: deref(b.Languages)}
+		Languages: deref(b.Languages), SourceCodecs: sourceIn(b.SourceCodecs)}
 	if b.Codec != nil {
 		p.Codec = convert.Codec(*b.Codec)
 	}
 	return p
+}
+
+func sourceIn(in *[]apitypes.ConvertProfileInputSourceCodecs) []string {
+	if in == nil {
+		return nil
+	}
+	out := make([]string, len(*in))
+	for i, c := range *in {
+		out[i] = string(c)
+	}
+	return out
+}
+
+func sourceOut(in []string) []apitypes.ConvertProfileSourceCodecs {
+	out := make([]apitypes.ConvertProfileSourceCodecs, len(in))
+	for i, c := range in {
+		out[i] = apitypes.ConvertProfileSourceCodecs(c)
+	}
+	return out
 }
 
 func profileOut(p convert.Profile) apitypes.ConvertProfile {
@@ -29,6 +48,8 @@ func profileOut(p convert.Profile) apitypes.ConvertProfile {
 	out := apitypes.ConvertProfile{Id: id, Name: p.Name, Mode: apitypes.ConvertProfileMode(p.Mode),
 		Output: apitypes.ConvertProfileOutput(p.Output), Crf: &crf, Vmaf: &vmaf, Languages: &langs,
 		SoftwareOnly: &soft}
+	sc := sourceOut(p.SourceCodecs)
+	out.SourceCodecs = &sc
 	if p.Codec != "" {
 		codec := apitypes.ConvertProfileCodec(p.Codec)
 		out.Codec = &codec

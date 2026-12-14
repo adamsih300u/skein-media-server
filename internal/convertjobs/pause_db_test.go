@@ -16,7 +16,7 @@ func TestPauseHoldsClaims(t *testing.T) {
 	ctx := context.Background()
 	q := dbq.New(f.pool)
 	pid := uuid.MustParse(profile(t, f.svc).ID)
-	if _, err := f.svc.Queue(ctx, pid, []uuid.UUID{f.movie}); err != nil {
+	if _, _, err := f.svc.Queue(ctx, pid, []uuid.UUID{f.movie}); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.svc.SetPaused(ctx, true); err != nil {

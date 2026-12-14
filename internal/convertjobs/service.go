@@ -40,7 +40,7 @@ func toProfile(r dbq.ConvertProfile) convert.Profile {
 	return convert.Profile{
 		ID: r.ID.String(), Name: r.Name, Mode: convert.VideoMode(r.Mode), Codec: convert.Codec(r.Codec),
 		CRF: int(r.Crf), VMAF: r.Vmaf, Languages: r.Languages, Output: convert.Output(r.Output),
-		SoftwareOnly: r.SoftwareOnly,
+		SoftwareOnly: r.SoftwareOnly, SourceCodecs: r.SourceCodecs,
 	}
 }
 
@@ -71,6 +71,7 @@ func (s *Service) Create(ctx context.Context, p convert.Profile) (convert.Profil
 	r, err := s.q.CreateConvertProfile(ctx, dbq.CreateConvertProfileParams{
 		Name: p.Name, Mode: string(p.Mode), Codec: string(p.Codec), Crf: int32(p.CRF), Vmaf: p.VMAF,
 		Languages: languages(p), Output: string(p.Output), SoftwareOnly: p.SoftwareOnly,
+		SourceCodecs: sources(p),
 	})
 	return toProfile(r), mapErr(err)
 }
@@ -83,6 +84,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, p convert.Profile) (
 	r, err := s.q.UpdateConvertProfile(ctx, dbq.UpdateConvertProfileParams{
 		ID: id, Name: p.Name, Mode: string(p.Mode), Codec: string(p.Codec), Crf: int32(p.CRF), Vmaf: p.VMAF,
 		Languages: languages(p), Output: string(p.Output), SoftwareOnly: p.SoftwareOnly,
+		SourceCodecs: sources(p),
 	})
 	return toProfile(r), mapErr(err)
 }
@@ -101,6 +103,13 @@ func languages(p convert.Profile) []string {
 		return []string{}
 	}
 	return p.Languages
+}
+
+func sources(p convert.Profile) []string {
+	if p.SourceCodecs == nil {
+		return []string{}
+	}
+	return p.SourceCodecs
 }
 
 func mapErr(err error) error {

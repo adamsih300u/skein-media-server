@@ -9,12 +9,14 @@ import (
 )
 
 // Queue adds every movie and episode under ids (a movie, a season or a show)
-// to the profile's queue. It returns how many files were added.
-func (s *Service) Queue(ctx context.Context, profile uuid.UUID, ids []uuid.UUID) (int64, error) {
+// to the profile's queue. It returns how many files it added and how many it
+// skipped because their video codec is not in the profile's source list.
+func (s *Service) Queue(ctx context.Context, profile uuid.UUID, ids []uuid.UUID) (added, skipped int64, err error) {
 	if _, err := s.Profile(ctx, profile); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	return s.q.QueueConvertItems(ctx, dbq.QueueConvertItemsParams{ProfileID: profile, Ids: ids})
+	r, err := s.q.QueueConvertItems(ctx, dbq.QueueConvertItemsParams{ProfileID: profile, Ids: ids})
+	return r.Queued, r.Skipped, err
 }
 
 // Jobs lists the queue: running first, then waiting, then finished.

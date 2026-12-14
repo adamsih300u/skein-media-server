@@ -47,12 +47,18 @@ type Profile struct {
 	Languages    []string  `json:"languages,omitempty"` // empty keeps every audio and subtitle stream
 	Output       Output    `json:"output"`
 	SoftwareOnly bool      `json:"softwareOnly"`
+	// SourceCodecs limits conversion to files whose video codec is listed
+	// (ADR 0081). Empty converts any codec.
+	SourceCodecs []string `json:"sourceCodecs,omitempty"`
 }
 
 // Validate reports the first problem with p, worded for the admin.
 func (p Profile) Validate() error {
 	if strings.TrimSpace(p.Name) == "" {
 		return errors.New("the profile needs a name")
+	}
+	if err := validSources(p.SourceCodecs); err != nil {
+		return err
 	}
 	switch p.Output {
 	case Replace, KeepBoth:

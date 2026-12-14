@@ -253,6 +253,39 @@ func (e ConvertProfileOutput) Valid() bool {
 	}
 }
 
+// Defines values for ConvertProfileSourceCodecs.
+const (
+	ConvertProfileSourceCodecsAv1        ConvertProfileSourceCodecs = "av1"
+	ConvertProfileSourceCodecsH264       ConvertProfileSourceCodecs = "h264"
+	ConvertProfileSourceCodecsHevc       ConvertProfileSourceCodecs = "hevc"
+	ConvertProfileSourceCodecsMpeg2video ConvertProfileSourceCodecs = "mpeg2video"
+	ConvertProfileSourceCodecsMpeg4      ConvertProfileSourceCodecs = "mpeg4"
+	ConvertProfileSourceCodecsVc1        ConvertProfileSourceCodecs = "vc1"
+	ConvertProfileSourceCodecsVp9        ConvertProfileSourceCodecs = "vp9"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileSourceCodecs enum.
+func (e ConvertProfileSourceCodecs) Valid() bool {
+	switch e {
+	case ConvertProfileSourceCodecsAv1:
+		return true
+	case ConvertProfileSourceCodecsH264:
+		return true
+	case ConvertProfileSourceCodecsHevc:
+		return true
+	case ConvertProfileSourceCodecsMpeg2video:
+		return true
+	case ConvertProfileSourceCodecsMpeg4:
+		return true
+	case ConvertProfileSourceCodecsVc1:
+		return true
+	case ConvertProfileSourceCodecsVp9:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConvertProfileInputCodec.
 const (
 	ConvertProfileInputCodecAv1  ConvertProfileInputCodec = "av1"
@@ -307,6 +340,39 @@ func (e ConvertProfileInputOutput) Valid() bool {
 	case ConvertProfileInputOutputBoth:
 		return true
 	case ConvertProfileInputOutputReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileInputSourceCodecs.
+const (
+	ConvertProfileInputSourceCodecsAv1        ConvertProfileInputSourceCodecs = "av1"
+	ConvertProfileInputSourceCodecsH264       ConvertProfileInputSourceCodecs = "h264"
+	ConvertProfileInputSourceCodecsHevc       ConvertProfileInputSourceCodecs = "hevc"
+	ConvertProfileInputSourceCodecsMpeg2video ConvertProfileInputSourceCodecs = "mpeg2video"
+	ConvertProfileInputSourceCodecsMpeg4      ConvertProfileInputSourceCodecs = "mpeg4"
+	ConvertProfileInputSourceCodecsVc1        ConvertProfileInputSourceCodecs = "vc1"
+	ConvertProfileInputSourceCodecsVp9        ConvertProfileInputSourceCodecs = "vp9"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileInputSourceCodecs enum.
+func (e ConvertProfileInputSourceCodecs) Valid() bool {
+	switch e {
+	case ConvertProfileInputSourceCodecsAv1:
+		return true
+	case ConvertProfileInputSourceCodecsH264:
+		return true
+	case ConvertProfileInputSourceCodecsHevc:
+		return true
+	case ConvertProfileInputSourceCodecsMpeg2video:
+		return true
+	case ConvertProfileInputSourceCodecsMpeg4:
+		return true
+	case ConvertProfileInputSourceCodecsVc1:
+		return true
+	case ConvertProfileInputSourceCodecsVp9:
 		return true
 	default:
 		return false
@@ -1746,6 +1812,9 @@ type ConvertProfile struct {
 	Output       ConvertProfileOutput `json:"output"`
 	SoftwareOnly *bool                `json:"softwareOnly,omitempty"`
 
+	// SourceCodecs Convert only files whose video codec is listed. Empty converts any codec.
+	SourceCodecs *[]ConvertProfileSourceCodecs `json:"sourceCodecs,omitempty"`
+
 	// Vmaf Target score from 80 to 99; the lowest CRF that meets it is used
 	Vmaf *float32 `json:"vmaf,omitempty"`
 }
@@ -1758,6 +1827,9 @@ type ConvertProfileMode string
 
 // ConvertProfileOutput defines model for ConvertProfile.Output.
 type ConvertProfileOutput string
+
+// ConvertProfileSourceCodecs defines model for ConvertProfile.SourceCodecs.
+type ConvertProfileSourceCodecs string
 
 // ConvertProfileInput defines model for ConvertProfileInput.
 type ConvertProfileInput struct {
@@ -1774,6 +1846,9 @@ type ConvertProfileInput struct {
 	Output       ConvertProfileInputOutput `json:"output"`
 	SoftwareOnly *bool                     `json:"softwareOnly,omitempty"`
 
+	// SourceCodecs Convert only files whose video codec is listed. Empty converts any codec.
+	SourceCodecs *[]ConvertProfileInputSourceCodecs `json:"sourceCodecs,omitempty"`
+
 	// Vmaf Target score from 80 to 99; the lowest CRF that meets it is used
 	Vmaf *float32 `json:"vmaf,omitempty"`
 }
@@ -1786,6 +1861,9 @@ type ConvertProfileInputMode string
 
 // ConvertProfileInputOutput defines model for ConvertProfileInput.Output.
 type ConvertProfileInputOutput string
+
+// ConvertProfileInputSourceCodecs defines model for ConvertProfileInput.SourceCodecs.
+type ConvertProfileInputSourceCodecs string
 
 // ConvertQueue defines model for ConvertQueue.
 type ConvertQueue struct {
@@ -1810,6 +1888,9 @@ type ConvertQueueRequest struct {
 type ConvertQueued struct {
 	// Queued Files added by this request
 	Queued int `json:"queued"`
+
+	// Skipped Files left out because their video codec is not in the profile's source codecs
+	Skipped int `json:"skipped"`
 }
 
 // CreatedApiKey defines model for CreatedApiKey.

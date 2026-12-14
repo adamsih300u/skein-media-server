@@ -3456,6 +3456,10 @@ components:
           description: Audio and subtitle languages to keep. Empty keeps every stream.
         output: { type: string, enum: [replace, both] }
         softwareOnly: { type: boolean }
+        sourceCodecs:
+          type: array
+          items: { type: string, enum: [av1, hevc, vp9, h264, mpeg4, vc1, mpeg2video] }
+          description: Convert only files whose video codec is listed. Empty converts any codec.
     ConvertProfile:
       allOf:
         - { $ref: "#/components/schemas/ConvertProfileInput" }
@@ -3474,9 +3478,10 @@ components:
           items: { type: string, format: uuid }
     ConvertQueued:
       type: object
-      required: [queued]
+      required: [queued, skipped]
       properties:
         queued: { type: integer, description: Files added by this request }
+        skipped: { type: integer, description: Files left out because their video codec is not in the profile's source codecs }
     ConvertJob:
       type: object
       required: [id, itemId, profileId, profileName, state, progress, name, kind, sourceSize, resultSize]

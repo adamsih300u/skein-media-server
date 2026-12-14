@@ -3172,6 +3172,8 @@ export interface components {
             /** @enum {string} */
             output: "replace" | "both";
             softwareOnly?: boolean;
+            /** @description Convert only files whose video codec is listed. Empty converts any codec. */
+            sourceCodecs?: ("av1" | "hevc" | "vp9" | "h264" | "mpeg4" | "vc1" | "mpeg2video")[];
         };
         ConvertProfile: components["schemas"]["ConvertProfileInput"] & {
             /** Format: uuid */
@@ -3185,6 +3187,8 @@ export interface components {
         ConvertQueued: {
             /** @description Files added by this request */
             queued: number;
+            /** @description Files left out because their video codec is not in the profile's source codecs */
+            skipped: number;
         };
         ConvertJob: {
             /** Format: uuid */

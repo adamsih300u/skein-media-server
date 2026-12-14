@@ -322,8 +322,8 @@ export const deleteConvertProfile = async (id: string): Promise<void> =>
 export const getConvertQueue = async (): Promise<ConvertQueue> => unwrap(await api.GET("/convert/queue"));
 
 /** Queue movies, seasons or shows under a profile. Returns how many files were added. */
-export const queueConversion = async (profileId: string, itemIds: string[]): Promise<number> =>
-  unwrap(await api.POST("/convert/queue", { body: { profileId, itemIds } })).queued;
+export const queueConversion = async (profileId: string, itemIds: string[]): Promise<{ queued: number; skipped: number }> =>
+  unwrap(await api.POST("/convert/queue", { body: { profileId, itemIds } }));
 
 /** Stop or resume new conversion jobs. A running job finishes. */
 export const setConvertPaused = async (paused: boolean): Promise<void> => {

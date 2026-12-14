@@ -77,13 +77,13 @@ func TestQueueShowOnceAndRetry(t *testing.T) {
 	f := seed(t)
 	ctx := context.Background()
 	pid := uuid.MustParse(profile(t, f.svc).ID)
-	if n, err := f.svc.Queue(ctx, pid, []uuid.UUID{f.series, f.movie}); err != nil || n != 3 {
+	if n, _, err := f.svc.Queue(ctx, pid, []uuid.UUID{f.series, f.movie}); err != nil || n != 3 {
 		t.Fatalf("a show and a movie queue 3 files, got %d: %v", n, err)
 	}
-	if n, _ := f.svc.Queue(ctx, pid, []uuid.UUID{f.series}); n != 0 {
+	if n, _, _ := f.svc.Queue(ctx, pid, []uuid.UUID{f.series}); n != 0 {
 		t.Fatalf("a title with an open job queues no second job, got %d", n)
 	}
-	if _, err := f.svc.Queue(ctx, uuid.New(), []uuid.UUID{f.movie}); !errors.Is(err, convertjobs.ErrNotFound) {
+	if _, _, err := f.svc.Queue(ctx, uuid.New(), []uuid.UUID{f.movie}); !errors.Is(err, convertjobs.ErrNotFound) {
 		t.Fatalf("missing profile: %v", err)
 	}
 	jobs, err := f.svc.Jobs(ctx)

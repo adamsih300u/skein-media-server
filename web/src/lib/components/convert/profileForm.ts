@@ -1,5 +1,25 @@
 import type { ConvertProfileInput } from "../../api/client";
 
+export type SourceCodec = NonNullable<ConvertProfileInput["sourceCodecs"]>[number];
+
+/** Source codecs the form offers, best first. Mirrors `convert.SourceCodecs`. */
+export const sourceLabels: Record<SourceCodec, string> = {
+  av1: "AV1",
+  hevc: "H.265",
+  vp9: "VP9",
+  h264: "H.264",
+  mpeg4: "MPEG-4",
+  vc1: "VC-1",
+  mpeg2video: "MPEG-2",
+};
+
+const rank: Record<SourceCodec, number> = { av1: 4, hevc: 3, vp9: 3, h264: 2, mpeg4: 1, vc1: 1, mpeg2video: 0 };
+const targetRank = { h264: 2, h265: 3, av1: 4 } as const;
+
+/** The codecs that rank below the target: the ones worth converting. Mirrors `convert.DefaultSources`. */
+export const defaultSources = (target: keyof typeof targetRank): SourceCodec[] =>
+  (Object.keys(sourceLabels) as SourceCodec[]).filter((c) => rank[c] < targetRank[target]);
+
 export const emptyProfile = (): ConvertProfileInput => ({
   name: "",
   mode: "crf",
@@ -8,6 +28,7 @@ export const emptyProfile = (): ConvertProfileInput => ({
   languages: [],
   output: "both",
   softwareOnly: false,
+  sourceCodecs: defaultSources("h265"),
 });
 
 export const modeLabels: Record<ConvertProfileInput["mode"], string> = {
@@ -32,6 +53,7 @@ export const parseLanguages = (text: string): string[] =>
 /** One line that says what a profile does. */
 export function describeProfile(p: ConvertProfileInput): string {
   const how = p.mode === "copy" ? "Copy to MKV" : `${codecLabels[p.codec ?? "h265"]} ${p.mode === "vmaf" ? `VMAF ${p.vmaf ?? ""}` : `CRF ${p.crf ?? ""}`}`;
+  const from = p.sourceCodecs?.length ? `from ${p.sourceCodecs.map((c) => sourceLabels[c]).join(", ")}` : "from any codec";
   const langs = p.languages?.length ? `keep ${p.languages.join(", ")}` : "keep all languages";
-  return `${how} · ${langs} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
+  return `${how} ${from} · ${langs} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
 }

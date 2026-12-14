@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import type { ConvertProfileInput } from "../../api/client";
   import "../settings-form.css";
-  import { codecLabels, modeLabels, parseLanguages } from "./profileForm";
+  import { codecLabels, defaultSources, modeLabels, parseLanguages, sourceLabels, type SourceCodec } from "./profileForm";
 
   interface Props {
     value: ConvertProfileInput;
@@ -18,10 +18,20 @@
   let form = $state<ConvertProfileInput>({ ...start });
   let languages = $state((start.languages ?? []).join(", "));
   const encodes = $derived(form.mode !== "copy");
+  let sources = $state<SourceCodec[]>([...(start.sourceCodecs ?? [])]);
+
+  // A new target resets the list only while it still holds the old default.
+  function retarget(): void {
+    const prev = defaultSources(previous);
+    const untouched = sources.length === prev.length && prev.every((c) => sources.includes(c));
+    previous = form.codec ?? "h265";
+    if (untouched) sources = [...defaultSources(previous)];
+  }
+  let previous = start.codec ?? "h265";
 
   function submit(e: SubmitEvent): void {
     e.preventDefault();
-    onsave({ ...form, languages: parseLanguages(languages) });
+    onsave({ ...form, languages: parseLanguages(languages), sourceCodecs: sources });
   }
 </script>
 
@@ -39,7 +49,7 @@
   {#if encodes}
     <label>
       Video codec
-      <select bind:value={form.codec}>
+      <select bind:value={form.codec} onchange={retarget}>
         {#each Object.entries(codecLabels) as [k, label] (k)}<option value={k}>{label}</option>{/each}
       </select>
     </label>
@@ -56,6 +66,13 @@
     {/if}
     <label class="check"><input type="checkbox" bind:checked={form.softwareOnly} /> Software encoding only</label>
   {/if}
+  <fieldset>
+    <legend>Convert only these source codecs</legend>
+    {#each Object.entries(sourceLabels) as [k, label] (k)}
+      <label class="check"><input type="checkbox" value={k} bind:group={sources} /> {label}</label>
+    {/each}
+    <span class="muted">Other files are skipped. Leave all unchecked to convert any codec.</span>
+  </fieldset>
   <label>
     Languages to keep
     <input bind:value={languages} placeholder="eng, jpn" />

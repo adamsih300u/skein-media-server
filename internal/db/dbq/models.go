@@ -142,6 +142,7 @@ type ConvertProfile struct {
 	Output       string
 	SoftwareOnly bool
 	CreatedAt    time.Time
+	SourceCodecs []string
 }
 
 type ConvertState struct {
