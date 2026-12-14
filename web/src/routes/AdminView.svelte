@@ -12,6 +12,7 @@
   import KeysAdmin from "../lib/components/KeysAdmin.svelte";
   import ServerCard from "../lib/components/ServerCard.svelte";
   import WorkersAdmin from "../lib/components/WorkersAdmin.svelte";
+  import ConvertSection from "../lib/components/convert/ConvertSection.svelte";
   import TranscodeAdmin from "../lib/components/TranscodeAdmin.svelte";
   import TranscodeSettings from "../lib/components/TranscodeSettings.svelte";
   import TabBar, { type Tab } from "../lib/components/TabBar.svelte";
@@ -90,6 +91,7 @@
     {:else if tab === "transcode"}
       <TranscodeSettings />
       <TranscodeAdmin />
+      <ConvertSection />
     {:else if tab === "workers"}
       <WorkersAdmin />
     {:else if tab === "network"}

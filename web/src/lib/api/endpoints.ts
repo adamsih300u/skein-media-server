@@ -46,6 +46,9 @@ import {
   type WorkerSettings,
   type TranscodeSettings,
   type TranscodeSettingsView,
+  type ConvertProfile,
+  type ConvertProfileInput,
+  type ConvertQueue,
   type NetworkSettings,
   type NetworkSettingsView,
   type UserData,
@@ -302,3 +305,29 @@ export const listBookSeries = async (libraryId: string): Promise<SeriesSummary[]
 
 export const getBookSeries = async (id: string): Promise<SeriesSummary> =>
   unwrap(await api.GET("/series/{id}", { params: { path: { id } } }));
+
+/** Library conversion (admin): profiles, and the queue of files they rewrite on disk. */
+export const listConvertProfiles = async (): Promise<ConvertProfile[]> => unwrap(await api.GET("/convert/profiles"));
+
+export const createConvertProfile = async (body: ConvertProfileInput): Promise<ConvertProfile> =>
+  unwrap(await api.POST("/convert/profiles", { body }));
+
+export const updateConvertProfile = async (id: string, body: ConvertProfileInput): Promise<ConvertProfile> =>
+  unwrap(await api.PUT("/convert/profiles/{id}", { params: { path: { id } }, body }));
+
+export const deleteConvertProfile = async (id: string): Promise<void> =>
+  ensureOk(await api.DELETE("/convert/profiles/{id}", { params: { path: { id } } }));
+
+export const getConvertQueue = async (): Promise<ConvertQueue> => unwrap(await api.GET("/convert/queue"));
+
+/** Queue movies, seasons or shows under a profile. Returns how many files were added. */
+export const queueConversion = async (profileId: string, itemIds: string[]): Promise<number> =>
+  unwrap(await api.POST("/convert/queue", { body: { profileId, itemIds } })).queued;
+
+export const clearConvertQueue = async (): Promise<void> => ensureOk(await api.DELETE("/convert/queue"));
+
+export const removeConvertJob = async (id: string): Promise<void> =>
+  ensureOk(await api.DELETE("/convert/queue/{id}", { params: { path: { id } } }));
+
+export const retryConvertJob = async (id: string): Promise<void> =>
+  ensureOk(await api.POST("/convert/queue/{id}/retry", { params: { path: { id } } }));
