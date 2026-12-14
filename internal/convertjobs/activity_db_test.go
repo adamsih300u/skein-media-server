@@ -17,7 +17,7 @@ func TestStatusKeepsWhatIsNotSent(t *testing.T) {
 	if _, _, err := f.svc.Queue(ctx, uuid.MustParse(profile(t, f.svc).ID), []uuid.UUID{f.movie}); err != nil {
 		t.Fatal(err)
 	}
-	job, err := q.ClaimConvertJob(ctx)
+	job, err := claim(ctx, f, q)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestLogKeepsTheLast200Lines(t *testing.T) {
 	if _, _, err := f.svc.Queue(ctx, uuid.MustParse(profile(t, f.svc).ID), []uuid.UUID{f.movie}); err != nil {
 		t.Fatal(err)
 	}
-	job, err := q.ClaimConvertJob(ctx)
+	job, err := claim(ctx, f, q)
 	if err != nil {
 		t.Fatal(err)
 	}

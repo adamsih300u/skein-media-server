@@ -68,6 +68,7 @@ export type TranscodeSettingsView = Schemas["TranscodeSettingsView"];
 export type ConvertProfile = Schemas["ConvertProfile"];
 export type ConvertProfileInput = Schemas["ConvertProfileInput"];
 export type ConvertAudio = Schemas["ConvertAudio"];
+export type ConvertWindow = Schemas["ConvertWindow"];
 export type ConvertJob = Schemas["ConvertJob"];
 export type ConvertQueue = Schemas["ConvertQueue"];
 export type ConvertEvent = Schemas["ConvertEvent"];

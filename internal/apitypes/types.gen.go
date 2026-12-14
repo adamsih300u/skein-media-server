@@ -2020,16 +2020,22 @@ type ConvertProfile struct {
 	MaxHeight *ConvertProfileMaxHeight `json:"maxHeight,omitempty"`
 
 	// Mode copy remuxes; crf and vmaf encode
-	Mode         ConvertProfileMode   `json:"mode"`
-	Name         string               `json:"name"`
-	Output       ConvertProfileOutput `json:"output"`
-	SoftwareOnly *bool                `json:"softwareOnly,omitempty"`
+	Mode   ConvertProfileMode   `json:"mode"`
+	Name   string               `json:"name"`
+	Output ConvertProfileOutput `json:"output"`
+
+	// Schedule When the profile may start work. Empty means always. A running job finishes after its window closes.
+	Schedule     *[]ConvertWindow `json:"schedule,omitempty"`
+	SoftwareOnly *bool            `json:"softwareOnly,omitempty"`
 
 	// SourceCodecs Convert only files whose video codec is listed. Empty converts any codec.
 	SourceCodecs *[]ConvertProfileSourceCodecs `json:"sourceCodecs,omitempty"`
 
 	// Vmaf Target score from 80 to 99; the lowest CRF that meets it is used
 	Vmaf *float32 `json:"vmaf,omitempty"`
+
+	// Zone The server time zone that schedule times use
+	Zone *string `json:"zone,omitempty"`
 }
 
 // ConvertProfileCodec Required when mode encodes
@@ -2063,10 +2069,13 @@ type ConvertProfileInput struct {
 	MaxHeight *ConvertProfileInputMaxHeight `json:"maxHeight,omitempty"`
 
 	// Mode copy remuxes; crf and vmaf encode
-	Mode         ConvertProfileInputMode   `json:"mode"`
-	Name         string                    `json:"name"`
-	Output       ConvertProfileInputOutput `json:"output"`
-	SoftwareOnly *bool                     `json:"softwareOnly,omitempty"`
+	Mode   ConvertProfileInputMode   `json:"mode"`
+	Name   string                    `json:"name"`
+	Output ConvertProfileInputOutput `json:"output"`
+
+	// Schedule When the profile may start work. Empty means always. A running job finishes after its window closes.
+	Schedule     *[]ConvertWindow `json:"schedule,omitempty"`
+	SoftwareOnly *bool            `json:"softwareOnly,omitempty"`
 
 	// SourceCodecs Convert only files whose video codec is listed. Empty converts any codec.
 	SourceCodecs *[]ConvertProfileInputSourceCodecs `json:"sourceCodecs,omitempty"`
@@ -2116,6 +2125,18 @@ type ConvertQueued struct {
 
 	// Skipped Files left out because their video codec is not in the profile's source codecs
 	Skipped int `json:"skipped"`
+}
+
+// ConvertWindow defines model for ConvertWindow.
+type ConvertWindow struct {
+	// Days Days of the week, 0 is Sunday. A window that runs past midnight belongs to the day it starts on.
+	Days []int `json:"days"`
+
+	// End End time in the server time zone
+	End string `json:"end"`
+
+	// Start Start time in the server time zone
+	Start string `json:"start"`
 }
 
 // CreatedApiKey defines model for CreatedApiKey.

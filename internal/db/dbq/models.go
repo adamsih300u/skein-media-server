@@ -145,6 +145,7 @@ type ConvertProfile struct {
 	SourceCodecs []string
 	MaxHeight    int32
 	Audio        []byte
+	Schedule     []byte
 }
 
 type ConvertState struct {

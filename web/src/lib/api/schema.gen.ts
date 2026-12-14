@@ -3180,6 +3180,16 @@ export interface components {
              */
             maxHeight?: 0 | 1080 | 720 | 480;
             audio?: components["schemas"]["ConvertAudio"];
+            /** @description When the profile may start work. Empty means always. A running job finishes after its window closes. */
+            schedule?: components["schemas"]["ConvertWindow"][];
+        };
+        ConvertWindow: {
+            /** @description Days of the week, 0 is Sunday. A window that runs past midnight belongs to the day it starts on. */
+            days: number[];
+            /** @description Start time in the server time zone */
+            start: string;
+            /** @description End time in the server time zone */
+            end: string;
         };
         /** @description What a profile does with audio tracks. */
         ConvertAudio: {
@@ -3210,6 +3220,8 @@ export interface components {
         ConvertProfile: components["schemas"]["ConvertProfileInput"] & {
             /** Format: uuid */
             id: string;
+            /** @description The server time zone that schedule times use */
+            zone?: string;
         };
         ConvertQueueRequest: {
             /** Format: uuid */

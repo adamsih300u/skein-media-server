@@ -53,6 +53,8 @@ type Profile struct {
 	// MaxHeight scales video down to this many lines. 0 keeps the size. A
 	// smaller source is never scaled up (ADR 0083).
 	MaxHeight int `json:"maxHeight,omitempty"`
+	// Schedule lists when the profile may start work. Empty means always.
+	Schedule []Window `json:"schedule,omitempty"`
 	// Audio says how audio tracks are encoded and which are dropped.
 	Audio Audio `json:"audio"`
 }
@@ -63,6 +65,9 @@ func (p Profile) Validate() error {
 		return errors.New("the profile needs a name")
 	}
 	if err := validSources(p.SourceCodecs); err != nil {
+		return err
+	}
+	if err := p.validSchedule(); err != nil {
 		return err
 	}
 	if err := p.Audio.validate(); err != nil {

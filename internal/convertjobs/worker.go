@@ -37,7 +37,12 @@ func (w *Worker) next(ctx context.Context) bool {
 	if w.Engine == nil || !w.Engine.Ready(ctx) {
 		return false
 	}
-	job, err := w.s.q.ClaimConvertJob(ctx)
+	open, err := w.s.OpenProfiles(ctx, time.Now())
+	if err != nil {
+		slog.Warn("convert: read the schedules failed", "err", err)
+		return false
+	}
+	job, err := w.s.q.ClaimConvertJob(ctx, open)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) && ctx.Err() == nil {
 			slog.Warn("convert: claim failed", "err", err)

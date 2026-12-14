@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+	_ "time/tzdata" // schedules need zone names in an image with no tz database
 
 	"github.com/google/uuid"
 

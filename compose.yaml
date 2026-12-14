@@ -17,6 +17,8 @@ services:
     user: "${SKEIN_UID:-1000}:${SKEIN_GID:-1000}"
     environment:
       SKEIN_SERVER_NAME: skein
+      # The zone that conversion schedules use.
+      TZ: ${TZ:-UTC}
       SKEIN_TRANSCODE_DIR: /transcode
       # Pictures the server redraws, and scrub previews that cost worker time
       # to make (ADR 0059). Keep them off the config and Postgres disk.

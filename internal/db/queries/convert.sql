@@ -7,14 +7,14 @@ SELECT * FROM convert_profiles ORDER BY name;
 SELECT * FROM convert_profiles WHERE id = $1;
 
 -- name: CreateConvertProfile :one
-INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs, max_height, audio)
-VALUES (@name, @mode, @codec, @crf, @vmaf, @languages, @output, @software_only, @source_codecs, @max_height, @audio)
+INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs, max_height, audio, schedule)
+VALUES (@name, @mode, @codec, @crf, @vmaf, @languages, @output, @software_only, @source_codecs, @max_height, @audio, @schedule)
 RETURNING *;
 
 -- name: UpdateConvertProfile :one
 UPDATE convert_profiles SET name = @name, mode = @mode, codec = @codec, crf = @crf, vmaf = @vmaf,
     languages = @languages, output = @output, software_only = @software_only, source_codecs = @source_codecs,
-    max_height = @max_height, audio = @audio
+    max_height = @max_height, audio = @audio, schedule = @schedule
 WHERE id = @id RETURNING *;
 
 -- name: DeleteConvertProfile :execrows
@@ -42,14 +42,16 @@ SELECT (SELECT count(*) FROM added)::bigint AS queued,
        (SELECT count(*) FROM eligible WHERE NOT wanted)::bigint AS skipped;
 
 -- name: ClaimConvertJob :one
--- A job whose machine stopped is taken again. Nothing is claimed while paused.
+-- A job whose machine stopped is taken again. Nothing is claimed while paused,
+-- and only jobs of the profiles in @open (those whose schedule is open now).
 UPDATE convert_jobs j SET state = 'running', attempt = j.attempt + 1, node = '', error = '',
     progress = 0, heartbeat_at = now(), heard_at = now(), started_at = now(), stage = '', encoder = '', hardware = false,
     quality = 0, score = 0, speed = 0
 WHERE NOT (SELECT paused FROM convert_state) AND j.id = (
     SELECT q.id FROM convert_jobs q
-    WHERE q.state = 'queued'
-       OR (q.state = 'running' AND q.heartbeat_at < now() - interval '20 minutes')
+    WHERE (q.state = 'queued'
+       OR (q.state = 'running' AND q.heartbeat_at < now() - interval '20 minutes'))
+      AND q.profile_id = ANY(@open::uuid[])
     ORDER BY q.position FOR UPDATE OF q SKIP LOCKED LIMIT 1
 )
 RETURNING j.id, j.item_id, j.profile_id, j.attempt;

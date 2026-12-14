@@ -3465,6 +3465,21 @@ components:
           enum: [0, 1080, 720, 480]
           description: "Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method."
         audio: { $ref: "#/components/schemas/ConvertAudio" }
+        schedule:
+          type: array
+          items: { $ref: "#/components/schemas/ConvertWindow" }
+          description: When the profile may start work. Empty means always. A running job finishes after its window closes.
+    ConvertWindow:
+      type: object
+      required: [days, start, end]
+      properties:
+        days:
+          type: array
+          minItems: 1
+          items: { type: integer, minimum: 0, maximum: 6 }
+          description: Days of the week, 0 is Sunday. A window that runs past midnight belongs to the day it starts on.
+        start: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: Start time in the server time zone }
+        end: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: End time in the server time zone }
     ConvertAudio:
       type: object
       description: What a profile does with audio tracks.
@@ -3486,6 +3501,7 @@ components:
           required: [id]
           properties:
             id: { type: string, format: uuid }
+            zone: { type: string, description: The server time zone that schedule times use }
     ConvertQueueRequest:
       type: object
       required: [profileId, itemIds]

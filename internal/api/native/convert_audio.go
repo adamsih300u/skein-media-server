@@ -40,3 +40,19 @@ func audioOut(a convert.Audio) *apitypes.ConvertAudio {
 	}
 	return out
 }
+
+func scheduleIn(in *[]apitypes.ConvertWindow) []convert.Window {
+	var out []convert.Window
+	for _, w := range deref(in) {
+		out = append(out, convert.Window{Days: w.Days, Start: w.Start, End: w.End})
+	}
+	return out
+}
+
+func scheduleOut(in []convert.Window) *[]apitypes.ConvertWindow {
+	out := make([]apitypes.ConvertWindow, len(in))
+	for i, w := range in {
+		out[i] = apitypes.ConvertWindow{Days: w.Days, Start: w.Start, End: w.End}
+	}
+	return &out
+}

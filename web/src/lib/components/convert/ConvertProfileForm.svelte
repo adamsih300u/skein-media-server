@@ -3,20 +3,26 @@
   import type { ConvertProfileInput } from "../../api/client";
   import "../settings-form.css";
   import AudioFields from "./AudioFields.svelte";
+  import ScheduleFields from "./ScheduleFields.svelte";
   import { codecLabels, defaultSources, emptyAudio, heightLabels, modeLabels, parseLanguages, sourceLabels, type SourceCodec } from "./profileForm";
 
   interface Props {
     value: ConvertProfileInput;
+    zone?: string;
     busy: boolean;
     error: string | null;
     onsave: (v: ConvertProfileInput) => void;
     oncancel: () => void;
   }
-  const { value, busy, error, onsave, oncancel }: Props = $props();
+  const { value, zone = "", busy, error, onsave, oncancel }: Props = $props();
 
   // The form edits its own copy; the parent mounts a new form per profile.
   const start = untrack(() => value);
-  let form = $state<ConvertProfileInput>({ ...start, audio: { ...emptyAudio(), ...start.audio } });
+  let form = $state<ConvertProfileInput>({
+    ...start,
+    audio: { ...emptyAudio(), ...start.audio },
+    schedule: (start.schedule ?? []).map((w) => ({ ...w, days: [...w.days] })),
+  });
   let languages = $state((start.languages ?? []).join(", "));
   const encodes = $derived(form.mode !== "copy");
   let sources = $state<SourceCodec[]>([...(start.sourceCodecs ?? [])]);
@@ -82,6 +88,7 @@
     <span class="muted">Other files are skipped. Leave all unchecked to convert any codec.</span>
   </fieldset>
   {#if form.audio}<AudioFields bind:audio={form.audio} />{/if}
+  {#if form.schedule}<ScheduleFields bind:windows={form.schedule} {zone} />{/if}
   <label>
     Languages to keep
     <input bind:value={languages} placeholder="eng, jpn" />

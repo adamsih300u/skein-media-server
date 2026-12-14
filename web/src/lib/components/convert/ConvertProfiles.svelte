@@ -59,6 +59,7 @@
 {#if editing}
   <ConvertProfileForm
     value={current ?? emptyProfile()}
+    zone={profiles[0]?.zone ?? ""}
     {busy}
     {error}
     onsave={(v) => void save(v)}

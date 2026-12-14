@@ -25,13 +25,13 @@ func TestPauseHoldsClaims(t *testing.T) {
 	if on, err := f.svc.Paused(ctx); err != nil || !on {
 		t.Fatalf("paused: %v %v", on, err)
 	}
-	if _, err := q.ClaimConvertJob(ctx); !errors.Is(err, pgx.ErrNoRows) {
+	if _, err := claim(ctx, f, q); !errors.Is(err, pgx.ErrNoRows) {
 		t.Fatalf("a paused queue hands out no job, got %v", err)
 	}
 	if err := f.svc.SetPaused(ctx, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := q.ClaimConvertJob(ctx); err != nil {
+	if _, err := claim(ctx, f, q); err != nil {
 		t.Fatalf("a resumed queue hands out its job: %v", err)
 	}
 }

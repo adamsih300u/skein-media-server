@@ -23,3 +23,24 @@ func audioFrom(b []byte) convert.Audio {
 	}
 	return a
 }
+
+// scheduleJSON is the profile's schedule as stored.
+func scheduleJSON(p convert.Profile) []byte {
+	if len(p.Schedule) == 0 {
+		return []byte("[]")
+	}
+	b, err := json.Marshal(p.Schedule)
+	if err != nil {
+		return []byte("[]")
+	}
+	return b
+}
+
+// scheduleFrom reads a stored schedule. One that does not parse is empty.
+func scheduleFrom(b []byte) []convert.Window {
+	var w []convert.Window
+	if err := json.Unmarshal(b, &w); err != nil {
+		return nil
+	}
+	return w
+}

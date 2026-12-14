@@ -1,4 +1,4 @@
-import type { ConvertAudio, ConvertProfileInput } from "../../api/client";
+import type { ConvertAudio, ConvertProfileInput, ConvertWindow } from "../../api/client";
 
 export type SourceCodec = NonNullable<ConvertProfileInput["sourceCodecs"]>[number];
 
@@ -64,6 +64,11 @@ export const emptyAudio = (): ConvertAudio => ({
   dropExtras: false,
 });
 
+export const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** A new window: every night from 01:00 to 06:00. */
+export const newWindow = (): ConvertWindow => ({ days: [0, 1, 2, 3, 4, 5, 6], start: "01:00", end: "06:00" });
+
 export const emptyProfile = (): ConvertProfileInput => ({
   name: "",
   mode: "crf",
@@ -75,6 +80,7 @@ export const emptyProfile = (): ConvertProfileInput => ({
   sourceCodecs: defaultSources("h265"),
   maxHeight: 0,
   audio: emptyAudio(),
+  schedule: [],
 });
 
 export const modeLabels: Record<ConvertProfileInput["mode"], string> = {
@@ -103,5 +109,6 @@ export function describeProfile(p: ConvertProfileInput): string {
   const langs = p.languages?.length ? `keep ${p.languages.join(", ")}` : "keep all languages";
   const size = p.maxHeight ? ` at most ${p.maxHeight}p` : "";
   const audio = p.audio?.mode === "encode" ? ` · audio ${audioCodecLabels[p.audio.codec ?? "aac"]}${p.audio.keepOriginal ? " + original" : ""}` : "";
-  return `${how}${size} ${from} · ${langs}${audio} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
+  const when = p.schedule?.length ? ` · ${p.schedule.length === 1 ? "1 window" : `${p.schedule.length} windows`}` : "";
+  return `${how}${size} ${from} · ${langs}${audio}${when} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
 }
