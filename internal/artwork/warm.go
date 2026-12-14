@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/adamsih300u/skein/internal/media"
@@ -22,6 +23,9 @@ func warmWidths(k media.ItemKind) []int {
 	}
 	return []int{180, 360, 480}
 }
+
+// warmLogEvery is how many items pass between progress lines.
+const warmLogEvery = 500
 
 // warmEvery is how often the sweep looks for pictures added since the last one.
 const warmEvery = 30 * time.Minute
@@ -55,6 +59,7 @@ func (s *Service) Warm(ctx context.Context) {
 	start := time.Now()
 	jobs := make(chan int)
 	var wg sync.WaitGroup
+	var done atomic.Int64
 	for range warmWorkers {
 		wg.Add(1)
 		go func() {
@@ -62,6 +67,9 @@ func (s *Service) Warm(ctx context.Context) {
 			for i := range jobs {
 				for _, w := range warmWidths(media.ItemKind(rows[i].ItemKind)) {
 					_, _ = s.variant(ctx, Request{ItemID: rows[i].ItemID, Kind: media.ImagePrimary, MaxWidth: w})
+				}
+				if n := done.Add(1); n%warmLogEvery == 0 {
+					slog.Info("art warm: progress", "items", n, "of", len(rows), "took", time.Since(start).Round(time.Second))
 				}
 			}
 		}()

@@ -264,7 +264,7 @@ FROM item_images ii
 JOIN items i ON i.id = ii.item_id
 WHERE ii.kind = 'primary' AND ii.idx = 0
   AND i.kind IN ('album', 'artist', 'author', 'book', 'movie', 'series')
-ORDER BY ii.updated_at DESC
+ORDER BY (i.kind IN ('movie', 'series')) DESC, ii.updated_at DESC
 `
 
 type WarmImageCandidatesRow struct {
@@ -272,7 +272,8 @@ type WarmImageCandidatesRow struct {
 	ItemKind media.ItemKind
 }
 
-// Covers and posters worth resizing ahead of the first visit, newest first.
+// Covers and posters worth resizing ahead of the first visit. Movies and
+// shows come first, then the rest, each newest first.
 func (q *Queries) WarmImageCandidates(ctx context.Context) ([]WarmImageCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, warmImageCandidates)
 	if err != nil {
