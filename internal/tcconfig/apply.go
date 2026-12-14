@@ -20,7 +20,17 @@ type Applier struct {
 	Manager  *transcode.Manager
 	Reporter *hwenc.Reporter
 
-	auto atomic.Pointer[string] // hardware encoder "auto" resolved to
+	auto    atomic.Pointer[string] // hardware encoder "auto" resolved to
+	current atomic.Pointer[Settings]
+}
+
+// Current returns the settings applied last, or the defaults before the
+// first load. It reads no database, so callers may ask often.
+func (a *Applier) Current() Settings {
+	if s := a.current.Load(); s != nil {
+		return *s
+	}
+	return Settings{BackgroundJobs: 1}
 }
 
 // Start applies the settings, then again once the hardware probe (which runs
@@ -40,9 +50,6 @@ func (a *Applier) Start(ctx context.Context) {
 
 // Refresh applies the saved settings. On error the previous ones stay.
 func (a *Applier) Refresh(ctx context.Context) {
-	if a.Manager == nil {
-		return
-	}
 	get := a.Fetch
 	if get == nil {
 		get = a.Store.Get
@@ -50,6 +57,10 @@ func (a *Applier) Refresh(ctx context.Context) {
 	s, err := get(ctx)
 	if err != nil {
 		slog.Warn("transcode settings", "err", err)
+		return
+	}
+	a.current.Store(&s)
+	if a.Manager == nil {
 		return
 	}
 	a.Manager.SetLimits(s.Limits())

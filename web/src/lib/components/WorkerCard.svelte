@@ -17,6 +17,7 @@
   let encoder = $state(start.encoder ?? inherit);
   let ahead = $state<number | null>(start.aheadSeconds ?? null);
   let maxSessions = $state<number | null>(start.maxSessions ?? null);
+  let backgroundJobs = $state<number | null>(start.backgroundJobs ?? null);
   let busy = $state(false);
   let saved = $state(false);
   let error = $state<string | null>(null);
@@ -43,6 +44,7 @@
     if (encoder !== inherit) body.encoder = encoder;
     if (ahead) body.aheadSeconds = ahead;
     if (maxSessions) body.maxSessions = maxSessions;
+    if (backgroundJobs) body.backgroundJobs = backgroundJobs;
     try {
       await setWorkerSettings(worker.id, body);
       saved = true;
@@ -99,8 +101,12 @@
       <input type="number" min="30" max="1800" placeholder="Same as Admin > Transcode" bind:value={ahead} />
     </label>
     <label>
-      Most videos at once
-      <input type="number" min="1" max="64" placeholder="No limit" bind:value={maxSessions} />
+      Live transcodes
+      <input type="number" min="1" max="64" placeholder="Same as Admin > Transcode" bind:value={maxSessions} />
+    </label>
+    <label>
+      Background jobs
+      <input type="number" min="1" max="8" placeholder="Same as Admin > Transcode" bind:value={backgroundJobs} />
     </label>
     {#if !worker.report && worker.online}
       <p class="muted">This worker is still testing its encoders. Hardware choices appear when it finishes.</p>

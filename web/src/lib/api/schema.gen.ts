@@ -3754,6 +3754,10 @@ export interface components {
             aheadSeconds: number;
             /** @description auto, software, or an ffmpeg H.264 encoder name */
             encoder: string;
+            /** @description Conversions, intro detections and language listenings a machine runs at once. Absent keeps the saved value. */
+            backgroundJobs?: number;
+            /** @description Most videos a machine live-transcodes at once. 0 means no limit. Absent keeps the saved value. */
+            liveTranscodes?: number;
         };
         TranscodeSettingsView: {
             settings: components["schemas"]["TranscodeSettings"];
@@ -3814,8 +3818,10 @@ export interface components {
             encoder?: string;
             /** @description Absent uses Admin > Transcode */
             aheadSeconds?: number;
-            /** @description Most videos at once; absent means no limit */
+            /** @description Most live transcodes at once; absent uses Admin > Transcode */
             maxSessions?: number;
+            /** @description Most background jobs at once; absent uses Admin > Transcode */
+            backgroundJobs?: number;
         };
         TranscodeScratch: {
             /** @description Size of the scratch filesystem */

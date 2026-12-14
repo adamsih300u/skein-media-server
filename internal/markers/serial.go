@@ -1,26 +1,37 @@
 package markers
 
-import "context"
+import (
+	"context"
+	"sync/atomic"
+)
 
-// Serial lets an engine run one file at a time. It is not ready while a file
-// runs, so queued titles wait instead of piling up.
-func Serial(e Engine) Engine {
-	return serial{e: e, slot: make(chan struct{}, 1)}
+// Serial limits an engine to limit() files at once (at least 1). It is not
+// ready while every place is taken, so queued titles wait instead of piling
+// up. A nil limit means one.
+func Serial(e Engine, limit func() int) Engine {
+	return &serial{e: e, limit: limit}
 }
 
 type serial struct {
-	e    Engine
-	slot chan struct{}
+	e       Engine
+	limit   func() int
+	running atomic.Int64
 }
 
-func (s serial) Ready(ctx context.Context) bool { return len(s.slot) == 0 && s.e.Ready(ctx) }
+func (s *serial) places() int64 {
+	if s.limit == nil {
+		return 1
+	}
+	return int64(max(s.limit(), 1))
+}
 
-func (s serial) Analyse(ctx context.Context, req Request) (Reply, error) {
-	select {
-	case s.slot <- struct{}{}:
-	default:
+func (s *serial) Ready(ctx context.Context) bool { return s.running.Load() < s.places() && s.e.Ready(ctx) }
+
+func (s *serial) Analyse(ctx context.Context, req Request) (Reply, error) {
+	if s.running.Add(1) > s.places() {
+		s.running.Add(-1)
 		return Reply{}, ErrMoved
 	}
-	defer func() { <-s.slot }()
+	defer s.running.Add(-1)
 	return s.e.Analyse(ctx, req)
 }

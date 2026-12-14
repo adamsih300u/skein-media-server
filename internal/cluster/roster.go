@@ -133,8 +133,8 @@ func (m *member) allows(encoder string) error {
 func (m *member) eligible() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	o := m.override
-	return !o.Disabled && (o.MaxSessions == 0 || m.status.Active < o.MaxSessions)
+	live := m.limits.LiveTranscodes
+	return !m.override.Disabled && (live == 0 || m.status.Active < live)
 }
 
 // hardware reports whether the worker is encoding on dedicated silicon.
@@ -152,4 +152,18 @@ func (p *Pool) eligible() []*member {
 		}
 	}
 	return out
+}
+
+// atLimit reports whether a connected, enabled worker is turned away only by
+// its live transcode limit.
+func (p *Pool) atLimit() bool {
+	for _, m := range p.live() {
+		m.mu.Lock()
+		full := !m.override.Disabled && m.limits.LiveTranscodes > 0 && m.status.Active >= m.limits.LiveTranscodes
+		m.mu.Unlock()
+		if full {
+			return true
+		}
+	}
+	return false
 }

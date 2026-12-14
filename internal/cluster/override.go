@@ -22,8 +22,11 @@ var ErrUnknownWorker = errors.New("unknown worker")
 type Override struct {
 	Encoder      string // "", auto, software or an encoder name
 	AheadSeconds int    // 0 inherits
-	MaxSessions  int    // 0 means no cap
-	Disabled     bool   // true gets no new videos
+	MaxSessions  int    // 0 inherits the server's live transcode limit
+	// BackgroundJobs is how many conversions, intro detections and language
+	// listenings run at once here. 0 inherits (ADR 0083).
+	BackgroundJobs int
+	Disabled       bool // true gets no new videos
 }
 
 // Apply returns c with the override laid over it.
@@ -33,6 +36,12 @@ func (o Override) Apply(c Config) Config {
 	}
 	if o.AheadSeconds > 0 {
 		c.AheadSeconds = o.AheadSeconds
+	}
+	if o.BackgroundJobs > 0 {
+		c.BackgroundJobs = o.BackgroundJobs
+	}
+	if o.MaxSessions > 0 {
+		c.LiveTranscodes = o.MaxSessions
 	}
 	return c
 }
@@ -51,6 +60,9 @@ func (o Override) Validate() error {
 	}
 	if o.MaxSessions < 0 || o.MaxSessions > maxSessionsCap {
 		return fmt.Errorf("%w: maxSessions must be between 0 and %d", tcconfig.ErrInvalid, maxSessionsCap)
+	}
+	if o.BackgroundJobs < 0 || o.BackgroundJobs > tcconfig.MaxBackgroundJobs {
+		return fmt.Errorf("%w: backgroundJobs must be between 0 and %d", tcconfig.ErrInvalid, tcconfig.MaxBackgroundJobs)
 	}
 	return nil
 }

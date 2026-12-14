@@ -53,6 +53,11 @@ const reportWait = 2 * time.Minute
 type Config struct {
 	AheadSeconds int    `json:"aheadSeconds"`
 	Encoder      string `json:"encoder"`
+
+	// The server-wide limits (ADR 0083). The api process applies them; a
+	// worker is never sent them.
+	BackgroundJobs int `json:"-"`
+	LiveTranscodes int `json:"-"`
 }
 
 // Status is a worker's load.

@@ -65,6 +65,17 @@
       </select>
     </label>
     {#if view.activeEncoder}<p class="muted">New videos use {view.activeEncoder}.</p>{/if}
+    <label>
+      Background jobs
+      <input type="number" min="1" max="8" required bind:value={form.backgroundJobs} />
+      <span class="muted">Conversions, intro detection and language listening a machine runs at once. A video stops them.</span>
+    </label>
+    <label>
+      Live transcodes
+      <input type="number" min="0" max="64" required bind:value={form.liveTranscodes} />
+      <span class="muted">Most videos a machine live-transcodes at once. 0 means no limit. A video past the limit is refused, and the viewer tries again.</span>
+    </label>
+    <p class="muted">You can set both for one machine under Admin &gt; Workers.</p>
     {#if error}<p class="error">{error}</p>{/if}
     <div class="row">
       <button class="primary" disabled={busy}>Save</button>

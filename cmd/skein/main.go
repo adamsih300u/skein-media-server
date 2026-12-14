@@ -150,6 +150,8 @@ func run() error {
 	if tc != nil {
 		tc.Refresh = tcs.Refresh
 		go tcs.Start(ctx)
+	} else {
+		go tcs.Refresh(ctx) // the limits still apply to the work this process runs
 	}
 
 	authSvc := auth.NewService(pool, cfg.DataDir)
@@ -164,7 +166,8 @@ func run() error {
 			},
 			func(ctx context.Context) (cluster.Config, error) {
 				set, err := tcs.Store.Get(ctx)
-				return cluster.Config{AheadSeconds: set.AheadSeconds, Encoder: set.Encoder}, err
+				return cluster.Config{AheadSeconds: set.AheadSeconds, Encoder: set.Encoder,
+					BackgroundJobs: set.Background(), LiveTranscodes: set.LiveTranscodes}, err
 			},
 		)
 		workers.Overrides = cluster.NewStore(pool)
@@ -172,7 +175,9 @@ func run() error {
 		if tc != nil {
 			local = tc
 		}
-		sessions, clusterConnect, roster = cluster.NewRouter(workers, local), workers, workers
+		router := cluster.NewRouter(workers, local)
+		router.LiveLimit = func() int { return tcs.Current().LiveTranscodes }
+		sessions, clusterConnect, roster = router, workers, workers
 		// Workers with speech hear titles first; this server's engine is the fallback (ADR 0049).
 		var fallback hear.Engine // stays nil without SKEIN_SPEECH_URL: titles wait for a worker
 		if cfg.SpeechURL != "" {
@@ -182,7 +187,7 @@ func run() error {
 		// Workers find intros and credits; this server's FFmpeg is the fallback,
 		// one file at a time (ADR 0057).
 		marks.Engine = cluster.Analyser{
-			Pool: workers, Local: markers.Serial(markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName}),
+			Pool: workers, Local: markers.Serial(markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName}, func() int { return tcs.Current().Background() }),
 		}
 		go markerjobs.NewWorker(marks).Run(ctx, markerLoops)
 		// Trickplay shares the same machines and the same slot (ADR 0059).

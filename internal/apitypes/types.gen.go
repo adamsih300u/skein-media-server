@@ -3898,8 +3898,14 @@ type TranscodeSettings struct {
 	// AheadSeconds How far past the player ffmpeg runs
 	AheadSeconds int `json:"aheadSeconds"`
 
+	// BackgroundJobs Conversions, intro detections and language listenings a machine runs at once. Absent keeps the saved value.
+	BackgroundJobs *int `json:"backgroundJobs,omitempty"`
+
 	// Encoder auto, software, or an ffmpeg H.264 encoder name
 	Encoder string `json:"encoder"`
+
+	// LiveTranscodes Most videos a machine live-transcodes at once. 0 means no limit. Absent keeps the saved value.
+	LiveTranscodes *int `json:"liveTranscodes,omitempty"`
 }
 
 // TranscodeSettingsView defines model for TranscodeSettingsView.
@@ -4080,13 +4086,16 @@ type WorkerSettings struct {
 	// AheadSeconds Absent uses Admin > Transcode
 	AheadSeconds *int `json:"aheadSeconds,omitempty"`
 
+	// BackgroundJobs Most background jobs at once; absent uses Admin > Transcode
+	BackgroundJobs *int `json:"backgroundJobs,omitempty"`
+
 	// Enabled false gets no new videos
 	Enabled bool `json:"enabled"`
 
 	// Encoder auto, software or an encoder from the worker's report; absent uses Admin > Transcode
 	Encoder *string `json:"encoder,omitempty"`
 
-	// MaxSessions Most videos at once; absent means no limit
+	// MaxSessions Most live transcodes at once; absent uses Admin > Transcode
 	MaxSessions *int `json:"maxSessions,omitempty"`
 }
 

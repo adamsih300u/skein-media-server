@@ -24,7 +24,7 @@ func (q *Queries) DeleteWorkerSettings(ctx context.Context, workerID string) (in
 }
 
 const getWorkerSettings = `-- name: GetWorkerSettings :one
-SELECT worker_id, name, encoder, ahead_seconds, max_sessions, disabled, seen_at, key_id FROM worker_settings WHERE worker_id = $1
+SELECT worker_id, name, encoder, ahead_seconds, max_sessions, disabled, seen_at, key_id, background_jobs FROM worker_settings WHERE worker_id = $1
 `
 
 func (q *Queries) GetWorkerSettings(ctx context.Context, workerID string) (WorkerSetting, error) {
@@ -39,12 +39,13 @@ func (q *Queries) GetWorkerSettings(ctx context.Context, workerID string) (Worke
 		&i.Disabled,
 		&i.SeenAt,
 		&i.KeyID,
+		&i.BackgroundJobs,
 	)
 	return i, err
 }
 
 const listWorkerSettings = `-- name: ListWorkerSettings :many
-SELECT worker_id, name, encoder, ahead_seconds, max_sessions, disabled, seen_at, key_id FROM worker_settings ORDER BY name, worker_id
+SELECT worker_id, name, encoder, ahead_seconds, max_sessions, disabled, seen_at, key_id, background_jobs FROM worker_settings ORDER BY name, worker_id
 `
 
 func (q *Queries) ListWorkerSettings(ctx context.Context) ([]WorkerSetting, error) {
@@ -65,6 +66,7 @@ func (q *Queries) ListWorkerSettings(ctx context.Context) ([]WorkerSetting, erro
 			&i.Disabled,
 			&i.SeenAt,
 			&i.KeyID,
+			&i.BackgroundJobs,
 		); err != nil {
 			return nil, err
 		}
@@ -79,16 +81,17 @@ func (q *Queries) ListWorkerSettings(ctx context.Context) ([]WorkerSetting, erro
 const saveWorkerSettings = `-- name: SaveWorkerSettings :execrows
 UPDATE worker_settings
 SET encoder = $1, ahead_seconds = $2,
-    max_sessions = $3, disabled = $4
-WHERE worker_id = $5
+    max_sessions = $3, background_jobs = $4, disabled = $5
+WHERE worker_id = $6
 `
 
 type SaveWorkerSettingsParams struct {
-	Encoder      string
-	AheadSeconds int32
-	MaxSessions  int32
-	Disabled     bool
-	WorkerID     string
+	Encoder        string
+	AheadSeconds   int32
+	MaxSessions    int32
+	BackgroundJobs int32
+	Disabled       bool
+	WorkerID       string
 }
 
 func (q *Queries) SaveWorkerSettings(ctx context.Context, arg SaveWorkerSettingsParams) (int64, error) {
@@ -96,6 +99,7 @@ func (q *Queries) SaveWorkerSettings(ctx context.Context, arg SaveWorkerSettings
 		arg.Encoder,
 		arg.AheadSeconds,
 		arg.MaxSessions,
+		arg.BackgroundJobs,
 		arg.Disabled,
 		arg.WorkerID,
 	)

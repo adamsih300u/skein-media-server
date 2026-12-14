@@ -127,7 +127,7 @@ func (s slow) Analyse(context.Context, Request) (Reply, error) {
 
 func TestSerialRunsOneFileAtATime(t *testing.T) {
 	hold := make(chan struct{})
-	e := Serial(slow{hold})
+	e := Serial(slow{hold}, nil)
 	done := make(chan struct{})
 	go func() { e.Analyse(context.Background(), Request{}); close(done) }()
 	for i := 0; e.Ready(context.Background()); i++ {
@@ -144,4 +144,22 @@ func TestSerialRunsOneFileAtATime(t *testing.T) {
 	if !e.Ready(context.Background()) {
 		t.Fatal("not ready after the file finished")
 	}
+}
+
+func TestSerialHonoursALimitOfTwo(t *testing.T) {
+	hold := make(chan struct{})
+	e := Serial(slow{hold}, func() int { return 2 })
+	for range 2 {
+		go e.Analyse(context.Background(), Request{})
+	}
+	for i := 0; e.Ready(context.Background()); i++ {
+		if i > 200 {
+			t.Fatal("the engine never filled both places")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if _, err := e.Analyse(context.Background(), Request{}); !errors.Is(err, ErrMoved) {
+		t.Fatalf("a third file got %v", err)
+	}
+	close(hold)
 }

@@ -24,7 +24,7 @@ func fromRow(r dbq.WorkerSetting) Stored {
 	}
 	return Stored{
 		ID: r.WorkerID, Name: r.Name, SeenAt: r.SeenAt, KeyID: key,
-		Override: Override{Encoder: r.Encoder, AheadSeconds: int(r.AheadSeconds), MaxSessions: int(r.MaxSessions), Disabled: r.Disabled},
+		Override: Override{Encoder: r.Encoder, AheadSeconds: int(r.AheadSeconds), MaxSessions: int(r.MaxSessions), BackgroundJobs: int(r.BackgroundJobs), Disabled: r.Disabled},
 	}
 }
 
@@ -60,7 +60,7 @@ func (s *Store) List(ctx context.Context) ([]Stored, error) {
 func (s *Store) Save(ctx context.Context, id string, o Override) error {
 	n, err := s.q.SaveWorkerSettings(ctx, dbq.SaveWorkerSettingsParams{
 		WorkerID: id, Encoder: o.Encoder, AheadSeconds: int32(o.AheadSeconds),
-		MaxSessions: int32(o.MaxSessions), Disabled: o.Disabled,
+		MaxSessions: int32(o.MaxSessions), BackgroundJobs: int32(o.BackgroundJobs), Disabled: o.Disabled,
 	})
 	if err == nil && n == 0 {
 		return ErrUnknownWorker

@@ -15,7 +15,7 @@ SELECT * FROM worker_settings ORDER BY name, worker_id;
 -- name: SaveWorkerSettings :execrows
 UPDATE worker_settings
 SET encoder = @encoder, ahead_seconds = @ahead_seconds,
-    max_sessions = @max_sessions, disabled = @disabled
+    max_sessions = @max_sessions, background_jobs = @background_jobs, disabled = @disabled
 WHERE worker_id = @worker_id;
 
 -- name: DeleteWorkerSettings :execrows

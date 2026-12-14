@@ -81,5 +81,8 @@ func settingsBody(o cluster.Override) apitypes.WorkerSettings {
 	if o.MaxSessions > 0 {
 		out.MaxSessions = &o.MaxSessions
 	}
+	if o.BackgroundJobs > 0 {
+		out.BackgroundJobs = &o.BackgroundJobs
+	}
 	return out
 }

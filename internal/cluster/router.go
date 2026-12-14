@@ -17,6 +17,9 @@ import (
 // ErrNoWorker means no process can run the session.
 var ErrNoWorker = errors.New("no transcode worker is available: start one, or give this server the transcode role")
 
+// ErrAtLimit means every transcoder is at its live transcode limit (ADR 0083).
+var ErrAtLimit = errors.New("every transcoder is at its limit of live transcodes: try again in a few minutes, or raise the limit in Admin > Transcode")
+
 // Local is this process's own transcoder.
 type Local interface {
 	transcode.Engine
@@ -29,6 +32,9 @@ type Local interface {
 type Router struct {
 	Pool  *Pool
 	Local Local // nil when this process has no transcode role
+	// LiveLimit is the most videos this process transcodes at once. Nil or 0
+	// means no limit.
+	LiveLimit func() int
 }
 
 // NewRouter returns a Router over pool and this process's own transcoder.
@@ -62,7 +68,16 @@ func (r *Router) Begin(ctx context.Context, o transcode.Owner, src transcode.Sou
 		local = &n
 	}
 	var last error = ErrNoWorker
+	capped := r.Pool.atLimit()
+	if local != nil && r.LiveLimit != nil {
+		if lim := r.LiveLimit(); lim > 0 && *local >= lim {
+			local, capped = nil, true
+		}
+	}
 	targets := preferDecode(order(local, r.Pool.eligible()), decodeCodec(src, plan))
+	if len(targets) == 0 && capped {
+		return "", ErrAtLimit
+	}
 	for _, t := range targets {
 		if t.worker == nil {
 			return r.Local.Begin(ctx, o, src, plan, startSec)

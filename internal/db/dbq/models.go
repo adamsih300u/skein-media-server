@@ -715,12 +715,13 @@ type WatchLog struct {
 }
 
 type WorkerSetting struct {
-	WorkerID     string
-	Name         string
-	Encoder      string
-	AheadSeconds int32
-	MaxSessions  int32
-	Disabled     bool
-	SeenAt       time.Time
-	KeyID        *uuid.UUID
+	WorkerID       string
+	Name           string
+	Encoder        string
+	AheadSeconds   int32
+	MaxSessions    int32
+	Disabled       bool
+	SeenAt         time.Time
+	KeyID          *uuid.UUID
+	BackgroundJobs int32
 }

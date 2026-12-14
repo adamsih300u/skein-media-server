@@ -133,7 +133,7 @@ func TestOverrideReachesWorkerAndRouter(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, func() bool { return pool.All()[0].Status.Active == 1 })
-	if err := begin(); !errors.Is(err, ErrNoWorker) {
+	if err := begin(); !errors.Is(err, ErrAtLimit) {
 		t.Fatalf("worker at its cap took a video: %v", err)
 	}
 	if err := pool.Save(ctx, "id1", Override{MaxSessions: 2}); err != nil {

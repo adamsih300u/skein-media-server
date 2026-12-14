@@ -37,11 +37,12 @@ type member struct {
 	report   *hwenc.Report
 	override Override
 
-	analysing     bool               // speech or marker work holds the slot (ADR 0057)
-	stopAnalysis  context.CancelFunc // stops it
-	task          string             // what holds the slot: a Task constant, or empty
-	analysisAfter time.Time          // no analysis before this: a video just started
-	probing       int                // files being probed here (ADR 0055)
+	running       map[int]background // background work holding a slot (ADR 0057, 0083)
+	nextJob       int
+	global        Config    // the server's settings, as last read
+	limits        Config    // what is in force here: global with the override on top
+	analysisAfter time.Time // no background work before this: a video just started
+	probing       int       // files being probed here (ADR 0055)
 }
 
 func (m *member) load() Status {
@@ -53,13 +54,14 @@ func (m *member) load() Status {
 func (m *member) setOverride(o Override) {
 	m.mu.Lock()
 	m.override = o
+	m.limits = o.Apply(m.global)
 	m.mu.Unlock()
 }
 
 func (m *member) seen() Seen {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return Seen{ID: m.id, Name: m.name, Online: true, KeyID: m.key, Status: m.status, ConnectedAt: m.since, SeenAt: m.since, Report: m.report, Override: m.override, Task: m.task}
+	return Seen{ID: m.id, Name: m.name, Online: true, KeyID: m.key, Status: m.status, ConnectedAt: m.since, SeenAt: m.since, Report: m.report, Override: m.override, Task: m.taskLocked()}
 }
 
 // do sends a request down the worker's connection.
@@ -156,7 +158,9 @@ func (p *Pool) watch(ctx context.Context, m *member) {
 		}
 		if cfg, err := p.Settings(ctx); err == nil {
 			m.mu.Lock()
+			m.global = cfg
 			cfg = m.override.Apply(cfg)
+			m.limits = cfg
 			m.mu.Unlock()
 			if pushed && cfg == sent {
 				goto status

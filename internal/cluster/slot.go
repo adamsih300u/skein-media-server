@@ -54,40 +54,70 @@ func (m *member) enabled() bool {
 	return !m.override.Disabled
 }
 
-// freeForAnalysis reports whether the worker is idle: no video and nothing in
-// its analysis slot.
+// background is one piece of work holding one of a worker's slots.
+type background struct {
+	task string // a Task constant
+	stop context.CancelFunc
+}
+
+// slots is how many background jobs the worker runs at once: its own limit,
+// else the server's, never less than 1 (ADR 0083). The caller holds m.mu.
+func (m *member) slots() int { return max(m.limits.BackgroundJobs, 1) }
+
+// taskLocked names what the worker is busy with. A conversion is named first.
+// The caller holds m.mu.
+func (m *member) taskLocked() string {
+	name := ""
+	for _, j := range m.running {
+		if j.task == TaskConvert {
+			return j.task
+		}
+		if name == "" || j.task < name {
+			name = j.task
+		}
+	}
+	return name
+}
+
+// freeForAnalysis reports whether the worker can take background work: no
+// video, and a slot free.
 func (m *member) freeForAnalysis() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.status.Active == 0 && !m.analysing && time.Now().After(m.analysisAfter)
+	return m.status.Active == 0 && len(m.running) < m.slots() && time.Now().After(m.analysisAfter)
 }
 
-// yieldAnalysis stops the analysis in the slot, because a video is about to
-// start on the worker. Videos come first.
+// yieldAnalysis stops all background work, because a video is about to start
+// on the worker. Videos come first.
 func (m *member) yieldAnalysis() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.analysisAfter = time.Now().Add(analysisPause)
-	if m.stopAnalysis != nil {
-		m.stopAnalysis()
+	for _, j := range m.running {
+		j.stop()
 	}
 }
 
-// occupy runs work in the worker's one analysis slot. It returns errBusy when
-// the slot or the worker is taken, and errYielded when a video stopped the work.
+// occupy runs work in a free slot of the worker. It returns errBusy when every
+// slot or the worker is taken, and errYielded when a video stopped the work.
 func (m *member) occupy(parent context.Context, task string, work func(context.Context) error) error {
 	ctx, stop := context.WithCancel(parent)
 	defer stop()
 	m.mu.Lock()
-	if m.analysing || m.status.Active > 0 || time.Now().Before(m.analysisAfter) {
+	if len(m.running) >= m.slots() || m.status.Active > 0 || time.Now().Before(m.analysisAfter) {
 		m.mu.Unlock()
 		return errBusy
 	}
-	m.analysing, m.stopAnalysis, m.task = true, stop, task
+	if m.running == nil {
+		m.running = map[int]background{}
+	}
+	id := m.nextJob
+	m.nextJob++
+	m.running[id] = background{task: task, stop: stop}
 	m.mu.Unlock()
 	defer func() {
 		m.mu.Lock()
-		m.analysing, m.stopAnalysis, m.task = false, nil, ""
+		delete(m.running, id)
 		m.mu.Unlock()
 	}()
 	err := work(ctx)

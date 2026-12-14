@@ -43,6 +43,9 @@ func overrideFrom(b *apitypes.WorkerSettings) cluster.Override {
 	if b.MaxSessions != nil {
 		o.MaxSessions = *b.MaxSessions
 	}
+	if b.BackgroundJobs != nil {
+		o.BackgroundJobs = *b.BackgroundJobs
+	}
 	return o
 }
 

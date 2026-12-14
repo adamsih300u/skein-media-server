@@ -26,7 +26,19 @@ func (s *Server) SetTranscodeSettings(ctx context.Context, req apitypes.SetTrans
 		return apitypes.SetTranscodeSettings403JSONResponse(errBody(adminOnly)), nil
 	}
 	b := req.Body
-	err := s.TranscodeSettings.Store.Set(ctx, tcconfig.Settings{AheadSeconds: b.AheadSeconds, Encoder: b.Encoder})
+	cur, err := s.TranscodeSettings.Store.Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	next := tcconfig.Settings{AheadSeconds: b.AheadSeconds, Encoder: b.Encoder,
+		BackgroundJobs: cur.Background(), LiveTranscodes: cur.LiveTranscodes}
+	if b.BackgroundJobs != nil {
+		next.BackgroundJobs = *b.BackgroundJobs
+	}
+	if b.LiveTranscodes != nil {
+		next.LiveTranscodes = *b.LiveTranscodes
+	}
+	err = s.TranscodeSettings.Store.Set(ctx, next)
 	if errors.Is(err, tcconfig.ErrInvalid) {
 		return apitypes.SetTranscodeSettings400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(err.Error()))}, nil
 	}
@@ -47,7 +59,8 @@ func (s *Server) transcodeView(ctx context.Context) (apitypes.TranscodeSettingsV
 		return apitypes.TranscodeSettingsView{}, err
 	}
 	view := apitypes.TranscodeSettingsView{
-		Settings:       apitypes.TranscodeSettings{AheadSeconds: set.AheadSeconds, Encoder: set.Encoder},
+		Settings: apitypes.TranscodeSettings{AheadSeconds: set.AheadSeconds, Encoder: set.Encoder,
+			BackgroundJobs: ptr(set.Background()), LiveTranscodes: ptr(set.LiveTranscodes)},
 		EncoderChoices: s.TranscodeSettings.Choices(ctx, set.Encoder),
 	}
 	if m := s.TranscodeSettings.Manager; m != nil {
@@ -59,3 +72,5 @@ func (s *Server) transcodeView(ctx context.Context) (apitypes.TranscodeSettingsV
 	}
 	return view, nil
 }
+
+func ptr[T any](v T) *T { return &v }

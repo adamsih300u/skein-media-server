@@ -4084,6 +4084,8 @@ components:
       properties:
         aheadSeconds: { type: integer, minimum: 30, maximum: 1800, description: How far past the player ffmpeg runs }
         encoder: { type: string, description: "auto, software, or an ffmpeg H.264 encoder name" }
+        backgroundJobs: { type: integer, minimum: 1, maximum: 8, description: "Conversions, intro detections and language listenings a machine runs at once. Absent keeps the saved value." }
+        liveTranscodes: { type: integer, minimum: 0, maximum: 64, description: "Most videos a machine live-transcodes at once. 0 means no limit. Absent keeps the saved value." }
     TranscodeSettingsView:
       type: object
       required: [settings, encoderChoices]
@@ -4136,7 +4138,8 @@ components:
         enabled: { type: boolean, description: "false gets no new videos" }
         encoder: { type: string, description: "auto, software or an encoder from the worker's report; absent uses Admin > Transcode" }
         aheadSeconds: { type: integer, minimum: 30, maximum: 1800, description: Absent uses Admin > Transcode }
-        maxSessions: { type: integer, minimum: 1, maximum: 64, description: Most videos at once; absent means no limit }
+        maxSessions: { type: integer, minimum: 1, maximum: 64, description: Most live transcodes at once; absent uses Admin > Transcode }
+        backgroundJobs: { type: integer, minimum: 1, maximum: 8, description: Most background jobs at once; absent uses Admin > Transcode }
     TranscodeScratch:
       type: object
       required: [sizeMb]
