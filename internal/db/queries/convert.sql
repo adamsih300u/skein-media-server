@@ -32,7 +32,8 @@ ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING;
 -- name: ClaimConvertJob :one
 -- A job whose machine stopped is taken again. Nothing is claimed while paused.
 UPDATE convert_jobs j SET state = 'running', attempt = j.attempt + 1, node = '', error = '',
-    progress = 0, heartbeat_at = now()
+    progress = 0, heartbeat_at = now(), heard_at = now(), started_at = now(), stage = '', encoder = '', hardware = false,
+    quality = 0, score = 0, speed = 0
 WHERE NOT (SELECT paused FROM convert_state) AND j.id = (
     SELECT q.id FROM convert_jobs q
     WHERE q.state = 'queued'
@@ -49,7 +50,8 @@ UPDATE convert_state SET paused = @paused;
 
 -- name: BeatConvertJob :execrows
 -- No row means the job was taken or removed: stop working on it.
-UPDATE convert_jobs SET heartbeat_at = now(), progress = @progress
+UPDATE convert_jobs SET heartbeat_at = now(), progress = @progress,
+    heard_at = CASE WHEN progress <> @progress THEN now() ELSE heard_at END
 WHERE id = @id AND attempt = @attempt AND state = 'running';
 
 -- name: SetConvertNode :exec
@@ -57,11 +59,11 @@ UPDATE convert_jobs SET node = @node WHERE id = @id AND attempt = @attempt AND s
 
 -- name: ReleaseConvertJob :exec
 -- No machine could take the file now: wait for a turn.
-UPDATE convert_jobs SET state = 'queued', node = '', position = nextval('convert_queue_order')
+UPDATE convert_jobs SET state = 'queued', node = '', stage = '', speed = 0, position = nextval('convert_queue_order')
 WHERE id = @id AND attempt = @attempt AND state = 'running';
 
 -- name: FinishConvertJob :exec
-UPDATE convert_jobs SET state = @state, error = @error, node = '', progress = CASE WHEN @state = 'done' THEN 1 ELSE progress END,
+UPDATE convert_jobs SET state = @state, error = @error, node = '', stage = '', speed = 0, progress = CASE WHEN @state = 'done' THEN 1 ELSE progress END,
     source_size = @source_size, result_size = @result_size, result_path = @result_path, finished_at = now()
 WHERE id = @id AND attempt = @attempt AND state = 'running';
 
@@ -83,6 +85,7 @@ FROM convert_jobs GROUP BY state;
 
 -- name: ListConvertJobs :many
 SELECT j.id, j.item_id, j.profile_id, p.name AS profile_name, j.state, j.progress, j.node, j.error,
+       j.attempt, j.stage, j.encoder, j.hardware, j.quality, j.score, j.speed, j.started_at, j.heartbeat_at, j.heard_at,
        j.source_size, j.result_size, j.result_path, i.name, i.kind, i.index_number, i.parent_index_number,
        coalesce(s.name, '')::text AS series_name
 FROM convert_jobs j
@@ -91,6 +94,31 @@ JOIN items i ON i.id = j.item_id
 LEFT JOIN items s ON s.id = i.series_id
 ORDER BY (j.state = 'running') DESC, (j.state IN ('done', 'matched')), j.position, j.finished_at DESC
 LIMIT 200;
+
+-- name: SetConvertStatus :exec
+-- A zero or empty field keeps what the job already shows.
+UPDATE convert_jobs SET heard_at = now(), stage = coalesce(nullif(@stage::text, ''), stage),
+    encoder = CASE WHEN @encoder::text = '' THEN encoder ELSE @encoder::text END,
+    hardware = CASE WHEN @encoder::text = '' THEN hardware ELSE @hardware::boolean END,
+    quality = CASE WHEN @quality::integer > 0 THEN @quality::integer ELSE quality END,
+    score = CASE WHEN @score::double precision > 0 THEN @score::double precision ELSE score END,
+    speed = CASE WHEN @speed::double precision > 0 THEN @speed::double precision ELSE speed END
+WHERE id = @id AND attempt = @attempt AND state = 'running';
+
+-- name: AddConvertEvent :exec
+-- One log line. The delete does not see the insert, so it keeps 199 old lines
+-- and the job ends with its last 200.
+WITH ins AS (
+    INSERT INTO convert_events (job_id, attempt, text) VALUES (@job_id, @attempt, @text)
+)
+DELETE FROM convert_events old WHERE old.job_id = @job_id AND old.id < (
+    SELECT coalesce(min(newest.id), 0) FROM (
+        SELECT e.id FROM convert_events e WHERE e.job_id = @job_id ORDER BY e.id DESC LIMIT 199
+    ) newest
+);
+
+-- name: ListConvertEvents :many
+SELECT attempt, at, text FROM convert_events WHERE job_id = $1 ORDER BY id LIMIT 200;
 
 -- name: GetConvertAuto :one
 SELECT profile_id FROM convert_auto WHERE series_id = $1;

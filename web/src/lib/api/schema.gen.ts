@@ -2562,6 +2562,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/convert/queue/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** The log of a conversion job, oldest line first (admin) */
+        get: operations["getConvertJobEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/convert/queue/{id}/retry": {
         parameters: {
             query?: never;
@@ -3191,6 +3210,36 @@ export interface components {
             /** Format: int64 */
             resultSize: number;
             resultPath?: string;
+            /** @description How many times a machine has taken the job */
+            attempt?: number;
+            /** @description What a running job does now: reading, searching, encoding, checking or placing */
+            stage?: string;
+            /** @description The FFmpeg encoder */
+            encoder?: string;
+            /** @description The encoder runs in hardware */
+            hardware?: boolean;
+            /** @description The CRF or QP in use */
+            quality?: number;
+            /** @description The VMAF the search last measured */
+            score?: number;
+            /** @description Encode speed in times real time */
+            speed?: number;
+            /** Format: date-time */
+            startedAt?: string;
+            /**
+             * Format: date-time
+             * @description When the machine last reported progress or status
+             */
+            heardAt?: string;
+        };
+        ConvertEvent: {
+            attempt: number;
+            /** Format: date-time */
+            at: string;
+            text: string;
+        };
+        ConvertEvents: {
+            events: components["schemas"]["ConvertEvent"][];
         };
         ConvertPause: {
             paused: boolean;
@@ -9658,6 +9707,31 @@ export interface operations {
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+        };
+    };
+    getConvertJobEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertEvents"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     retryConvertJob: {

@@ -17,7 +17,54 @@ func jobOut(j dbq.ListConvertJobsRow) apitypes.ConvertJob {
 		SourceSize: j.SourceSize, ResultSize: j.ResultSize,
 		Node: strp(j.Node), Error: strp(j.Error), ResultPath: strp(j.ResultPath),
 		SeriesName: strp(j.SeriesName), SeasonNumber: intp(j.ParentIndexNumber), EpisodeNumber: intp(j.IndexNumber)}
+	if j.State == "running" {
+		out.Stage, out.Encoder = strp(j.Stage), strp(j.Encoder)
+		out.StartedAt, out.HeardAt = j.StartedAt, j.HeardAt
+		if j.Encoder != "" {
+			out.Hardware = &j.Hardware
+		}
+		out.Quality, out.Score, out.Speed = posInt(j.Quality), posFloat(j.Score), posFloat(j.Speed)
+	}
+	if j.Attempt > 0 {
+		n := int(j.Attempt)
+		out.Attempt = &n
+	}
 	return out
+}
+
+func posInt(n int32) *int {
+	if n <= 0 {
+		return nil
+	}
+	v := int(n)
+	return &v
+}
+
+func posFloat(f float64) *float32 {
+	if f <= 0 {
+		return nil
+	}
+	v := float32(f)
+	return &v
+}
+
+// GetConvertJobEvents returns a job's log.
+func (s *Server) GetConvertJobEvents(ctx context.Context, req apitypes.GetConvertJobEventsRequestObject) (apitypes.GetConvertJobEventsResponseObject, error) {
+	if !isAdmin(ctx) {
+		return apitypes.GetConvertJobEvents403JSONResponse(errBody(adminOnly)), nil
+	}
+	events, err := s.Convert.Events(ctx, req.Id)
+	if errors.Is(err, convertjobs.ErrNotFound) {
+		return apitypes.GetConvertJobEvents404JSONResponse(errBody("This job no longer exists. Reload the queue.")), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := apitypes.GetConvertJobEvents200JSONResponse{Events: make([]apitypes.ConvertEvent, len(events))}
+	for i, e := range events {
+		out.Events[i] = apitypes.ConvertEvent{Attempt: e.Attempt, At: e.At, Text: e.Text}
+	}
+	return out, nil
 }
 
 // GetConvertQueue lists the queue and what finished jobs saved.

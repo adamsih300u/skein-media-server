@@ -21,6 +21,39 @@ type Request struct {
 	Started func(node string) `json:"-"`
 	// Progress is called with a fraction from 0 to 1 while the file converts.
 	Progress func(fraction float64) `json:"-"`
+	// Status is called as the work changes: a stage, an encoder, a quality, a
+	// speed or a log line. It may be nil.
+	Status func(Status) `json:"-"`
+}
+
+// Stage names what a conversion is doing now.
+type Stage string
+
+// The stages of one conversion, in order. A CRF profile skips Searching.
+const (
+	Reading   Stage = "reading"
+	Searching Stage = "searching"
+	Encoding  Stage = "encoding"
+	Checking  Stage = "checking"
+	Placing   Stage = "placing"
+)
+
+// Status is a change in what a conversion does. A zero field means no change.
+type Status struct {
+	Stage    Stage   `json:"stage,omitempty"`
+	Encoder  string  `json:"encoder,omitempty"`
+	Hardware bool    `json:"hardware,omitempty"`
+	Quality  int     `json:"quality,omitempty"`
+	Score    float64 `json:"score,omitempty"`
+	Speed    float64 `json:"speed,omitempty"` // times real time
+	Note     string  `json:"note,omitempty"`  // one line for the job's log
+}
+
+// say sends a status when the request wants them.
+func (r Request) say(s Status) {
+	if r.Status != nil {
+		r.Status(s)
+	}
 }
 
 // Reply is what a conversion did.

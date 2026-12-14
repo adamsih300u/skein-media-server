@@ -1661,26 +1661,62 @@ type ConvertAuto struct {
 	ProfileId openapi_types.UUID `json:"profileId"`
 }
 
+// ConvertEvent defines model for ConvertEvent.
+type ConvertEvent struct {
+	At      time.Time `json:"at"`
+	Attempt int       `json:"attempt"`
+	Text    string    `json:"text"`
+}
+
+// ConvertEvents defines model for ConvertEvents.
+type ConvertEvents struct {
+	Events []ConvertEvent `json:"events"`
+}
+
 // ConvertJob defines model for ConvertJob.
 type ConvertJob struct {
-	EpisodeNumber *int               `json:"episodeNumber,omitempty"`
-	Error         *string            `json:"error,omitempty"`
-	Id            openapi_types.UUID `json:"id"`
-	ItemId        openapi_types.UUID `json:"itemId"`
-	Kind          string             `json:"kind"`
-	Name          string             `json:"name"`
-	Node          *string            `json:"node,omitempty"`
-	ProfileId     openapi_types.UUID `json:"profileId"`
-	ProfileName   string             `json:"profileName"`
+	// Attempt How many times a machine has taken the job
+	Attempt *int `json:"attempt,omitempty"`
+
+	// Encoder The FFmpeg encoder
+	Encoder       *string `json:"encoder,omitempty"`
+	EpisodeNumber *int    `json:"episodeNumber,omitempty"`
+	Error         *string `json:"error,omitempty"`
+
+	// Hardware The encoder runs in hardware
+	Hardware *bool `json:"hardware,omitempty"`
+
+	// HeardAt When the machine last reported progress or status
+	HeardAt     *time.Time         `json:"heardAt,omitempty"`
+	Id          openapi_types.UUID `json:"id"`
+	ItemId      openapi_types.UUID `json:"itemId"`
+	Kind        string             `json:"kind"`
+	Name        string             `json:"name"`
+	Node        *string            `json:"node,omitempty"`
+	ProfileId   openapi_types.UUID `json:"profileId"`
+	ProfileName string             `json:"profileName"`
 
 	// Progress 0 to 1
-	Progress     float32         `json:"progress"`
-	ResultPath   *string         `json:"resultPath,omitempty"`
-	ResultSize   int64           `json:"resultSize"`
-	SeasonNumber *int            `json:"seasonNumber,omitempty"`
-	SeriesName   *string         `json:"seriesName,omitempty"`
-	SourceSize   int64           `json:"sourceSize"`
-	State        ConvertJobState `json:"state"`
+	Progress float32 `json:"progress"`
+
+	// Quality The CRF or QP in use
+	Quality    *int    `json:"quality,omitempty"`
+	ResultPath *string `json:"resultPath,omitempty"`
+	ResultSize int64   `json:"resultSize"`
+
+	// Score The VMAF the search last measured
+	Score        *float32 `json:"score,omitempty"`
+	SeasonNumber *int     `json:"seasonNumber,omitempty"`
+	SeriesName   *string  `json:"seriesName,omitempty"`
+	SourceSize   int64    `json:"sourceSize"`
+
+	// Speed Encode speed in times real time
+	Speed *float32 `json:"speed,omitempty"`
+
+	// Stage What a running job does now: reading, searching, encoding, checking or placing
+	Stage     *string         `json:"stage,omitempty"`
+	StartedAt *time.Time      `json:"startedAt,omitempty"`
+	State     ConvertJobState `json:"state"`
 }
 
 // ConvertJobState defines model for ConvertJob.State.
@@ -4367,6 +4403,9 @@ type ServerInterface interface {
 	// RemoveConvertJob Remove a job that is not running (admin)
 	// (DELETE /convert/queue/{id})
 	RemoveConvertJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// GetConvertJobEvents The log of a conversion job, oldest line first (admin)
+	// (GET /convert/queue/{id}/events)
+	GetConvertJobEvents(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// RetryConvertJob Queue a failed job again (admin)
 	// (POST /convert/queue/{id}/retry)
 	RetryConvertJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -5655,6 +5694,32 @@ func (siw *ServerInterfaceWrapper) RemoveConvertJob(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveConvertJob(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetConvertJobEvents operation middleware
+func (siw *ServerInterfaceWrapper) GetConvertJobEvents(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetConvertJobEvents(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10483,6 +10548,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue", wrapper.QueueConversion)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/convert/pause", wrapper.SetConvertPaused)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/queue/{id}", wrapper.RemoveConvertJob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/queue/{id}/events", wrapper.GetConvertJobEvents)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue/{id}/retry", wrapper.RetryConvertJob)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/auto/{seriesId}", wrapper.ClearConvertAuto)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/auto/{seriesId}", wrapper.GetConvertAuto)
@@ -12760,6 +12826,70 @@ func (response RemoveConvertJob409JSONResponse) VisitRemoveConvertJobResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertJobEventsRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetConvertJobEventsResponseObject interface {
+	VisitGetConvertJobEventsResponse(w http.ResponseWriter) error
+}
+
+type GetConvertJobEvents200JSONResponse ConvertEvents
+
+func (response GetConvertJobEvents200JSONResponse) VisitGetConvertJobEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertJobEvents401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetConvertJobEvents401JSONResponse) VisitGetConvertJobEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertJobEvents403JSONResponse Error
+
+func (response GetConvertJobEvents403JSONResponse) VisitGetConvertJobEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertJobEvents404JSONResponse Error
+
+func (response GetConvertJobEvents404JSONResponse) VisitGetConvertJobEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -21616,6 +21746,9 @@ type StrictServerInterface interface {
 	// RemoveConvertJob Remove a job that is not running (admin)
 	// (DELETE /convert/queue/{id})
 	RemoveConvertJob(ctx context.Context, request RemoveConvertJobRequestObject) (RemoveConvertJobResponseObject, error)
+	// GetConvertJobEvents The log of a conversion job, oldest line first (admin)
+	// (GET /convert/queue/{id}/events)
+	GetConvertJobEvents(ctx context.Context, request GetConvertJobEventsRequestObject) (GetConvertJobEventsResponseObject, error)
 	// RetryConvertJob Queue a failed job again (admin)
 	// (POST /convert/queue/{id}/retry)
 	RetryConvertJob(ctx context.Context, request RetryConvertJobRequestObject) (RetryConvertJobResponseObject, error)
@@ -23291,6 +23424,32 @@ func (sh *strictHandler) RemoveConvertJob(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveConvertJobResponseObject); ok {
 		if err := validResponse.VisitRemoveConvertJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetConvertJobEvents operation middleware
+func (sh *strictHandler) GetConvertJobEvents(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request GetConvertJobEventsRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetConvertJobEvents(ctx, request.(GetConvertJobEventsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetConvertJobEvents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetConvertJobEventsResponseObject); ok {
+		if err := validResponse.VisitGetConvertJobEventsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

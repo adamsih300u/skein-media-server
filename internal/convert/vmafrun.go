@@ -21,7 +21,8 @@ const searchShare = 0.2
 // findQuality searches for the quality number that meets the profile's VMAF
 // target. It cuts samples beside the original, encodes them at each number
 // the search tries, and removes everything before it returns.
-func (l Local) findQuality(ctx context.Context, p Profile, path string, v media.Stream, srcMs int64, enc Encoder, progress func(float64)) (Found, error) {
+func (l Local) findQuality(ctx context.Context, req Request, v media.Stream, srcMs int64, enc Encoder) (Found, error) {
+	p, path, progress := req.Profile, req.Path, req.Progress
 	if err := checkScorable(v); err != nil {
 		return Found{}, err
 	}
@@ -31,8 +32,10 @@ func (l Local) findQuality(ctx context.Context, p Profile, path string, v media.
 	}
 	defer os.RemoveAll(dir)
 
+	samples := Samples(srcMs)
+	req.say(Status{Note: fmt.Sprintf("Searching for the quality that scores VMAF %.1f. Cutting %d samples.", p.VMAF, len(samples))})
 	var refs []string
-	for i, s := range Samples(srcMs) {
+	for i, s := range samples {
 		ref := filepath.Join(dir, "ref"+strconv.Itoa(i)+".mkv")
 		if err := encode(ctx, l.FFmpeg, SampleArgs(path, ref, s, v), 0, nil); err != nil {
 			return Found{}, fmt.Errorf("cut a sample: %w", err)
@@ -65,9 +68,14 @@ func (l Local) findQuality(ctx context.Context, p Profile, path string, v media.
 				progress(searchShare * min(float64(scored)/float64(maxTries*len(refs)), 1))
 			}
 		}
-		return sum / float64(len(refs)), nil
+		mean := sum / float64(len(refs))
+		req.say(Status{Quality: q, Score: mean, Note: fmt.Sprintf("Tried %s %d: VMAF %.1f (target %.1f).", enc.qualityName(), q, mean, p.VMAF)})
+		return mean, nil
 	}
 	found, err := Search(ctx, enc, p.VMAF, score)
+	if err == nil {
+		req.say(Status{Quality: found.Quality, Score: found.Score, Note: fmt.Sprintf("Chose %s %d, VMAF %.1f.", enc.qualityName(), found.Quality, found.Score)})
+	}
 	for _, t := range found.Tried {
 		slog.Info("convert: vmaf try", "file", filepath.Base(path), "encoder", enc.Name, "quality", t.Quality, "score", t.Score)
 	}

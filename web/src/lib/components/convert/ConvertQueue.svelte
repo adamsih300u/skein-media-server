@@ -2,15 +2,20 @@
   import type { ConvertJob, ConvertQueue } from "../../api/client";
   import { clearConvertQueue, getConvertQueue, removeConvertJob, retryConvertJob, setConvertPaused } from "../../api/endpoints";
   import { bytes } from "../../format";
+  import { isQuiet, runningParts } from "./activity";
+  import ConvertLog from "./ConvertLog.svelte";
 
   let queue = $state<ConvertQueue | null>(null);
   let error = $state<string | null>(null);
+  let now = $state(Date.now());
+  let open = $state<string | null>(null);
 
   const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
   async function refresh(): Promise<void> {
     try {
       queue = await getConvertQueue();
+      now = Date.now();
       error = null;
     } catch (err) {
       error = message(err);
@@ -46,7 +51,7 @@
   }
 
   function detail(j: ConvertJob): string {
-    if (j.state === "running") return `${Math.round(j.progress * 100)}%${j.node ? ` on ${j.node}` : ""}`;
+    if (j.state === "running") return runningParts(j, now).join(" · ");
     if (j.state === "failed") return j.error ?? "Failed";
     if (j.state === "done" && j.sourceSize > 0)
       return `${bytes(j.sourceSize)} to ${bytes(j.resultSize)}`;
@@ -73,7 +78,11 @@
   <ul>
     {#each queue.jobs as j (j.id)}
       <li>
-        <span><strong>{title(j)}</strong><small class:bad={j.state === "failed"}>{j.profileName} · {detail(j)}</small></span>
+        <span><strong>{title(j)}</strong><small class:bad={j.state === "failed" || isQuiet(j, now)}>{j.profileName} · {detail(j)}</small>
+          {#if isQuiet(j, now)}<small class="bad">No report for over 10 minutes. Open the log.</small>{/if}
+          {#if open === j.id}<ConvertLog id={j.id} live={j.state === "running"} />{/if}
+        </span>
+        {#if j.attempt}<button class="link" onclick={() => (open = open === j.id ? null : j.id)}>{open === j.id ? "Hide log" : "Log"}</button>{/if}
         {#if j.state === "failed"}<button class="link" onclick={() => void act(() => retryConvertJob(j.id))}>Retry</button>{/if}
         {#if j.state !== "running"}<button class="link" onclick={() => void act(() => removeConvertJob(j.id))}>Remove</button>{/if}
       </li>

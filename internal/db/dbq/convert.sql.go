@@ -7,10 +7,35 @@ package dbq
 
 import (
 	"context"
+	"time"
 
 	"github.com/adamsih300u/skein/internal/media"
 	"github.com/google/uuid"
 )
+
+const addConvertEvent = `-- name: AddConvertEvent :exec
+WITH ins AS (
+    INSERT INTO convert_events (job_id, attempt, text) VALUES ($1, $2, $3)
+)
+DELETE FROM convert_events old WHERE old.job_id = $1 AND old.id < (
+    SELECT coalesce(min(newest.id), 0) FROM (
+        SELECT e.id FROM convert_events e WHERE e.job_id = $1 ORDER BY e.id DESC LIMIT 199
+    ) newest
+)
+`
+
+type AddConvertEventParams struct {
+	JobID   uuid.UUID
+	Attempt int32
+	Text    string
+}
+
+// One log line. The delete does not see the insert, so it keeps 199 old lines
+// and the job ends with its last 200.
+func (q *Queries) AddConvertEvent(ctx context.Context, arg AddConvertEventParams) error {
+	_, err := q.db.Exec(ctx, addConvertEvent, arg.JobID, arg.Attempt, arg.Text)
+	return err
+}
 
 const applyConvertedItem = `-- name: ApplyConvertedItem :exec
 UPDATE items SET key = $1, path = $1, size_bytes = $2, duration_ms = $3,
@@ -40,7 +65,8 @@ func (q *Queries) ApplyConvertedItem(ctx context.Context, arg ApplyConvertedItem
 }
 
 const beatConvertJob = `-- name: BeatConvertJob :execrows
-UPDATE convert_jobs SET heartbeat_at = now(), progress = $1
+UPDATE convert_jobs SET heartbeat_at = now(), progress = $1,
+    heard_at = CASE WHEN progress <> $1 THEN now() ELSE heard_at END
 WHERE id = $2 AND attempt = $3 AND state = 'running'
 `
 
@@ -61,7 +87,8 @@ func (q *Queries) BeatConvertJob(ctx context.Context, arg BeatConvertJobParams) 
 
 const claimConvertJob = `-- name: ClaimConvertJob :one
 UPDATE convert_jobs j SET state = 'running', attempt = j.attempt + 1, node = '', error = '',
-    progress = 0, heartbeat_at = now()
+    progress = 0, heartbeat_at = now(), heard_at = now(), started_at = now(), stage = '', encoder = '', hardware = false,
+    quality = 0, score = 0, speed = 0
 WHERE NOT (SELECT paused FROM convert_state) AND j.id = (
     SELECT q.id FROM convert_jobs q
     WHERE q.state = 'queued'
@@ -200,7 +227,7 @@ func (q *Queries) DeleteConvertProfile(ctx context.Context, id uuid.UUID) (int64
 }
 
 const finishConvertJob = `-- name: FinishConvertJob :exec
-UPDATE convert_jobs SET state = $1, error = $2, node = '', progress = CASE WHEN $1 = 'done' THEN 1 ELSE progress END,
+UPDATE convert_jobs SET state = $1, error = $2, node = '', stage = '', speed = 0, progress = CASE WHEN $1 = 'done' THEN 1 ELSE progress END,
     source_size = $3, result_size = $4, result_path = $5, finished_at = now()
 WHERE id = $6 AND attempt = $7 AND state = 'running'
 `
@@ -283,8 +310,39 @@ func (q *Queries) GetConvertProfile(ctx context.Context, id uuid.UUID) (ConvertP
 	return i, err
 }
 
+const listConvertEvents = `-- name: ListConvertEvents :many
+SELECT attempt, at, text FROM convert_events WHERE job_id = $1 ORDER BY id LIMIT 200
+`
+
+type ListConvertEventsRow struct {
+	Attempt int32
+	At      time.Time
+	Text    string
+}
+
+func (q *Queries) ListConvertEvents(ctx context.Context, jobID uuid.UUID) ([]ListConvertEventsRow, error) {
+	rows, err := q.db.Query(ctx, listConvertEvents, jobID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListConvertEventsRow{}
+	for rows.Next() {
+		var i ListConvertEventsRow
+		if err := rows.Scan(&i.Attempt, &i.At, &i.Text); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listConvertJobs = `-- name: ListConvertJobs :many
 SELECT j.id, j.item_id, j.profile_id, p.name AS profile_name, j.state, j.progress, j.node, j.error,
+       j.attempt, j.stage, j.encoder, j.hardware, j.quality, j.score, j.speed, j.started_at, j.heartbeat_at, j.heard_at,
        j.source_size, j.result_size, j.result_path, i.name, i.kind, i.index_number, i.parent_index_number,
        coalesce(s.name, '')::text AS series_name
 FROM convert_jobs j
@@ -304,6 +362,16 @@ type ListConvertJobsRow struct {
 	Progress          float32
 	Node              string
 	Error             string
+	Attempt           int32
+	Stage             string
+	Encoder           string
+	Hardware          bool
+	Quality           int32
+	Score             float64
+	Speed             float64
+	StartedAt         *time.Time
+	HeartbeatAt       *time.Time
+	HeardAt           *time.Time
 	SourceSize        int64
 	ResultSize        int64
 	ResultPath        string
@@ -332,6 +400,16 @@ func (q *Queries) ListConvertJobs(ctx context.Context) ([]ListConvertJobsRow, er
 			&i.Progress,
 			&i.Node,
 			&i.Error,
+			&i.Attempt,
+			&i.Stage,
+			&i.Encoder,
+			&i.Hardware,
+			&i.Quality,
+			&i.Score,
+			&i.Speed,
+			&i.StartedAt,
+			&i.HeartbeatAt,
+			&i.HeardAt,
 			&i.SourceSize,
 			&i.ResultSize,
 			&i.ResultPath,
@@ -433,7 +511,7 @@ func (q *Queries) QueueConvertItems(ctx context.Context, arg QueueConvertItemsPa
 }
 
 const releaseConvertJob = `-- name: ReleaseConvertJob :exec
-UPDATE convert_jobs SET state = 'queued', node = '', position = nextval('convert_queue_order')
+UPDATE convert_jobs SET state = 'queued', node = '', stage = '', speed = 0, position = nextval('convert_queue_order')
 WHERE id = $1 AND attempt = $2 AND state = 'running'
 `
 
@@ -511,6 +589,42 @@ UPDATE convert_state SET paused = $1
 
 func (q *Queries) SetConvertPaused(ctx context.Context, paused bool) error {
 	_, err := q.db.Exec(ctx, setConvertPaused, paused)
+	return err
+}
+
+const setConvertStatus = `-- name: SetConvertStatus :exec
+UPDATE convert_jobs SET heard_at = now(), stage = coalesce(nullif($1::text, ''), stage),
+    encoder = CASE WHEN $2::text = '' THEN encoder ELSE $2::text END,
+    hardware = CASE WHEN $2::text = '' THEN hardware ELSE $3::boolean END,
+    quality = CASE WHEN $4::integer > 0 THEN $4::integer ELSE quality END,
+    score = CASE WHEN $5::double precision > 0 THEN $5::double precision ELSE score END,
+    speed = CASE WHEN $6::double precision > 0 THEN $6::double precision ELSE speed END
+WHERE id = $7 AND attempt = $8 AND state = 'running'
+`
+
+type SetConvertStatusParams struct {
+	Stage    string
+	Encoder  string
+	Hardware bool
+	Quality  int32
+	Score    float64
+	Speed    float64
+	ID       uuid.UUID
+	Attempt  int32
+}
+
+// A zero or empty field keeps what the job already shows.
+func (q *Queries) SetConvertStatus(ctx context.Context, arg SetConvertStatusParams) error {
+	_, err := q.db.Exec(ctx, setConvertStatus,
+		arg.Stage,
+		arg.Encoder,
+		arg.Hardware,
+		arg.Quality,
+		arg.Score,
+		arg.Speed,
+		arg.ID,
+		arg.Attempt,
+	)
 	return err
 }
 

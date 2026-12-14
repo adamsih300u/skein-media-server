@@ -2842,6 +2842,21 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /convert/queue/{id}/events:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getConvertJobEvents
+      summary: The log of a conversion job, oldest line first (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConvertEvents" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /convert/queue/{id}/retry:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -3482,6 +3497,29 @@ components:
         sourceSize: { type: integer, format: int64 }
         resultSize: { type: integer, format: int64 }
         resultPath: { type: string }
+        attempt: { type: integer, description: How many times a machine has taken the job }
+        stage: { type: string, description: "What a running job does now: reading, searching, encoding, checking or placing" }
+        encoder: { type: string, description: The FFmpeg encoder, such as hevc_rkmpp }
+        hardware: { type: boolean, description: The encoder runs in hardware }
+        quality: { type: integer, description: The CRF or QP in use, or the last one the search tried }
+        score: { type: number, description: The VMAF the search last measured }
+        speed: { type: number, description: Encode speed in times real time }
+        startedAt: { type: string, format: date-time }
+        heardAt: { type: string, format: date-time, description: When the machine last reported progress or status }
+    ConvertEvent:
+      type: object
+      required: [attempt, at, text]
+      properties:
+        attempt: { type: integer }
+        at: { type: string, format: date-time }
+        text: { type: string }
+    ConvertEvents:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/ConvertEvent" }
     ConvertPause:
       type: object
       required: [paused]

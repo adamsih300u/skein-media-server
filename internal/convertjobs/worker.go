@@ -3,6 +3,7 @@ package convertjobs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -43,6 +44,7 @@ func (w *Worker) next(ctx context.Context) bool {
 		}
 		return false
 	}
+	w.log(ctx, job, fmt.Sprintf("Attempt %d claimed.", job.Attempt))
 	return w.run(ctx, job)
 }
 
@@ -60,18 +62,22 @@ func (w *Worker) run(parent context.Context, job dbq.ClaimConvertJobRow) bool {
 	}
 	switch {
 	case errors.Is(err, convert.ErrMoved):
+		w.log(parent, job, "No machine took the file: "+err.Error()+" It returns to the queue.")
 		w.release(parent, job)
 		return false
 	case err != nil:
 		slog.Error("convert: failed", "item", job.ItemID, "err", err)
+		w.log(parent, job, "Failed: "+err.Error())
 		w.finish(parent, job, "failed", err.Error(), rep)
 	case rep.Matched:
+		w.log(parent, job, "Done: the file already matches the profile.")
 		w.finish(parent, job, "matched", "", rep)
 	default:
 		if err := w.apply(parent, job, rep); err != nil {
 			w.finish(parent, job, "failed", "the file converted but the library did not update: "+err.Error(), rep)
 			return true
 		}
+		w.log(parent, job, fmt.Sprintf("Done: %d bytes became %d bytes.", rep.SourceSize, rep.ResultSize))
 		w.finish(parent, job, "done", "", rep)
 	}
 	return true
@@ -93,8 +99,10 @@ func (w *Worker) convert(ctx context.Context, job dbq.ClaimConvertJobRow, p *pro
 			if err != nil && ctx.Err() == nil {
 				slog.Warn("convert: could not record the node", "item", job.ItemID, "err", err)
 			}
+			w.log(ctx, job, "Machine "+node+" took the file.")
 		},
 		Progress: p.set,
+		Status:   func(st convert.Status) { w.status(ctx, job, st) },
 	})
 }
 

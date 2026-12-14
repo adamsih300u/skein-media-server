@@ -38,6 +38,7 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	if req.Started != nil {
 		req.Started(l.Node)
 	}
+	req.say(Status{Stage: Reading, Note: "Reading " + filepath.Base(req.Path) + " on " + l.Node + "."})
 	src, err := l.Probe.Probe(ctx, req.Path)
 	if err != nil {
 		return Reply{}, fmt.Errorf("read %s: %w", filepath.Base(req.Path), err)
@@ -48,6 +49,7 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	}
 	rep := Reply{Node: l.Node, SourceSize: st.Size(), Path: req.Path}
 	if Matches(req.Profile, req.Path, src.Streams) {
+		req.say(Status{Note: "The file already matches the profile. Nothing to do."})
 		rep.Matched = true
 		return rep, nil
 	}
@@ -58,7 +60,7 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	dir, base := filepath.Split(req.Path)
 	tmp := filepath.Join(dir, ".skein-convert-"+base+".part.mkv")
 	defer os.Remove(tmp)
-	enc, q, err := l.settle(ctx, req.Profile, req.Path, src, srcMs, &rep, req.Progress)
+	enc, q, err := l.settle(ctx, req, src, srcMs, &rep)
 	if err != nil {
 		return Reply{}, err
 	}
@@ -67,9 +69,12 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	if req.Profile.Mode == VMAF && encProgress != nil {
 		encProgress = func(f float64) { req.Progress(searchShare + f*(1-searchShare)) }
 	}
-	if err := encode(ctx, l.FFmpeg, args, srcMs, encProgress); err != nil {
+	req.say(Status{Stage: Encoding, Encoder: enc.Name, Hardware: enc.Hardware, Quality: q,
+		Note: fmt.Sprintf("Encoding the whole file with %s at %s %d.", enc.Name, enc.qualityName(), q)})
+	if err := encodeWatched(ctx, l.FFmpeg, args, srcMs, encProgress, req.speedReporter()); err != nil {
 		return Reply{}, err
 	}
+	req.say(Status{Stage: Checking, Note: "Encode finished. Checking the result."})
 	out, err := l.Probe.Probe(ctx, tmp)
 	if err != nil {
 		return Reply{}, fmt.Errorf("read the result: %w", err)
@@ -81,6 +86,7 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	if err := Verify(req.Profile, src.Streams, srcMs, out.Streams, outMs); err != nil {
 		return Reply{}, err
 	}
+	req.say(Status{Stage: Placing, Note: "Check passed. Putting the result in place."})
 	final, err := place(req.Profile, req.Path, tmp)
 	if err != nil {
 		return Reply{}, err
@@ -96,7 +102,8 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 // settle picks the encoder and the quality number for a file, and records
 // both on the reply. A CRF profile uses its own number; a VMAF profile
 // searches for one.
-func (l Local) settle(ctx context.Context, p Profile, path string, src probe.Result, srcMs int64, rep *Reply, progress func(float64)) (Encoder, int, error) {
+func (l Local) settle(ctx context.Context, req Request, src probe.Result, srcMs int64, rep *Reply) (Encoder, int, error) {
+	p, path := req.Profile, req.Path
 	v, _ := mainVideo(src.Streams)
 	var ready []string
 	if l.Hardware != nil {
@@ -106,12 +113,14 @@ func (l Local) settle(ctx context.Context, p Profile, path string, src probe.Res
 	if why != "" && enc.Name != "" && len(ready) > 0 {
 		slog.Info("convert: software encoder", "file", filepath.Base(path), "reason", why)
 	}
+	req.say(Status{Encoder: enc.Name, Hardware: enc.Hardware, Note: chosenNote(enc, why)})
 	rep.Encoder = enc.Name
 	if p.Mode == CRF {
 		rep.Quality = p.CRF
 		return enc, p.CRF, nil
 	}
-	found, err := l.findQuality(ctx, p, path, v, srcMs, enc, progress)
+	req.say(Status{Stage: Searching})
+	found, err := l.findQuality(ctx, req, v, srcMs, enc)
 	if err != nil {
 		return enc, 0, err
 	}

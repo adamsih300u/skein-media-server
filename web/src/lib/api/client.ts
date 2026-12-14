@@ -69,6 +69,7 @@ export type ConvertProfile = Schemas["ConvertProfile"];
 export type ConvertProfileInput = Schemas["ConvertProfileInput"];
 export type ConvertJob = Schemas["ConvertJob"];
 export type ConvertQueue = Schemas["ConvertQueue"];
+export type ConvertEvent = Schemas["ConvertEvent"];
 export type WorkerList = Schemas["WorkerList"];
 export type Worker = Schemas["Worker"];
 export type WorkerSettings = Schemas["WorkerSettings"];

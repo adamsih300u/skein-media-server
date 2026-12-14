@@ -38,9 +38,10 @@ func (c Converter) Convert(ctx context.Context, req convert.Request) (convert.Re
 // convertLine is one line of the worker's answer: progress, then a reply or
 // an error.
 type convertLine struct {
-	Progress *float64       `json:"progress,omitempty"`
-	Reply    *convert.Reply `json:"reply,omitempty"`
-	Error    string         `json:"error,omitempty"`
+	Progress *float64        `json:"progress,omitempty"`
+	Status   *convert.Status `json:"status,omitempty"`
+	Reply    *convert.Reply  `json:"reply,omitempty"`
+	Error    string          `json:"error,omitempty"`
 }
 
 func (m *member) convert(parent context.Context, req convert.Request) (convert.Reply, error) {
@@ -102,6 +103,8 @@ func readConvert(resp *http.Response, req convert.Request, rep *convert.Reply) e
 		case l.Reply != nil:
 			*rep = *l.Reply
 			return nil
+		case l.Status != nil && req.Status != nil:
+			req.Status(*l.Status)
 		case l.Progress != nil && req.Progress != nil:
 			req.Progress(*l.Progress)
 		}
@@ -138,6 +141,10 @@ func serveConvert(e convert.Engine) http.HandlerFunc {
 			}
 			last = f
 			_ = enc.Encode(convertLine{Progress: &f})
+			flush()
+		}
+		req.Status = func(s convert.Status) {
+			_ = enc.Encode(convertLine{Status: &s})
 			flush()
 		}
 		rep, err := e.Convert(r.Context(), req)

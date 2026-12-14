@@ -80,5 +80,6 @@
 | 0076 | A VMAF search picks the quality number | Accepted |
 | 0077 | Conversion encodes on Rockchip hardware | Accepted |
 | 0078 | Admins pause conversion | Accepted |
+| 0079 | Conversion shows its work | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

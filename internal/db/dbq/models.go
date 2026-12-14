@@ -97,6 +97,14 @@ type ConvertAuto struct {
 	Since     time.Time
 }
 
+type ConvertEvent struct {
+	ID      int64
+	JobID   uuid.UUID
+	Attempt int32
+	At      time.Time
+	Text    string
+}
+
 type ConvertJob struct {
 	ID          uuid.UUID
 	ItemID      uuid.UUID
@@ -113,6 +121,14 @@ type ConvertJob struct {
 	CreatedAt   time.Time
 	HeartbeatAt *time.Time
 	FinishedAt  *time.Time
+	Stage       string
+	Encoder     string
+	Hardware    bool
+	Quality     int32
+	Score       float64
+	Speed       float64
+	StartedAt   *time.Time
+	HeardAt     *time.Time
 }
 
 type ConvertProfile struct {
