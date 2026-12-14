@@ -1,0 +1,9 @@
+' One letter of the A to Z rail on a grid screen.
+sub init()
+    m.letter = m.top.findNode("letter")
+end sub
+
+sub onContent()
+    content = m.top.itemContent
+    if content <> invalid then m.letter.text = content.title
+end sub

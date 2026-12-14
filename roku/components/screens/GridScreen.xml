@@ -5,13 +5,14 @@
         <Label id="title" translation="[100, 50]" width="1720" font="font:LargeBoldSystemFont" />
         <Label id="sortLabel" translation="[1100, 112]" width="720" horizAlign="right" color="0xB0B0B0FF" font="font:SmallSystemFont" />
         <ButtonGroup id="shelf" visible="false" layoutDirection="horiz" translation="[760, 36]" minWidth="220" />
-        <LabelList
+        <MarkupList
             id="rail"
             visible="false"
-            translation="[24, 150]"
-            itemSize="[60, 32]"
+            translation="[30, 150]"
+            itemComponentName="RailLetter"
+            itemSize="[44, 30]"
+            itemSpacing="[0, 3]"
             numRows="27"
-            textHorizAlign="center"
             focusBitmapUri="pkg:/images/player/focus.9.png"
             focusFootprintBitmapUri="pkg:/images/player/blank.png"
             vertFocusAnimationStyle="floatingFocus" />
