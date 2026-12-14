@@ -2523,6 +2523,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/convert/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pause or resume conversion (admin)
+         * @description While paused, workers take no new job. A running job finishes. Queued jobs keep their place.
+         */
+        put: operations["setConvertPaused"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/convert/queue/{id}": {
         parameters: {
             query?: never;
@@ -3172,7 +3192,12 @@ export interface components {
             resultSize: number;
             resultPath?: string;
         };
+        ConvertPause: {
+            paused: boolean;
+        };
         ConvertQueue: {
+            /** @description Workers take no new job */
+            paused: boolean;
             jobs: components["schemas"]["ConvertJob"][];
             /** @description Jobs per state */
             counts: {
@@ -9580,6 +9605,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    setConvertPaused: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertPause"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertPause"];
+                };
             };
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];

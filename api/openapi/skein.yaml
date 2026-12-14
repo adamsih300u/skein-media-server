@@ -2810,6 +2810,26 @@ paths:
         "204": { description: Cleared }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /convert/pause:
+    put:
+      operationId: setConvertPaused
+      summary: Pause or resume conversion (admin)
+      description: >
+        While paused, workers take no new job. A running job finishes.
+        Queued jobs keep their place.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConvertPause" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConvertPause" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /convert/queue/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -3462,10 +3482,16 @@ components:
         sourceSize: { type: integer, format: int64 }
         resultSize: { type: integer, format: int64 }
         resultPath: { type: string }
+    ConvertPause:
+      type: object
+      required: [paused]
+      properties:
+        paused: { type: boolean }
     ConvertQueue:
       type: object
-      required: [jobs, counts, savedBytes]
+      required: [jobs, counts, savedBytes, paused]
       properties:
+        paused: { type: boolean, description: Workers take no new job }
         jobs:
           type: array
           items: { $ref: "#/components/schemas/ConvertJob" }

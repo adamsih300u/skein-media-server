@@ -33,11 +33,26 @@ func (s *Server) GetConvertQueue(ctx context.Context, _ apitypes.GetConvertQueue
 	if err != nil {
 		return nil, err
 	}
-	out := apitypes.GetConvertQueue200JSONResponse{Jobs: make([]apitypes.ConvertJob, len(jobs)), Counts: counts, SavedBytes: saved}
+	paused, err := s.Convert.Paused(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := apitypes.GetConvertQueue200JSONResponse{Jobs: make([]apitypes.ConvertJob, len(jobs)), Counts: counts, SavedBytes: saved, Paused: paused}
 	for i, j := range jobs {
 		out.Jobs[i] = jobOut(j)
 	}
 	return out, nil
+}
+
+// SetConvertPaused stops or resumes new conversion jobs.
+func (s *Server) SetConvertPaused(ctx context.Context, req apitypes.SetConvertPausedRequestObject) (apitypes.SetConvertPausedResponseObject, error) {
+	if !isAdmin(ctx) {
+		return apitypes.SetConvertPaused403JSONResponse(errBody(adminOnly)), nil
+	}
+	if err := s.Convert.SetPaused(ctx, req.Body.Paused); err != nil {
+		return nil, err
+	}
+	return apitypes.SetConvertPaused200JSONResponse(*req.Body), nil
 }
 
 // QueueConversion adds titles to the queue under a profile.

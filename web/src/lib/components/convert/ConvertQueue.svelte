@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ConvertJob, ConvertQueue } from "../../api/client";
-  import { clearConvertQueue, getConvertQueue, removeConvertJob, retryConvertJob } from "../../api/endpoints";
+  import { clearConvertQueue, getConvertQueue, removeConvertJob, retryConvertJob, setConvertPaused } from "../../api/endpoints";
   import { bytes } from "../../format";
 
   let queue = $state<ConvertQueue | null>(null);
@@ -59,6 +59,16 @@
   <p class="muted">
     {queue.counts.queued ?? 0} waiting · {queue.counts.running ?? 0} converting · {queue.counts.done ?? 0} done ·
     {queue.counts.failed ?? 0} failed · {bytes(queue.savedBytes) || "0 B"} freed
+  </p>
+  <p class="muted">
+    {#if queue.paused}
+      Paused. Workers take no new job. Running jobs finish.
+    {:else}
+      Pausing lets running jobs finish and holds the rest.
+    {/if}
+    <button class="link" onclick={() => void act(() => setConvertPaused(!queue!.paused))}>
+      {queue.paused ? "Resume" : "Pause"}
+    </button>
   </p>
   <ul>
     {#each queue.jobs as j (j.id)}

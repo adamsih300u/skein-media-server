@@ -128,6 +128,11 @@ type ConvertProfile struct {
 	CreatedAt    time.Time
 }
 
+type ConvertState struct {
+	OnlyRow bool
+	Paused  bool
+}
+
 type Extra struct {
 	ID         uuid.UUID
 	LibraryID  uuid.UUID

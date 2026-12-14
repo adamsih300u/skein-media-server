@@ -36,6 +36,16 @@ func (s *Service) Counts(ctx context.Context) (map[string]int, int64, error) {
 	return counts, saved, nil
 }
 
+// Paused reports whether workers are barred from taking new jobs.
+func (s *Service) Paused(ctx context.Context) (bool, error) {
+	return s.q.GetConvertPaused(ctx)
+}
+
+// SetPaused stops or resumes new jobs. A running job finishes either way.
+func (s *Service) SetPaused(ctx context.Context, paused bool) error {
+	return s.q.SetConvertPaused(ctx, paused)
+}
+
 // Remove deletes a job that is not running. A running job is ErrBusy: its
 // machine is writing a file.
 func (s *Service) Remove(ctx context.Context, id uuid.UUID) error {

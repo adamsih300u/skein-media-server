@@ -1686,6 +1686,11 @@ type ConvertJob struct {
 // ConvertJobState defines model for ConvertJob.State.
 type ConvertJobState string
 
+// ConvertPause defines model for ConvertPause.
+type ConvertPause struct {
+	Paused bool `json:"paused"`
+}
+
 // ConvertProfile defines model for ConvertProfile.
 type ConvertProfile struct {
 	// Codec Required when mode encodes
@@ -1748,6 +1753,9 @@ type ConvertQueue struct {
 	// Counts Jobs per state
 	Counts map[string]int `json:"counts"`
 	Jobs   []ConvertJob   `json:"jobs"`
+
+	// Paused Workers take no new job
+	Paused bool `json:"paused"`
 
 	// SavedBytes Disk space freed by finished jobs
 	SavedBytes int64 `json:"savedBytes"`
@@ -4051,6 +4059,9 @@ type RestoreBackupJSONRequestBody = BackupRestore
 // SetConvertAutoJSONRequestBody defines body for SetConvertAuto for application/json ContentType.
 type SetConvertAutoJSONRequestBody = ConvertAuto
 
+// SetConvertPausedJSONRequestBody defines body for SetConvertPaused for application/json ContentType.
+type SetConvertPausedJSONRequestBody = ConvertPause
+
 // CreateConvertProfileJSONRequestBody defines body for CreateConvertProfile for application/json ContentType.
 type CreateConvertProfileJSONRequestBody = ConvertProfileInput
 
@@ -4329,6 +4340,9 @@ type ServerInterface interface {
 	// SetConvertAuto Queue this show's new episodes under a profile (admin)
 	// (PUT /convert/auto/{seriesId})
 	SetConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID)
+	// SetConvertPaused Pause or resume conversion (admin)
+	// (PUT /convert/pause)
+	SetConvertPaused(w http.ResponseWriter, r *http.Request)
 	// ListConvertProfiles Conversion profiles (admin)
 	// (GET /convert/profiles)
 	ListConvertProfiles(w http.ResponseWriter, r *http.Request)
@@ -5479,6 +5493,20 @@ func (siw *ServerInterfaceWrapper) SetConvertAuto(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetConvertAuto(w, r, seriesId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetConvertPaused operation middleware
+func (siw *ServerInterfaceWrapper) SetConvertPaused(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetConvertPaused(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10453,6 +10481,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/queue", wrapper.ClearConvertQueue)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/queue", wrapper.GetConvertQueue)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue", wrapper.QueueConversion)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/convert/pause", wrapper.SetConvertPaused)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/queue/{id}", wrapper.RemoveConvertJob)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue/{id}/retry", wrapper.RetryConvertJob)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/auto/{seriesId}", wrapper.ClearConvertAuto)
@@ -12189,6 +12218,56 @@ func (response SetConvertAuto404JSONResponse) VisitSetConvertAutoResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetConvertPausedRequestObject struct {
+	Body *SetConvertPausedJSONRequestBody
+}
+
+type SetConvertPausedResponseObject interface {
+	VisitSetConvertPausedResponse(w http.ResponseWriter) error
+}
+
+type SetConvertPaused200JSONResponse ConvertPause
+
+func (response SetConvertPaused200JSONResponse) VisitSetConvertPausedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetConvertPaused401JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetConvertPaused401JSONResponse) VisitSetConvertPausedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetConvertPaused403JSONResponse Error
+
+func (response SetConvertPaused403JSONResponse) VisitSetConvertPausedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -21510,6 +21589,9 @@ type StrictServerInterface interface {
 	// SetConvertAuto Queue this show's new episodes under a profile (admin)
 	// (PUT /convert/auto/{seriesId})
 	SetConvertAuto(ctx context.Context, request SetConvertAutoRequestObject) (SetConvertAutoResponseObject, error)
+	// SetConvertPaused Pause or resume conversion (admin)
+	// (PUT /convert/pause)
+	SetConvertPaused(ctx context.Context, request SetConvertPausedRequestObject) (SetConvertPausedResponseObject, error)
 	// ListConvertProfiles Conversion profiles (admin)
 	// (GET /convert/profiles)
 	ListConvertProfiles(ctx context.Context, request ListConvertProfilesRequestObject) (ListConvertProfilesResponseObject, error)
@@ -22959,6 +23041,37 @@ func (sh *strictHandler) SetConvertAuto(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetConvertAutoResponseObject); ok {
 		if err := validResponse.VisitSetConvertAutoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetConvertPaused operation middleware
+func (sh *strictHandler) SetConvertPaused(w http.ResponseWriter, r *http.Request) {
+	var request SetConvertPausedRequestObject
+
+	var body SetConvertPausedJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetConvertPaused(ctx, request.(SetConvertPausedRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetConvertPaused")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetConvertPausedResponseObject); ok {
+		if err := validResponse.VisitSetConvertPausedResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

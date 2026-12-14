@@ -324,6 +324,11 @@ export const getConvertQueue = async (): Promise<ConvertQueue> => unwrap(await a
 export const queueConversion = async (profileId: string, itemIds: string[]): Promise<number> =>
   unwrap(await api.POST("/convert/queue", { body: { profileId, itemIds } })).queued;
 
+/** Stop or resume new conversion jobs. A running job finishes. */
+export const setConvertPaused = async (paused: boolean): Promise<void> => {
+  unwrap(await api.PUT("/convert/pause", { body: { paused } }));
+};
+
 export const clearConvertQueue = async (): Promise<void> => ensureOk(await api.DELETE("/convert/queue"));
 
 export const removeConvertJob = async (id: string): Promise<void> =>

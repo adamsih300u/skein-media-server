@@ -62,7 +62,7 @@ func (q *Queries) BeatConvertJob(ctx context.Context, arg BeatConvertJobParams) 
 const claimConvertJob = `-- name: ClaimConvertJob :one
 UPDATE convert_jobs j SET state = 'running', attempt = j.attempt + 1, node = '', error = '',
     progress = 0, heartbeat_at = now()
-WHERE j.id = (
+WHERE NOT (SELECT paused FROM convert_state) AND j.id = (
     SELECT q.id FROM convert_jobs q
     WHERE q.state = 'queued'
        OR (q.state = 'running' AND q.heartbeat_at < now() - interval '20 minutes')
@@ -78,7 +78,7 @@ type ClaimConvertJobRow struct {
 	Attempt   int32
 }
 
-// A job whose machine stopped is taken again.
+// A job whose machine stopped is taken again. Nothing is claimed while paused.
 func (q *Queries) ClaimConvertJob(ctx context.Context) (ClaimConvertJobRow, error) {
 	row := q.db.QueryRow(ctx, claimConvertJob)
 	var i ClaimConvertJobRow
@@ -248,6 +248,17 @@ func (q *Queries) GetConvertJobState(ctx context.Context, id uuid.UUID) (string,
 	var state string
 	err := row.Scan(&state)
 	return state, err
+}
+
+const getConvertPaused = `-- name: GetConvertPaused :one
+SELECT paused FROM convert_state
+`
+
+func (q *Queries) GetConvertPaused(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, getConvertPaused)
+	var paused bool
+	err := row.Scan(&paused)
+	return paused, err
 }
 
 const getConvertProfile = `-- name: GetConvertProfile :one
@@ -491,6 +502,15 @@ type SetConvertNodeParams struct {
 
 func (q *Queries) SetConvertNode(ctx context.Context, arg SetConvertNodeParams) error {
 	_, err := q.db.Exec(ctx, setConvertNode, arg.Node, arg.ID, arg.Attempt)
+	return err
+}
+
+const setConvertPaused = `-- name: SetConvertPaused :exec
+UPDATE convert_state SET paused = $1
+`
+
+func (q *Queries) SetConvertPaused(ctx context.Context, paused bool) error {
+	_, err := q.db.Exec(ctx, setConvertPaused, paused)
 	return err
 }
 

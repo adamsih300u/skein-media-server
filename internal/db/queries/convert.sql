@@ -30,16 +30,22 @@ ORDER BY i.parent_index_number, i.index_number, i.sort_name
 ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING;
 
 -- name: ClaimConvertJob :one
--- A job whose machine stopped is taken again.
+-- A job whose machine stopped is taken again. Nothing is claimed while paused.
 UPDATE convert_jobs j SET state = 'running', attempt = j.attempt + 1, node = '', error = '',
     progress = 0, heartbeat_at = now()
-WHERE j.id = (
+WHERE NOT (SELECT paused FROM convert_state) AND j.id = (
     SELECT q.id FROM convert_jobs q
     WHERE q.state = 'queued'
        OR (q.state = 'running' AND q.heartbeat_at < now() - interval '20 minutes')
     ORDER BY q.position FOR UPDATE OF q SKIP LOCKED LIMIT 1
 )
 RETURNING j.id, j.item_id, j.profile_id, j.attempt;
+
+-- name: GetConvertPaused :one
+SELECT paused FROM convert_state;
+
+-- name: SetConvertPaused :exec
+UPDATE convert_state SET paused = @paused;
 
 -- name: BeatConvertJob :execrows
 -- No row means the job was taken or removed: stop working on it.
