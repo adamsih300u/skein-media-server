@@ -377,6 +377,26 @@ func (q *Queries) ListConvertProfiles(ctx context.Context) ([]ConvertProfile, er
 	return items, nil
 }
 
+const queueConvertAuto = `-- name: QueueConvertAuto :execrows
+INSERT INTO convert_jobs (item_id, profile_id)
+SELECT i.id, a.profile_id FROM convert_auto a
+JOIN items i ON i.series_id = a.series_id AND i.kind = 'episode' AND i.path IS NOT NULL
+WHERE i.date_added > a.since
+  AND NOT EXISTS (SELECT 1 FROM convert_jobs j WHERE j.item_id = i.id)
+ORDER BY i.date_added
+ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING
+`
+
+// New episodes of an auto-queue show: added since the switch went on, with a
+// file and no job yet. A finished or failed episode is not queued again.
+func (q *Queries) QueueConvertAuto(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, queueConvertAuto)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const queueConvertItems = `-- name: QueueConvertItems :execrows
 INSERT INTO convert_jobs (item_id, profile_id)
 SELECT i.id, $1 FROM items i

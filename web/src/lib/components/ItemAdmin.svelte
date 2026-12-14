@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ItemKind } from "../api/client";
   import { listConvertProfiles, queueConversion } from "../api/endpoints";
+  import { clearConvertAuto, getConvertAuto, setConvertAuto } from "../api/convertAuto";
   import { changeLanguageTitle } from "../api/languageEndpoints";
   import { adminEntries, isMusicKind } from "../adminMenu";
   import { queuedNote } from "./convert/queuedNote";
@@ -62,12 +63,45 @@
     }
   }
 
+  // Lists the profiles with the current one marked, and Off. Picking one sets
+  // the show's auto-queue: its new episodes convert under that profile.
+  async function chooseAuto(): Promise<void> {
+    profileAt = at;
+    try {
+      const [profiles, current] = await Promise.all([listConvertProfiles(), getConvertAuto(id)]);
+      if (profiles.length === 0) {
+        onnote("No conversion profiles. Add one in Admin, Transcode.");
+        return;
+      }
+      const set = (label: string, ok: string, call: () => Promise<void>): MenuItem => ({
+        label,
+        run: async () => {
+          try {
+            await call();
+            onnote(ok);
+          } catch (e) {
+            fail(e);
+          }
+        },
+      });
+      profileMenu = [
+        ...profiles.map((p) =>
+          set(p.id === current ? `${p.name} (on)` : p.name, `New episodes convert with ${p.name}`, () => setConvertAuto(id, p.id)),
+        ),
+        { ...set("Off", "New episodes are left as they are", () => clearConvertAuto(id)), divider: true },
+      ];
+    } catch (e) {
+      fail(e);
+    }
+  }
+
   /** The menu entries to list. */
   export function entries(): MenuItem[] {
     return adminEntries(kind, {
       edit: () => void edit?.show(),
       filterLanguage,
       queueConversion: chooseProfile,
+      autoConvert: chooseAuto,
       editTags: () => void tags?.show(),
     });
   }

@@ -6,6 +6,7 @@ export interface AdminActions {
   edit: () => void;
   filterLanguage: () => void | Promise<void>;
   queueConversion: () => void | Promise<void>;
+  autoConvert: () => void | Promise<void>;
   editTags: () => void;
 }
 
@@ -21,6 +22,7 @@ export function adminEntries(kind: ItemKind, run: AdminActions): MenuItem[] {
     { label: "Edit details", run: run.edit },
     ...(isVideoKind(kind) ? [{ label: "Filter language", run: run.filterLanguage }] : []),
     ...(isVideoKind(kind) ? [{ label: "Add to conversion queue", run: run.queueConversion }] : []),
+    ...(kind === "series" ? [{ label: "Convert new episodes", run: run.autoConvert }] : []),
     ...(isMusicKind(kind) ? [{ label: "Edit file tags", run: run.editTags }] : []),
   ];
 }

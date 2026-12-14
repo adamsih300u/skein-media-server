@@ -93,6 +93,17 @@ SELECT profile_id FROM convert_auto WHERE series_id = $1;
 INSERT INTO convert_auto (series_id, profile_id) VALUES (@series_id, @profile_id)
 ON CONFLICT (series_id) DO UPDATE SET profile_id = EXCLUDED.profile_id;
 
+-- name: QueueConvertAuto :execrows
+-- New episodes of an auto-queue show: added since the switch went on, with a
+-- file and no job yet. A finished or failed episode is not queued again.
+INSERT INTO convert_jobs (item_id, profile_id)
+SELECT i.id, a.profile_id FROM convert_auto a
+JOIN items i ON i.series_id = a.series_id AND i.kind = 'episode' AND i.path IS NOT NULL
+WHERE i.date_added > a.since
+  AND NOT EXISTS (SELECT 1 FROM convert_jobs j WHERE j.item_id = i.id)
+ORDER BY i.date_added
+ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING;
+
 -- name: ClearConvertAuto :exec
 DELETE FROM convert_auto WHERE series_id = $1;
 

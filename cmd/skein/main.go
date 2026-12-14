@@ -189,7 +189,9 @@ func run() error {
 		plays.Engine = marks.Engine
 		go trickplay.NewWorker(plays).Run(ctx, markerLoops)
 		// Conversions run on workers only, one file per free worker (ADR 0074).
-		go convertjobs.NewWorker(converts, cluster.Converter{Pool: workers}).Run(ctx, markerLoops)
+		convertWorker := convertjobs.NewWorker(converts, cluster.Converter{Pool: workers})
+		go convertWorker.Run(ctx, markerLoops)
+		go convertWorker.WatchAuto(ctx) // new episodes of auto-queue shows
 		// Workers read files for the scanner when this process runs both roles (ADR 0055).
 		if sc != nil {
 			sc.UseProber(cluster.Prober{Pool: workers, Local: probe.Local{Bin: cfg.FFprobe}})

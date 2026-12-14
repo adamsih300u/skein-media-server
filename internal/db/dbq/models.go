@@ -94,6 +94,7 @@ type ContinueDismissal struct {
 type ConvertAuto struct {
 	SeriesID  uuid.UUID
 	ProfileID uuid.UUID
+	Since     time.Time
 }
 
 type ConvertJob struct {

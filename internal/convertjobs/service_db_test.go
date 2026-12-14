@@ -131,6 +131,28 @@ func TestAutoQueue(t *testing.T) {
 	if got, err := f.svc.Auto(ctx, f.series); err != nil || got != pid {
 		t.Fatalf("auto: %v %v", got, err)
 	}
+	// Episodes that were there before the switch stay out.
+	if n, err := f.svc.QueueAuto(ctx); err != nil || n != 0 {
+		t.Fatalf("back catalog queued: %d %v", n, err)
+	}
+	// A new episode queues once, even after its job ends.
+	var season uuid.UUID
+	if err := f.pool.QueryRow(ctx, `SELECT parent_id FROM items WHERE series_id = $1 AND kind = 'episode' LIMIT 1`, f.series).Scan(&season); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(ctx, `INSERT INTO items (id, library_id, parent_id, series_id, kind, key, path, name, sort_name, index_number, size_bytes, date_added)
+	     SELECT $1, library_id, $2, $3, 'episode', '/e3.mkv', '/e3.mkv', 'E', 'e', 3, 1000, now() + interval '1 minute' FROM items WHERE id = $3`, uuid.New(), season, f.series); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.svc.QueueAuto(ctx); err != nil || n != 1 {
+		t.Fatalf("new episode: %d %v", n, err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE convert_jobs SET state = 'done'`); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.svc.QueueAuto(ctx); err != nil || n != 0 {
+		t.Fatalf("queued again: %d %v", n, err)
+	}
 	if err := f.svc.ClearAuto(ctx, f.series); err != nil {
 		t.Fatal(err)
 	}
