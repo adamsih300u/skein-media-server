@@ -215,7 +215,7 @@ func run() error {
 
 	art := artwork.NewService(pool, cfg.CacheDir)
 	if cfg.Roles.Has(roles.API) {
-		go art.Warm(ctx) // resize covers ahead of the first visit
+		go art.KeepWarm(ctx) // draw every ladder size ahead of the first visit
 	}
 	network := netpolicy.New(pool, cfg.TrustedProxies)
 	svc := services.Services{

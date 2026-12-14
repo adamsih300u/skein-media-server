@@ -12,14 +12,34 @@ import (
 // warmWorkers is deliberately small: warming runs beside real traffic.
 const warmWorkers = 2
 
-// warmWidths are the sizes the web client asks for, by item kind: grid tiles,
-// the mini player and the album header.
+// warmWidths are the ladder rungs clients land on, by item kind. Grid tiles
+// round to 180 (web 1x), 360 (web 2x, iPhone) and 480 (Roku, iPad, title
+// pages). Music also uses the 96 px mini player.
 func warmWidths(k media.ItemKind) []int {
 	switch k {
 	case media.Album, media.Artist, media.Author, media.Book:
-		return []int{96, 240, 400}
+		return []int{96, 180, 360, 480}
 	}
-	return []int{240}
+	return []int{180, 360, 480}
+}
+
+// warmEvery is how often the sweep looks for pictures added since the last one.
+const warmEvery = 30 * time.Minute
+
+// KeepWarm runs Warm now and then every warmEvery, so titles the scanner adds
+// are drawn before anyone opens them. A sweep over drawn pictures only checks
+// files. It returns when ctx ends.
+func (s *Service) KeepWarm(ctx context.Context) {
+	t := time.NewTicker(warmEvery)
+	defer t.Stop()
+	for {
+		s.Warm(ctx)
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
 }
 
 // Warm resizes covers and posters before anyone asks, so a first visit to a

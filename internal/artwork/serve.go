@@ -87,7 +87,7 @@ func (s *Service) variant(ctx context.Context, req Request) (variant, error) {
 		path: img.Path, mod: st.ModTime(), cache: cacheOriginal, contentType: typeOf(srcExt),
 		etag: `"` + cacheKey(img.Path, st.Size(), st.ModTime().UnixNano(), 0, 0, 0, srcExt) + `"`,
 	}
-	maxW, maxH := clamp(req.MaxWidth), clamp(req.MaxHeight)
+	maxW, maxH := snapWidth(clamp(req.MaxWidth)), clamp(req.MaxHeight)
 	if maxW == 0 && maxH == 0 {
 		return orig, nil
 	}
