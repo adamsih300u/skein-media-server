@@ -2,11 +2,13 @@ package catalog
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/adamsih300u/skein/internal/db/dbq"
+	"github.com/adamsih300u/skein/internal/media"
 )
 
 // leadOf is the item that holds user data for id: id itself, or the lead of
@@ -57,4 +59,18 @@ func (s *Store) Versions(ctx context.Context, id uuid.UUID) ([]File, error) {
 		return nil
 	})
 	return out, err
+}
+
+// Label names a file so a person can tell versions apart: "1080p hevc", from
+// its first video stream.
+func (f File) Label() string {
+	for _, s := range f.Streams {
+		if s.Type == media.Video {
+			if s.Height > 0 {
+				return fmt.Sprintf("%dp %s", s.Height, s.Codec)
+			}
+			return s.Codec
+		}
+	}
+	return "Default"
 }

@@ -5136,6 +5136,20 @@ components:
             streams:
               type: array
               items: { $ref: "#/components/schemas/MediaStream" }
+            versions:
+              type: array
+              description: Movies and episodes with more than one file. The lead comes first. Absent for a single file.
+              items: { $ref: "#/components/schemas/ItemVersion" }
+    ItemVersion:
+      type: object
+      required: [id, name, lead]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: "Reads like 1080p hevc" }
+        container: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        lead: { type: boolean, description: The file that holds watch state and edits }
+        path: { type: string, description: Only shown to admins }
     ScannerClaim:
       type: object
       required: [jobId, library]

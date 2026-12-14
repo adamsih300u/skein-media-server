@@ -4778,6 +4778,21 @@ export interface components {
             music?: components["schemas"]["MusicInfo"];
             book?: components["schemas"]["BookInfo"];
             streams: components["schemas"]["MediaStream"][];
+            /** @description Movies and episodes with more than one file. The lead comes first. Absent for a single file. */
+            versions?: components["schemas"]["ItemVersion"][];
+        };
+        ItemVersion: {
+            /** Format: uuid */
+            id: string;
+            /** @description Reads like 1080p hevc */
+            name: string;
+            container?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            /** @description The file that holds watch state and edits */
+            lead: boolean;
+            /** @description Only shown to admins */
+            path?: string;
         };
         ScannerClaim: {
             /** Format: int64 */

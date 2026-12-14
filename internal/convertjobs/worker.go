@@ -106,12 +106,18 @@ func (w *Worker) convert(ctx context.Context, job dbq.ClaimConvertJobRow, p *pro
 	})
 }
 
+// scanDelay lets a run of finished files become one scan of their library.
+const scanDelay = 30 * time.Second
+
 // apply points a replaced title at its new file. Keep both leaves the title
-// alone: the scanner finds the new file.
+// alone and asks for a scan of its library, which finds the new file (ADR 0082).
 func (w *Worker) apply(ctx context.Context, job dbq.ClaimConvertJobRow, rep convert.Reply) error {
 	prof, err := w.s.Profile(ctx, job.ProfileID)
-	if err != nil || prof.Output != convert.Replace {
+	if err != nil {
 		return err
+	}
+	if prof.Output != convert.Replace {
+		return w.s.RequestScan(ctx, job.ItemID)
 	}
 	return w.s.q.ApplyConvertedItem(ctx, dbq.ApplyConvertedItemParams{
 		ID: job.ItemID, Path: rep.Path, SizeBytes: &rep.ResultSize, DurationMs: &rep.DurationMs, Streams: rep.Streams,

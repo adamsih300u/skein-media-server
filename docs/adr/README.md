@@ -83,5 +83,6 @@
 | 0079 | Conversion shows its work | Accepted |
 | 0080 | One title keeps many file versions | Accepted |
 | 0081 | Profiles name the source codecs they convert | Accepted |
+| 0082 | A finished Keep both file asks for a scan | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

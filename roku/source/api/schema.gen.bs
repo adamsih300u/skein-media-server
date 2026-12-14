@@ -156,6 +156,7 @@ namespace Api
         optional music as MusicInfo
         optional book as BookInfo
         streams as MediaStream[]
+        optional versions as ItemVersion[]
     end interface
     enum ItemKind
         movie = "movie"
@@ -182,6 +183,14 @@ namespace Api
     interface ItemPage
         items as Item[]
         total as integer
+    end interface
+    interface ItemVersion
+        id as string
+        name as string
+        optional container as string
+        optional sizeBytes as longinteger
+        lead as boolean
+        optional path as string
     end interface
     enum LanguageMark
         filtered = "filtered"

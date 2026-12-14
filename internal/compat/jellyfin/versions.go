@@ -1,7 +1,6 @@
 package jellyfin
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -9,7 +8,6 @@ import (
 	"github.com/adamsih300u/skein/internal/auth"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/langjobs"
-	"github.com/adamsih300u/skein/internal/media"
 	"github.com/adamsih300u/skein/internal/playback"
 )
 
@@ -82,21 +80,8 @@ func otherSources(files []catalog.File) []MediaSourceInfo {
 	out := make([]MediaSourceInfo, len(files))
 	for i, f := range files {
 		m := sourceInfo(source{id: f.ID, container: f.Container, streams: f.Streams, durationMs: f.DurationMs}, nil, "")
-		m.Name = versionName(f)
+		m.Name = f.Label()
 		out[i] = m
 	}
 	return out
-}
-
-// versionName reads like "1080p HEVC" from the file's first video stream.
-func versionName(f catalog.File) string {
-	for _, s := range f.Streams {
-		if s.Type == media.Video {
-			if s.Height > 0 {
-				return fmt.Sprintf("%dp %s", s.Height, s.Codec)
-			}
-			return s.Codec
-		}
-	}
-	return "Default"
 }

@@ -13,6 +13,7 @@
   import Player from "../lib/components/Player.svelte";
   import PosterGrid from "../lib/components/PosterGrid.svelte";
   import StreamTable from "../lib/components/StreamTable.svelte";
+  import VersionList from "../lib/components/VersionList.svelte";
   import { bytes, episodeCode } from "../lib/format";
   import { imageUrl } from "../lib/images";
   import { href, router } from "../lib/router.svelte";
@@ -118,6 +119,7 @@
     {#if playable}
       <details>
         <summary>Details{item.container ? ` · ${item.container.toUpperCase()}` : ""}{item.sizeBytes ? ` · ${bytes(item.sizeBytes)}` : ""}</summary>
+        {#if item.versions}<VersionList versions={item.versions} />{/if}
         <StreamTable streams={item.streams} />
         {#if item.path}<p class="path"><code>{item.path}</code></p>{/if}
       </details>

@@ -90,7 +90,7 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 	a.delivering(r.Context(), p, f.ID, plan, where)
 	best := sourceInfo(source{id: f.ID, container: f.Container, streams: f.Streams, durationMs: f.DurationMs}, &plan, hls)
 	if len(chosen.others) > 0 {
-		best.Name = versionName(f)
+		best.Name = f.Label()
 	}
 	httpserver.WriteJSON(w, http.StatusOK, PlaybackInfoResponse{
 		PlaySessionID: session,

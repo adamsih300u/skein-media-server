@@ -40,3 +40,23 @@ func (s *Server) bestVersion(ctx context.Context, f catalog.File, limit int64, b
 	}, func(v catalog.File) int64 { return v.SizeBytes })
 	return versions[i], plan, heards[i], failed
 }
+
+// versionsBody lists the files of a title for its detail page. A single file
+// returns nil, so the field is absent. Only admins see paths.
+func versionsBody(files []catalog.File, admin bool) *[]apitypes.ItemVersion {
+	if len(files) < 2 {
+		return nil
+	}
+	out := make([]apitypes.ItemVersion, len(files))
+	for i, f := range files {
+		v := apitypes.ItemVersion{Id: f.ID, Name: f.Label(), Lead: i == 0, SizeBytes: &f.SizeBytes}
+		if f.Container != "" {
+			v.Container = &f.Container
+		}
+		if admin {
+			v.Path = &f.Path
+		}
+		out[i] = v
+	}
+	return &out
+}

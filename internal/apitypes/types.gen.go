@@ -2087,8 +2087,11 @@ type ItemDetail struct {
 
 	// UserData The caller's own state for an item; never another user's
 	UserData *UserData `json:"userData,omitempty"`
-	Width    *int      `json:"width,omitempty"`
-	Year     *int      `json:"year,omitempty"`
+
+	// Versions Movies and episodes with more than one file. The lead comes first. Absent for a single file.
+	Versions *[]ItemVersion `json:"versions,omitempty"`
+	Width    *int           `json:"width,omitempty"`
+	Year     *int           `json:"year,omitempty"`
 }
 
 // ItemEdit defines model for ItemEdit.
@@ -2165,6 +2168,22 @@ type ItemMetadata struct {
 type ItemPage struct {
 	Items []Item `json:"items"`
 	Total int    `json:"total"`
+}
+
+// ItemVersion defines model for ItemVersion.
+type ItemVersion struct {
+	Container *string            `json:"container,omitempty"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Lead The file that holds watch state and edits
+	Lead bool `json:"lead"`
+
+	// Name Reads like 1080p hevc
+	Name string `json:"name"`
+
+	// Path Only shown to admins
+	Path      *string `json:"path,omitempty"`
+	SizeBytes *int64  `json:"sizeBytes,omitempty"`
 }
 
 // LanguageAnalysis defines model for LanguageAnalysis.

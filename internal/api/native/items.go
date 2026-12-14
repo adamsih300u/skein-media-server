@@ -100,6 +100,13 @@ func (s *Server) GetItem(ctx context.Context, req apitypes.GetItemRequestObject)
 	if d.LanguageFilter, err = s.itemFilterMark(ctx, it); err != nil {
 		return nil, err
 	}
+	if it.Kind == media.Movie || it.Kind == media.Episode {
+		files, err := s.Catalog.Versions(ctx, it.ID)
+		if err != nil {
+			return nil, err
+		}
+		d.Versions = versionsBody(files, isAdmin(ctx))
+	}
 	mi, ok := music[it.ID]
 	d.Music = musicBody(mi, ok)
 	books, err := s.Catalog.BookDetails(ctx, []catalog.Item{it})
