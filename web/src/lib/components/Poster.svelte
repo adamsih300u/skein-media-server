@@ -5,9 +5,11 @@
   import { longpress } from "../longpress";
   import { posterEntries, type RowAction } from "../posterMenu";
   import { href } from "../router.svelte";
+  import { session } from "../session.svelte";
   import { isSquare } from "../shape";
   import { isWatchable } from "../watchable";
   import ContextMenu from "./ContextMenu.svelte";
+  import ItemAdmin from "./ItemAdmin.svelte";
 
   interface Props {
     item: Item;
@@ -52,8 +54,18 @@
       problem = e instanceof Error ? e.message : String(e);
     }
   }
-  const entries = $derived(posterEntries(item, userData, apply, action));
+  // Admins also get the item's admin actions. Their dialogs mount on the first
+  // menu open, so a grid of posters carries none until one is used.
+  let admin = $state<ItemAdmin>();
+  let adminOpened = $state(false);
+  const isAdmin = $derived(session.user?.isAdmin === true);
+  const entries = $derived([
+    ...posterEntries(item, userData, apply, action),
+    ...(isAdmin && admin ? admin.entries().map((e, i) => (i === 0 ? { ...e, divider: true } : e)) : []),
+  ]);
   function openAt(x: number, y: number): void {
+    problem = null;
+    adminOpened = isAdmin;
     menu = { x, y };
   }
 
@@ -111,6 +123,9 @@
   <div class="sub">{problem ?? (codeInCaption && item.kind === "episode" ? item.name : subtitle(item, withYear))}</div>
 </a>
 {#if menu}<ContextMenu x={menu.x} y={menu.y} items={entries} onclose={() => (menu = null)} />{/if}
+{#if adminOpened}
+  <ItemAdmin bind:this={admin} id={item.id} kind={item.kind} at={menu} onsaved={() => (problem = "Saved. Reload to see the change.")} onnote={(text) => (problem = text)} />
+{/if}
 
 <style>
   .poster {
