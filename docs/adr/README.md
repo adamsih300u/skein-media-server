@@ -75,5 +75,6 @@
 | 0071 | Library folders come from a server-side picker | Accepted |
 | 0072 | The client names its HLS segment container, and Roku asks for MPEG-TS | Accepted |
 | 0073 | The server draws images at fixed widths | Accepted |
+| 0074 | Admins queue files for conversion by profile | Proposed |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.
