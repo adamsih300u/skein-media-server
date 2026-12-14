@@ -20,7 +20,7 @@ type UserState struct {
 
 // SetUserState writes state for one visible title and returns the result.
 func (s *Store) SetUserState(ctx context.Context, id uuid.UUID, st UserState) (UserData, error) {
-	return s.change(ctx, id, func(q *dbq.Queries) error {
+	return s.change(ctx, id, func(q *dbq.Queries, id uuid.UUID) error {
 		_, err := q.SetUserState(ctx, dbq.SetUserStateParams{
 			ItemID: id, Played: st.Played, PositionMs: st.PositionMs,
 			PlayedAt: st.LastPlayedAt, Favorite: st.IsFavorite,

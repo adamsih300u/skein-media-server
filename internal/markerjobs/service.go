@@ -25,7 +25,15 @@ func New(pool *pgxpool.Pool, engine markers.Engine) *Service {
 	return &Service{q: dbq.New(pool), Engine: engine}
 }
 
-// Queue adds a job for every movie and episode that has none.
+// Queue adds a job for every movie and episode that has none. A new file
+// version of a title whose lead is done takes the lead's marks (ADR 0080).
 func (s *Service) Queue(ctx context.Context) (int64, error) {
-	return s.q.QueueMarkerJobs(ctx)
+	n, err := s.q.QueueMarkerJobs(ctx)
+	if err != nil {
+		return n, err
+	}
+	if _, err := s.q.InheritMarkers(ctx); err != nil {
+		return n, err
+	}
+	return n, nil
 }

@@ -207,3 +207,38 @@ func (failing) Ready(context.Context) bool { return true }
 func (failing) Analyse(context.Context, markers.Request) (markers.Reply, error) {
 	return markers.Reply{}, errors.New("this FFmpeg has no Chromaprint")
 }
+
+// A file version of the same cut takes the lead's marks; a different cut is
+// analysed on its own (ADR 0080).
+func TestVersionTakesLeadMarks(t *testing.T) {
+	f := seed(t)
+	eng := &engine{calls: map[markers.Op]int{}, tuneAt: f.paths}
+	svc := markerjobs.New(f.pool, eng)
+	ctx := context.Background()
+	if _, err := svc.Queue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	drain(t, markerjobs.NewWorker(svc))
+	same, other := uuid.New(), uuid.New()
+	add := func(id, lead uuid.UUID, path string, durationMs int64) {
+		t.Helper()
+		_, err := f.pool.Exec(ctx, `INSERT INTO items (id, library_id, parent_id, series_id, version_of, kind, key, path, name, sort_name, index_number, size_bytes, duration_ms)
+			SELECT $1, library_id, parent_id, series_id, id, 'episode', $3, $3, 'E', 'e', index_number, 500, $4 FROM items WHERE id = $2`, id, lead, path, durationMs)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(same, f.episodes[0], "/shows/e1.hevc.mkv", 2_400_600)
+	add(other, f.episodes[1], "/shows/e2.cut.mkv", 2_000_000)
+	if _, err := svc.Queue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var state string
+	var credits *int64
+	if err := f.pool.QueryRow(ctx, `SELECT state, credits_start_ms FROM marker_jobs WHERE item_id = $1`, same).Scan(&state, &credits); err != nil || state != "done" || credits == nil || *credits != 2_280_000 {
+		t.Fatalf("same cut: %s %v %v", state, credits, err)
+	}
+	if err := f.pool.QueryRow(ctx, `SELECT state FROM marker_jobs WHERE item_id = $1`, other).Scan(&state); err != nil || state != "queued" {
+		t.Fatalf("other cut: %s %v", state, err)
+	}
+}

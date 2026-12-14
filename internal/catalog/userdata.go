@@ -60,7 +60,7 @@ func (s *Store) SetPlayed(ctx context.Context, id uuid.UUID, played bool) (UserD
 // SetPlayedAt is SetPlayed with the date the title was watched, so a synced
 // mark keeps its history; nil means now.
 func (s *Store) SetPlayedAt(ctx context.Context, id uuid.UUID, played bool, at *time.Time) (UserData, error) {
-	return s.change(ctx, id, func(q *dbq.Queries) error {
+	return s.change(ctx, id, func(q *dbq.Queries, id uuid.UUID) error {
 		_, err := q.SetPlayed(ctx, dbq.SetPlayedParams{Played: played, PlayedAt: at, Root: id})
 		return err
 	})
@@ -69,7 +69,7 @@ func (s *Store) SetPlayedAt(ctx context.Context, id uuid.UUID, played bool, at *
 // Scrobble counts one play of a track for the caller. Anything that is not a
 // visible track is ErrNotFound.
 func (s *Store) Scrobble(ctx context.Context, id uuid.UUID) (UserData, error) {
-	return s.change(ctx, id, func(q *dbq.Queries) error {
+	return s.change(ctx, id, func(q *dbq.Queries, id uuid.UUID) error {
 		n, err := q.ScrobbleTrack(ctx, id)
 		if err == nil && n == 0 {
 			err = pgx.ErrNoRows
@@ -80,7 +80,7 @@ func (s *Store) Scrobble(ctx context.Context, id uuid.UUID) (UserData, error) {
 
 // SetFavorite marks or unmarks an item as one of the caller's favorites.
 func (s *Store) SetFavorite(ctx context.Context, id uuid.UUID, fav bool) (UserData, error) {
-	return s.change(ctx, id, func(q *dbq.Queries) error {
+	return s.change(ctx, id, func(q *dbq.Queries, id uuid.UUID) error {
 		_, err := q.SetFavorite(ctx, dbq.SetFavoriteParams{Favorite: fav, ItemID: id})
 		return err
 	})
@@ -95,22 +95,30 @@ func (s *Store) SetRating(ctx context.Context, id uuid.UUID, stars int) (UserDat
 	if stars < 0 || stars > MaxRating {
 		return UserData{}, ErrInvalid
 	}
-	return s.change(ctx, id, func(q *dbq.Queries) error {
+	return s.change(ctx, id, func(q *dbq.Queries, id uuid.UUID) error {
 		_, err := q.SetRating(ctx, dbq.SetRatingParams{Rating: int16(stars), ItemID: id})
 		return err
 	})
 }
 
 // change applies fn to a visible item and reads back its data, all in one
-// transaction. Items the caller can't see are ErrNotFound.
-func (s *Store) change(ctx context.Context, id uuid.UUID, fn func(q *dbq.Queries) error) (UserData, error) {
+// transaction. Items the caller can't see are ErrNotFound. A file version
+// writes to its lead, which fn receives as its id (ADR 0080).
+func (s *Store) change(ctx context.Context, id uuid.UUID, fn func(q *dbq.Queries, id uuid.UUID) error) (UserData, error) {
 	var out UserData
 	err := s.write(ctx, func(q *dbq.Queries, _ pgx.Tx) error {
+		if _, err := q.GetItem(ctx, id); err != nil {
+			return err
+		}
+		id, err := leadOf(ctx, q, id)
+		if err != nil {
+			return err
+		}
 		it, err := q.GetItem(ctx, id)
 		if err != nil {
 			return err
 		}
-		if err := fn(q); err != nil {
+		if err := fn(q, id); err != nil {
 			return err
 		}
 		m, err := userData(ctx, q, []Item{it})

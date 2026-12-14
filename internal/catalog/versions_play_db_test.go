@@ -66,4 +66,17 @@ func TestVersionPlayback(t *testing.T) {
 			}
 		}
 	}
+
+	// Other writes through a version id land on the lead too.
+	if _, err := s.SetFavorite(mine, ids[1], true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SetPlayed(mine, ids[2], true); err != nil {
+		t.Fatal(err)
+	}
+	var fav, played, rows int
+	row = pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE is_favorite AND item_id = $1), count(*) FILTER (WHERE played AND item_id = $1), count(*) FROM user_item_data`, ids[0])
+	if err := row.Scan(&fav, &played, &rows); err != nil || fav != 1 || played != 1 || rows != 1 {
+		t.Fatalf("lead favorite %d, played %d, rows %d, err %v", fav, played, rows, err)
+	}
 }

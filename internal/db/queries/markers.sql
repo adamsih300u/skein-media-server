@@ -95,3 +95,18 @@ LIMIT 200;
 
 -- name: CountMarkerJobs :many
 SELECT state, count(*)::bigint AS n FROM marker_jobs GROUP BY state;
+
+-- name: InheritMarkers :execrows
+-- A file version of the same cut (duration within one second) takes the
+-- lead's finished marks instead of analysing again (ADR 0080).
+UPDATE marker_jobs v SET state = 'done', error = '', step = '', node = '',
+    intro_start_ms = l.intro_start_ms, intro_end_ms = l.intro_end_ms,
+    credits_start_ms = l.credits_start_ms, credits_done = true,
+    source_size = coalesce(vi.size_bytes, 0), finished_at = now()
+FROM items vi
+JOIN items li ON li.id = vi.version_of
+JOIN marker_jobs l ON l.item_id = li.id
+WHERE v.item_id = vi.id AND v.state = 'queued'
+  AND l.state = 'done' AND l.credits_done
+  AND vi.duration_ms IS NOT NULL AND li.duration_ms IS NOT NULL
+  AND abs(vi.duration_ms - li.duration_ms) <= 1000;
