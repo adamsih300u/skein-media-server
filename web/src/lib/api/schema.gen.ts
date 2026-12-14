@@ -3174,6 +3174,38 @@ export interface components {
             softwareOnly?: boolean;
             /** @description Convert only files whose video codec is listed. Empty converts any codec. */
             sourceCodecs?: ("av1" | "hevc" | "vp9" | "h264" | "mpeg4" | "vc1" | "mpeg2video")[];
+            /**
+             * @description Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method.
+             * @enum {integer}
+             */
+            maxHeight?: 0 | 1080 | 720 | 480;
+            audio?: components["schemas"]["ConvertAudio"];
+        };
+        /** @description What a profile does with audio tracks. */
+        ConvertAudio: {
+            /**
+             * @description copy keeps tracks as they are; encode re-encodes them
+             * @enum {string}
+             */
+            mode?: "copy" | "encode";
+            /**
+             * @description Required when mode is encode
+             * @enum {string}
+             */
+            codec?: "aac" | "ac3" | "eac3" | "opus";
+            /**
+             * @description Channel limit. 0 keeps the source, 2 is stereo, 6 is 5.1.
+             * @enum {integer}
+             */
+            channels?: 0 | 2 | 6;
+            /** @description Bitrate for each output channel */
+            kbpsPerChannel?: number;
+            /** @description Write the encoded track after the original */
+            keepOriginal?: boolean;
+            /** @description Encode only tracks in these codecs. Empty encodes any codec. */
+            sources?: ("truehd" | "dts" | "ac3" | "eac3" | "aac" | "flac" | "opus" | "mp3" | "vorbis")[];
+            /** @description Drop commentary and description tracks */
+            dropExtras?: boolean;
         };
         ConvertProfile: components["schemas"]["ConvertProfileInput"] & {
             /** Format: uuid */

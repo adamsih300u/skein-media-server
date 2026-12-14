@@ -3460,6 +3460,25 @@ components:
           type: array
           items: { type: string, enum: [av1, hevc, vp9, h264, mpeg4, vc1, mpeg2video] }
           description: Convert only files whose video codec is listed. Empty converts any codec.
+        maxHeight:
+          type: integer
+          enum: [0, 1080, 720, 480]
+          description: "Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method."
+        audio: { $ref: "#/components/schemas/ConvertAudio" }
+    ConvertAudio:
+      type: object
+      description: What a profile does with audio tracks.
+      properties:
+        mode: { type: string, enum: [copy, encode], description: "copy keeps tracks as they are; encode re-encodes them" }
+        codec: { type: string, enum: [aac, ac3, eac3, opus], description: Required when mode is encode }
+        channels: { type: integer, enum: [0, 2, 6], description: "Channel limit. 0 keeps the source, 2 is stereo, 6 is 5.1." }
+        kbpsPerChannel: { type: integer, minimum: 16, maximum: 256, description: Bitrate for each output channel }
+        keepOriginal: { type: boolean, description: Write the encoded track after the original }
+        sources:
+          type: array
+          items: { type: string, enum: [truehd, dts, ac3, eac3, aac, flac, opus, mp3, vorbis] }
+          description: Encode only tracks in these codecs. Empty encodes any codec.
+        dropExtras: { type: boolean, description: Drop commentary and description tracks }
     ConvertProfile:
       allOf:
         - { $ref: "#/components/schemas/ConvertProfileInput" }

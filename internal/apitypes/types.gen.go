@@ -166,6 +166,108 @@ func (e CodecDecoderStatus) Valid() bool {
 	}
 }
 
+// Defines values for ConvertAudioChannels.
+const (
+	ConvertAudioChannelsN0 ConvertAudioChannels = 0
+	ConvertAudioChannelsN2 ConvertAudioChannels = 2
+	ConvertAudioChannelsN6 ConvertAudioChannels = 6
+)
+
+// Valid indicates whether the value is a known member of the ConvertAudioChannels enum.
+func (e ConvertAudioChannels) Valid() bool {
+	switch e {
+	case ConvertAudioChannelsN0:
+		return true
+	case ConvertAudioChannelsN2:
+		return true
+	case ConvertAudioChannelsN6:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertAudioCodec.
+const (
+	ConvertAudioCodecAac  ConvertAudioCodec = "aac"
+	ConvertAudioCodecAc3  ConvertAudioCodec = "ac3"
+	ConvertAudioCodecEac3 ConvertAudioCodec = "eac3"
+	ConvertAudioCodecOpus ConvertAudioCodec = "opus"
+)
+
+// Valid indicates whether the value is a known member of the ConvertAudioCodec enum.
+func (e ConvertAudioCodec) Valid() bool {
+	switch e {
+	case ConvertAudioCodecAac:
+		return true
+	case ConvertAudioCodecAc3:
+		return true
+	case ConvertAudioCodecEac3:
+		return true
+	case ConvertAudioCodecOpus:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertAudioMode.
+const (
+	ConvertAudioModeCopy   ConvertAudioMode = "copy"
+	ConvertAudioModeEncode ConvertAudioMode = "encode"
+)
+
+// Valid indicates whether the value is a known member of the ConvertAudioMode enum.
+func (e ConvertAudioMode) Valid() bool {
+	switch e {
+	case ConvertAudioModeCopy:
+		return true
+	case ConvertAudioModeEncode:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertAudioSources.
+const (
+	ConvertAudioSourcesAac    ConvertAudioSources = "aac"
+	ConvertAudioSourcesAc3    ConvertAudioSources = "ac3"
+	ConvertAudioSourcesDts    ConvertAudioSources = "dts"
+	ConvertAudioSourcesEac3   ConvertAudioSources = "eac3"
+	ConvertAudioSourcesFlac   ConvertAudioSources = "flac"
+	ConvertAudioSourcesMp3    ConvertAudioSources = "mp3"
+	ConvertAudioSourcesOpus   ConvertAudioSources = "opus"
+	ConvertAudioSourcesTruehd ConvertAudioSources = "truehd"
+	ConvertAudioSourcesVorbis ConvertAudioSources = "vorbis"
+)
+
+// Valid indicates whether the value is a known member of the ConvertAudioSources enum.
+func (e ConvertAudioSources) Valid() bool {
+	switch e {
+	case ConvertAudioSourcesAac:
+		return true
+	case ConvertAudioSourcesAc3:
+		return true
+	case ConvertAudioSourcesDts:
+		return true
+	case ConvertAudioSourcesEac3:
+		return true
+	case ConvertAudioSourcesFlac:
+		return true
+	case ConvertAudioSourcesMp3:
+		return true
+	case ConvertAudioSourcesOpus:
+		return true
+	case ConvertAudioSourcesTruehd:
+		return true
+	case ConvertAudioSourcesVorbis:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConvertJobState.
 const (
 	ConvertJobStateDone    ConvertJobState = "done"
@@ -208,6 +310,30 @@ func (e ConvertProfileCodec) Valid() bool {
 	case ConvertProfileCodecH264:
 		return true
 	case ConvertProfileCodecH265:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileMaxHeight.
+const (
+	ConvertProfileMaxHeightN0    ConvertProfileMaxHeight = 0
+	ConvertProfileMaxHeightN1080 ConvertProfileMaxHeight = 1080
+	ConvertProfileMaxHeightN480  ConvertProfileMaxHeight = 480
+	ConvertProfileMaxHeightN720  ConvertProfileMaxHeight = 720
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileMaxHeight enum.
+func (e ConvertProfileMaxHeight) Valid() bool {
+	switch e {
+	case ConvertProfileMaxHeightN0:
+		return true
+	case ConvertProfileMaxHeightN1080:
+		return true
+	case ConvertProfileMaxHeightN480:
+		return true
+	case ConvertProfileMaxHeightN720:
 		return true
 	default:
 		return false
@@ -301,6 +427,30 @@ func (e ConvertProfileInputCodec) Valid() bool {
 	case ConvertProfileInputCodecH264:
 		return true
 	case ConvertProfileInputCodecH265:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileInputMaxHeight.
+const (
+	ConvertProfileInputMaxHeightN0    ConvertProfileInputMaxHeight = 0
+	ConvertProfileInputMaxHeightN1080 ConvertProfileInputMaxHeight = 1080
+	ConvertProfileInputMaxHeightN480  ConvertProfileInputMaxHeight = 480
+	ConvertProfileInputMaxHeightN720  ConvertProfileInputMaxHeight = 720
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileInputMaxHeight enum.
+func (e ConvertProfileInputMaxHeight) Valid() bool {
+	switch e {
+	case ConvertProfileInputMaxHeightN0:
+		return true
+	case ConvertProfileInputMaxHeightN1080:
+		return true
+	case ConvertProfileInputMaxHeightN480:
+		return true
+	case ConvertProfileInputMaxHeightN720:
 		return true
 	default:
 		return false
@@ -1302,16 +1452,16 @@ func (e WorkerTask) Valid() bool {
 
 // Defines values for GetTrackAudioParamsCodec.
 const (
-	Aac  GetTrackAudioParamsCodec = "aac"
-	Flac GetTrackAudioParamsCodec = "flac"
+	GetTrackAudioParamsCodecAac  GetTrackAudioParamsCodec = "aac"
+	GetTrackAudioParamsCodecFlac GetTrackAudioParamsCodec = "flac"
 )
 
 // Valid indicates whether the value is a known member of the GetTrackAudioParamsCodec enum.
 func (e GetTrackAudioParamsCodec) Valid() bool {
 	switch e {
-	case Aac:
+	case GetTrackAudioParamsCodecAac:
 		return true
-	case Flac:
+	case GetTrackAudioParamsCodecFlac:
 		return true
 	default:
 		return false
@@ -1746,6 +1896,42 @@ type ContinuePage struct {
 	Total int               `json:"total"`
 }
 
+// ConvertAudio What a profile does with audio tracks.
+type ConvertAudio struct {
+	// Channels Channel limit. 0 keeps the source, 2 is stereo, 6 is 5.1.
+	Channels *ConvertAudioChannels `json:"channels,omitempty"`
+
+	// Codec Required when mode is encode
+	Codec *ConvertAudioCodec `json:"codec,omitempty"`
+
+	// DropExtras Drop commentary and description tracks
+	DropExtras *bool `json:"dropExtras,omitempty"`
+
+	// KbpsPerChannel Bitrate for each output channel
+	KbpsPerChannel *int `json:"kbpsPerChannel,omitempty"`
+
+	// KeepOriginal Write the encoded track after the original
+	KeepOriginal *bool `json:"keepOriginal,omitempty"`
+
+	// Mode copy keeps tracks as they are; encode re-encodes them
+	Mode *ConvertAudioMode `json:"mode,omitempty"`
+
+	// Sources Encode only tracks in these codecs. Empty encodes any codec.
+	Sources *[]ConvertAudioSources `json:"sources,omitempty"`
+}
+
+// ConvertAudioChannels Channel limit. 0 keeps the source, 2 is stereo, 6 is 5.1.
+type ConvertAudioChannels int
+
+// ConvertAudioCodec Required when mode is encode
+type ConvertAudioCodec string
+
+// ConvertAudioMode copy keeps tracks as they are; encode re-encodes them
+type ConvertAudioMode string
+
+// ConvertAudioSources defines model for ConvertAudio.Sources.
+type ConvertAudioSources string
+
 // ConvertAuto defines model for ConvertAuto.
 type ConvertAuto struct {
 	ProfileId openapi_types.UUID `json:"profileId"`
@@ -1819,6 +2005,9 @@ type ConvertPause struct {
 
 // ConvertProfile defines model for ConvertProfile.
 type ConvertProfile struct {
+	// Audio What a profile does with audio tracks.
+	Audio *ConvertAudio `json:"audio,omitempty"`
+
 	// Codec Required when mode encodes
 	Codec *ConvertProfileCodec `json:"codec,omitempty"`
 	Crf   *int                 `json:"crf,omitempty"`
@@ -1826,6 +2015,9 @@ type ConvertProfile struct {
 
 	// Languages Audio and subtitle languages to keep. Empty keeps every stream.
 	Languages *[]string `json:"languages,omitempty"`
+
+	// MaxHeight Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method.
+	MaxHeight *ConvertProfileMaxHeight `json:"maxHeight,omitempty"`
 
 	// Mode copy remuxes; crf and vmaf encode
 	Mode         ConvertProfileMode   `json:"mode"`
@@ -1843,6 +2035,9 @@ type ConvertProfile struct {
 // ConvertProfileCodec Required when mode encodes
 type ConvertProfileCodec string
 
+// ConvertProfileMaxHeight Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method.
+type ConvertProfileMaxHeight int
+
 // ConvertProfileMode copy remuxes; crf and vmaf encode
 type ConvertProfileMode string
 
@@ -1854,12 +2049,18 @@ type ConvertProfileSourceCodecs string
 
 // ConvertProfileInput defines model for ConvertProfileInput.
 type ConvertProfileInput struct {
+	// Audio What a profile does with audio tracks.
+	Audio *ConvertAudio `json:"audio,omitempty"`
+
 	// Codec Required when mode encodes
 	Codec *ConvertProfileInputCodec `json:"codec,omitempty"`
 	Crf   *int                      `json:"crf,omitempty"`
 
 	// Languages Audio and subtitle languages to keep. Empty keeps every stream.
 	Languages *[]string `json:"languages,omitempty"`
+
+	// MaxHeight Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method.
+	MaxHeight *ConvertProfileInputMaxHeight `json:"maxHeight,omitempty"`
 
 	// Mode copy remuxes; crf and vmaf encode
 	Mode         ConvertProfileInputMode   `json:"mode"`
@@ -1876,6 +2077,9 @@ type ConvertProfileInput struct {
 
 // ConvertProfileInputCodec Required when mode encodes
 type ConvertProfileInputCodec string
+
+// ConvertProfileInputMaxHeight Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method.
+type ConvertProfileInputMaxHeight int
 
 // ConvertProfileInputMode copy remuxes; crf and vmaf encode
 type ConvertProfileInputMode string

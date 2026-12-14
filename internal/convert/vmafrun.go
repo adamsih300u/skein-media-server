@@ -56,7 +56,7 @@ func (l Local) findQuality(ctx context.Context, req Request, v media.Stream, src
 			if err := encode(ctx, l.FFmpeg, Args(p, ref, got, sample, enc, q), 0, nil); err != nil {
 				return 0, err
 			}
-			s, err := l.vmaf(ctx, got, ref, v.Depth(), threads)
+			s, err := l.vmaf(ctx, got, ref, v.Depth(), threads, p.MaxHeight)
 			os.Remove(got)
 			if err != nil {
 				return 0, err
@@ -83,8 +83,8 @@ func (l Local) findQuality(ctx context.Context, req Request, v media.Stream, src
 }
 
 // vmaf scores one encode against its reference.
-func (l Local) vmaf(ctx context.Context, encoded, ref string, depth, threads int) (float64, error) {
-	cmd := exec.CommandContext(ctx, l.FFmpeg, ScoreArgs(encoded, ref, depth, threads)...)
+func (l Local) vmaf(ctx context.Context, encoded, ref string, depth, threads, maxH int) (float64, error) {
+	cmd := exec.CommandContext(ctx, l.FFmpeg, ScoreArgs(encoded, ref, depth, threads, maxH)...)
 	var out bytes.Buffer
 	cmd.Stderr, cmd.Stdout = &out, &out
 	if err := cmd.Run(); err != nil {

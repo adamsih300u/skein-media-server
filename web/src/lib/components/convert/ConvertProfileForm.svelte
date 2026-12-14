@@ -2,7 +2,8 @@
   import { untrack } from "svelte";
   import type { ConvertProfileInput } from "../../api/client";
   import "../settings-form.css";
-  import { codecLabels, defaultSources, modeLabels, parseLanguages, sourceLabels, type SourceCodec } from "./profileForm";
+  import AudioFields from "./AudioFields.svelte";
+  import { codecLabels, defaultSources, emptyAudio, heightLabels, modeLabels, parseLanguages, sourceLabels, type SourceCodec } from "./profileForm";
 
   interface Props {
     value: ConvertProfileInput;
@@ -15,7 +16,7 @@
 
   // The form edits its own copy; the parent mounts a new form per profile.
   const start = untrack(() => value);
-  let form = $state<ConvertProfileInput>({ ...start });
+  let form = $state<ConvertProfileInput>({ ...start, audio: { ...emptyAudio(), ...start.audio } });
   let languages = $state((start.languages ?? []).join(", "));
   const encodes = $derived(form.mode !== "copy");
   let sources = $state<SourceCodec[]>([...(start.sourceCodecs ?? [])]);
@@ -31,7 +32,7 @@
 
   function submit(e: SubmitEvent): void {
     e.preventDefault();
-    onsave({ ...form, languages: parseLanguages(languages), sourceCodecs: sources });
+    onsave({ ...form, maxHeight: encodes ? (form.maxHeight ?? 0) : 0, languages: parseLanguages(languages), sourceCodecs: sources });
   }
 </script>
 
@@ -64,6 +65,13 @@
         <input type="number" min="80" max="99" required bind:value={form.vmaf} />
       </label>
     {/if}
+    <label>
+      Resolution
+      <select bind:value={form.maxHeight}>
+        {#each heightLabels as [n, label] (n)}<option value={n}>{label}</option>{/each}
+      </select>
+      <span class="muted">Scales down only. A smaller picture stays as it is.</span>
+    </label>
     <label class="check"><input type="checkbox" bind:checked={form.softwareOnly} /> Software encoding only</label>
   {/if}
   <fieldset>
@@ -73,6 +81,7 @@
     {/each}
     <span class="muted">Other files are skipped. Leave all unchecked to convert any codec.</span>
   </fieldset>
+  {#if form.audio}<AudioFields bind:audio={form.audio} />{/if}
   <label>
     Languages to keep
     <input bind:value={languages} placeholder="eng, jpn" />

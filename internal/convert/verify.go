@@ -11,20 +11,29 @@ const maxDrift = 1000 // milliseconds
 
 // Verify checks a converted file before it is allowed to replace anything:
 // its length is within a second of the source, and it holds every stream the
-// profile keeps, by type.
+// profile writes, by type. An encoded audio track counts as a track even
+// though its codec changed.
 func Verify(p Profile, src media.Streams, srcMs int64, got media.Streams, gotMs int64) error {
 	if srcMs > 0 {
 		if d := gotMs - srcMs; d > maxDrift || d < -maxDrift {
 			return fmt.Errorf("the result is %d ms from the original length: the original is unchanged", d)
 		}
 	}
-	want, have := count(Kept(p, src)), count(got)
+	want, have := count(outStreams(Outputs(p, src))), count(got)
 	for _, t := range []media.StreamType{media.Video, media.Audio, media.Subtitle} {
 		if have[t] < want[t] {
 			return fmt.Errorf("the result has %d %s streams and the profile keeps %d: the original is unchanged", have[t], t, want[t])
 		}
 	}
 	return nil
+}
+
+func outStreams(outs []Out) media.Streams {
+	s := make(media.Streams, len(outs))
+	for i, o := range outs {
+		s[i] = o.Src
+	}
+	return s
 }
 
 func count(s media.Streams) map[media.StreamType]int {

@@ -10,25 +10,35 @@ import (
 )
 
 const (
-	sampleCount = 4
-	sampleMs    = 20_000
+	// A file gets one sample for each sampleEveryMs of runtime, at least
+	// minSamples and at most maxSamples (ADR 0083).
+	minSamples    = 4
+	maxSamples    = 12
+	sampleEveryMs = 10 * 60_000
+	sampleMs      = 20_000
 	// A file shorter than this is scored whole: its samples would overlap.
-	wholeBelowMs = 2 * sampleCount * sampleMs
+	wholeBelowMs = 2 * minSamples * sampleMs
 )
+
+// sampleCount is how many samples a file of durationMs gets.
+func sampleCount(durationMs int64) int {
+	return int(max(minSamples, min(maxSamples, durationMs/sampleEveryMs)))
+}
 
 // Sample is one stretch of the source the search encodes and scores.
 type Sample struct{ StartMs, LenMs int64 }
 
-// Samples spreads sampleCount stretches evenly through a file, so one dark or
+// Samples spreads sampleCount(durationMs) stretches evenly through a file, so one dark or
 // busy scene does not decide the quality for the rest. A short file is one
 // sample: the whole of it.
 func Samples(durationMs int64) []Sample {
 	if durationMs < wholeBelowMs {
 		return []Sample{{0, durationMs}}
 	}
-	out := make([]Sample, sampleCount)
+	n := sampleCount(durationMs)
+	out := make([]Sample, n)
 	for i := range out {
-		mid := durationMs * int64(i+1) / (sampleCount + 1)
+		mid := durationMs * int64(i+1) / int64(n+1)
 		out[i] = Sample{StartMs: mid - sampleMs/2, LenMs: sampleMs}
 	}
 	return out
@@ -65,14 +75,20 @@ func SampleArgs(in, out string, s Sample, video media.Stream) []string {
 
 // ScoreArgs compares an encode with its sample. Both sides are scaled to at
 // most 1080p wide and brought to one pixel format, because the VMAF model is
-// trained at that size and the filter needs matching frames.
-func ScoreArgs(encoded, reference string, depth, threads int) []string {
+// trained at that size and the filter needs matching frames. When the profile
+// caps the height (maxH), the reference is scaled to the cap first, so the
+// score measures the encode and not the resize.
+func ScoreArgs(encoded, reference string, depth, threads, maxH int) []string {
 	pf := "yuv420p"
 	if depth > 8 {
 		pf = "yuv420p10le"
 	}
 	side := fmt.Sprintf("scale='min(1920,iw)':-2:flags=bicubic,format=%s,setpts=PTS-STARTPTS", pf)
-	graph := fmt.Sprintf("[0:v]%[1]s[d];[1:v]%[1]s[r];[d][r]libvmaf=n_threads=%[2]d", side, threads)
+	ref := side
+	if maxH > 0 {
+		ref = ScaleFilter(maxH) + "," + side
+	}
+	graph := fmt.Sprintf("[0:v]%s[d];[1:v]%s[r];[d][r]libvmaf=n_threads=%d", side, ref, threads)
 	return []string{"-hide_banner", "-nostdin", "-i", encoded, "-i", reference, "-lavfi", graph, "-f", "null", "-"}
 }
 

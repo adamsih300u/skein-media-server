@@ -10,7 +10,7 @@ import (
 
 func TestSamplesSpreadAcrossAFile(t *testing.T) {
 	got := Samples(2 * 3600 * 1000)
-	if len(got) != sampleCount {
+	if len(got) != maxSamples {
 		t.Fatalf("got %d samples", len(got))
 	}
 	for i := 1; i < len(got); i++ {
@@ -49,7 +49,7 @@ func TestHDRIsRefused(t *testing.T) {
 }
 
 func TestScoreArgsUseTenBitFormatForTenBitSources(t *testing.T) {
-	if g := strings.Join(ScoreArgs("a", "b", 10, 4), " "); !strings.Contains(g, "yuv420p10le") || !strings.Contains(g, "n_threads=4") {
+	if g := strings.Join(ScoreArgs("a", "b", 10, 4, 0), " "); !strings.Contains(g, "yuv420p10le") || !strings.Contains(g, "n_threads=4") {
 		t.Fatal(g)
 	}
 }

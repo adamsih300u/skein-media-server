@@ -50,6 +50,11 @@ type Profile struct {
 	// SourceCodecs limits conversion to files whose video codec is listed
 	// (ADR 0081). Empty converts any codec.
 	SourceCodecs []string `json:"sourceCodecs,omitempty"`
+	// MaxHeight scales video down to this many lines. 0 keeps the size. A
+	// smaller source is never scaled up (ADR 0083).
+	MaxHeight int `json:"maxHeight,omitempty"`
+	// Audio says how audio tracks are encoded and which are dropped.
+	Audio Audio `json:"audio"`
 }
 
 // Validate reports the first problem with p, worded for the admin.
@@ -58,6 +63,12 @@ func (p Profile) Validate() error {
 		return errors.New("the profile needs a name")
 	}
 	if err := validSources(p.SourceCodecs); err != nil {
+		return err
+	}
+	if err := p.Audio.validate(); err != nil {
+		return err
+	}
+	if err := p.validHeight(); err != nil {
 		return err
 	}
 	switch p.Output {
@@ -102,4 +113,19 @@ func (p Profile) keeps(lang string) bool {
 		}
 	}
 	return false
+}
+
+// validHeight checks the resolution cap: a known size, on a profile that
+// encodes video.
+func (p Profile) validHeight() error {
+	switch p.MaxHeight {
+	case 0:
+		return nil
+	case 1080, 720, 480:
+		if !p.Encodes() {
+			return errors.New("a resolution limit needs an encoding method: copy cannot resize")
+		}
+		return nil
+	}
+	return errors.New("the resolution limit is Keep, 1080p, 720p or 480p")
 }

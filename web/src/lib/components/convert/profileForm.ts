@@ -1,4 +1,4 @@
-import type { ConvertProfileInput } from "../../api/client";
+import type { ConvertAudio, ConvertProfileInput } from "../../api/client";
 
 export type SourceCodec = NonNullable<ConvertProfileInput["sourceCodecs"]>[number];
 
@@ -20,6 +20,50 @@ const targetRank = { h264: 2, h265: 3, av1: 4 } as const;
 export const defaultSources = (target: keyof typeof targetRank): SourceCodec[] =>
   (Object.keys(sourceLabels) as SourceCodec[]).filter((c) => rank[c] < targetRank[target]);
 
+export type AudioSource = NonNullable<ConvertAudio["sources"]>[number];
+
+export const audioCodecLabels: Record<NonNullable<ConvertAudio["codec"]>, string> = {
+  aac: "AAC",
+  ac3: "AC-3 (Dolby Digital)",
+  eac3: "E-AC-3 (Dolby Digital Plus)",
+  opus: "Opus",
+};
+
+export const audioSourceLabels: Record<AudioSource, string> = {
+  truehd: "TrueHD",
+  dts: "DTS",
+  ac3: "AC-3",
+  eac3: "E-AC-3",
+  aac: "AAC",
+  flac: "FLAC",
+  opus: "Opus",
+  mp3: "MP3",
+  vorbis: "Vorbis",
+};
+
+export const channelLabels: [NonNullable<ConvertAudio["channels"]>, string][] = [
+  [0, "Keep"],
+  [2, "Stereo"],
+  [6, "5.1"],
+];
+
+export const heightLabels: [NonNullable<ConvertProfileInput["maxHeight"]>, string][] = [
+  [0, "Keep"],
+  [1080, "1080p"],
+  [720, "720p"],
+  [480, "480p"],
+];
+
+export const emptyAudio = (): ConvertAudio => ({
+  mode: "copy",
+  codec: "aac",
+  channels: 0,
+  kbpsPerChannel: 64,
+  keepOriginal: false,
+  sources: [],
+  dropExtras: false,
+});
+
 export const emptyProfile = (): ConvertProfileInput => ({
   name: "",
   mode: "crf",
@@ -29,6 +73,8 @@ export const emptyProfile = (): ConvertProfileInput => ({
   output: "both",
   softwareOnly: false,
   sourceCodecs: defaultSources("h265"),
+  maxHeight: 0,
+  audio: emptyAudio(),
 });
 
 export const modeLabels: Record<ConvertProfileInput["mode"], string> = {
@@ -55,5 +101,7 @@ export function describeProfile(p: ConvertProfileInput): string {
   const how = p.mode === "copy" ? "Copy to MKV" : `${codecLabels[p.codec ?? "h265"]} ${p.mode === "vmaf" ? `VMAF ${p.vmaf ?? ""}` : `CRF ${p.crf ?? ""}`}`;
   const from = p.sourceCodecs?.length ? `from ${p.sourceCodecs.map((c) => sourceLabels[c]).join(", ")}` : "from any codec";
   const langs = p.languages?.length ? `keep ${p.languages.join(", ")}` : "keep all languages";
-  return `${how} ${from} · ${langs} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
+  const size = p.maxHeight ? ` at most ${p.maxHeight}p` : "";
+  const audio = p.audio?.mode === "encode" ? ` · audio ${audioCodecLabels[p.audio.codec ?? "aac"]}${p.audio.keepOriginal ? " + original" : ""}` : "";
+  return `${how}${size} ${from} · ${langs}${audio} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
 }

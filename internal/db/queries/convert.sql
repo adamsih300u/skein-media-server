@@ -7,13 +7,14 @@ SELECT * FROM convert_profiles ORDER BY name;
 SELECT * FROM convert_profiles WHERE id = $1;
 
 -- name: CreateConvertProfile :one
-INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs)
-VALUES (@name, @mode, @codec, @crf, @vmaf, @languages, @output, @software_only, @source_codecs)
+INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs, max_height, audio)
+VALUES (@name, @mode, @codec, @crf, @vmaf, @languages, @output, @software_only, @source_codecs, @max_height, @audio)
 RETURNING *;
 
 -- name: UpdateConvertProfile :one
 UPDATE convert_profiles SET name = @name, mode = @mode, codec = @codec, crf = @crf, vmaf = @vmaf,
-    languages = @languages, output = @output, software_only = @software_only, source_codecs = @source_codecs
+    languages = @languages, output = @output, software_only = @software_only, source_codecs = @source_codecs,
+    max_height = @max_height, audio = @audio
 WHERE id = @id RETURNING *;
 
 -- name: DeleteConvertProfile :execrows

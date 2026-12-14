@@ -171,9 +171,9 @@ func (q *Queries) CountConvertJobs(ctx context.Context) ([]CountConvertJobsRow, 
 }
 
 const createConvertProfile = `-- name: CreateConvertProfile :one
-INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs
+INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs, max_height, audio)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio
 `
 
 type CreateConvertProfileParams struct {
@@ -186,6 +186,8 @@ type CreateConvertProfileParams struct {
 	Output       string
 	SoftwareOnly bool
 	SourceCodecs []string
+	MaxHeight    int32
+	Audio        []byte
 }
 
 func (q *Queries) CreateConvertProfile(ctx context.Context, arg CreateConvertProfileParams) (ConvertProfile, error) {
@@ -199,6 +201,8 @@ func (q *Queries) CreateConvertProfile(ctx context.Context, arg CreateConvertPro
 		arg.Output,
 		arg.SoftwareOnly,
 		arg.SourceCodecs,
+		arg.MaxHeight,
+		arg.Audio,
 	)
 	var i ConvertProfile
 	err := row.Scan(
@@ -213,6 +217,8 @@ func (q *Queries) CreateConvertProfile(ctx context.Context, arg CreateConvertPro
 		&i.SoftwareOnly,
 		&i.CreatedAt,
 		&i.SourceCodecs,
+		&i.MaxHeight,
+		&i.Audio,
 	)
 	return i, err
 }
@@ -292,7 +298,7 @@ func (q *Queries) GetConvertPaused(ctx context.Context) (bool, error) {
 }
 
 const getConvertProfile = `-- name: GetConvertProfile :one
-SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs FROM convert_profiles WHERE id = $1
+SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio FROM convert_profiles WHERE id = $1
 `
 
 func (q *Queries) GetConvertProfile(ctx context.Context, id uuid.UUID) (ConvertProfile, error) {
@@ -310,6 +316,8 @@ func (q *Queries) GetConvertProfile(ctx context.Context, id uuid.UUID) (ConvertP
 		&i.SoftwareOnly,
 		&i.CreatedAt,
 		&i.SourceCodecs,
+		&i.MaxHeight,
+		&i.Audio,
 	)
 	return i, err
 }
@@ -435,7 +443,7 @@ func (q *Queries) ListConvertJobs(ctx context.Context) ([]ListConvertJobsRow, er
 
 const listConvertProfiles = `-- name: ListConvertProfiles :many
 
-SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs FROM convert_profiles ORDER BY name
+SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio FROM convert_profiles ORDER BY name
 `
 
 // Conversion profiles and queue (ADR 0074). Run as the owning role.
@@ -460,6 +468,8 @@ func (q *Queries) ListConvertProfiles(ctx context.Context) ([]ConvertProfile, er
 			&i.SoftwareOnly,
 			&i.CreatedAt,
 			&i.SourceCodecs,
+			&i.MaxHeight,
+			&i.Audio,
 		); err != nil {
 			return nil, err
 		}
@@ -652,8 +662,9 @@ func (q *Queries) SetConvertStatus(ctx context.Context, arg SetConvertStatusPara
 
 const updateConvertProfile = `-- name: UpdateConvertProfile :one
 UPDATE convert_profiles SET name = $1, mode = $2, codec = $3, crf = $4, vmaf = $5,
-    languages = $6, output = $7, software_only = $8, source_codecs = $9
-WHERE id = $10 RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs
+    languages = $6, output = $7, software_only = $8, source_codecs = $9,
+    max_height = $10, audio = $11
+WHERE id = $12 RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio
 `
 
 type UpdateConvertProfileParams struct {
@@ -666,6 +677,8 @@ type UpdateConvertProfileParams struct {
 	Output       string
 	SoftwareOnly bool
 	SourceCodecs []string
+	MaxHeight    int32
+	Audio        []byte
 	ID           uuid.UUID
 }
 
@@ -680,6 +693,8 @@ func (q *Queries) UpdateConvertProfile(ctx context.Context, arg UpdateConvertPro
 		arg.Output,
 		arg.SoftwareOnly,
 		arg.SourceCodecs,
+		arg.MaxHeight,
+		arg.Audio,
 		arg.ID,
 	)
 	var i ConvertProfile
@@ -695,6 +710,8 @@ func (q *Queries) UpdateConvertProfile(ctx context.Context, arg UpdateConvertPro
 		&i.SoftwareOnly,
 		&i.CreatedAt,
 		&i.SourceCodecs,
+		&i.MaxHeight,
+		&i.Audio,
 	)
 	return i, err
 }

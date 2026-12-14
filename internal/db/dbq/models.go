@@ -143,6 +143,8 @@ type ConvertProfile struct {
 	SoftwareOnly bool
 	CreatedAt    time.Time
 	SourceCodecs []string
+	MaxHeight    int32
+	Audio        []byte
 }
 
 type ConvertState struct {

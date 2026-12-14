@@ -13,7 +13,8 @@ import (
 func profileIn(b apitypes.ConvertProfileInput) convert.Profile {
 	p := convert.Profile{Name: b.Name, Mode: convert.VideoMode(b.Mode), Output: convert.Output(b.Output),
 		SoftwareOnly: deref(b.SoftwareOnly), CRF: deref(b.Crf), VMAF: float64(deref(b.Vmaf)),
-		Languages: deref(b.Languages), SourceCodecs: sourceIn(b.SourceCodecs)}
+		Languages: deref(b.Languages), SourceCodecs: sourceIn(b.SourceCodecs),
+		MaxHeight: int(deref(b.MaxHeight)), Audio: audioIn(b.Audio)}
 	if b.Codec != nil {
 		p.Codec = convert.Codec(*b.Codec)
 	}
@@ -48,6 +49,8 @@ func profileOut(p convert.Profile) apitypes.ConvertProfile {
 	out := apitypes.ConvertProfile{Id: id, Name: p.Name, Mode: apitypes.ConvertProfileMode(p.Mode),
 		Output: apitypes.ConvertProfileOutput(p.Output), Crf: &crf, Vmaf: &vmaf, Languages: &langs,
 		SoftwareOnly: &soft}
+	height := apitypes.ConvertProfileMaxHeight(p.MaxHeight)
+	out.MaxHeight, out.Audio = &height, audioOut(p.Audio)
 	sc := sourceOut(p.SourceCodecs)
 	out.SourceCodecs = &sc
 	if p.Codec != "" {

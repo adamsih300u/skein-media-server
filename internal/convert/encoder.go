@@ -97,11 +97,24 @@ func (e Encoder) pixFmt(depth int) string {
 	return "yuv420p"
 }
 
-// videoFlags are the per-stream flags for video stream number n.
-func (e Encoder) videoFlags(n int, s media.Stream) []string {
+// videoFlags are the per-stream flags for video stream number n. maxH caps
+// the height: the scale filter never enlarges a smaller picture.
+func (e Encoder) videoFlags(n int, s media.Stream, maxH int) []string {
 	i := strconv.Itoa(n)
-	if e.Upload {
-		return []string{"-filter:v:" + i, "format=" + e.pixFmt(s.Depth()) + ",hwupload"}
+	var chain []string
+	if maxH > 0 {
+		chain = append(chain, ScaleFilter(maxH))
 	}
-	return []string{"-pix_fmt:v:" + i, e.pixFmt(s.Depth())}
+	if e.Upload {
+		chain = append(chain, "format="+e.pixFmt(s.Depth()), "hwupload")
+		return []string{"-filter:v:" + i, strings.Join(chain, ",")}
+	}
+	out := []string{"-pix_fmt:v:" + i, e.pixFmt(s.Depth())}
+	if len(chain) > 0 {
+		out = append(out, "-filter:v:"+i, strings.Join(chain, ","))
+	}
+	return out
 }
+
+// ScaleFilter shrinks the picture to at most h lines and keeps its shape.
+func ScaleFilter(h int) string { return "scale=-2:'min(" + strconv.Itoa(h) + ",ih)'" }
