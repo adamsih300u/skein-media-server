@@ -1,0 +1,99 @@
+// Package convert holds the rules of conversion profiles (ADR 0074): what a
+// profile asks for, whether a file already matches it, what the output file
+// is called and which ffmpeg arguments produce it. It has no database and
+// runs no process, so the server and the workers share it.
+package convert
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// VideoMode says how a profile treats the video stream.
+type VideoMode string
+
+const (
+	Copy VideoMode = "copy" // remux only
+	CRF  VideoMode = "crf"  // encode at a constant rate factor
+	VMAF VideoMode = "vmaf" // encode at the lowest CRF that meets a VMAF score
+)
+
+// Codec is a target video codec.
+type Codec string
+
+const (
+	H264 Codec = "h264"
+	H265 Codec = "h265"
+	AV1  Codec = "av1"
+)
+
+// Output says where the converted file goes.
+type Output string
+
+const (
+	Replace  Output = "replace" // swap the original after the check passes
+	KeepBoth Output = "both"    // write next to the original
+)
+
+// Profile is a named set of conversion choices.
+type Profile struct {
+	ID           string    `json:"id"`
+	Name         string    `json:"name"`
+	Mode         VideoMode `json:"mode"`
+	Codec        Codec     `json:"codec,omitempty"`
+	CRF          int       `json:"crf,omitempty"`
+	VMAF         float64   `json:"vmaf,omitempty"`
+	Languages    []string  `json:"languages,omitempty"` // empty keeps every audio and subtitle stream
+	Output       Output    `json:"output"`
+	SoftwareOnly bool      `json:"softwareOnly"`
+}
+
+// Validate reports the first problem with p, worded for the admin.
+func (p Profile) Validate() error {
+	if strings.TrimSpace(p.Name) == "" {
+		return errors.New("the profile needs a name")
+	}
+	switch p.Output {
+	case Replace, KeepBoth:
+	default:
+		return errors.New("choose Replace the original or Keep both")
+	}
+	switch p.Mode {
+	case Copy:
+		return nil
+	case CRF:
+		if p.CRF < 0 || p.CRF > 51 {
+			return errors.New("CRF is a number from 0 to 51")
+		}
+	case VMAF:
+		if p.VMAF < 80 || p.VMAF > 99 {
+			return errors.New("the VMAF target is a number from 80 to 99")
+		}
+	default:
+		return fmt.Errorf("unknown video mode %q", p.Mode)
+	}
+	switch p.Codec {
+	case H264, H265, AV1:
+		return nil
+	}
+	return fmt.Errorf("unknown codec %q", p.Codec)
+}
+
+// Encodes is true when the profile re-encodes video.
+func (p Profile) Encodes() bool { return p.Mode == CRF || p.Mode == VMAF }
+
+// keeps reports whether a stream language passes the profile's filter. A
+// stream with no language is kept, because dropping it could drop the only
+// track.
+func (p Profile) keeps(lang string) bool {
+	if len(p.Languages) == 0 || lang == "" || lang == "und" {
+		return true
+	}
+	for _, l := range p.Languages {
+		if strings.EqualFold(l, lang) {
+			return true
+		}
+	}
+	return false
+}
