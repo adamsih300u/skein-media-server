@@ -39,6 +39,7 @@ type member struct {
 
 	analysing     bool               // speech or marker work holds the slot (ADR 0057)
 	stopAnalysis  context.CancelFunc // stops it
+	task          string             // what holds the slot: a Task constant, or empty
 	analysisAfter time.Time          // no analysis before this: a video just started
 	probing       int                // files being probed here (ADR 0055)
 }
@@ -58,7 +59,7 @@ func (m *member) setOverride(o Override) {
 func (m *member) seen() Seen {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return Seen{ID: m.id, Name: m.name, Online: true, KeyID: m.key, Status: m.status, ConnectedAt: m.since, SeenAt: m.since, Report: m.report, Override: m.override}
+	return Seen{ID: m.id, Name: m.name, Online: true, KeyID: m.key, Status: m.status, ConnectedAt: m.since, SeenAt: m.since, Report: m.report, Override: m.override, Task: m.task}
 }
 
 // do sends a request down the worker's connection.

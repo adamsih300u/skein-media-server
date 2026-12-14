@@ -3736,7 +3736,7 @@ export interface components {
         };
         LocalWorker: {
             encoder: string;
-            /** @description Videos this server is converting now */
+            /** @description Videos this server live-transcodes for viewers now */
             active: number;
         };
         Worker: {
@@ -3753,8 +3753,13 @@ export interface components {
             online: boolean;
             /** @description Encoder the worker uses now; empty when offline */
             encoder: string;
-            /** @description Videos the worker is converting now */
+            /** @description Videos the worker live-transcodes for viewers now */
             active: number;
+            /**
+             * @description Background work the worker runs now; absent when it runs none
+             * @enum {string}
+             */
+            task?: "convert" | "markers" | "speech";
             /**
              * Format: date-time
              * @description Absent when offline

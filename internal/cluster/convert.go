@@ -46,7 +46,7 @@ type convertLine struct {
 
 func (m *member) convert(parent context.Context, req convert.Request) (convert.Reply, error) {
 	var rep convert.Reply
-	err := m.occupy(parent, func(ctx context.Context) error {
+	err := m.occupy(parent, TaskConvert, func(ctx context.Context) error {
 		if req.Started != nil {
 			req.Started(m.name)
 		}

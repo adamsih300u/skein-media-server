@@ -28,6 +28,7 @@ type Seen struct {
 	KeyID       uuid.UUID     // the worker key it last connected with; Nil once revoked
 	Report      *hwenc.Report // nil until the worker has probed
 	Override    Override
+	Task        string        // what holds the analysis slot now; empty when free
 }
 
 // Roster is what the admin sees and changes.

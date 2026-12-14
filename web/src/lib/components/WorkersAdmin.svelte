@@ -35,7 +35,7 @@
   {#if list.local}
     <p>
       <strong>This server</strong>
-      <span class="muted">{list.local.encoder} · {list.local.active} converting</span>
+      <span class="muted">{list.local.encoder} · {list.local.active} live</span>
     </p>
   {/if}
   <div class="cards">

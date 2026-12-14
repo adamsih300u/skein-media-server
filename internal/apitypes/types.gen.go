@@ -1279,6 +1279,27 @@ func (e TileStyle) Valid() bool {
 	}
 }
 
+// Defines values for WorkerTask.
+const (
+	WorkerTaskConvert WorkerTask = "convert"
+	WorkerTaskMarkers WorkerTask = "markers"
+	WorkerTaskSpeech  WorkerTask = "speech"
+)
+
+// Valid indicates whether the value is a known member of the WorkerTask enum.
+func (e WorkerTask) Valid() bool {
+	switch e {
+	case WorkerTaskConvert:
+		return true
+	case WorkerTaskMarkers:
+		return true
+	case WorkerTaskSpeech:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetTrackAudioParamsCodec.
 const (
 	Aac  GetTrackAudioParamsCodec = "aac"
@@ -2484,7 +2505,7 @@ type LiveSession struct {
 
 // LocalWorker defines model for LocalWorker.
 type LocalWorker struct {
-	// Active Videos this server is converting now
+	// Active Videos this server live-transcodes for viewers now
 	Active  int    `json:"active"`
 	Encoder string `json:"encoder"`
 }
@@ -3804,7 +3825,7 @@ type WatchHistory struct {
 
 // Worker defines model for Worker.
 type Worker struct {
-	// Active Videos the worker is converting now
+	// Active Videos the worker live-transcodes for viewers now
 	Active int `json:"active"`
 
 	// Arch CPU architecture, such as amd64 or arm64; empty when offline
@@ -3834,9 +3855,15 @@ type Worker struct {
 	// Speech The worker has a speech engine and hears titles for the language filter
 	Speech bool `json:"speech"`
 
+	// Task Background work the worker runs now; absent when it runs none
+	Task *WorkerTask `json:"task,omitempty"`
+
 	// Version Server version the worker runs; empty when offline
 	Version string `json:"version"`
 }
+
+// WorkerTask Background work the worker runs now; absent when it runs none
+type WorkerTask string
 
 // WorkerList defines model for WorkerList.
 type WorkerList struct {

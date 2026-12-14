@@ -63,6 +63,7 @@
       error = message(err);
     }
   }
+  const TASKS = { convert: "Converting", markers: "Finding intros", speech: "Language filter" } as const;
 </script>
 
 <article>
@@ -70,7 +71,8 @@
     <strong>{worker.name}</strong>
     <span class="badge" class:live={worker.online}>{worker.online ? "Connected" : "Offline"}</span>
     {#if worker.online}
-      <span class="muted">{worker.arch} · {worker.version} · {worker.encoder} · {worker.active} converting</span>
+      <span class="muted">{worker.arch} · {worker.version} · {worker.encoder} · {worker.active} live</span>
+      {#if worker.task}<span class="badge live">{TASKS[worker.task]}</span>{/if}
       {#if worker.speech}<span class="badge live">Speech</span>{/if}
     {:else if worker.lastSeen}
       <span class="muted">last seen {ago(worker.lastSeen)}</span>

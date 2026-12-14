@@ -71,7 +71,7 @@ func (m *member) offersSpeech() bool {
 // hear runs one file on the worker. It returns hear.ErrMoved when the worker
 // stops for a reason that is not the file's.
 func (m *member) hear(parent context.Context, req hear.Request, sink hear.Sink) error {
-	err := m.occupy(parent, func(ctx context.Context) error { return m.stream(ctx, req, sink) })
+	err := m.occupy(parent, TaskSpeech, func(ctx context.Context) error { return m.stream(ctx, req, sink) })
 	if errors.Is(err, errYielded) {
 		return hear.ErrMoved // a video started here
 	}

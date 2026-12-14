@@ -11,6 +11,13 @@ import (
 // starts on it. The worker's own count of videos reaches the api process later.
 const analysisPause = PollEvery + 2*time.Second
 
+// What holds a worker's analysis slot. The admin sees these names.
+const (
+	TaskConvert = "convert" // a file conversion (ADR 0074)
+	TaskMarkers = "markers" // intro and credit detection
+	TaskSpeech  = "speech"  // language filter listening
+)
+
 var (
 	errBusy    = errors.New("the worker is busy")
 	errYielded = errors.New("a video started on the worker")
@@ -68,7 +75,7 @@ func (m *member) yieldAnalysis() {
 
 // occupy runs work in the worker's one analysis slot. It returns errBusy when
 // the slot or the worker is taken, and errYielded when a video stopped the work.
-func (m *member) occupy(parent context.Context, work func(context.Context) error) error {
+func (m *member) occupy(parent context.Context, task string, work func(context.Context) error) error {
 	ctx, stop := context.WithCancel(parent)
 	defer stop()
 	m.mu.Lock()
@@ -76,11 +83,11 @@ func (m *member) occupy(parent context.Context, work func(context.Context) error
 		m.mu.Unlock()
 		return errBusy
 	}
-	m.analysing, m.stopAnalysis = true, stop
+	m.analysing, m.stopAnalysis, m.task = true, stop, task
 	m.mu.Unlock()
 	defer func() {
 		m.mu.Lock()
-		m.analysing, m.stopAnalysis = false, nil
+		m.analysing, m.stopAnalysis, m.task = false, nil, ""
 		m.mu.Unlock()
 	}()
 	err := work(ctx)

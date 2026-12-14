@@ -51,6 +51,10 @@ func workerBody(w cluster.Seen) apitypes.Worker {
 		Arch: w.Status.Arch, Speech: w.Status.Speech, Version: w.Status.Version,
 		Settings: settingsBody(w.Override),
 	}
+	if w.Task != "" {
+		t := apitypes.WorkerTask(w.Task)
+		out.Task = &t
+	}
 	if w.Online {
 		t := w.ConnectedAt
 		out.ConnectedAt = &t
