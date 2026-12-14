@@ -3,6 +3,7 @@ package convert
 import (
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/media"
@@ -14,7 +15,8 @@ import (
 type Encoder struct {
 	Name     string
 	Hardware bool
-	Flag     string   // the quality flag: "-crf" or "-qp"
+	Upload   bool     // frames go to the device with hwupload (VAAPI); otherwise the encoder takes system frames
+	Flag     string   // the quality flag: "-crf", "-qp" or "-qp_init"
 	Min, Max int      // the range the search may use
 	Start    int      // the first quality to try
 	Extra    []string // flags the encoder always gets
@@ -28,17 +30,27 @@ var encoders = map[string]Encoder{
 	"libx264":   {Name: "libx264", Flag: "-crf", Min: 14, Max: 30, Start: 21, Extra: []string{"-preset", "medium"}},
 	"libx265":   {Name: "libx265", Flag: "-crf", Min: 16, Max: 34, Start: 22, Extra: []string{"-preset", "medium"}, TenBit: true},
 	"libsvtav1": {Name: "libsvtav1", Flag: "-crf", Min: 20, Max: 50, Start: 32, Extra: []string{"-preset", "6"}, TenBit: true},
-	"h264_vaapi": {Name: "h264_vaapi", Hardware: true, Flag: "-qp", Min: 16, Max: 34, Start: 24,
+	"h264_vaapi": {Name: "h264_vaapi", Hardware: true, Upload: true, Flag: "-qp", Min: 16, Max: 34, Start: 24,
 		Pre: []string{"-vaapi_device", hwenc.VAAPIDevice}},
-	"hevc_vaapi": {Name: "hevc_vaapi", Hardware: true, Flag: "-qp", Min: 16, Max: 38, Start: 26, TenBit: true,
+	"hevc_vaapi": {Name: "hevc_vaapi", Hardware: true, Upload: true, Flag: "-qp", Min: 16, Max: 38, Start: 26, TenBit: true,
 		Pre: []string{"-vaapi_device", hwenc.VAAPIDevice}},
+	// Rockchip MPP: constant-QP mode, 8-bit only (the encoder has a single main profile).
+	"h264_rkmpp": {Name: "h264_rkmpp", Hardware: true, Flag: "-qp_init", Min: 16, Max: 40, Start: 26,
+		Extra: []string{"-rc_mode", "CQP"}},
+	"hevc_rkmpp": {Name: "hevc_rkmpp", Hardware: true, Flag: "-qp_init", Min: 16, Max: 42, Start: 28,
+		Extra: []string{"-rc_mode", "CQP"}},
 }
 
-// software and hardware name the encoder for each target codec. AV1 has no
-// hardware entry: its VAAPI quality scale is not verified.
+// software names the encoder for each target codec. hardware lists the
+// hardware encoders for a codec in order of preference; the first one whose
+// test encode worked on the machine wins. AV1 has no hardware entry: its
+// quality scale is not verified.
 var (
 	software = map[Codec]string{H264: "libx264", H265: "libx265", AV1: "libsvtav1"}
-	hardware = map[Codec]string{H264: "h264_vaapi", H265: "hevc_vaapi"}
+	hardware = map[Codec][]string{
+		H264: {"h264_vaapi", "h264_rkmpp"},
+		H265: {"hevc_vaapi", "hevc_rkmpp"},
+	}
 )
 
 // SoftwareEncoder is the encoder that runs on any CPU.
@@ -49,18 +61,26 @@ func SoftwareEncoder(c Codec) Encoder { return encoders[software[c]] }
 // reason says why a hardware encoder was not used.
 func Choose(p Profile, v media.Stream, ready []string) (enc Encoder, reason string) {
 	sw := SoftwareEncoder(p.Codec)
-	hw, ok := encoders[hardware[p.Codec]]
-	switch {
-	case p.SoftwareOnly:
+	names := hardware[p.Codec]
+	if p.SoftwareOnly {
 		return sw, "the profile is software only"
-	case !ok:
-		return sw, "no hardware encoder is supported for " + string(p.Codec)
-	case !slices.Contains(ready, hw.Name):
-		return sw, hw.Name + " is not ready on this machine"
-	case v.Depth() > 8 && !hw.TenBit:
-		return sw, hw.Name + " cannot keep 10-bit video"
 	}
-	return hw, ""
+	if len(names) == 0 {
+		return sw, "no hardware encoder is supported for " + string(p.Codec)
+	}
+	var skipped []string
+	for _, name := range names {
+		hw := encoders[name]
+		switch {
+		case !slices.Contains(ready, name):
+			skipped = append(skipped, name+" is not ready on this machine")
+		case v.Depth() > 8 && !hw.TenBit:
+			skipped = append(skipped, name+" cannot keep 10-bit video")
+		default:
+			return hw, ""
+		}
+	}
+	return sw, strings.Join(skipped, "; ")
 }
 
 // pixFmt is the pixel format the encoder is given for a source of depth bits.
@@ -80,7 +100,7 @@ func (e Encoder) pixFmt(depth int) string {
 // videoFlags are the per-stream flags for video stream number n.
 func (e Encoder) videoFlags(n int, s media.Stream) []string {
 	i := strconv.Itoa(n)
-	if e.Hardware {
+	if e.Upload {
 		return []string{"-filter:v:" + i, "format=" + e.pixFmt(s.Depth()) + ",hwupload"}
 	}
 	return []string{"-pix_fmt:v:" + i, e.pixFmt(s.Depth())}

@@ -76,6 +76,34 @@ func TestChoosePrefersReadyHardware(t *testing.T) {
 	}
 }
 
+func TestChooseUsesRockchipWhenVAAPIIsAbsent(t *testing.T) {
+	p := Profile{Mode: VMAF, Codec: H265, VMAF: 95}
+	eight, ten := media.Stream{PixFmt: "yuv420p"}, media.Stream{PixFmt: "yuv420p10le"}
+	ready := []string{"h264_rkmpp", "hevc_rkmpp"}
+	if e, _ := Choose(p, eight, ready); e.Name != "hevc_rkmpp" {
+		t.Errorf("an 8-bit source gave %s", e.Name)
+	}
+	if e, why := Choose(p, ten, ready); e.Name != "libx265" || !strings.Contains(why, "hevc_rkmpp cannot keep 10-bit") {
+		t.Errorf("a 10-bit source gave %s %q", e.Name, why)
+	}
+	if e, _ := Choose(p, eight, []string{"hevc_vaapi", "hevc_rkmpp"}); e.Name != "hevc_vaapi" {
+		t.Errorf("VAAPI is listed first, got %s", e.Name)
+	}
+}
+
+func TestRockchipArgsSendSystemFramesAtConstantQP(t *testing.T) {
+	p := Profile{Mode: CRF, Codec: H265, CRF: 28, Output: Replace}
+	got := Args(p, "in.mkv", "out.mkv", media.Streams{{Index: 0, Type: media.Video, Codec: "h264", PixFmt: "yuv420p"}}, encoders["hevc_rkmpp"], 28)
+	for _, want := range [][]string{{"-c:v:0", "hevc_rkmpp"}, {"-pix_fmt:v:0", "nv12"}, {"-qp_init", "28"}, {"-rc_mode", "CQP"}} {
+		if !containsRun(got, want) {
+			t.Errorf("args lack %v: %v", want, got)
+		}
+	}
+	if slices.Contains(got, "hwupload") || slices.Contains(got, "-vaapi_device") {
+		t.Errorf("Rockchip takes system frames: %v", got)
+	}
+}
+
 func TestHardwareArgsUploadFramesAndSetTheDevice(t *testing.T) {
 	enc := encoders["hevc_vaapi"]
 	p := Profile{Mode: CRF, Codec: H265, CRF: 26, Output: Replace}
