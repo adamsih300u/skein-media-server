@@ -98,3 +98,11 @@ DELETE FROM convert_auto WHERE series_id = $1;
 
 -- name: GetConvertJobState :one
 SELECT state FROM convert_jobs WHERE id = $1;
+
+-- name: ApplyConvertedItem :exec
+-- A converted title keeps its row, its history and its markers: only the file
+-- facts change. The scanner's key is the path, so it moves with the file.
+UPDATE items SET key = @path, path = @path, size_bytes = @size_bytes, duration_ms = @duration_ms,
+    container = 'mkv', streams = @streams, mtime = now(), date_modified = now()
+WHERE id = @id;
+

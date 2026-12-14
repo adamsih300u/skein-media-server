@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"runtime"
 
+	"github.com/adamsih300u/skein/internal/convert"
 	"github.com/adamsih300u/skein/internal/hear"
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/markers"
@@ -44,6 +45,7 @@ type Engines struct {
 	Speech  hear.Engine    // the speech engine beside the worker (ADR 0049)
 	Probe   probe.Engine   // ffprobe for the scanner (ADR 0055)
 	Markers markers.Engine // intro and credit analysis (ADR 0057)
+	Convert convert.Engine // file conversion (ADR 0074)
 }
 
 // Handler is the worker side. It is served only over the connection to the
@@ -78,6 +80,7 @@ func Handler(e transcode.Engine, load Load, eng Engines, report ReportFunc, onCo
 	mux.HandleFunc("POST "+HearPath, serveHear(speech))
 	mux.HandleFunc("POST "+ProbePath, serveProbe(eng.Probe))
 	mux.HandleFunc("POST "+AnalysePath, serveAnalyse(eng.Markers))
+	mux.HandleFunc("POST "+ConvertPath, serveConvert(eng.Convert))
 	mux.HandleFunc("GET "+ReportPath, func(w http.ResponseWriter, r *http.Request) {
 		if report == nil {
 			http.NotFound(w, r)

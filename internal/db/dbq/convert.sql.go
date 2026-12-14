@@ -12,6 +12,33 @@ import (
 	"github.com/google/uuid"
 )
 
+const applyConvertedItem = `-- name: ApplyConvertedItem :exec
+UPDATE items SET key = $1, path = $1, size_bytes = $2, duration_ms = $3,
+    container = 'mkv', streams = $4, mtime = now(), date_modified = now()
+WHERE id = $5
+`
+
+type ApplyConvertedItemParams struct {
+	Path       string
+	SizeBytes  *int64
+	DurationMs *int64
+	Streams    media.Streams
+	ID         uuid.UUID
+}
+
+// A converted title keeps its row, its history and its markers: only the file
+// facts change. The scanner's key is the path, so it moves with the file.
+func (q *Queries) ApplyConvertedItem(ctx context.Context, arg ApplyConvertedItemParams) error {
+	_, err := q.db.Exec(ctx, applyConvertedItem,
+		arg.Path,
+		arg.SizeBytes,
+		arg.DurationMs,
+		arg.Streams,
+		arg.ID,
+	)
+	return err
+}
+
 const beatConvertJob = `-- name: BeatConvertJob :execrows
 UPDATE convert_jobs SET heartbeat_at = now(), progress = $1
 WHERE id = $2 AND attempt = $3 AND state = 'running'

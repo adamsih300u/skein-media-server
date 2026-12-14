@@ -25,6 +25,7 @@ const (
 	ProbePath    = "/cluster/v1/probe"   // ffprobe for the scanner (ADR 0055)
 	HearPath     = "/cluster/v1/hear"    // speech analysis for the language filter (ADR 0049)
 	AnalysePath  = "/cluster/v1/analyse" // intro and credit analysis (ADR 0057)
+	ConvertPath  = "/cluster/v1/convert" // file conversion (ADR 0074)
 
 	// NameHeader carries the name a worker asks to be listed under.
 	NameHeader = "X-Skein-Worker"

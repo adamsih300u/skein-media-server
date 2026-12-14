@@ -122,6 +122,7 @@ func run() error {
 		go people.Run(ctx)
 	}
 	marks := markerjobs.New(pool, nil)
+	converts := convertjobs.New(pool)
 	plays := trickplay.New(pool, derived.New(cfg.DerivedDir), nil)
 	plays.CacheDir = cfg.CacheDir
 	if cfg.Roles.Has(roles.API) {
@@ -187,6 +188,8 @@ func run() error {
 		// Trickplay shares the same machines and the same slot (ADR 0059).
 		plays.Engine = marks.Engine
 		go trickplay.NewWorker(plays).Run(ctx, markerLoops)
+		// Conversions run on workers only, one file per free worker (ADR 0074).
+		go convertjobs.NewWorker(converts, cluster.Converter{Pool: workers}).Run(ctx, markerLoops)
 		// Workers read files for the scanner when this process runs both roles (ADR 0055).
 		if sc != nil {
 			sc.UseProber(cluster.Prober{Pool: workers, Local: probe.Local{Bin: cfg.FFprobe}})
@@ -244,7 +247,7 @@ func run() error {
 		Parties:           party.NewHub(pool),
 		Language:          language,
 		Markers:           marks,
-		Convert:           convertjobs.New(pool),
+		Convert:           converts,
 		People:            people,
 		Trickplay:         plays,
 	}
