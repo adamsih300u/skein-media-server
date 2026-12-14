@@ -166,6 +166,153 @@ func (e CodecDecoderStatus) Valid() bool {
 	}
 }
 
+// Defines values for ConvertJobState.
+const (
+	ConvertJobStateDone    ConvertJobState = "done"
+	ConvertJobStateFailed  ConvertJobState = "failed"
+	ConvertJobStateMatched ConvertJobState = "matched"
+	ConvertJobStateQueued  ConvertJobState = "queued"
+	ConvertJobStateRunning ConvertJobState = "running"
+)
+
+// Valid indicates whether the value is a known member of the ConvertJobState enum.
+func (e ConvertJobState) Valid() bool {
+	switch e {
+	case ConvertJobStateDone:
+		return true
+	case ConvertJobStateFailed:
+		return true
+	case ConvertJobStateMatched:
+		return true
+	case ConvertJobStateQueued:
+		return true
+	case ConvertJobStateRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileCodec.
+const (
+	ConvertProfileCodecAv1  ConvertProfileCodec = "av1"
+	ConvertProfileCodecH264 ConvertProfileCodec = "h264"
+	ConvertProfileCodecH265 ConvertProfileCodec = "h265"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileCodec enum.
+func (e ConvertProfileCodec) Valid() bool {
+	switch e {
+	case ConvertProfileCodecAv1:
+		return true
+	case ConvertProfileCodecH264:
+		return true
+	case ConvertProfileCodecH265:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileMode.
+const (
+	ConvertProfileModeCopy ConvertProfileMode = "copy"
+	ConvertProfileModeCrf  ConvertProfileMode = "crf"
+	ConvertProfileModeVmaf ConvertProfileMode = "vmaf"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileMode enum.
+func (e ConvertProfileMode) Valid() bool {
+	switch e {
+	case ConvertProfileModeCopy:
+		return true
+	case ConvertProfileModeCrf:
+		return true
+	case ConvertProfileModeVmaf:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileOutput.
+const (
+	ConvertProfileOutputBoth    ConvertProfileOutput = "both"
+	ConvertProfileOutputReplace ConvertProfileOutput = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileOutput enum.
+func (e ConvertProfileOutput) Valid() bool {
+	switch e {
+	case ConvertProfileOutputBoth:
+		return true
+	case ConvertProfileOutputReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileInputCodec.
+const (
+	ConvertProfileInputCodecAv1  ConvertProfileInputCodec = "av1"
+	ConvertProfileInputCodecH264 ConvertProfileInputCodec = "h264"
+	ConvertProfileInputCodecH265 ConvertProfileInputCodec = "h265"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileInputCodec enum.
+func (e ConvertProfileInputCodec) Valid() bool {
+	switch e {
+	case ConvertProfileInputCodecAv1:
+		return true
+	case ConvertProfileInputCodecH264:
+		return true
+	case ConvertProfileInputCodecH265:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileInputMode.
+const (
+	ConvertProfileInputModeCopy ConvertProfileInputMode = "copy"
+	ConvertProfileInputModeCrf  ConvertProfileInputMode = "crf"
+	ConvertProfileInputModeVmaf ConvertProfileInputMode = "vmaf"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileInputMode enum.
+func (e ConvertProfileInputMode) Valid() bool {
+	switch e {
+	case ConvertProfileInputModeCopy:
+		return true
+	case ConvertProfileInputModeCrf:
+		return true
+	case ConvertProfileInputModeVmaf:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileInputOutput.
+const (
+	ConvertProfileInputOutputBoth    ConvertProfileInputOutput = "both"
+	ConvertProfileInputOutputReplace ConvertProfileInputOutput = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileInputOutput enum.
+func (e ConvertProfileInputOutput) Valid() bool {
+	switch e {
+	case ConvertProfileInputOutputBoth:
+		return true
+	case ConvertProfileInputOutputReplace:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EncoderStatusStatus.
 const (
 	EncoderStatusStatusBuiltin  EncoderStatusStatus = "builtin"
@@ -1507,6 +1654,115 @@ type ContinuePage struct {
 	Cards map[string]string `json:"cards"`
 	Items []Item            `json:"items"`
 	Total int               `json:"total"`
+}
+
+// ConvertAuto defines model for ConvertAuto.
+type ConvertAuto struct {
+	ProfileId openapi_types.UUID `json:"profileId"`
+}
+
+// ConvertJob defines model for ConvertJob.
+type ConvertJob struct {
+	EpisodeNumber *int               `json:"episodeNumber,omitempty"`
+	Error         *string            `json:"error,omitempty"`
+	Id            openapi_types.UUID `json:"id"`
+	ItemId        openapi_types.UUID `json:"itemId"`
+	Kind          string             `json:"kind"`
+	Name          string             `json:"name"`
+	Node          *string            `json:"node,omitempty"`
+	ProfileId     openapi_types.UUID `json:"profileId"`
+	ProfileName   string             `json:"profileName"`
+
+	// Progress 0 to 1
+	Progress     float32         `json:"progress"`
+	ResultPath   *string         `json:"resultPath,omitempty"`
+	ResultSize   int64           `json:"resultSize"`
+	SeasonNumber *int            `json:"seasonNumber,omitempty"`
+	SeriesName   *string         `json:"seriesName,omitempty"`
+	SourceSize   int64           `json:"sourceSize"`
+	State        ConvertJobState `json:"state"`
+}
+
+// ConvertJobState defines model for ConvertJob.State.
+type ConvertJobState string
+
+// ConvertProfile defines model for ConvertProfile.
+type ConvertProfile struct {
+	// Codec Required when mode encodes
+	Codec *ConvertProfileCodec `json:"codec,omitempty"`
+	Crf   *int                 `json:"crf,omitempty"`
+	Id    openapi_types.UUID   `json:"id"`
+
+	// Languages Audio and subtitle languages to keep. Empty keeps every stream.
+	Languages *[]string `json:"languages,omitempty"`
+
+	// Mode copy remuxes; crf and vmaf encode
+	Mode         ConvertProfileMode   `json:"mode"`
+	Name         string               `json:"name"`
+	Output       ConvertProfileOutput `json:"output"`
+	SoftwareOnly *bool                `json:"softwareOnly,omitempty"`
+
+	// Vmaf Target score from 80 to 99; the lowest CRF that meets it is used
+	Vmaf *float32 `json:"vmaf,omitempty"`
+}
+
+// ConvertProfileCodec Required when mode encodes
+type ConvertProfileCodec string
+
+// ConvertProfileMode copy remuxes; crf and vmaf encode
+type ConvertProfileMode string
+
+// ConvertProfileOutput defines model for ConvertProfile.Output.
+type ConvertProfileOutput string
+
+// ConvertProfileInput defines model for ConvertProfileInput.
+type ConvertProfileInput struct {
+	// Codec Required when mode encodes
+	Codec *ConvertProfileInputCodec `json:"codec,omitempty"`
+	Crf   *int                      `json:"crf,omitempty"`
+
+	// Languages Audio and subtitle languages to keep. Empty keeps every stream.
+	Languages *[]string `json:"languages,omitempty"`
+
+	// Mode copy remuxes; crf and vmaf encode
+	Mode         ConvertProfileInputMode   `json:"mode"`
+	Name         string                    `json:"name"`
+	Output       ConvertProfileInputOutput `json:"output"`
+	SoftwareOnly *bool                     `json:"softwareOnly,omitempty"`
+
+	// Vmaf Target score from 80 to 99; the lowest CRF that meets it is used
+	Vmaf *float32 `json:"vmaf,omitempty"`
+}
+
+// ConvertProfileInputCodec Required when mode encodes
+type ConvertProfileInputCodec string
+
+// ConvertProfileInputMode copy remuxes; crf and vmaf encode
+type ConvertProfileInputMode string
+
+// ConvertProfileInputOutput defines model for ConvertProfileInput.Output.
+type ConvertProfileInputOutput string
+
+// ConvertQueue defines model for ConvertQueue.
+type ConvertQueue struct {
+	// Counts Jobs per state
+	Counts map[string]int `json:"counts"`
+	Jobs   []ConvertJob   `json:"jobs"`
+
+	// SavedBytes Disk space freed by finished jobs
+	SavedBytes int64 `json:"savedBytes"`
+}
+
+// ConvertQueueRequest defines model for ConvertQueueRequest.
+type ConvertQueueRequest struct {
+	ItemIds   []openapi_types.UUID `json:"itemIds"`
+	ProfileId openapi_types.UUID   `json:"profileId"`
+}
+
+// ConvertQueued defines model for ConvertQueued.
+type ConvertQueued struct {
+	// Queued Files added by this request
+	Queued int `json:"queued"`
 }
 
 // CreatedApiKey defines model for CreatedApiKey.
@@ -3792,6 +4048,18 @@ type SaveBackupSettingsJSONRequestBody = BackupSettings
 // RestoreBackupJSONRequestBody defines body for RestoreBackup for application/json ContentType.
 type RestoreBackupJSONRequestBody = BackupRestore
 
+// SetConvertAutoJSONRequestBody defines body for SetConvertAuto for application/json ContentType.
+type SetConvertAutoJSONRequestBody = ConvertAuto
+
+// CreateConvertProfileJSONRequestBody defines body for CreateConvertProfile for application/json ContentType.
+type CreateConvertProfileJSONRequestBody = ConvertProfileInput
+
+// UpdateConvertProfileJSONRequestBody defines body for UpdateConvertProfile for application/json ContentType.
+type UpdateConvertProfileJSONRequestBody = ConvertProfileInput
+
+// QueueConversionJSONRequestBody defines body for QueueConversion for application/json ContentType.
+type QueueConversionJSONRequestBody = ConvertQueueRequest
+
 // ScanHookJSONRequestBody defines body for ScanHook for application/json ContentType.
 type ScanHookJSONRequestBody = ScanHook
 
@@ -4052,6 +4320,42 @@ type ServerInterface interface {
 	// GetCardImage A Continue watching card's picture, 16:9
 	// (GET /card-images/{tag})
 	GetCardImage(w http.ResponseWriter, r *http.Request, tag string, params GetCardImageParams)
+	// ClearConvertAuto Stop queuing this show's new episodes (admin)
+	// (DELETE /convert/auto/{seriesId})
+	ClearConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID)
+	// GetConvertAuto The profile a show queues new episodes under (admin)
+	// (GET /convert/auto/{seriesId})
+	GetConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID)
+	// SetConvertAuto Queue this show's new episodes under a profile (admin)
+	// (PUT /convert/auto/{seriesId})
+	SetConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID)
+	// ListConvertProfiles Conversion profiles (admin)
+	// (GET /convert/profiles)
+	ListConvertProfiles(w http.ResponseWriter, r *http.Request)
+	// CreateConvertProfile Add a conversion profile (admin)
+	// (POST /convert/profiles)
+	CreateConvertProfile(w http.ResponseWriter, r *http.Request)
+	// DeleteConvertProfile Delete a conversion profile and its queued jobs (admin)
+	// (DELETE /convert/profiles/{id})
+	DeleteConvertProfile(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// UpdateConvertProfile Change a conversion profile (admin)
+	// (PUT /convert/profiles/{id})
+	UpdateConvertProfile(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ClearConvertQueue Remove finished, failed and matched jobs from the list (admin)
+	// (DELETE /convert/queue)
+	ClearConvertQueue(w http.ResponseWriter, r *http.Request)
+	// GetConvertQueue The conversion queue (admin)
+	// (GET /convert/queue)
+	GetConvertQueue(w http.ResponseWriter, r *http.Request)
+	// QueueConversion Queue titles for conversion under a profile (admin)
+	// (POST /convert/queue)
+	QueueConversion(w http.ResponseWriter, r *http.Request)
+	// RemoveConvertJob Remove a job that is not running (admin)
+	// (DELETE /convert/queue/{id})
+	RemoveConvertJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// RetryConvertJob Queue a failed job again (admin)
+	// (POST /convert/queue/{id}/retry)
+	RetryConvertJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(w http.ResponseWriter, r *http.Request)
@@ -5097,6 +5401,258 @@ func (siw *ServerInterfaceWrapper) GetCardImage(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetCardImage(w, r, tag, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClearConvertAuto operation middleware
+func (siw *ServerInterfaceWrapper) ClearConvertAuto(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "seriesId" -------------
+	var seriesId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "seriesId", r.PathValue("seriesId"), &seriesId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seriesId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClearConvertAuto(w, r, seriesId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetConvertAuto operation middleware
+func (siw *ServerInterfaceWrapper) GetConvertAuto(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "seriesId" -------------
+	var seriesId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "seriesId", r.PathValue("seriesId"), &seriesId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seriesId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetConvertAuto(w, r, seriesId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetConvertAuto operation middleware
+func (siw *ServerInterfaceWrapper) SetConvertAuto(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "seriesId" -------------
+	var seriesId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "seriesId", r.PathValue("seriesId"), &seriesId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seriesId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetConvertAuto(w, r, seriesId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListConvertProfiles operation middleware
+func (siw *ServerInterfaceWrapper) ListConvertProfiles(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListConvertProfiles(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateConvertProfile operation middleware
+func (siw *ServerInterfaceWrapper) CreateConvertProfile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateConvertProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteConvertProfile operation middleware
+func (siw *ServerInterfaceWrapper) DeleteConvertProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteConvertProfile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateConvertProfile operation middleware
+func (siw *ServerInterfaceWrapper) UpdateConvertProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateConvertProfile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClearConvertQueue operation middleware
+func (siw *ServerInterfaceWrapper) ClearConvertQueue(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClearConvertQueue(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetConvertQueue operation middleware
+func (siw *ServerInterfaceWrapper) GetConvertQueue(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetConvertQueue(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// QueueConversion operation middleware
+func (siw *ServerInterfaceWrapper) QueueConversion(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.QueueConversion(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveConvertJob operation middleware
+func (siw *ServerInterfaceWrapper) RemoveConvertJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveConvertJob(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryConvertJob operation middleware
+func (siw *ServerInterfaceWrapper) RetryConvertJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryConvertJob(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9890,6 +10446,18 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/language-filter/titles/{id}", wrapper.ChangeLanguageTitle)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/language-filter/titles/{id}/mutes", wrapper.GetLanguageMutes)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/language-filter/titles/{id}/mutes", wrapper.SetLanguageMute)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/profiles", wrapper.ListConvertProfiles)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/profiles", wrapper.CreateConvertProfile)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/profiles/{id}", wrapper.DeleteConvertProfile)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/convert/profiles/{id}", wrapper.UpdateConvertProfile)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/queue", wrapper.ClearConvertQueue)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/queue", wrapper.GetConvertQueue)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue", wrapper.QueueConversion)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/queue/{id}", wrapper.RemoveConvertJob)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue/{id}/retry", wrapper.RetryConvertJob)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/auto/{seriesId}", wrapper.ClearConvertAuto)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/auto/{seriesId}", wrapper.GetConvertAuto)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/convert/auto/{seriesId}", wrapper.SetConvertAuto)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/claim", wrapper.ScannerClaim)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/jobs/{jobId}/heartbeat", wrapper.ScannerHeartbeat)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scanner/jobs/{jobId}/finish", wrapper.ScannerFinish)
@@ -11450,6 +12018,743 @@ type GetCardImage404Response struct {
 func (response GetCardImage404Response) VisitGetCardImageResponse(w http.ResponseWriter) error {
 	w.WriteHeader(404)
 	return nil
+}
+
+type ClearConvertAutoRequestObject struct {
+	SeriesId openapi_types.UUID `json:"seriesId"`
+}
+
+type ClearConvertAutoResponseObject interface {
+	VisitClearConvertAutoResponse(w http.ResponseWriter) error
+}
+
+type ClearConvertAuto204Response struct {
+}
+
+func (response ClearConvertAuto204Response) VisitClearConvertAutoResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ClearConvertAuto401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ClearConvertAuto401JSONResponse) VisitClearConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearConvertAuto403JSONResponse Error
+
+func (response ClearConvertAuto403JSONResponse) VisitClearConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertAutoRequestObject struct {
+	SeriesId openapi_types.UUID `json:"seriesId"`
+}
+
+type GetConvertAutoResponseObject interface {
+	VisitGetConvertAutoResponse(w http.ResponseWriter) error
+}
+
+type GetConvertAuto200JSONResponse ConvertAuto
+
+func (response GetConvertAuto200JSONResponse) VisitGetConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertAuto401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetConvertAuto401JSONResponse) VisitGetConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertAuto403JSONResponse Error
+
+func (response GetConvertAuto403JSONResponse) VisitGetConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertAuto404JSONResponse Error
+
+func (response GetConvertAuto404JSONResponse) VisitGetConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetConvertAutoRequestObject struct {
+	SeriesId openapi_types.UUID `json:"seriesId"`
+	Body     *SetConvertAutoJSONRequestBody
+}
+
+type SetConvertAutoResponseObject interface {
+	VisitSetConvertAutoResponse(w http.ResponseWriter) error
+}
+
+type SetConvertAuto200JSONResponse ConvertAuto
+
+func (response SetConvertAuto200JSONResponse) VisitSetConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetConvertAuto401JSONResponse struct{ ErrorJSONResponse }
+
+func (response SetConvertAuto401JSONResponse) VisitSetConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetConvertAuto403JSONResponse Error
+
+func (response SetConvertAuto403JSONResponse) VisitSetConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetConvertAuto404JSONResponse Error
+
+func (response SetConvertAuto404JSONResponse) VisitSetConvertAutoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConvertProfilesRequestObject struct {
+}
+
+type ListConvertProfilesResponseObject interface {
+	VisitListConvertProfilesResponse(w http.ResponseWriter) error
+}
+
+type ListConvertProfiles200JSONResponse []ConvertProfile
+
+func (response ListConvertProfiles200JSONResponse) VisitListConvertProfilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConvertProfiles401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListConvertProfiles401JSONResponse) VisitListConvertProfilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConvertProfiles403JSONResponse Error
+
+func (response ListConvertProfiles403JSONResponse) VisitListConvertProfilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateConvertProfileRequestObject struct {
+	Body *CreateConvertProfileJSONRequestBody
+}
+
+type CreateConvertProfileResponseObject interface {
+	VisitCreateConvertProfileResponse(w http.ResponseWriter) error
+}
+
+type CreateConvertProfile201JSONResponse ConvertProfile
+
+func (response CreateConvertProfile201JSONResponse) VisitCreateConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateConvertProfile400JSONResponse struct{ ErrorJSONResponse }
+
+func (response CreateConvertProfile400JSONResponse) VisitCreateConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateConvertProfile401JSONResponse Error
+
+func (response CreateConvertProfile401JSONResponse) VisitCreateConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateConvertProfile403JSONResponse Error
+
+func (response CreateConvertProfile403JSONResponse) VisitCreateConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteConvertProfileRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DeleteConvertProfileResponseObject interface {
+	VisitDeleteConvertProfileResponse(w http.ResponseWriter) error
+}
+
+type DeleteConvertProfile204Response struct {
+}
+
+func (response DeleteConvertProfile204Response) VisitDeleteConvertProfileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteConvertProfile401JSONResponse struct{ ErrorJSONResponse }
+
+func (response DeleteConvertProfile401JSONResponse) VisitDeleteConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteConvertProfile403JSONResponse Error
+
+func (response DeleteConvertProfile403JSONResponse) VisitDeleteConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteConvertProfile404JSONResponse Error
+
+func (response DeleteConvertProfile404JSONResponse) VisitDeleteConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateConvertProfileRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdateConvertProfileJSONRequestBody
+}
+
+type UpdateConvertProfileResponseObject interface {
+	VisitUpdateConvertProfileResponse(w http.ResponseWriter) error
+}
+
+type UpdateConvertProfile200JSONResponse ConvertProfile
+
+func (response UpdateConvertProfile200JSONResponse) VisitUpdateConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateConvertProfile400JSONResponse struct{ ErrorJSONResponse }
+
+func (response UpdateConvertProfile400JSONResponse) VisitUpdateConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateConvertProfile401JSONResponse Error
+
+func (response UpdateConvertProfile401JSONResponse) VisitUpdateConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateConvertProfile403JSONResponse Error
+
+func (response UpdateConvertProfile403JSONResponse) VisitUpdateConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateConvertProfile404JSONResponse Error
+
+func (response UpdateConvertProfile404JSONResponse) VisitUpdateConvertProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearConvertQueueRequestObject struct {
+}
+
+type ClearConvertQueueResponseObject interface {
+	VisitClearConvertQueueResponse(w http.ResponseWriter) error
+}
+
+type ClearConvertQueue204Response struct {
+}
+
+func (response ClearConvertQueue204Response) VisitClearConvertQueueResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ClearConvertQueue401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ClearConvertQueue401JSONResponse) VisitClearConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearConvertQueue403JSONResponse Error
+
+func (response ClearConvertQueue403JSONResponse) VisitClearConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertQueueRequestObject struct {
+}
+
+type GetConvertQueueResponseObject interface {
+	VisitGetConvertQueueResponse(w http.ResponseWriter) error
+}
+
+type GetConvertQueue200JSONResponse ConvertQueue
+
+func (response GetConvertQueue200JSONResponse) VisitGetConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertQueue401JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetConvertQueue401JSONResponse) VisitGetConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertQueue403JSONResponse Error
+
+func (response GetConvertQueue403JSONResponse) VisitGetConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueueConversionRequestObject struct {
+	Body *QueueConversionJSONRequestBody
+}
+
+type QueueConversionResponseObject interface {
+	VisitQueueConversionResponse(w http.ResponseWriter) error
+}
+
+type QueueConversion200JSONResponse ConvertQueued
+
+func (response QueueConversion200JSONResponse) VisitQueueConversionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueueConversion400JSONResponse struct{ ErrorJSONResponse }
+
+func (response QueueConversion400JSONResponse) VisitQueueConversionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueueConversion401JSONResponse Error
+
+func (response QueueConversion401JSONResponse) VisitQueueConversionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueueConversion403JSONResponse Error
+
+func (response QueueConversion403JSONResponse) VisitQueueConversionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueueConversion404JSONResponse Error
+
+func (response QueueConversion404JSONResponse) VisitQueueConversionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveConvertJobRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type RemoveConvertJobResponseObject interface {
+	VisitRemoveConvertJobResponse(w http.ResponseWriter) error
+}
+
+type RemoveConvertJob204Response struct {
+}
+
+func (response RemoveConvertJob204Response) VisitRemoveConvertJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveConvertJob401JSONResponse struct{ ErrorJSONResponse }
+
+func (response RemoveConvertJob401JSONResponse) VisitRemoveConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveConvertJob403JSONResponse Error
+
+func (response RemoveConvertJob403JSONResponse) VisitRemoveConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveConvertJob404JSONResponse Error
+
+func (response RemoveConvertJob404JSONResponse) VisitRemoveConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveConvertJob409JSONResponse Error
+
+func (response RemoveConvertJob409JSONResponse) VisitRemoveConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryConvertJobRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type RetryConvertJobResponseObject interface {
+	VisitRetryConvertJobResponse(w http.ResponseWriter) error
+}
+
+type RetryConvertJob204Response struct {
+}
+
+func (response RetryConvertJob204Response) VisitRetryConvertJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RetryConvertJob401JSONResponse struct{ ErrorJSONResponse }
+
+func (response RetryConvertJob401JSONResponse) VisitRetryConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryConvertJob403JSONResponse Error
+
+func (response RetryConvertJob403JSONResponse) VisitRetryConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryConvertJob404JSONResponse Error
+
+func (response RetryConvertJob404JSONResponse) VisitRetryConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryConvertJob409JSONResponse Error
+
+func (response RetryConvertJob409JSONResponse) VisitRetryConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ListShareableUsersRequestObject struct {
@@ -20196,6 +21501,42 @@ type StrictServerInterface interface {
 	// GetCardImage A Continue watching card's picture, 16:9
 	// (GET /card-images/{tag})
 	GetCardImage(ctx context.Context, request GetCardImageRequestObject) (GetCardImageResponseObject, error)
+	// ClearConvertAuto Stop queuing this show's new episodes (admin)
+	// (DELETE /convert/auto/{seriesId})
+	ClearConvertAuto(ctx context.Context, request ClearConvertAutoRequestObject) (ClearConvertAutoResponseObject, error)
+	// GetConvertAuto The profile a show queues new episodes under (admin)
+	// (GET /convert/auto/{seriesId})
+	GetConvertAuto(ctx context.Context, request GetConvertAutoRequestObject) (GetConvertAutoResponseObject, error)
+	// SetConvertAuto Queue this show's new episodes under a profile (admin)
+	// (PUT /convert/auto/{seriesId})
+	SetConvertAuto(ctx context.Context, request SetConvertAutoRequestObject) (SetConvertAutoResponseObject, error)
+	// ListConvertProfiles Conversion profiles (admin)
+	// (GET /convert/profiles)
+	ListConvertProfiles(ctx context.Context, request ListConvertProfilesRequestObject) (ListConvertProfilesResponseObject, error)
+	// CreateConvertProfile Add a conversion profile (admin)
+	// (POST /convert/profiles)
+	CreateConvertProfile(ctx context.Context, request CreateConvertProfileRequestObject) (CreateConvertProfileResponseObject, error)
+	// DeleteConvertProfile Delete a conversion profile and its queued jobs (admin)
+	// (DELETE /convert/profiles/{id})
+	DeleteConvertProfile(ctx context.Context, request DeleteConvertProfileRequestObject) (DeleteConvertProfileResponseObject, error)
+	// UpdateConvertProfile Change a conversion profile (admin)
+	// (PUT /convert/profiles/{id})
+	UpdateConvertProfile(ctx context.Context, request UpdateConvertProfileRequestObject) (UpdateConvertProfileResponseObject, error)
+	// ClearConvertQueue Remove finished, failed and matched jobs from the list (admin)
+	// (DELETE /convert/queue)
+	ClearConvertQueue(ctx context.Context, request ClearConvertQueueRequestObject) (ClearConvertQueueResponseObject, error)
+	// GetConvertQueue The conversion queue (admin)
+	// (GET /convert/queue)
+	GetConvertQueue(ctx context.Context, request GetConvertQueueRequestObject) (GetConvertQueueResponseObject, error)
+	// QueueConversion Queue titles for conversion under a profile (admin)
+	// (POST /convert/queue)
+	QueueConversion(ctx context.Context, request QueueConversionRequestObject) (QueueConversionResponseObject, error)
+	// RemoveConvertJob Remove a job that is not running (admin)
+	// (DELETE /convert/queue/{id})
+	RemoveConvertJob(ctx context.Context, request RemoveConvertJobRequestObject) (RemoveConvertJobResponseObject, error)
+	// RetryConvertJob Queue a failed job again (admin)
+	// (POST /convert/queue/{id}/retry)
+	RetryConvertJob(ctx context.Context, request RetryConvertJobRequestObject) (RetryConvertJobResponseObject, error)
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(ctx context.Context, request ListShareableUsersRequestObject) (ListShareableUsersResponseObject, error)
@@ -21533,6 +22874,336 @@ func (sh *strictHandler) GetCardImage(w http.ResponseWriter, r *http.Request, ta
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetCardImageResponseObject); ok {
 		if err := validResponse.VisitGetCardImageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClearConvertAuto operation middleware
+func (sh *strictHandler) ClearConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID) {
+	var request ClearConvertAutoRequestObject
+
+	request.SeriesId = seriesId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ClearConvertAuto(ctx, request.(ClearConvertAutoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClearConvertAuto")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClearConvertAutoResponseObject); ok {
+		if err := validResponse.VisitClearConvertAutoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetConvertAuto operation middleware
+func (sh *strictHandler) GetConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID) {
+	var request GetConvertAutoRequestObject
+
+	request.SeriesId = seriesId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetConvertAuto(ctx, request.(GetConvertAutoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetConvertAuto")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetConvertAutoResponseObject); ok {
+		if err := validResponse.VisitGetConvertAutoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetConvertAuto operation middleware
+func (sh *strictHandler) SetConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID) {
+	var request SetConvertAutoRequestObject
+
+	request.SeriesId = seriesId
+
+	var body SetConvertAutoJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetConvertAuto(ctx, request.(SetConvertAutoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetConvertAuto")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetConvertAutoResponseObject); ok {
+		if err := validResponse.VisitSetConvertAutoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListConvertProfiles operation middleware
+func (sh *strictHandler) ListConvertProfiles(w http.ResponseWriter, r *http.Request) {
+	var request ListConvertProfilesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListConvertProfiles(ctx, request.(ListConvertProfilesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListConvertProfiles")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListConvertProfilesResponseObject); ok {
+		if err := validResponse.VisitListConvertProfilesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateConvertProfile operation middleware
+func (sh *strictHandler) CreateConvertProfile(w http.ResponseWriter, r *http.Request) {
+	var request CreateConvertProfileRequestObject
+
+	var body CreateConvertProfileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateConvertProfile(ctx, request.(CreateConvertProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateConvertProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateConvertProfileResponseObject); ok {
+		if err := validResponse.VisitCreateConvertProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteConvertProfile operation middleware
+func (sh *strictHandler) DeleteConvertProfile(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DeleteConvertProfileRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteConvertProfile(ctx, request.(DeleteConvertProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteConvertProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteConvertProfileResponseObject); ok {
+		if err := validResponse.VisitDeleteConvertProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateConvertProfile operation middleware
+func (sh *strictHandler) UpdateConvertProfile(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdateConvertProfileRequestObject
+
+	request.Id = id
+
+	var body UpdateConvertProfileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateConvertProfile(ctx, request.(UpdateConvertProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateConvertProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateConvertProfileResponseObject); ok {
+		if err := validResponse.VisitUpdateConvertProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClearConvertQueue operation middleware
+func (sh *strictHandler) ClearConvertQueue(w http.ResponseWriter, r *http.Request) {
+	var request ClearConvertQueueRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ClearConvertQueue(ctx, request.(ClearConvertQueueRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClearConvertQueue")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClearConvertQueueResponseObject); ok {
+		if err := validResponse.VisitClearConvertQueueResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetConvertQueue operation middleware
+func (sh *strictHandler) GetConvertQueue(w http.ResponseWriter, r *http.Request) {
+	var request GetConvertQueueRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetConvertQueue(ctx, request.(GetConvertQueueRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetConvertQueue")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetConvertQueueResponseObject); ok {
+		if err := validResponse.VisitGetConvertQueueResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// QueueConversion operation middleware
+func (sh *strictHandler) QueueConversion(w http.ResponseWriter, r *http.Request) {
+	var request QueueConversionRequestObject
+
+	var body QueueConversionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.QueueConversion(ctx, request.(QueueConversionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "QueueConversion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(QueueConversionResponseObject); ok {
+		if err := validResponse.VisitQueueConversionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveConvertJob operation middleware
+func (sh *strictHandler) RemoveConvertJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request RemoveConvertJobRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveConvertJob(ctx, request.(RemoveConvertJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveConvertJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveConvertJobResponseObject); ok {
+		if err := validResponse.VisitRemoveConvertJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RetryConvertJob operation middleware
+func (sh *strictHandler) RetryConvertJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request RetryConvertJobRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RetryConvertJob(ctx, request.(RetryConvertJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RetryConvertJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RetryConvertJobResponseObject); ok {
+		if err := validResponse.VisitRetryConvertJobResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

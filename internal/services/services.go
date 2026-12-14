@@ -17,6 +17,7 @@ import (
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/livetv"
+	"github.com/adamsih300u/skein/internal/convertjobs"
 	"github.com/adamsih300u/skein/internal/markerjobs"
 	"github.com/adamsih300u/skein/internal/netpolicy"
 	"github.com/adamsih300u/skein/internal/nowplaying"
@@ -85,6 +86,8 @@ type Services struct {
 	Language *langjobs.Service
 	// Markers finds intros and credits; a nil one has found none.
 	Markers *markerjobs.Service
+	// Convert holds conversion profiles and the queue (ADR 0074); nil outside the api role.
+	Convert *convertjobs.Service
 	// Trickplay serves scrub-bar preview sheets; nil means none (ADR 0059).
 	Trickplay *trickplay.Service
 	// Backups makes and restores archives (ADR 0060); nil outside the api role.

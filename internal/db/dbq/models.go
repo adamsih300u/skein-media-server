@@ -91,6 +91,42 @@ type ContinueDismissal struct {
 	DismissedAt time.Time
 }
 
+type ConvertAuto struct {
+	SeriesID  uuid.UUID
+	ProfileID uuid.UUID
+}
+
+type ConvertJob struct {
+	ID          uuid.UUID
+	ItemID      uuid.UUID
+	ProfileID   uuid.UUID
+	State       string
+	Position    int64
+	Attempt     int32
+	Node        string
+	Error       string
+	Progress    float32
+	SourceSize  int64
+	ResultSize  int64
+	ResultPath  string
+	CreatedAt   time.Time
+	HeartbeatAt *time.Time
+	FinishedAt  *time.Time
+}
+
+type ConvertProfile struct {
+	ID           uuid.UUID
+	Name         string
+	Mode         string
+	Codec        string
+	Crf          int32
+	Vmaf         float64
+	Languages    []string
+	Output       string
+	SoftwareOnly bool
+	CreatedAt    time.Time
+}
+
 type Extra struct {
 	ID         uuid.UUID
 	LibraryID  uuid.UUID

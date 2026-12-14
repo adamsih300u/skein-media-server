@@ -1,0 +1,100 @@
+-- Conversion profiles and queue (ADR 0074). Run as the owning role.
+
+-- name: ListConvertProfiles :many
+SELECT * FROM convert_profiles ORDER BY name;
+
+-- name: GetConvertProfile :one
+SELECT * FROM convert_profiles WHERE id = $1;
+
+-- name: CreateConvertProfile :one
+INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only)
+VALUES (@name, @mode, @codec, @crf, @vmaf, @languages, @output, @software_only)
+RETURNING *;
+
+-- name: UpdateConvertProfile :one
+UPDATE convert_profiles SET name = @name, mode = @mode, codec = @codec, crf = @crf, vmaf = @vmaf,
+    languages = @languages, output = @output, software_only = @software_only
+WHERE id = @id RETURNING *;
+
+-- name: DeleteConvertProfile :execrows
+DELETE FROM convert_profiles WHERE id = $1;
+
+-- name: QueueConvertItems :execrows
+-- Every movie and episode under the given titles (a movie, a season, a show)
+-- that has a file and no open job. A title already queued keeps its place.
+INSERT INTO convert_jobs (item_id, profile_id)
+SELECT i.id, @profile_id FROM items i
+WHERE i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
+  AND (i.id = ANY(@ids::uuid[]) OR i.parent_id = ANY(@ids::uuid[]) OR i.series_id = ANY(@ids::uuid[]))
+ORDER BY i.parent_index_number, i.index_number, i.sort_name
+ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING;
+
+-- name: ClaimConvertJob :one
+-- A job whose machine stopped is taken again.
+UPDATE convert_jobs j SET state = 'running', attempt = j.attempt + 1, node = '', error = '',
+    progress = 0, heartbeat_at = now()
+WHERE j.id = (
+    SELECT q.id FROM convert_jobs q
+    WHERE q.state = 'queued'
+       OR (q.state = 'running' AND q.heartbeat_at < now() - interval '20 minutes')
+    ORDER BY q.position FOR UPDATE OF q SKIP LOCKED LIMIT 1
+)
+RETURNING j.id, j.item_id, j.profile_id, j.attempt;
+
+-- name: BeatConvertJob :execrows
+-- No row means the job was taken or removed: stop working on it.
+UPDATE convert_jobs SET heartbeat_at = now(), progress = @progress
+WHERE id = @id AND attempt = @attempt AND state = 'running';
+
+-- name: SetConvertNode :exec
+UPDATE convert_jobs SET node = @node WHERE id = @id AND attempt = @attempt AND state = 'running';
+
+-- name: ReleaseConvertJob :exec
+-- No machine could take the file now: wait for a turn.
+UPDATE convert_jobs SET state = 'queued', node = '', position = nextval('convert_queue_order')
+WHERE id = @id AND attempt = @attempt AND state = 'running';
+
+-- name: FinishConvertJob :exec
+UPDATE convert_jobs SET state = @state, error = @error, node = '', progress = CASE WHEN @state = 'done' THEN 1 ELSE progress END,
+    source_size = @source_size, result_size = @result_size, result_path = @result_path, finished_at = now()
+WHERE id = @id AND attempt = @attempt AND state = 'running';
+
+-- name: RetryConvertJob :execrows
+UPDATE convert_jobs SET state = 'queued', error = '', position = nextval('convert_queue_order'), finished_at = NULL
+WHERE convert_jobs.id = @id AND convert_jobs.state = 'failed'
+  AND NOT EXISTS (SELECT 1 FROM convert_jobs o WHERE o.item_id = convert_jobs.item_id AND o.state IN ('queued', 'running'));
+
+-- name: RemoveConvertJob :execrows
+-- A running job cannot be removed: its machine is writing a file.
+DELETE FROM convert_jobs WHERE id = $1 AND state <> 'running';
+
+-- name: ClearConvertFinished :execrows
+DELETE FROM convert_jobs WHERE state IN ('done', 'failed', 'matched');
+
+-- name: CountConvertJobs :many
+SELECT state, count(*)::bigint AS n, coalesce(sum(source_size - result_size) FILTER (WHERE state = 'done'), 0)::bigint AS saved
+FROM convert_jobs GROUP BY state;
+
+-- name: ListConvertJobs :many
+SELECT j.id, j.item_id, j.profile_id, p.name AS profile_name, j.state, j.progress, j.node, j.error,
+       j.source_size, j.result_size, j.result_path, i.name, i.kind, i.index_number, i.parent_index_number,
+       coalesce(s.name, '')::text AS series_name
+FROM convert_jobs j
+JOIN convert_profiles p ON p.id = j.profile_id
+JOIN items i ON i.id = j.item_id
+LEFT JOIN items s ON s.id = i.series_id
+ORDER BY (j.state = 'running') DESC, (j.state IN ('done', 'matched')), j.position, j.finished_at DESC
+LIMIT 200;
+
+-- name: GetConvertAuto :one
+SELECT profile_id FROM convert_auto WHERE series_id = $1;
+
+-- name: SetConvertAuto :exec
+INSERT INTO convert_auto (series_id, profile_id) VALUES (@series_id, @profile_id)
+ON CONFLICT (series_id) DO UPDATE SET profile_id = EXCLUDED.profile_id;
+
+-- name: ClearConvertAuto :exec
+DELETE FROM convert_auto WHERE series_id = $1;
+
+-- name: GetConvertJobState :one
+SELECT state FROM convert_jobs WHERE id = $1;

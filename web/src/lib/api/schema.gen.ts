@@ -2460,6 +2460,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/convert/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversion profiles (admin) */
+        get: operations["listConvertProfiles"];
+        put?: never;
+        /** Add a conversion profile (admin) */
+        post: operations["createConvertProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convert/profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a conversion profile (admin)
+         * @description Jobs already queued use the changed profile when they start.
+         */
+        put: operations["updateConvertProfile"];
+        post?: never;
+        /** Delete a conversion profile and its queued jobs (admin) */
+        delete: operations["deleteConvertProfile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convert/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The conversion queue (admin) */
+        get: operations["getConvertQueue"];
+        put?: never;
+        /**
+         * Queue titles for conversion under a profile (admin)
+         * @description A movie, a season or a show queues every movie or episode under it. A title with an open job keeps its place. Files that already match the profile are marked matched when a worker probes them.
+         */
+        post: operations["queueConversion"];
+        /** Remove finished, failed and matched jobs from the list (admin) */
+        delete: operations["clearConvertQueue"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convert/queue/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a job that is not running (admin) */
+        delete: operations["removeConvertJob"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convert/queue/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue a failed job again (admin) */
+        post: operations["retryConvertJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convert/auto/{seriesId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        /** The profile a show queues new episodes under (admin) */
+        get: operations["getConvertAuto"];
+        /** Queue this show's new episodes under a profile (admin) */
+        put: operations["setConvertAuto"];
+        post?: never;
+        /** Stop queuing this show's new episodes (admin) */
+        delete: operations["clearConvertAuto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scanner/claim": {
         parameters: {
             query?: never;
@@ -2990,6 +3112,81 @@ export interface components {
         LanguageTitleChange: {
             /** @enum {string} */
             action: "add" | "first" | "again";
+        };
+        ConvertProfileInput: {
+            name: string;
+            /**
+             * @description copy remuxes; crf and vmaf encode
+             * @enum {string}
+             */
+            mode: "copy" | "crf" | "vmaf";
+            /**
+             * @description Required when mode encodes
+             * @enum {string}
+             */
+            codec?: "h264" | "h265" | "av1";
+            crf?: number;
+            /** @description Target score from 80 to 99; the lowest CRF that meets it is used */
+            vmaf?: number;
+            /** @description Audio and subtitle languages to keep. Empty keeps every stream. */
+            languages?: string[];
+            /** @enum {string} */
+            output: "replace" | "both";
+            softwareOnly?: boolean;
+        };
+        ConvertProfile: components["schemas"]["ConvertProfileInput"] & {
+            /** Format: uuid */
+            id: string;
+        };
+        ConvertQueueRequest: {
+            /** Format: uuid */
+            profileId: string;
+            itemIds: string[];
+        };
+        ConvertQueued: {
+            /** @description Files added by this request */
+            queued: number;
+        };
+        ConvertJob: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            profileId: string;
+            profileName: string;
+            /** @enum {string} */
+            state: "queued" | "running" | "done" | "failed" | "matched";
+            /** @description 0 to 1 */
+            progress: number;
+            node?: string;
+            error?: string;
+            name: string;
+            kind: string;
+            seriesName?: string;
+            seasonNumber?: number;
+            episodeNumber?: number;
+            /** Format: int64 */
+            sourceSize: number;
+            /** Format: int64 */
+            resultSize: number;
+            resultPath?: string;
+        };
+        ConvertQueue: {
+            jobs: components["schemas"]["ConvertJob"][];
+            /** @description Jobs per state */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Format: int64
+             * @description Disk space freed by finished jobs
+             */
+            savedBytes: number;
+        };
+        ConvertAuto: {
+            /** Format: uuid */
+            profileId: string;
         };
         LanguageQueued: {
             /** @description Titles added by this request */
@@ -9214,6 +9411,302 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+        };
+    };
+    listConvertProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertProfile"][];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    createConvertProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertProfileInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertProfile"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    updateConvertProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertProfileInput"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertProfile"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    deleteConvertProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getConvertQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertQueue"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    queueConversion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertQueueRequest"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertQueued"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    clearConvertQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    removeConvertJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    retryConvertJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    getConvertAuto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertAuto"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    setConvertAuto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertAuto"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertAuto"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    clearConvertAuto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stopped */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     scannerClaim: {

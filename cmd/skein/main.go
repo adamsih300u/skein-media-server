@@ -32,6 +32,7 @@ import (
 	"github.com/adamsih300u/skein/internal/identity"
 	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/livetv"
+	"github.com/adamsih300u/skein/internal/convertjobs"
 	"github.com/adamsih300u/skein/internal/markerjobs"
 	"github.com/adamsih300u/skein/internal/markers"
 	"github.com/adamsih300u/skein/internal/netpolicy"
@@ -243,6 +244,7 @@ func run() error {
 		Parties:           party.NewHub(pool),
 		Language:          language,
 		Markers:           marks,
+		Convert:           convertjobs.New(pool),
 		People:            people,
 		Trickplay:         plays,
 	}
