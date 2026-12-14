@@ -8,6 +8,7 @@
 #   kubectl apply -f deploy/k8s/skein-worker-amd64.yaml
 #
 # The worker listens on no port and opens no database. It dials the server.
+# Movies, TV and Media mount read-write: library conversion writes beside the source file.
 #
 # The image starts the speech engine beside the worker, so the worker offers speech (ADR 0049).
 # The model downloads once each time the pod starts, into an emptyDir. The scratch emptyDir
@@ -65,10 +66,10 @@ spec:
             - { name: scratch, mountPath: /scratch }
             - { name: models, mountPath: /models }
             - { name: dri, mountPath: /dev/dri }
-            - { name: movies, mountPath: /mnt/movies, readOnly: true }
-            - { name: tv, mountPath: /mnt/tv, readOnly: true }
+            - { name: movies, mountPath: /mnt/movies }
+            - { name: tv, mountPath: /mnt/tv }
             - { name: music, mountPath: /mnt/music, readOnly: true }
-            - { name: media, mountPath: /mnt/media, readOnly: true }
+            - { name: media, mountPath: /mnt/media }
       volumes:
         - name: transcode
           emptyDir: { medium: Memory, sizeLimit: 4Gi }
@@ -77,7 +78,7 @@ spec:
         - name: models
           emptyDir: { sizeLimit: 3Gi }
         - { name: dri, hostPath: { path: /dev/dri } }
-        - { name: movies, nfs: { server: 192.168.80.104, path: /storage/Movies, readOnly: true } }
-        - { name: tv, nfs: { server: 192.168.80.104, path: /storage/TV, readOnly: true } }
+        - { name: movies, nfs: { server: 192.168.80.104, path: /storage/Movies } }
+        - { name: tv, nfs: { server: 192.168.80.104, path: /storage/TV } }
         - { name: music, nfs: { server: 192.168.80.104, path: /storage/Music, readOnly: true } }
-        - { name: media, nfs: { server: 192.168.80.104, path: /storage/Media, readOnly: true } }
+        - { name: media, nfs: { server: 192.168.80.104, path: /storage/Media } }
