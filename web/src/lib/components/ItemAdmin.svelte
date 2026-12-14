@@ -25,8 +25,13 @@
   let edit = $state<EditDialog>();
   let tags = $state<TagDialog>();
   let profileMenu = $state<MenuItem[] | null>(null);
-  // The first menu closes when an entry runs, so the list keeps its own spot.
+  // The first menu closes before its entry runs and `at` goes null, so the
+  // list opens at the last spot the menu had.
   let profileAt = $state<{ x: number; y: number } | null>(null);
+  let lastAt: { x: number; y: number } | null = null;
+  $effect(() => {
+    if (at) lastAt = at;
+  });
 
   const fail = (e: unknown): void => onnote(e instanceof Error ? e.message : String(e));
 
@@ -41,7 +46,7 @@
 
   // Lists the conversion profiles; picking one queues this title under it.
   async function chooseProfile(): Promise<void> {
-    profileAt = at;
+    profileAt = lastAt;
     try {
       const profiles = await listConvertProfiles();
       if (profiles.length === 0) {
@@ -66,7 +71,7 @@
   // Lists the profiles with the current one marked, and Off. Picking one sets
   // the show's auto-queue: its new episodes convert under that profile.
   async function chooseAuto(): Promise<void> {
-    profileAt = at;
+    profileAt = lastAt;
     try {
       const [profiles, current] = await Promise.all([listConvertProfiles(), getConvertAuto(id)]);
       if (profiles.length === 0) {
