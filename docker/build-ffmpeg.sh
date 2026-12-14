@@ -45,6 +45,14 @@ if [ "$variant" = rockchip ]; then
 	pins="$pins\nmpp=$mpp\nrga=$rga"
 fi
 
+# libvmaf is not packaged for bookworm. Netflix publishes tags, and the tag
+# is the pin. The library installs to /usr/lib and ships in the stage.
+fetch https://github.com/Netflix/vmaf.git v3.0.0 vmaf
+meson setup vmaf/libvmaf vmaf/b --prefix=/usr --libdir=lib --buildtype=release \
+	--default-library=shared -Denable_tests=false -Denable_docs=false
+ninja -C vmaf/b install
+pins="$pins\nvmaf=v3.0.0"
+
 fetch https://github.com/nyanmisaka/ffmpeg-rockchip.git "$ff" ffmpeg
 cd ffmpeg
 # shellcheck disable=SC2086
@@ -52,6 +60,7 @@ cd ffmpeg
 make -j"$(nproc)"
 make install DESTDIR="$stage"
 
+stage_libs libvmaf.so libvmaf.so
 if [ "$variant" = rockchip ]; then
 	stage_libs librockchip_mpp.so librga.so
 fi

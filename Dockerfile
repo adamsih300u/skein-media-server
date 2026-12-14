@@ -48,8 +48,8 @@ RUN --mount=type=secret,id=tmdb_key,required=false \
 FROM debian:bookworm-slim AS ff-base
 ARG FFMPEG_REF=9f4b3ed30399f2fb84579c4597482940638e0442
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential git ca-certificates pkg-config nasm \
-    libx264-dev libx265-dev libsvtav1enc-dev libvmaf-dev libmp3lame-dev libzimg-dev libva-dev libdav1d-dev libchromaprint-dev \
+    build-essential git ca-certificates pkg-config nasm meson ninja-build xxd \
+    libx264-dev libx265-dev libsvtav1enc-dev libmp3lame-dev libzimg-dev libva-dev libdav1d-dev libchromaprint-dev \
  && rm -rf /var/lib/apt/lists/*
 COPY docker/build-ffmpeg.sh /usr/local/bin/
 
@@ -62,7 +62,7 @@ ARG FFMPEG_REF
 ARG MPP_REF=848b885f95587994a53216e435f650041a894e31
 ARG RGA_REF=1d330cc28551943bed3380261a5a9c6fbd58ff53
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    cmake meson ninja-build libdrm-dev \
+    cmake libdrm-dev \
  && rm -rf /var/lib/apt/lists/*
 RUN build-ffmpeg.sh rockchip "$FFMPEG_REF" "$MPP_REF" "$RGA_REF"
 
@@ -71,7 +71,7 @@ FROM debian:bookworm-slim AS runtime
 LABEL org.opencontainers.image.source="https://github.com/adamsih300u/skein-media-server" \
       org.opencontainers.image.licenses="AGPL-3.0"
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates tzdata wget libx264-164 libx265-199 libsvtav1enc1 libvmaf1 libmp3lame0 libzimg2 libdav1d6 libchromaprint1 libva2 libva-drm2 libdrm2 \
+    ca-certificates tzdata wget libx264-164 libx265-199 libsvtav1enc1 libmp3lame0 libzimg2 libdav1d6 libchromaprint1 libva2 libva-drm2 libdrm2 \
  && rm -rf /var/lib/apt/lists/*
 # pg_dump and pg_restore for backups (ADR 0060, 0061). They must be as new as
 # the Postgres server, and bookworm ships 15, so the image takes them from PGDG.
