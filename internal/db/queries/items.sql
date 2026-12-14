@@ -39,7 +39,7 @@ WHERE i.library_id = $1 AND i.kind = $2
 
 -- name: CountChildren :many
 SELECT parent_id, count(*)::bigint AS n
-FROM items WHERE parent_id = ANY(@ids::uuid[])
+FROM items WHERE parent_id = ANY(@ids::uuid[]) AND version_of IS NULL
 GROUP BY parent_id;
 
 -- name: MoveItem :exec

@@ -68,6 +68,11 @@ func file(ctx context.Context, q *dbq.Queries, id uuid.UUID) (File, error) {
 func (s *Store) ReportProgress(ctx context.Context, id uuid.UUID, positionMs int64) (UserData, error) {
 	var out UserData
 	err := s.write(ctx, func(q *dbq.Queries, _ pgx.Tx) error {
+		lead, err := leadOf(ctx, q, id) // a version reports as its title (ADR 0080)
+		if err != nil {
+			return err
+		}
+		id = lead
 		if book, err := q.GetItem(ctx, id); err == nil && book.Kind == media.Book {
 			out, err = saveSettled(ctx, q, book, positionMs) // a book is one title across its files
 			return err

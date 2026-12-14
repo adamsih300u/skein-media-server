@@ -193,6 +193,7 @@ type Item struct {
 	ArtCheckedAt      *time.Time
 	Tags              []string
 	PersonID          *uuid.UUID
+	VersionOf         *uuid.UUID
 }
 
 type ItemAdminTag struct {

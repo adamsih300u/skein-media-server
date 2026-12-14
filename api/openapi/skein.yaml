@@ -5539,4 +5539,4 @@ components:
         durationMs: { type: integer, format: int64 }
     ScannerRefreshStep:
       type: string
-      enum: [tags, bookDurations, emptyBookSeries, groupGenres, queueArt]
+      enum: [tags, bookDurations, emptyBookSeries, groupGenres, queueArt, groupVersions]

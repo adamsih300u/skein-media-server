@@ -45,14 +45,10 @@ func (s *Server) PlanPlayback(ctx context.Context, req apitypes.PlanPlaybackRequ
 	} else if st != nil {
 		return apitypes.PlanPlayback403JSONResponse(statusBody(*st)), nil
 	}
-	src := f.Source(limit)
-	src.AudioPick = s.audioPick(ctx, req.Body.AudioIndex, src.Streams)
-	heard, err := s.filtering(ctx, f, req.Body.LanguageFilter)
+	f, plan, heard, err := s.bestVersion(ctx, f, limit, req.Body)
 	if err != nil {
 		return nil, err
 	}
-	src.AudioFilter = heard.AudioFilter
-	plan := playback.Decide(src, capsFrom(req.Body.Capabilities))
 	var (
 		hls   string
 		where playback.Placement

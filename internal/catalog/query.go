@@ -135,6 +135,7 @@ func (q Query) where() (string, []any, int) {
 		args = append(args, v)
 		conds = append(conds, fmt.Sprintf(cond, len(args)))
 	}
+	conds = append(conds, "version_of IS NULL") // extra file versions show as their lead (ADR 0080)
 	if q.LibraryID != nil {
 		add("library_id = $%d", *q.LibraryID)
 	}

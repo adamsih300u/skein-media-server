@@ -146,6 +146,9 @@ func (s *Scanner) Scan(ctx context.Context, lib Library, prog *Progress) error {
 			slog.Warn("scan: videos", "library", lib.Name, "err", err)
 		}
 	}
+	if err := s.refresh(ctx, lib.Id, nil, scanstore.StepGroupVersions); err != nil && ctx.Err() == nil {
+		slog.Warn("scan: group versions", "library", lib.Name, "err", err)
+	}
 	if err := s.refresh(ctx, lib.Id, nil, scanstore.StepQueueArt); err != nil && ctx.Err() == nil {
 		slog.Warn("scan: queue art job", "library", lib.Name, "err", err)
 	}

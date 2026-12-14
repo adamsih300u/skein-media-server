@@ -127,6 +127,8 @@ func (s *Local) Refresh(ctx context.Context, lib uuid.UUID, r apitypes.ScannerRe
 			}
 		case StepQueueArt:
 			err = s.q.EnqueueArt(ctx, dbq.EnqueueArtParams{LibraryID: lib})
+		case StepGroupVersions:
+			_, err = s.q.GroupVersions(ctx, lib)
 		default:
 			err = fmt.Errorf("%w: unknown step %q", ErrBatch, step)
 		}

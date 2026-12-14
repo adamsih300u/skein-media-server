@@ -81,5 +81,6 @@
 | 0077 | Conversion encodes on Rockchip hardware | Accepted |
 | 0078 | Admins pause conversion | Accepted |
 | 0079 | Conversion shows its work | Accepted |
+| 0080 | One title keeps many file versions | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

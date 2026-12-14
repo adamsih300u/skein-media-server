@@ -15,7 +15,7 @@ import (
 
 const countChildren = `-- name: CountChildren :many
 SELECT parent_id, count(*)::bigint AS n
-FROM items WHERE parent_id = ANY($1::uuid[])
+FROM items WHERE parent_id = ANY($1::uuid[]) AND version_of IS NULL
 GROUP BY parent_id
 `
 
@@ -76,7 +76,7 @@ func (q *Queries) DeleteItems(ctx context.Context, ids []uuid.UUID) (int64, erro
 }
 
 const getItem = `-- name: GetItem :one
-SELECT id, library_id, parent_id, series_id, kind, key, path, name, sort_name, year, index_number, parent_index_number, size_bytes, mtime, duration_ms, container, width, height, streams, date_added, date_modified, provider_ids, art_checked_at, tags, person_id FROM items WHERE id = $1
+SELECT id, library_id, parent_id, series_id, kind, key, path, name, sort_name, year, index_number, parent_index_number, size_bytes, mtime, duration_ms, container, width, height, streams, date_added, date_modified, provider_ids, art_checked_at, tags, person_id, version_of FROM items WHERE id = $1
 `
 
 func (q *Queries) GetItem(ctx context.Context, id uuid.UUID) (Item, error) {
@@ -108,6 +108,7 @@ func (q *Queries) GetItem(ctx context.Context, id uuid.UUID) (Item, error) {
 		&i.ArtCheckedAt,
 		&i.Tags,
 		&i.PersonID,
+		&i.VersionOf,
 	)
 	return i, err
 }

@@ -68,4 +68,5 @@ const (
 	StepEmptyBookSeries apitypes.ScannerRefreshStep = "emptyBookSeries"
 	StepGroupGenres     apitypes.ScannerRefreshStep = "groupGenres"
 	StepQueueArt        apitypes.ScannerRefreshStep = "queueArt"
+	StepGroupVersions   apitypes.ScannerRefreshStep = "groupVersions"
 )

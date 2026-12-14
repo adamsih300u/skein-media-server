@@ -71,16 +71,11 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 		httpserver.WriteJSON(w, http.StatusOK, PlaybackInfoResponse{MediaSources: []MediaSourceInfo{}, ErrorCode: "NotAllowed"})
 		return
 	}
-	src := f.Source(limit)
-	if req.AudioStreamIndex != nil {
-		src.AudioPick = *req.AudioStreamIndex
-	}
-	heard, err := a.filtering(r.Context(), p, f)
+	chosen, err := a.pickVersion(r, p, f, limit, req)
 	if a.fail(w, r, err) {
 		return
 	}
-	src.AudioFilter = heard.AudioFilter
-	plan := playback.Decide(src, req.DeviceProfile.capsFor(f.Streams, f.Container))
+	f, plan := chosen.file, chosen.plan
 
 	session, hls, where := uuid.NewString(), "", playback.Placement{}
 	if plan.Mode != playback.Direct && a.Sessions != nil && plan.Video != playback.None {
@@ -93,9 +88,13 @@ func (a *api) playbackInfo(w http.ResponseWriter, r *http.Request, p auth.Princi
 		where = transcode.PlaceOf(a.Sessions, sid, a.encoder())
 	}
 	a.delivering(r.Context(), p, f.ID, plan, where)
+	best := sourceInfo(source{id: f.ID, container: f.Container, streams: f.Streams, durationMs: f.DurationMs}, &plan, hls)
+	if len(chosen.others) > 0 {
+		best.Name = versionName(f)
+	}
 	httpserver.WriteJSON(w, http.StatusOK, PlaybackInfoResponse{
 		PlaySessionID: session,
-		MediaSources:  []MediaSourceInfo{sourceInfo(source{id: f.ID, container: f.Container, streams: f.Streams, durationMs: f.DurationMs}, &plan, hls)},
+		MediaSources:  append([]MediaSourceInfo{best}, otherSources(chosen.others)...),
 	})
 }
 

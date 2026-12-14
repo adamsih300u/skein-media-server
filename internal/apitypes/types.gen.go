@@ -1098,6 +1098,7 @@ const (
 	BookDurations   ScannerRefreshStep = "bookDurations"
 	EmptyBookSeries ScannerRefreshStep = "emptyBookSeries"
 	GroupGenres     ScannerRefreshStep = "groupGenres"
+	GroupVersions   ScannerRefreshStep = "groupVersions"
 	QueueArt        ScannerRefreshStep = "queueArt"
 	Tags            ScannerRefreshStep = "tags"
 )
@@ -1110,6 +1111,8 @@ func (e ScannerRefreshStep) Valid() bool {
 	case EmptyBookSeries:
 		return true
 	case GroupGenres:
+		return true
+	case GroupVersions:
 		return true
 	case QueueArt:
 		return true

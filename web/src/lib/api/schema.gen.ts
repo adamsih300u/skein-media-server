@@ -5100,7 +5100,7 @@ export interface components {
             durationMs?: number;
         };
         /** @enum {string} */
-        ScannerRefreshStep: "tags" | "bookDurations" | "emptyBookSeries" | "groupGenres" | "queueArt";
+        ScannerRefreshStep: "tags" | "bookDurations" | "emptyBookSeries" | "groupGenres" | "queueArt" | "groupVersions";
     };
     responses: {
         /** @description Error */
