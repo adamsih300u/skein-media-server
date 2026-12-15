@@ -132,20 +132,21 @@ type ConvertJob struct {
 }
 
 type ConvertProfile struct {
-	ID           uuid.UUID
-	Name         string
-	Mode         string
-	Codec        string
-	Crf          int32
-	Vmaf         float64
-	Languages    []string
-	Output       string
-	SoftwareOnly bool
-	CreatedAt    time.Time
-	SourceCodecs []string
-	MaxHeight    int32
-	Audio        []byte
-	Schedule     []byte
+	ID               uuid.UUID
+	Name             string
+	Mode             string
+	Codec            string
+	Crf              int32
+	Vmaf             float64
+	Languages        []string
+	Output           string
+	SoftwareOnly     bool
+	CreatedAt        time.Time
+	SourceCodecs     []string
+	MaxHeight        int32
+	Audio            []byte
+	Schedule         []byte
+	MinSavingPercent int32
 }
 
 type ConvertState struct {

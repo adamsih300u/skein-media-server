@@ -136,6 +136,7 @@ namespace Api
         optional year as integer
         optional indexNumber as integer
         optional parentIndexNumber as integer
+        optional airDate as string
         optional durationMs as longinteger
         optional width as integer
         optional height as integer

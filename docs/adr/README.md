@@ -86,5 +86,6 @@
 | 0082 | A finished Keep both file asks for a scan | Accepted |
 | 0083 | Profiles scale down, re-encode audio and keep a schedule | Accepted |
 | 0084 | The queue shows one view at a time, and episodes can carry an air date | Accepted |
+| 0085 | Profiles set a minimum saving | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

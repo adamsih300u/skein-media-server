@@ -2136,6 +2136,9 @@ type ConvertProfile struct {
 	// MaxHeight Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method.
 	MaxHeight *ConvertProfileMaxHeight `json:"maxHeight,omitempty"`
 
+	// MinSavingPercent The result must be at least this many percent smaller than the original. A larger result is deleted and the job fails. 0 accepts any size.
+	MinSavingPercent *int `json:"minSavingPercent,omitempty"`
+
 	// Mode copy remuxes; crf and vmaf encode
 	Mode   ConvertProfileMode   `json:"mode"`
 	Name   string               `json:"name"`
@@ -2184,6 +2187,9 @@ type ConvertProfileInput struct {
 
 	// MaxHeight Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method.
 	MaxHeight *ConvertProfileInputMaxHeight `json:"maxHeight,omitempty"`
+
+	// MinSavingPercent The result must be at least this many percent smaller than the original. A larger result is deleted and the job fails. 0 accepts any size.
+	MinSavingPercent *int `json:"minSavingPercent,omitempty"`
 
 	// Mode copy remuxes; crf and vmaf encode
 	Mode   ConvertProfileInputMode   `json:"mode"`

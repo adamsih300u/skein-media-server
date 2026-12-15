@@ -3494,6 +3494,11 @@ components:
           type: integer
           enum: [0, 1080, 720, 480]
           description: "Scales video down to this many lines. 0 keeps the size. A smaller picture is never enlarged. Needs an encoding method."
+        minSavingPercent:
+          type: integer
+          minimum: 0
+          maximum: 90
+          description: "The result must be at least this many percent smaller than the original. A larger result is deleted and the job fails. 0 accepts any size."
         audio: { $ref: "#/components/schemas/ConvertAudio" }
         schedule:
           type: array

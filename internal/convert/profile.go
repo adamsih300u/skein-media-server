@@ -53,6 +53,10 @@ type Profile struct {
 	// MaxHeight scales video down to this many lines. 0 keeps the size. A
 	// smaller source is never scaled up (ADR 0083).
 	MaxHeight int `json:"maxHeight,omitempty"`
+	// MinSavingPercent is the least the result must shrink, in percent of the
+	// original. A larger result is deleted and the job fails. 0 accepts any
+	// size (ADR 0085).
+	MinSavingPercent int `json:"minSavingPercent,omitempty"`
 	// Schedule lists when the profile may start work. Empty means always.
 	Schedule []Window `json:"schedule,omitempty"`
 	// Audio says how audio tracks are encoded and which are dropped.
@@ -75,6 +79,9 @@ func (p Profile) Validate() error {
 	}
 	if err := p.validHeight(); err != nil {
 		return err
+	}
+	if p.MinSavingPercent < 0 || p.MinSavingPercent > 90 {
+		return errors.New("the minimum saving is a number from 0 to 90")
 	}
 	switch p.Output {
 	case Replace, KeepBoth:

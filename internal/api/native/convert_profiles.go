@@ -15,7 +15,7 @@ func profileIn(b apitypes.ConvertProfileInput) convert.Profile {
 	p := convert.Profile{Name: b.Name, Mode: convert.VideoMode(b.Mode), Output: convert.Output(b.Output),
 		SoftwareOnly: deref(b.SoftwareOnly), CRF: deref(b.Crf), VMAF: float64(deref(b.Vmaf)),
 		Languages: deref(b.Languages), SourceCodecs: sourceIn(b.SourceCodecs),
-		MaxHeight: int(deref(b.MaxHeight)), Audio: audioIn(b.Audio), Schedule: scheduleIn(b.Schedule)}
+		MaxHeight: int(deref(b.MaxHeight)), MinSavingPercent: deref(b.MinSavingPercent), Audio: audioIn(b.Audio), Schedule: scheduleIn(b.Schedule)}
 	if b.Codec != nil {
 		p.Codec = convert.Codec(*b.Codec)
 	}
@@ -51,7 +51,8 @@ func profileOut(p convert.Profile) apitypes.ConvertProfile {
 		Output: apitypes.ConvertProfileOutput(p.Output), Crf: &crf, Vmaf: &vmaf, Languages: &langs,
 		SoftwareOnly: &soft}
 	height := apitypes.ConvertProfileMaxHeight(p.MaxHeight)
-	out.MaxHeight, out.Audio = &height, audioOut(p.Audio)
+	saving := p.MinSavingPercent
+	out.MaxHeight, out.MinSavingPercent, out.Audio = &height, &saving, audioOut(p.Audio)
 	zone := time.Local.String()
 	out.Zone, out.Schedule = &zone, scheduleOut(p.Schedule)
 	sc := sourceOut(p.SourceCodecs)

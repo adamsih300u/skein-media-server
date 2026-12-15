@@ -86,6 +86,9 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	if err := Verify(req.Profile, src.Streams, srcMs, out.Streams, outMs); err != nil {
 		return Reply{}, err
 	}
+	if err := CheckSaving(req.Profile, st.Size(), tmp); err != nil {
+		return Reply{}, err
+	}
 	req.say(Status{Stage: Placing, Note: "Check passed. Putting the result in place."})
 	final, err := place(req.Profile, req.Path, tmp)
 	if err != nil {

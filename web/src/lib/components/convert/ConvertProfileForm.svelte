@@ -80,6 +80,11 @@
     </label>
     <label class="check"><input type="checkbox" bind:checked={form.softwareOnly} /> Software encoding only</label>
   {/if}
+  <label>
+    Minimum saving (percent)
+    <input type="number" min="0" max="90" bind:value={form.minSavingPercent} />
+    <span class="muted">A result that is not this much smaller is deleted and the job fails. 0 keeps any result.</span>
+  </label>
   <fieldset>
     <legend>Convert only these source codecs</legend>
     {#each Object.entries(sourceLabels) as [k, label] (k)}

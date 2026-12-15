@@ -79,6 +79,7 @@ export const emptyProfile = (): ConvertProfileInput => ({
   softwareOnly: false,
   sourceCodecs: defaultSources("h265"),
   maxHeight: 0,
+  minSavingPercent: 0,
   audio: emptyAudio(),
   schedule: [],
 });
@@ -109,6 +110,7 @@ export function describeProfile(p: ConvertProfileInput): string {
   const langs = p.languages?.length ? `keep ${p.languages.join(", ")}` : "keep all languages";
   const size = p.maxHeight ? ` at most ${p.maxHeight}p` : "";
   const audio = p.audio?.mode === "encode" ? ` · audio ${audioCodecLabels[p.audio.codec ?? "aac"]}${p.audio.keepOriginal ? " + original" : ""}` : "";
+  const saving = p.minSavingPercent ? ` · at least ${p.minSavingPercent}% smaller` : "";
   const when = p.schedule?.length ? ` · ${p.schedule.length === 1 ? "1 window" : `${p.schedule.length} windows`}` : "";
-  return `${how}${size} ${from} · ${langs}${audio}${when} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
+  return `${how}${size} ${from} · ${langs}${audio}${saving}${when} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
 }

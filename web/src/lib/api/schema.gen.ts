@@ -3202,6 +3202,8 @@ export interface components {
              * @enum {integer}
              */
             maxHeight?: 0 | 1080 | 720 | 480;
+            /** @description The result must be at least this many percent smaller than the original. A larger result is deleted and the job fails. 0 accepts any size. */
+            minSavingPercent?: number;
             audio?: components["schemas"]["ConvertAudio"];
             /** @description When the profile may start work. Empty means always. A running job finishes after its window closes. */
             schedule?: components["schemas"]["ConvertWindow"][];
