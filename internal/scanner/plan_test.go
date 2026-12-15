@@ -40,3 +40,19 @@ func TestPlanMovie(t *testing.T) {
 		t.Fatalf("b = %q", b.name)
 	}
 }
+
+func TestDateCodedEpisodePlan(t *testing.T) {
+	p := newPlanner(media.Shows)
+	f := file{root: "/tv", path: "/tv/Wheel of Fortune/Season 34/Wheel of Fortune - 2017-03-06 - Bella Italia 1.mkv"}
+	e := p.episode(f)
+	if e.episode != nil || e.season == nil || *e.season != 34 {
+		t.Fatalf("season folder wins, no episode number: %+v", e)
+	}
+	if e.airDate == nil || e.airDate.Format("2006-01-02") != "2017-03-06" || e.name != "Bella Italia 1" {
+		t.Fatalf("date and title: %v %q", e.airDate, e.name)
+	}
+	bare := p.episode(file{root: "/tv", path: "/tv/Late Show/Late Show 2019.09.10.mkv"})
+	if *bare.season != 2019 || bare.name != "2019-09-10" {
+		t.Fatalf("no season folder: the air year, and the date as the name: %d %q", *bare.season, bare.name)
+	}
+}

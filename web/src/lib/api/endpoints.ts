@@ -6,6 +6,8 @@ import {
   ApiError,
   ensureOk,
   type BudgetLimit,
+  type ConvertBulk,
+  type ConvertQueueQuery,
   type WorkerList,
   type BudgetStatus,
   unwrap,
@@ -319,7 +321,13 @@ export const updateConvertProfile = async (id: string, body: ConvertProfileInput
 export const deleteConvertProfile = async (id: string): Promise<void> =>
   ensureOk(await api.DELETE("/convert/profiles/{id}", { params: { path: { id } } }));
 
-export const getConvertQueue = async (): Promise<ConvertQueue> => unwrap(await api.GET("/convert/queue"));
+/** One view of the queue (ADR 0084). Pass group or error to list one group's jobs. */
+export const getConvertQueue = async (query: ConvertQueueQuery = {}): Promise<ConvertQueue> =>
+  unwrap(await api.GET("/convert/queue", { params: { query } }));
+
+/** Retry or remove every job in a view or group. Returns how many it changed. */
+export const bulkConvertQueue = async (body: ConvertBulk): Promise<number> =>
+  unwrap(await api.POST("/convert/bulk", { body })).affected;
 
 /** Queue movies, seasons or shows under a profile. Returns how many files were added. */
 export const queueConversion = async (profileId: string, itemIds: string[]): Promise<{ queued: number; skipped: number }> =>

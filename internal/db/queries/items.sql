@@ -19,15 +19,15 @@ RETURNING id;
 -- Movies and episodes, sent in pgx batches by the scanner.
 INSERT INTO items (id, library_id, parent_id, series_id, kind, key, path, name, sort_name,
                    year, index_number, parent_index_number, size_bytes, mtime, duration_ms,
-                   container, width, height, streams)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+                   container, width, height, streams, air_date)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
 ON CONFLICT (library_id, key) DO UPDATE SET
     parent_id = EXCLUDED.parent_id, series_id = EXCLUDED.series_id, path = EXCLUDED.path,
     name = EXCLUDED.name, sort_name = EXCLUDED.sort_name, year = EXCLUDED.year,
     index_number = EXCLUDED.index_number, parent_index_number = EXCLUDED.parent_index_number,
     size_bytes = EXCLUDED.size_bytes, mtime = EXCLUDED.mtime, duration_ms = EXCLUDED.duration_ms,
     container = EXCLUDED.container, width = EXCLUDED.width, height = EXCLUDED.height,
-    streams = EXCLUDED.streams, date_modified = now();
+    streams = EXCLUDED.streams, air_date = EXCLUDED.air_date, date_modified = now();
 
 -- name: DeleteItems :execrows
 DELETE FROM items WHERE id = ANY(@ids::uuid[]);

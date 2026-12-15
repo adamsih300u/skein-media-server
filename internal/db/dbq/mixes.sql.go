@@ -25,7 +25,7 @@ WITH scored AS (
 ), ranked AS (
     SELECT id, score, row_number() OVER (PARTITION BY series_id ORDER BY score DESC) AS rn FROM scored
 )
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of FROM items i JOIN ranked r ON r.id = i.id
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, i.air_date FROM items i JOIN ranked r ON r.id = i.id
 WHERE r.rn <= 3
 ORDER BY r.score DESC
 LIMIT $1::int
@@ -75,6 +75,7 @@ func (q *Queries) MixByGenre(ctx context.Context, arg MixByGenreParams) ([]Item,
 			&i.Tags,
 			&i.PersonID,
 			&i.VersionOf,
+			&i.AirDate,
 		); err != nil {
 			return nil, err
 		}
@@ -95,7 +96,7 @@ WITH recent AS (
     ORDER BY i.date_added DESC
     LIMIT 400
 )
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of FROM items i JOIN recent r ON r.id = i.id
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, i.air_date FROM items i JOIN recent r ON r.id = i.id
 ORDER BY random()
 LIMIT $1::int
 `
@@ -143,6 +144,7 @@ func (q *Queries) MixFresh(ctx context.Context, arg MixFreshParams) ([]Item, err
 			&i.Tags,
 			&i.PersonID,
 			&i.VersionOf,
+			&i.AirDate,
 		); err != nil {
 			return nil, err
 		}
@@ -211,7 +213,7 @@ WITH seed AS (
 ), ranked AS (
     SELECT id, score, row_number() OVER (PARTITION BY series_id ORDER BY score DESC) AS rn FROM scored
 )
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of FROM items i JOIN ranked r ON r.id = i.id
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, i.air_date FROM items i JOIN ranked r ON r.id = i.id
 WHERE r.rn <= 4
 ORDER BY r.score DESC
 LIMIT $1::int
@@ -260,6 +262,7 @@ func (q *Queries) MixRadio(ctx context.Context, arg MixRadioParams) ([]Item, err
 			&i.Tags,
 			&i.PersonID,
 			&i.VersionOf,
+			&i.AirDate,
 		); err != nil {
 			return nil, err
 		}
@@ -272,7 +275,7 @@ func (q *Queries) MixRadio(ctx context.Context, arg MixRadioParams) ([]Item, err
 }
 
 const mixRediscover = `-- name: MixRediscover :many
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of FROM items i
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, i.air_date FROM items i
 JOIN user_item_data d ON d.item_id = i.id AND d.user_id = skein_user_id()
 WHERE i.kind = 'track' AND (d.is_favorite OR d.play_count >= 2)
   AND (d.last_played_at IS NULL OR d.last_played_at < now() - interval '90 days')
@@ -317,6 +320,7 @@ func (q *Queries) MixRediscover(ctx context.Context, maxRows int32) ([]Item, err
 			&i.Tags,
 			&i.PersonID,
 			&i.VersionOf,
+			&i.AirDate,
 		); err != nil {
 			return nil, err
 		}

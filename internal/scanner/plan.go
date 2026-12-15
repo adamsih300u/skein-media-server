@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/adamsih300u/skein/internal/media"
 )
@@ -14,8 +15,9 @@ type entry struct {
 	kind     media.ItemKind
 	name     string
 	year     *int32
-	season   *int32 // episodes: parent_index_number
-	episode  *int32 // episodes: index_number
+	season   *int32     // episodes: parent_index_number
+	airDate  *time.Time // date-coded episodes (ADR 0084)
+	episode  *int32     // episodes: index_number
 	series   *folder
 	seasonOf *folder
 }
@@ -77,8 +79,13 @@ func (p *planner) episode(f file) entry {
 	series := p.series(filepath.Join(f.root, seriesDir), seriesDir)
 
 	s, e, rest, ok := episodeNumbers(base)
+	date, dateRest, dated := time.Time{}, "", false
 	if !ok {
+		date, dateRest, dated = episodeDate(base)
 		s = 1
+		if dated {
+			s = int32(date.Year())
+		}
 		if len(parts) > 2 {
 			if n, isSeason := seasonFromDir(parts[len(parts)-2]); isSeason {
 				s = n
@@ -87,12 +94,19 @@ func (p *planner) episode(f file) entry {
 	}
 	en := entry{file: f, kind: media.Episode, series: series, seasonOf: p.season(series, s), season: &s}
 	en.name = cleanTitle(rest)
-	if ok {
+	switch {
+	case ok:
 		en.episode = &e
 		if en.name == "" {
 			en.name = fmt.Sprintf("Episode %d", e)
 		}
-	} else {
+	case dated:
+		en.airDate = &date
+		en.name = cleanTitle(dateRest)
+		if en.name == "" {
+			en.name = date.Format(time.DateOnly)
+		}
+	default:
 		en.name = cleanTitle(base)
 	}
 	return en

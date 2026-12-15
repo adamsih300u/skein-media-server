@@ -2508,7 +2508,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The conversion queue (admin) */
+        /**
+         * The conversion queue (admin)
+         * @description Returns one view. active lists running jobs. waiting, failed and done list groups: a show per group, or a cause per group for failed. Pass group or error to list one group's jobs. counts always covers every state.
+         */
         get: operations["getConvertQueue"];
         put?: never;
         /**
@@ -2537,6 +2540,26 @@ export interface paths {
          */
         put: operations["setConvertPaused"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convert/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry or remove every job in a view or group (admin)
+         * @description A running job is never touched. Retry applies to failed jobs only.
+         */
+        post: operations["bulkConvertQueue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3253,6 +3276,8 @@ export interface components {
             seriesName?: string;
             seasonNumber?: number;
             episodeNumber?: number;
+            /** Format: date */
+            airDate?: string;
             /** Format: int64 */
             sourceSize: number;
             /** Format: int64 */
@@ -3292,7 +3317,30 @@ export interface components {
         ConvertPause: {
             paused: boolean;
         };
+        ConvertGroup: {
+            /** @description Pass back as group */
+            key: string;
+            label: string;
+            count: number;
+        };
+        ConvertBulk: {
+            /** @enum {string} */
+            action: "retry" | "remove";
+            /** @enum {string} */
+            view: "waiting" | "failed" | "done";
+            group?: string;
+            error?: string;
+        };
+        ConvertBulkResult: {
+            affected: number;
+        };
         ConvertQueue: {
+            /** @enum {string} */
+            view: "active" | "waiting" | "failed" | "done";
+            /** @description Set for a view that groups. Empty when jobs is set. */
+            groups: components["schemas"]["ConvertGroup"][];
+            /** @description Groups or jobs in this view */
+            total: number;
             /** @description Workers take no new job */
             paused: boolean;
             jobs: components["schemas"]["ConvertJob"][];
@@ -4221,6 +4269,11 @@ export interface components {
             year?: number;
             indexNumber?: number;
             parentIndexNumber?: number;
+            /**
+             * Format: date
+             * @description An episode named by date has this and no episode number
+             */
+            airDate?: string;
             /** Format: int64 */
             durationMs?: number;
             width?: number;
@@ -4952,6 +5005,11 @@ export interface components {
             indexNumber?: number;
             /** Format: int32 */
             parentIndexNumber?: number;
+            /**
+             * Format: date
+             * @description Date-coded episodes: the air date
+             */
+            airDate?: string;
             /** Format: int64 */
             sizeBytes?: number;
             /** Format: date-time */
@@ -9667,7 +9725,15 @@ export interface operations {
     };
     getConvertQueue: {
         parameters: {
-            query?: never;
+            query?: {
+                view?: "active" | "waiting" | "failed" | "done";
+                /** @description A group key from a groups entry: a show id or movies */
+                group?: string;
+                /** @description The key of a failed group */
+                error?: string;
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9683,6 +9749,7 @@ export interface operations {
                     "application/json": components["schemas"]["ConvertQueue"];
                 };
             };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
         };
@@ -9757,6 +9824,33 @@ export interface operations {
                     "application/json": components["schemas"]["ConvertPause"];
                 };
             };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    bulkConvertQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertBulk"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertBulkResult"];
+                };
+            };
+            400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
         };

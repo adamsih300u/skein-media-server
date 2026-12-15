@@ -51,13 +51,13 @@ func (q *Queries) EpisodeCounts(ctx context.Context, ids []uuid.UUID) ([]Episode
 }
 
 const followingEpisode = `-- name: FollowingEpisode :many
-SELECT n.id, n.library_id, n.parent_id, n.series_id, n.kind, n.key, n.path, n.name, n.sort_name, n.year, n.index_number, n.parent_index_number, n.size_bytes, n.mtime, n.duration_ms, n.container, n.width, n.height, n.streams, n.date_added, n.date_modified, n.provider_ids, n.art_checked_at, n.tags, n.person_id, n.version_of FROM items c
+SELECT n.id, n.library_id, n.parent_id, n.series_id, n.kind, n.key, n.path, n.name, n.sort_name, n.year, n.index_number, n.parent_index_number, n.size_bytes, n.mtime, n.duration_ms, n.container, n.width, n.height, n.streams, n.date_added, n.date_modified, n.provider_ids, n.art_checked_at, n.tags, n.person_id, n.version_of, n.air_date FROM items c
 JOIN items n ON n.series_id = c.series_id AND n.kind = 'episode'
 WHERE c.id = $1 AND c.kind = 'episode'
   AND (coalesce(c.parent_index_number, 0) > 0 OR coalesce(n.parent_index_number, 0) = 0)
-  AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), n.sort_name, n.id)
-    > (coalesce(c.parent_index_number, 0), coalesce(c.index_number, 0), c.sort_name, c.id)
-ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), n.sort_name, n.id
+  AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), coalesce(n.air_date, DATE '1900-01-01'), n.sort_name, n.id)
+    > (coalesce(c.parent_index_number, 0), coalesce(c.index_number, 0), coalesce(c.air_date, DATE '1900-01-01'), c.sort_name, c.id)
+ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), coalesce(n.air_date, DATE '1900-01-01'), n.sort_name, n.id
 LIMIT 1
 `
 
@@ -99,6 +99,7 @@ func (q *Queries) FollowingEpisode(ctx context.Context, itemID uuid.UUID) ([]Ite
 			&i.Tags,
 			&i.PersonID,
 			&i.VersionOf,
+			&i.AirDate,
 		); err != nil {
 			return nil, err
 		}
@@ -112,23 +113,23 @@ func (q *Queries) FollowingEpisode(ctx context.Context, itemID uuid.UUID) ([]Ite
 
 const nextUpItems = `-- name: NextUpItems :many
 WITH watched AS (
-    SELECT e.series_id, e.parent_index_number AS season, e.index_number AS number,
+    SELECT e.series_id, e.parent_index_number AS season, e.index_number AS number, e.air_date AS aired,
            max(d.last_played_at) OVER (PARTITION BY e.series_id) AS last_at,
            row_number() OVER (PARTITION BY e.series_id
-               ORDER BY coalesce(e.parent_index_number, 0) DESC, coalesce(e.index_number, 0) DESC) AS rn
+               ORDER BY coalesce(e.parent_index_number, 0) DESC, coalesce(e.index_number, 0) DESC, coalesce(e.air_date, DATE '1900-01-01') DESC) AS rn
     FROM items e
     JOIN user_item_data d ON d.item_id = e.id AND d.user_id = skein_user_id()
     WHERE e.kind = 'episode' AND d.played AND e.series_id IS NOT NULL
       AND ($2::uuid IS NULL OR e.series_id = $2::uuid)
 )
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of FROM watched w
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, i.air_date FROM watched w
 JOIN LATERAL (
     SELECT n.id FROM items n
     LEFT JOIN user_item_data nd ON nd.item_id = n.id AND nd.user_id = skein_user_id()
     WHERE n.series_id = w.series_id AND n.kind = 'episode' AND NOT coalesce(nd.played, false)
-      AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0))
-        > (coalesce(w.season, 0), coalesce(w.number, 0))
-    ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0)
+      AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), coalesce(n.air_date, DATE '1900-01-01'))
+        > (coalesce(w.season, 0), coalesce(w.number, 0), coalesce(w.aired, DATE '1900-01-01'))
+    ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), coalesce(n.air_date, DATE '1900-01-01')
     LIMIT 1
 ) nx ON true
 JOIN items i ON i.id = nx.id
@@ -180,6 +181,7 @@ func (q *Queries) NextUpItems(ctx context.Context, arg NextUpItemsParams) ([]Ite
 			&i.Tags,
 			&i.PersonID,
 			&i.VersionOf,
+			&i.AirDate,
 		); err != nil {
 			return nil, err
 		}
@@ -192,7 +194,7 @@ func (q *Queries) NextUpItems(ctx context.Context, arg NextUpItemsParams) ([]Ite
 }
 
 const resumeItems = `-- name: ResumeItems :many
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of FROM items i
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, i.air_date FROM items i
 JOIN user_item_data d ON d.item_id = i.id AND d.user_id = skein_user_id()
 WHERE d.position_ms > 0
 ORDER BY d.last_played_at DESC NULLS LAST, i.id
@@ -236,6 +238,7 @@ func (q *Queries) ResumeItems(ctx context.Context, maxRows int32) ([]Item, error
 			&i.Tags,
 			&i.PersonID,
 			&i.VersionOf,
+			&i.AirDate,
 		); err != nil {
 			return nil, err
 		}

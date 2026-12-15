@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/db/dbq"
@@ -139,7 +141,7 @@ func (w *batch) items(items []apitypes.ScannerMedia) error {
 			ID: m.Id, LibraryID: w.lib, ParentID: parent, SeriesID: series, Kind: kindOf(m.Kind), Key: m.Key,
 			Path: m.Path, Name: m.Name, SortName: m.SortName, Year: m.Year, IndexNumber: m.IndexNumber,
 			ParentIndexNumber: m.ParentIndexNumber, SizeBytes: m.SizeBytes, Mtime: m.Mtime, DurationMs: m.DurationMs,
-			Container: m.Container, Width: m.Width, Height: m.Height, Streams: m.Streams,
+			Container: m.Container, Width: m.Width, Height: m.Height, Streams: m.Streams, AirDate: airTime(m.AirDate),
 		})
 	}
 	return execBatch(w.q.UpsertMedia(w.ctx, params).Exec)
@@ -153,4 +155,12 @@ func execBatch(exec func(func(int, error))) error {
 		}
 	})
 	return first
+}
+
+func airTime(d *openapi_types.Date) *time.Time {
+	if d == nil {
+		return nil
+	}
+	t := d.Time
+	return &t
 }

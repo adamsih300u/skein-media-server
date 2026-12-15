@@ -26,7 +26,7 @@ DELETE FROM convert_profiles WHERE id = $1;
 -- file whose video codec is not in the profile's source list is skipped and
 -- counted (ADR 0081).
 WITH eligible AS (
-    SELECT i.id, i.parent_index_number, i.index_number, i.sort_name,
+    SELECT i.id, i.parent_index_number, i.index_number, i.air_date, i.sort_name,
            (cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs)) AS wanted
     FROM items i, convert_profiles p
     WHERE p.id = @profile_id AND i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
@@ -34,7 +34,7 @@ WITH eligible AS (
 ), added AS (
     INSERT INTO convert_jobs (item_id, profile_id)
     SELECT id, @profile_id FROM eligible WHERE wanted
-    ORDER BY parent_index_number, index_number, sort_name
+    ORDER BY parent_index_number, index_number, air_date, sort_name
     ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING
     RETURNING 1
 )
@@ -96,18 +96,6 @@ DELETE FROM convert_jobs WHERE state IN ('done', 'failed', 'matched');
 -- name: CountConvertJobs :many
 SELECT state, count(*)::bigint AS n, coalesce(sum(source_size - result_size) FILTER (WHERE state = 'done'), 0)::bigint AS saved
 FROM convert_jobs GROUP BY state;
-
--- name: ListConvertJobs :many
-SELECT j.id, j.item_id, j.profile_id, p.name AS profile_name, j.state, j.progress, j.node, j.error,
-       j.attempt, j.stage, j.encoder, j.hardware, j.quality, j.score, j.speed, j.started_at, j.heartbeat_at, j.heard_at,
-       j.source_size, j.result_size, j.result_path, i.name, i.kind, i.index_number, i.parent_index_number,
-       coalesce(s.name, '')::text AS series_name
-FROM convert_jobs j
-JOIN convert_profiles p ON p.id = j.profile_id
-JOIN items i ON i.id = j.item_id
-LEFT JOIN items s ON s.id = i.series_id
-ORDER BY (j.state = 'running') DESC, (j.state IN ('done', 'matched')), j.position, j.finished_at DESC
-LIMIT 200;
 
 -- name: SetConvertStatus :exec
 -- A zero or empty field keeps what the job already shows.

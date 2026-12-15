@@ -11,12 +11,13 @@ import (
 
 const noProfile = "This profile no longer exists. Reload the list."
 
-func jobOut(j dbq.ListConvertJobsRow) apitypes.ConvertJob {
+func jobOut(j dbq.ListConvertViewRow) apitypes.ConvertJob {
 	out := apitypes.ConvertJob{Id: j.ID, ItemId: j.ItemID, ProfileId: j.ProfileID, ProfileName: j.ProfileName,
 		State: apitypes.ConvertJobState(j.State), Progress: j.Progress, Name: j.Name, Kind: string(j.Kind),
 		SourceSize: j.SourceSize, ResultSize: j.ResultSize,
 		Node: strp(j.Node), Error: strp(j.Error), ResultPath: strp(j.ResultPath),
-		SeriesName: strp(j.SeriesName), SeasonNumber: intp(j.ParentIndexNumber), EpisodeNumber: intp(j.IndexNumber)}
+		SeriesName: strp(j.SeriesName), SeasonNumber: intp(j.ParentIndexNumber), EpisodeNumber: intp(j.IndexNumber),
+		AirDate: dateOut(j.AirDate)}
 	if j.State == "running" {
 		out.Stage, out.Encoder = strp(j.Stage), strp(j.Encoder)
 		out.StartedAt, out.HeardAt = j.StartedAt, j.HeardAt
@@ -68,11 +69,15 @@ func (s *Server) GetConvertJobEvents(ctx context.Context, req apitypes.GetConver
 }
 
 // GetConvertQueue lists the queue and what finished jobs saved.
-func (s *Server) GetConvertQueue(ctx context.Context, _ apitypes.GetConvertQueueRequestObject) (apitypes.GetConvertQueueResponseObject, error) {
+func (s *Server) GetConvertQueue(ctx context.Context, req apitypes.GetConvertQueueRequestObject) (apitypes.GetConvertQueueResponseObject, error) {
 	if !isAdmin(ctx) {
 		return apitypes.GetConvertQueue403JSONResponse(errBody(adminOnly)), nil
 	}
-	jobs, err := s.Convert.Jobs(ctx)
+	f := filterOf(req.Params)
+	page, err := s.Convert.View(ctx, f)
+	if errors.Is(err, convertjobs.ErrView) {
+		return apitypes.GetConvertQueue400JSONResponse{ErrorJSONResponse: apitypes.ErrorJSONResponse(errBody(badView))}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -84,9 +89,14 @@ func (s *Server) GetConvertQueue(ctx context.Context, _ apitypes.GetConvertQueue
 	if err != nil {
 		return nil, err
 	}
-	out := apitypes.GetConvertQueue200JSONResponse{Jobs: make([]apitypes.ConvertJob, len(jobs)), Counts: counts, SavedBytes: saved, Paused: paused}
-	for i, j := range jobs {
+	out := apitypes.GetConvertQueue200JSONResponse{View: apitypes.ConvertQueueView(f.View), Total: page.Total,
+		Jobs: make([]apitypes.ConvertJob, len(page.Jobs)), Groups: make([]apitypes.ConvertGroup, len(page.Groups)),
+		Counts: counts, SavedBytes: saved, Paused: paused}
+	for i, j := range page.Jobs {
 		out.Jobs[i] = jobOut(j)
+	}
+	for i, g := range page.Groups {
+		out.Groups[i] = apitypes.ConvertGroup{Key: g.Key, Label: g.Label, Count: g.Count}
 	}
 	return out, nil
 }

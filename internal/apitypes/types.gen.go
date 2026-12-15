@@ -268,6 +268,45 @@ func (e ConvertAudioSources) Valid() bool {
 	}
 }
 
+// Defines values for ConvertBulkAction.
+const (
+	Remove ConvertBulkAction = "remove"
+	Retry  ConvertBulkAction = "retry"
+)
+
+// Valid indicates whether the value is a known member of the ConvertBulkAction enum.
+func (e ConvertBulkAction) Valid() bool {
+	switch e {
+	case Remove:
+		return true
+	case Retry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertBulkView.
+const (
+	ConvertBulkViewDone    ConvertBulkView = "done"
+	ConvertBulkViewFailed  ConvertBulkView = "failed"
+	ConvertBulkViewWaiting ConvertBulkView = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the ConvertBulkView enum.
+func (e ConvertBulkView) Valid() bool {
+	switch e {
+	case ConvertBulkViewDone:
+		return true
+	case ConvertBulkViewFailed:
+		return true
+	case ConvertBulkViewWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConvertJobState.
 const (
 	ConvertJobStateDone    ConvertJobState = "done"
@@ -523,6 +562,30 @@ func (e ConvertProfileInputSourceCodecs) Valid() bool {
 	case ConvertProfileInputSourceCodecsVc1:
 		return true
 	case ConvertProfileInputSourceCodecsVp9:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertQueueView.
+const (
+	ConvertQueueViewActive  ConvertQueueView = "active"
+	ConvertQueueViewDone    ConvertQueueView = "done"
+	ConvertQueueViewFailed  ConvertQueueView = "failed"
+	ConvertQueueViewWaiting ConvertQueueView = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the ConvertQueueView enum.
+func (e ConvertQueueView) Valid() bool {
+	switch e {
+	case ConvertQueueViewActive:
+		return true
+	case ConvertQueueViewDone:
+		return true
+	case ConvertQueueViewFailed:
+		return true
+	case ConvertQueueViewWaiting:
 		return true
 	default:
 		return false
@@ -1450,6 +1513,30 @@ func (e WorkerTask) Valid() bool {
 	}
 }
 
+// Defines values for GetConvertQueueParamsView.
+const (
+	GetConvertQueueParamsViewActive  GetConvertQueueParamsView = "active"
+	GetConvertQueueParamsViewDone    GetConvertQueueParamsView = "done"
+	GetConvertQueueParamsViewFailed  GetConvertQueueParamsView = "failed"
+	GetConvertQueueParamsViewWaiting GetConvertQueueParamsView = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the GetConvertQueueParamsView enum.
+func (e GetConvertQueueParamsView) Valid() bool {
+	switch e {
+	case GetConvertQueueParamsViewActive:
+		return true
+	case GetConvertQueueParamsViewDone:
+		return true
+	case GetConvertQueueParamsViewFailed:
+		return true
+	case GetConvertQueueParamsViewWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetTrackAudioParamsCodec.
 const (
 	GetTrackAudioParamsCodecAac  GetTrackAudioParamsCodec = "aac"
@@ -1937,6 +2024,25 @@ type ConvertAuto struct {
 	ProfileId openapi_types.UUID `json:"profileId"`
 }
 
+// ConvertBulk defines model for ConvertBulk.
+type ConvertBulk struct {
+	Action ConvertBulkAction `json:"action"`
+	Error  *string           `json:"error,omitempty"`
+	Group  *string           `json:"group,omitempty"`
+	View   ConvertBulkView   `json:"view"`
+}
+
+// ConvertBulkAction defines model for ConvertBulk.Action.
+type ConvertBulkAction string
+
+// ConvertBulkView defines model for ConvertBulk.View.
+type ConvertBulkView string
+
+// ConvertBulkResult defines model for ConvertBulkResult.
+type ConvertBulkResult struct {
+	Affected int `json:"affected"`
+}
+
 // ConvertEvent defines model for ConvertEvent.
 type ConvertEvent struct {
 	At      time.Time `json:"at"`
@@ -1949,8 +2055,19 @@ type ConvertEvents struct {
 	Events []ConvertEvent `json:"events"`
 }
 
+// ConvertGroup defines model for ConvertGroup.
+type ConvertGroup struct {
+	Count int `json:"count"`
+
+	// Key Pass back as group
+	Key   string `json:"key"`
+	Label string `json:"label"`
+}
+
 // ConvertJob defines model for ConvertJob.
 type ConvertJob struct {
+	AirDate *openapi_types.Date `json:"airDate,omitempty"`
+
 	// Attempt How many times a machine has taken the job
 	Attempt *int `json:"attempt,omitempty"`
 
@@ -2103,6 +2220,9 @@ type ConvertProfileInputSourceCodecs string
 type ConvertQueue struct {
 	// Counts Jobs per state
 	Counts map[string]int `json:"counts"`
+
+	// Groups Set for a view that groups. Empty when jobs is set.
+	Groups []ConvertGroup `json:"groups"`
 	Jobs   []ConvertJob   `json:"jobs"`
 
 	// Paused Workers take no new job
@@ -2110,7 +2230,14 @@ type ConvertQueue struct {
 
 	// SavedBytes Disk space freed by finished jobs
 	SavedBytes int64 `json:"savedBytes"`
+
+	// Total Groups or jobs in this view
+	Total int              `json:"total"`
+	View  ConvertQueueView `json:"view"`
 }
+
+// ConvertQueueView defines model for ConvertQueue.View.
+type ConvertQueueView string
 
 // ConvertQueueRequest defines model for ConvertQueueRequest.
 type ConvertQueueRequest struct {
@@ -2259,6 +2386,9 @@ type ImageTags map[string]string
 
 // Item defines model for Item.
 type Item struct {
+	// AirDate An episode named by date has this and no episode number
+	AirDate *openapi_types.Date `json:"airDate,omitempty"`
+
 	// ArtistName An album's artist or a book's author
 	ArtistName *string            `json:"artistName,omitempty"`
 	ChildCount *int64             `json:"childCount,omitempty"`
@@ -2291,6 +2421,9 @@ type Item struct {
 
 // ItemDetail defines model for ItemDetail.
 type ItemDetail struct {
+	// AirDate An episode named by date has this and no episode number
+	AirDate *openapi_types.Date `json:"airDate,omitempty"`
+
 	// ArtistName An album's artist or a book's author
 	ArtistName *string `json:"artistName,omitempty"`
 
@@ -3580,24 +3713,26 @@ type ScannerLibrary struct {
 
 // ScannerMedia defines model for ScannerMedia.
 type ScannerMedia struct {
-	Container         *string            `json:"container,omitempty"`
-	DurationMs        *int64             `json:"durationMs,omitempty"`
-	Height            *int32             `json:"height,omitempty"`
-	Id                openapi_types.UUID `json:"id"`
-	IndexNumber       *int32             `json:"indexNumber,omitempty"`
-	Key               string             `json:"key"`
-	Kind              ItemKind           `json:"kind"`
-	Mtime             *time.Time         `json:"mtime,omitempty"`
-	Name              string             `json:"name"`
-	ParentIndexNumber *int32             `json:"parentIndexNumber,omitempty"`
-	ParentKey         *string            `json:"parentKey,omitempty"`
-	Path              *string            `json:"path,omitempty"`
-	SeriesKey         *string            `json:"seriesKey,omitempty"`
-	SizeBytes         *int64             `json:"sizeBytes,omitempty"`
-	SortName          string             `json:"sortName"`
-	Streams           media.Streams      `json:"streams"`
-	Width             *int32             `json:"width,omitempty"`
-	Year              *int32             `json:"year,omitempty"`
+	// AirDate Date-coded episodes: the air date
+	AirDate           *openapi_types.Date `json:"airDate,omitempty"`
+	Container         *string             `json:"container,omitempty"`
+	DurationMs        *int64              `json:"durationMs,omitempty"`
+	Height            *int32              `json:"height,omitempty"`
+	Id                openapi_types.UUID  `json:"id"`
+	IndexNumber       *int32              `json:"indexNumber,omitempty"`
+	Key               string              `json:"key"`
+	Kind              ItemKind            `json:"kind"`
+	Mtime             *time.Time          `json:"mtime,omitempty"`
+	Name              string              `json:"name"`
+	ParentIndexNumber *int32              `json:"parentIndexNumber,omitempty"`
+	ParentKey         *string             `json:"parentKey,omitempty"`
+	Path              *string             `json:"path,omitempty"`
+	SeriesKey         *string             `json:"seriesKey,omitempty"`
+	SizeBytes         *int64              `json:"sizeBytes,omitempty"`
+	SortName          string              `json:"sortName"`
+	Streams           media.Streams       `json:"streams"`
+	Width             *int32              `json:"width,omitempty"`
+	Year              *int32              `json:"year,omitempty"`
 }
 
 // ScannerMove defines model for ScannerMove.
@@ -4226,6 +4361,22 @@ type GetCardImageParams struct {
 	MaxWidth *int `form:"maxWidth,omitempty" json:"maxWidth,omitempty"`
 }
 
+// GetConvertQueueParams defines parameters for GetConvertQueue.
+type GetConvertQueueParams struct {
+	View *GetConvertQueueParamsView `form:"view,omitempty" json:"view,omitempty"`
+
+	// Group A group key from a groups entry: a show id or movies
+	Group *string `form:"group,omitempty" json:"group,omitempty"`
+
+	// Error The key of a failed group
+	Error  *string `form:"error,omitempty" json:"error,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset *int    `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// GetConvertQueueParamsView defines parameters for GetConvertQueue.
+type GetConvertQueueParamsView string
+
 // ListItemsParams defines parameters for ListItems.
 type ListItemsParams struct {
 	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
@@ -4461,6 +4612,9 @@ type RestoreBackupJSONRequestBody = BackupRestore
 
 // SetConvertAutoJSONRequestBody defines body for SetConvertAuto for application/json ContentType.
 type SetConvertAutoJSONRequestBody = ConvertAuto
+
+// BulkConvertQueueJSONRequestBody defines body for BulkConvertQueue for application/json ContentType.
+type BulkConvertQueueJSONRequestBody = ConvertBulk
 
 // SetConvertPausedJSONRequestBody defines body for SetConvertPaused for application/json ContentType.
 type SetConvertPausedJSONRequestBody = ConvertPause
@@ -4743,6 +4897,9 @@ type ServerInterface interface {
 	// SetConvertAuto Queue this show's new episodes under a profile (admin)
 	// (PUT /convert/auto/{seriesId})
 	SetConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID)
+	// BulkConvertQueue Retry or remove every job in a view or group (admin)
+	// (POST /convert/bulk)
+	BulkConvertQueue(w http.ResponseWriter, r *http.Request)
 	// SetConvertPaused Pause or resume conversion (admin)
 	// (PUT /convert/pause)
 	SetConvertPaused(w http.ResponseWriter, r *http.Request)
@@ -4763,7 +4920,7 @@ type ServerInterface interface {
 	ClearConvertQueue(w http.ResponseWriter, r *http.Request)
 	// GetConvertQueue The conversion queue (admin)
 	// (GET /convert/queue)
-	GetConvertQueue(w http.ResponseWriter, r *http.Request)
+	GetConvertQueue(w http.ResponseWriter, r *http.Request, params GetConvertQueueParams)
 	// QueueConversion Queue titles for conversion under a profile (admin)
 	// (POST /convert/queue)
 	QueueConversion(w http.ResponseWriter, r *http.Request)
@@ -5908,6 +6065,20 @@ func (siw *ServerInterfaceWrapper) SetConvertAuto(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// BulkConvertQueue operation middleware
+func (siw *ServerInterfaceWrapper) BulkConvertQueue(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BulkConvertQueue(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetConvertPaused operation middleware
 func (siw *ServerInterfaceWrapper) SetConvertPaused(w http.ResponseWriter, r *http.Request) {
 
@@ -6019,8 +6190,79 @@ func (siw *ServerInterfaceWrapper) ClearConvertQueue(w http.ResponseWriter, r *h
 // GetConvertQueue operation middleware
 func (siw *ServerInterfaceWrapper) GetConvertQueue(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetConvertQueueParams
+
+	// ------------- Optional query parameter "view" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "group" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "group", r.URL.Query(), &params.Group, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", r.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetConvertQueue(w, r)
+		siw.Handler.GetConvertQueue(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10914,6 +11156,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/queue", wrapper.GetConvertQueue)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue", wrapper.QueueConversion)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/convert/pause", wrapper.SetConvertPaused)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/bulk", wrapper.BulkConvertQueue)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/queue/{id}", wrapper.RemoveConvertJob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/queue/{id}/events", wrapper.GetConvertJobEvents)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue/{id}/retry", wrapper.RetryConvertJob)
@@ -12655,6 +12898,70 @@ func (response SetConvertAuto404JSONResponse) VisitSetConvertAutoResponse(w http
 	return err
 }
 
+type BulkConvertQueueRequestObject struct {
+	Body *BulkConvertQueueJSONRequestBody
+}
+
+type BulkConvertQueueResponseObject interface {
+	VisitBulkConvertQueueResponse(w http.ResponseWriter) error
+}
+
+type BulkConvertQueue200JSONResponse ConvertBulkResult
+
+func (response BulkConvertQueue200JSONResponse) VisitBulkConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkConvertQueue400JSONResponse struct{ ErrorJSONResponse }
+
+func (response BulkConvertQueue400JSONResponse) VisitBulkConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkConvertQueue401JSONResponse Error
+
+func (response BulkConvertQueue401JSONResponse) VisitBulkConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkConvertQueue403JSONResponse Error
+
+func (response BulkConvertQueue403JSONResponse) VisitBulkConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SetConvertPausedRequestObject struct {
 	Body *SetConvertPausedJSONRequestBody
 }
@@ -12999,6 +13306,7 @@ func (response ClearConvertQueue403JSONResponse) VisitClearConvertQueueResponse(
 }
 
 type GetConvertQueueRequestObject struct {
+	Params GetConvertQueueParams
 }
 
 type GetConvertQueueResponseObject interface {
@@ -13019,12 +13327,26 @@ func (response GetConvertQueue200JSONResponse) VisitGetConvertQueueResponse(w ht
 	return err
 }
 
-type GetConvertQueue401JSONResponse struct{ ErrorJSONResponse }
+type GetConvertQueue400JSONResponse struct{ ErrorJSONResponse }
+
+func (response GetConvertQueue400JSONResponse) VisitGetConvertQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConvertQueue401JSONResponse Error
 
 func (response GetConvertQueue401JSONResponse) VisitGetConvertQueueResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -22086,6 +22408,9 @@ type StrictServerInterface interface {
 	// SetConvertAuto Queue this show's new episodes under a profile (admin)
 	// (PUT /convert/auto/{seriesId})
 	SetConvertAuto(ctx context.Context, request SetConvertAutoRequestObject) (SetConvertAutoResponseObject, error)
+	// BulkConvertQueue Retry or remove every job in a view or group (admin)
+	// (POST /convert/bulk)
+	BulkConvertQueue(ctx context.Context, request BulkConvertQueueRequestObject) (BulkConvertQueueResponseObject, error)
 	// SetConvertPaused Pause or resume conversion (admin)
 	// (PUT /convert/pause)
 	SetConvertPaused(ctx context.Context, request SetConvertPausedRequestObject) (SetConvertPausedResponseObject, error)
@@ -23548,6 +23873,37 @@ func (sh *strictHandler) SetConvertAuto(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// BulkConvertQueue operation middleware
+func (sh *strictHandler) BulkConvertQueue(w http.ResponseWriter, r *http.Request) {
+	var request BulkConvertQueueRequestObject
+
+	var body BulkConvertQueueJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.BulkConvertQueue(ctx, request.(BulkConvertQueueRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BulkConvertQueue")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BulkConvertQueueResponseObject); ok {
+		if err := validResponse.VisitBulkConvertQueueResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SetConvertPaused operation middleware
 func (sh *strictHandler) SetConvertPaused(w http.ResponseWriter, r *http.Request) {
 	var request SetConvertPausedRequestObject
@@ -23718,8 +24074,10 @@ func (sh *strictHandler) ClearConvertQueue(w http.ResponseWriter, r *http.Reques
 }
 
 // GetConvertQueue operation middleware
-func (sh *strictHandler) GetConvertQueue(w http.ResponseWriter, r *http.Request) {
+func (sh *strictHandler) GetConvertQueue(w http.ResponseWriter, r *http.Request, params GetConvertQueueParams) {
 	var request GetConvertQueueRequestObject
+
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.GetConvertQueue(ctx, request.(GetConvertQueueRequestObject))

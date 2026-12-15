@@ -358,95 +358,6 @@ func (q *Queries) ListConvertEvents(ctx context.Context, jobID uuid.UUID) ([]Lis
 	return items, nil
 }
 
-const listConvertJobs = `-- name: ListConvertJobs :many
-SELECT j.id, j.item_id, j.profile_id, p.name AS profile_name, j.state, j.progress, j.node, j.error,
-       j.attempt, j.stage, j.encoder, j.hardware, j.quality, j.score, j.speed, j.started_at, j.heartbeat_at, j.heard_at,
-       j.source_size, j.result_size, j.result_path, i.name, i.kind, i.index_number, i.parent_index_number,
-       coalesce(s.name, '')::text AS series_name
-FROM convert_jobs j
-JOIN convert_profiles p ON p.id = j.profile_id
-JOIN items i ON i.id = j.item_id
-LEFT JOIN items s ON s.id = i.series_id
-ORDER BY (j.state = 'running') DESC, (j.state IN ('done', 'matched')), j.position, j.finished_at DESC
-LIMIT 200
-`
-
-type ListConvertJobsRow struct {
-	ID                uuid.UUID
-	ItemID            uuid.UUID
-	ProfileID         uuid.UUID
-	ProfileName       string
-	State             string
-	Progress          float32
-	Node              string
-	Error             string
-	Attempt           int32
-	Stage             string
-	Encoder           string
-	Hardware          bool
-	Quality           int32
-	Score             float64
-	Speed             float64
-	StartedAt         *time.Time
-	HeartbeatAt       *time.Time
-	HeardAt           *time.Time
-	SourceSize        int64
-	ResultSize        int64
-	ResultPath        string
-	Name              string
-	Kind              media.ItemKind
-	IndexNumber       *int32
-	ParentIndexNumber *int32
-	SeriesName        string
-}
-
-func (q *Queries) ListConvertJobs(ctx context.Context) ([]ListConvertJobsRow, error) {
-	rows, err := q.db.Query(ctx, listConvertJobs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListConvertJobsRow{}
-	for rows.Next() {
-		var i ListConvertJobsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.ItemID,
-			&i.ProfileID,
-			&i.ProfileName,
-			&i.State,
-			&i.Progress,
-			&i.Node,
-			&i.Error,
-			&i.Attempt,
-			&i.Stage,
-			&i.Encoder,
-			&i.Hardware,
-			&i.Quality,
-			&i.Score,
-			&i.Speed,
-			&i.StartedAt,
-			&i.HeartbeatAt,
-			&i.HeardAt,
-			&i.SourceSize,
-			&i.ResultSize,
-			&i.ResultPath,
-			&i.Name,
-			&i.Kind,
-			&i.IndexNumber,
-			&i.ParentIndexNumber,
-			&i.SeriesName,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listConvertProfiles = `-- name: ListConvertProfiles :many
 
 SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio, schedule FROM convert_profiles ORDER BY name
@@ -512,7 +423,7 @@ func (q *Queries) QueueConvertAuto(ctx context.Context) (int64, error) {
 
 const queueConvertItems = `-- name: QueueConvertItems :one
 WITH eligible AS (
-    SELECT i.id, i.parent_index_number, i.index_number, i.sort_name,
+    SELECT i.id, i.parent_index_number, i.index_number, i.air_date, i.sort_name,
            (cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs)) AS wanted
     FROM items i, convert_profiles p
     WHERE p.id = $1 AND i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
@@ -520,7 +431,7 @@ WITH eligible AS (
 ), added AS (
     INSERT INTO convert_jobs (item_id, profile_id)
     SELECT id, $1 FROM eligible WHERE wanted
-    ORDER BY parent_index_number, index_number, sort_name
+    ORDER BY parent_index_number, index_number, air_date, sort_name
     ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING
     RETURNING 1
 )

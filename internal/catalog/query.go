@@ -230,7 +230,7 @@ func (q Query) orderBy(searchPos int) string {
 	case SortYear:
 		return "year " + dir + " NULLS LAST, sort_name, id"
 	case SortIndex:
-		return "parent_index_number " + dir + " NULLS FIRST, index_number " + dir + " NULLS LAST, sort_name, id"
+		return "parent_index_number " + dir + " NULLS FIRST, index_number " + dir + " NULLS LAST, air_date " + dir + " NULLS LAST, sort_name, id"
 	case SortSequence:
 		if q.BookSeriesID == nil {
 			return "sort_name " + dir + ", id"

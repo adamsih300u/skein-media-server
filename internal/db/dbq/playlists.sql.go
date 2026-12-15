@@ -420,7 +420,7 @@ func (q *Queries) PlaylistShares(ctx context.Context, dollar_1 uuid.UUID) ([]Pla
 }
 
 const playlistTracks = `-- name: PlaylistTracks :many
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, e.id AS entry_id
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, i.air_date, e.id AS entry_id
 FROM playlist_entries e JOIN items i ON i.id = e.item_id
 WHERE e.playlist_id = $1
 ORDER BY e.position, e.id
@@ -467,6 +467,7 @@ func (q *Queries) PlaylistTracks(ctx context.Context, playlistID uuid.UUID) ([]P
 			&i.Item.Tags,
 			&i.Item.PersonID,
 			&i.Item.VersionOf,
+			&i.Item.AirDate,
 			&i.EntryID,
 		); err != nil {
 			return nil, err

@@ -40,10 +40,19 @@ export function subtitle(item: Item, withYear = false): string {
   }
 }
 
-export function episodeCode(item: Item): string {
+/** "S01E02", or the air date ("2017-03-06") for an episode named by date (ADR 0084). */
+/** What an episode code needs. A queue job passes its own season and episode fields. */
+export interface EpisodeNumbers {
+  parentIndexNumber?: number | undefined;
+  indexNumber?: number | undefined;
+  airDate?: string | undefined;
+}
+
+export function episodeCode(item: EpisodeNumbers): string {
   const s = item.parentIndexNumber;
   const e = item.indexNumber;
-  if (s === undefined || e === undefined) return "";
+  if (e === undefined) return item.airDate ?? "";
+  if (s === undefined) return "";
   return `S${pad(s)}E${pad(e)}`;
 }
 

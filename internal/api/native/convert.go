@@ -1,6 +1,10 @@
 package native
 
 import (
+	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/media"
@@ -11,7 +15,7 @@ func itemBody(it catalog.Item, tags map[media.ImageKind]string, ud catalog.UserD
 		Id: it.ID, LibraryId: it.LibraryID, ParentId: it.ParentID, SeriesId: it.SeriesID,
 		Kind: apitypes.ItemKind(it.Kind), Name: it.Name, Year: intp(it.Year),
 		IndexNumber: intp(it.IndexNumber), ParentIndexNumber: intp(it.ParentIndexNumber),
-		DurationMs: it.DurationMs, Width: intp(it.Width), Height: intp(it.Height), DateAdded: it.DateAdded,
+		DurationMs: it.DurationMs, Width: intp(it.Width), Height: intp(it.Height), DateAdded: it.DateAdded, AirDate: dateOut(it.AirDate),
 	}
 	u := userDataBody(ud)
 	b.UserData = &u
@@ -30,7 +34,7 @@ func detailBody(it catalog.Item, tags map[media.ImageKind]string, ud catalog.Use
 	d := apitypes.ItemDetail{
 		Id: b.Id, LibraryId: b.LibraryId, ParentId: b.ParentId, SeriesId: b.SeriesId, Kind: b.Kind,
 		Name: b.Name, Year: b.Year, IndexNumber: b.IndexNumber, ParentIndexNumber: b.ParentIndexNumber,
-		DurationMs: b.DurationMs, Width: b.Width, Height: b.Height, DateAdded: b.DateAdded, ImageTags: b.ImageTags, UserData: b.UserData,
+		DurationMs: b.DurationMs, Width: b.Width, Height: b.Height, DateAdded: b.DateAdded, AirDate: b.AirDate, ImageTags: b.ImageTags, UserData: b.UserData,
 		Container: it.Container, SizeBytes: it.SizeBytes, Streams: streamsBody(it.Streams),
 		Metadata: metadataBody(meta),
 	}
@@ -89,4 +93,12 @@ func boolp(b bool) *bool {
 		return nil
 	}
 	return &b
+}
+
+// dateOut is the API form of an air date.
+func dateOut(t *time.Time) *openapi_types.Date {
+	if t == nil {
+		return nil
+	}
+	return &openapi_types.Date{Time: *t}
 }

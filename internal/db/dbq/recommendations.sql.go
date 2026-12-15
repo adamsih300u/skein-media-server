@@ -38,7 +38,7 @@ func (q *Queries) DismissRecommendation(ctx context.Context, id uuid.UUID) (int6
 }
 
 const receivedRecommendations = `-- name: ReceivedRecommendations :many
-SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, r.id AS recommendation_id, r.note,
+SELECT i.id, i.library_id, i.parent_id, i.series_id, i.kind, i.key, i.path, i.name, i.sort_name, i.year, i.index_number, i.parent_index_number, i.size_bytes, i.mtime, i.duration_ms, i.container, i.width, i.height, i.streams, i.date_added, i.date_modified, i.provider_ids, i.art_checked_at, i.tags, i.person_id, i.version_of, i.air_date, r.id AS recommendation_id, r.note,
        r.created_at AS recommended_at, recommendation_name(r.from_user)::text AS from_name,
        r.party_id
 FROM recommendations r
@@ -98,6 +98,7 @@ func (q *Queries) ReceivedRecommendations(ctx context.Context, maxRows int32) ([
 			&i.Item.Tags,
 			&i.Item.PersonID,
 			&i.Item.VersionOf,
+			&i.Item.AirDate,
 			&i.RecommendationID,
 			&i.Note,
 			&i.RecommendedAt,

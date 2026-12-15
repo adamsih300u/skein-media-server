@@ -19,6 +19,11 @@ sql:
               import: github.com/google/uuid
               type: UUID
               pointer: true
+          - column: items.air_date
+            go_type:
+              import: time
+              type: Time
+              pointer: true
           - db_type: timestamptz
             go_type: time.Time
           - db_type: timestamptz

@@ -19,11 +19,6 @@ func (s *Service) Queue(ctx context.Context, profile uuid.UUID, ids []uuid.UUID)
 	return r.Queued, r.Skipped, err
 }
 
-// Jobs lists the queue: running first, then waiting, then finished.
-func (s *Service) Jobs(ctx context.Context) ([]dbq.ListConvertJobsRow, error) {
-	return s.q.ListConvertJobs(ctx)
-}
-
 // Counts returns the jobs per state and the bytes finished jobs freed.
 func (s *Service) Counts(ctx context.Context) (map[string]int, int64, error) {
 	rows, err := s.q.CountConvertJobs(ctx)

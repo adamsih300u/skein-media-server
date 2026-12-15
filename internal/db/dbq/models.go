@@ -198,6 +198,7 @@ type Item struct {
 	Tags              []string
 	PersonID          *uuid.UUID
 	VersionOf         *uuid.UUID
+	AirDate           *time.Time
 }
 
 type ItemAdminTag struct {

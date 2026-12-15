@@ -2773,12 +2773,23 @@ paths:
     get:
       operationId: getConvertQueue
       summary: The conversion queue (admin)
+      description: >
+        Returns one view. active lists running jobs. waiting, failed and done
+        list groups: a show per group, or a cause per group for failed. Pass
+        group or error to list one group's jobs. counts always covers every state.
+      parameters:
+        - { name: view, in: query, schema: { type: string, enum: [active, waiting, failed, done], default: active } }
+        - { name: group, in: query, schema: { type: string }, description: "A group key from a groups entry: a show id or movies" }
+        - { name: error, in: query, schema: { type: string }, description: The key of a failed group }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ConvertQueue" }
+        "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
     post:
@@ -2828,6 +2839,25 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ConvertPause" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /convert/bulk:
+    post:
+      operationId: bulkConvertQueue
+      summary: Retry or remove every job in a view or group (admin)
+      description: A running job is never touched. Retry applies to failed jobs only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConvertBulk" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConvertBulkResult" }
+        "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
   /convert/queue/{id}:
@@ -3534,6 +3564,7 @@ components:
         seriesName: { type: string }
         seasonNumber: { type: integer }
         episodeNumber: { type: integer }
+        airDate: { type: string, format: date }
         sourceSize: { type: integer, format: int64 }
         resultSize: { type: integer, format: int64 }
         resultPath: { type: string }
@@ -3565,10 +3596,36 @@ components:
       required: [paused]
       properties:
         paused: { type: boolean }
+    ConvertGroup:
+      type: object
+      required: [key, label, count]
+      properties:
+        key: { type: string, description: Pass back as group, or as error for a failed group }
+        label: { type: string }
+        count: { type: integer }
+    ConvertBulk:
+      type: object
+      required: [action, view]
+      properties:
+        action: { type: string, enum: [retry, remove] }
+        view: { type: string, enum: [waiting, failed, done] }
+        group: { type: string }
+        error: { type: string }
+    ConvertBulkResult:
+      type: object
+      required: [affected]
+      properties:
+        affected: { type: integer }
     ConvertQueue:
       type: object
-      required: [jobs, counts, savedBytes, paused]
+      required: [view, jobs, groups, total, counts, savedBytes, paused]
       properties:
+        view: { type: string, enum: [active, waiting, failed, done] }
+        groups:
+          type: array
+          description: Set for a view that groups. Empty when jobs is set.
+          items: { $ref: "#/components/schemas/ConvertGroup" }
+        total: { type: integer, description: Groups or jobs in this view, before paging }
         paused: { type: boolean, description: Workers take no new job }
         jobs:
           type: array
@@ -4561,6 +4618,7 @@ components:
         year: { type: integer }
         indexNumber: { type: integer }
         parentIndexNumber: { type: integer }
+        airDate: { type: string, format: date, description: "An episode named by date has this and no episode number" }
         durationMs: { type: integer, format: int64 }
         width: { type: integer }
         height: { type: integer }
@@ -5310,6 +5368,7 @@ components:
         year: { type: integer, format: int32 }
         indexNumber: { type: integer, format: int32 }
         parentIndexNumber: { type: integer, format: int32 }
+        airDate: { type: string, format: date, description: "Date-coded episodes: the air date" }
         sizeBytes: { type: integer, format: int64 }
         mtime: { type: string, format: date-time }
         durationMs: { type: integer, format: int64 }

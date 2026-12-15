@@ -46,7 +46,7 @@ func (w *writer) add(b *apitypes.ScannerBatch, sent map[string]bool, e entry, pr
 	m := apitypes.ScannerMedia{
 		Id: w.idOf(e.path), Kind: apitypes.ItemKind(e.kind), Key: e.path, Path: &e.path,
 		Name: e.name, SortName: sortName(e.name), Year: e.year,
-		IndexNumber: e.episode, ParentIndexNumber: e.season,
+		IndexNumber: e.episode, ParentIndexNumber: e.season, AirDate: dateOf(e.airDate),
 		SizeBytes: &e.size, Mtime: &e.mtime, DurationMs: pr.durationMs,
 		Container: container(e.path), Width: pr.width, Height: pr.height, Streams: pr.streams,
 	}

@@ -1,31 +1,52 @@
 <script lang="ts">
-  import type { ConvertJob, ConvertQueue } from "../../api/client";
-  import { clearConvertQueue, getConvertQueue, removeConvertJob, retryConvertJob, setConvertPaused } from "../../api/endpoints";
+  import type { ConvertQueue } from "../../api/client";
+  import { bulkConvertQueue, clearConvertQueue, getConvertQueue, setConvertPaused } from "../../api/endpoints";
   import { bytes } from "../../format";
-  import { isQuiet, runningParts } from "./activity";
-  import ConvertLog from "./ConvertLog.svelte";
+  import ConvertGroupBlock from "./ConvertGroupBlock.svelte";
+  import ConvertJobRow from "./ConvertJobRow.svelte";
 
+  type View = ConvertQueue["view"];
+  const step = 50;
+  const tabs: { view: View; label: string; states: string[] }[] = [
+    { view: "active", label: "Active", states: ["running"] },
+    { view: "waiting", label: "Waiting", states: ["queued"] },
+    { view: "failed", label: "Failed", states: ["failed"] },
+    { view: "done", label: "Done", states: ["done", "matched"] },
+  ];
+
+  let view = $state<View>("active");
+  let shown = $state(step);
   let queue = $state<ConvertQueue | null>(null);
   let error = $state<string | null>(null);
   let now = $state(Date.now());
-  let open = $state<string | null>(null);
+  let tick = $state(0);
 
   const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
   async function refresh(): Promise<void> {
     try {
-      queue = await getConvertQueue();
+      const q = await getConvertQueue({ view, limit: shown });
+      if (q.view !== view) return;
+      queue = q;
       now = Date.now();
+      tick = now;
       error = null;
     } catch (err) {
       error = message(err);
     }
   }
   $effect(() => {
+    void view;
+    void shown;
     void refresh();
     const t = setInterval(() => void refresh(), 5000);
     return () => clearInterval(t);
   });
+
+  function pick(next: View): void {
+    view = next;
+    shown = step;
+  }
 
   async function act(run: () => Promise<void>): Promise<void> {
     try {
@@ -36,35 +57,20 @@
     }
   }
 
-  const stateLabels: Record<ConvertJob["state"], string> = {
-    queued: "Waiting",
-    running: "Converting",
-    done: "Done",
-    failed: "Failed",
-    matched: "Already matches",
+  const count = (states: string[]): number => states.reduce((n, s) => n + (queue?.counts[s] ?? 0), 0);
+  const grouped = (v: View): v is "waiting" | "failed" | "done" => v !== "active";
+  const empty: Record<View, string> = {
+    active: "Nothing is converting.",
+    waiting: "Nothing is waiting.",
+    failed: "Nothing failed.",
+    done: "Nothing finished yet.",
   };
-
-  function title(j: ConvertJob): string {
-    if (j.kind !== "episode" || !j.seriesName) return j.name;
-    const code = `S${String(j.seasonNumber ?? 0).padStart(2, "0")}E${String(j.episodeNumber ?? 0).padStart(2, "0")}`;
-    return `${j.seriesName} ${code} ${j.name}`;
-  }
-
-  function detail(j: ConvertJob): string {
-    if (j.state === "running") return runningParts(j, now).join(" · ");
-    if (j.state === "failed") return j.error ?? "Failed";
-    if (j.state === "done" && j.sourceSize > 0)
-      return `${bytes(j.sourceSize)} to ${bytes(j.resultSize)}`;
-    return stateLabels[j.state];
-  }
+  const more = (): number => (queue ? queue.total - queue.groups.length - queue.jobs.length : 0);
 </script>
 
 <h3>Conversion queue</h3>
 {#if queue}
-  <p class="muted">
-    {queue.counts.queued ?? 0} waiting · {queue.counts.running ?? 0} converting · {queue.counts.done ?? 0} done ·
-    {queue.counts.failed ?? 0} failed · {bytes(queue.savedBytes) || "0 B"} freed
-  </p>
+  <p class="muted">{bytes(queue.savedBytes) || "0 B"} freed</p>
   <p class="muted">
     {#if queue.paused}
       Paused. Workers take no new job. Running jobs finish.
@@ -75,23 +81,37 @@
       {queue.paused ? "Resume" : "Pause"}
     </button>
   </p>
-  <ul>
-    {#each queue.jobs as j (j.id)}
-      <li>
-        <span><strong>{title(j)}</strong><small class:bad={j.state === "failed" || isQuiet(j, now)}>{j.profileName} · {detail(j)}</small>
-          {#if isQuiet(j, now)}<small class="bad">No report for over 10 minutes. Open the log.</small>{/if}
-          {#if open === j.id}<ConvertLog id={j.id} live={j.state === "running"} />{/if}
-        </span>
-        {#if j.attempt}<button class="link" onclick={() => (open = open === j.id ? null : j.id)}>{open === j.id ? "Hide log" : "Log"}</button>{/if}
-        {#if j.state === "failed"}<button class="link" onclick={() => void act(() => retryConvertJob(j.id))}>Retry</button>{/if}
-        {#if j.state !== "running"}<button class="link" onclick={() => void act(() => removeConvertJob(j.id))}>Remove</button>{/if}
-      </li>
-    {:else}
-      <li class="muted">Nothing queued.</li>
+  <div class="tabs" role="tablist">
+    {#each tabs as t (t.view)}
+      <button
+        role="tab"
+        aria-selected={view === t.view}
+        class:on={view === t.view}
+        class:bad={t.view === "failed" && count(t.states) > 0}
+        onclick={() => pick(t.view)}>{t.label} ({count(t.states)})</button>
     {/each}
+  </div>
+  <ul>
+    {#each queue.jobs as job (job.id)}
+      <ConvertJobRow {job} {now} {act} />
+    {/each}
+    {#if grouped(queue.view)}
+      {#each queue.groups as group (group.key)}
+        <ConvertGroupBlock view={queue.view} {group} {tick} {now} {act} />
+      {/each}
+    {/if}
+    {#if queue.jobs.length + queue.groups.length === 0}
+      <li class="muted">{empty[view]}</li>
+    {/if}
   </ul>
-  {#if queue.jobs.some((j) => j.state === "done" || j.state === "failed" || j.state === "matched")}
+  {#if more() > 0}
+    <button class="link" onclick={() => (shown += step)}>Show more ({more()} left)</button>
+  {/if}
+  {#if view === "done" && queue.total > 0}
     <button class="link" onclick={() => void act(clearConvertQueue)}>Clear finished</button>
+  {/if}
+  {#if view === "failed" && queue.total > 0}
+    <button class="link" onclick={() => void act(async () => void (await bulkConvertQueue({ action: "retry", view: "failed" })))}>Retry all failed</button>
   {/if}
 {/if}
 {#if error}<p class="error">{error}</p>{/if}
@@ -105,27 +125,31 @@
     gap: 0.4rem;
     max-width: 40rem;
   }
-  li {
+  .tabs {
     display: flex;
-    align-items: center;
-    gap: 0.75rem;
+    gap: 0.25rem;
+    margin: 0.5rem 0;
+    flex-wrap: wrap;
   }
-  li span {
-    flex: 1;
-    min-width: 0;
-    display: grid;
+  .tabs button {
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--border, transparent);
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
   }
-  strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .tabs .on {
+    font-weight: 600;
+    background: var(--surface, rgba(128, 128, 128, 0.2));
   }
-  small,
+  .tabs .bad {
+    color: var(--error);
+  }
   .muted {
     color: var(--muted);
     font-size: 0.85rem;
   }
-  .bad,
   .error {
     color: var(--error);
   }

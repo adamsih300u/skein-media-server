@@ -86,10 +86,10 @@ ON CONFLICT (user_id, item_id) DO UPDATE SET
 -- For each series the caller has watched, the first unwatched episode after
 -- the furthest one they have watched, most recently watched series first.
 WITH watched AS (
-    SELECT e.series_id, e.parent_index_number AS season, e.index_number AS number,
+    SELECT e.series_id, e.parent_index_number AS season, e.index_number AS number, e.air_date AS aired,
            max(d.last_played_at) OVER (PARTITION BY e.series_id) AS last_at,
            row_number() OVER (PARTITION BY e.series_id
-               ORDER BY coalesce(e.parent_index_number, 0) DESC, coalesce(e.index_number, 0) DESC) AS rn
+               ORDER BY coalesce(e.parent_index_number, 0) DESC, coalesce(e.index_number, 0) DESC, coalesce(e.air_date, DATE '1900-01-01') DESC) AS rn
     FROM items e
     JOIN user_item_data d ON d.item_id = e.id AND d.user_id = skein_user_id()
     WHERE e.kind = 'episode' AND d.played AND e.series_id IS NOT NULL
@@ -100,9 +100,9 @@ JOIN LATERAL (
     SELECT n.id FROM items n
     LEFT JOIN user_item_data nd ON nd.item_id = n.id AND nd.user_id = skein_user_id()
     WHERE n.series_id = w.series_id AND n.kind = 'episode' AND NOT coalesce(nd.played, false)
-      AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0))
-        > (coalesce(w.season, 0), coalesce(w.number, 0))
-    ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0)
+      AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), coalesce(n.air_date, DATE '1900-01-01'))
+        > (coalesce(w.season, 0), coalesce(w.number, 0), coalesce(w.aired, DATE '1900-01-01'))
+    ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), coalesce(n.air_date, DATE '1900-01-01')
     LIMIT 1
 ) nx ON true
 JOIN items i ON i.id = nx.id
@@ -117,9 +117,9 @@ SELECT n.* FROM items c
 JOIN items n ON n.series_id = c.series_id AND n.kind = 'episode'
 WHERE c.id = @item_id AND c.kind = 'episode'
   AND (coalesce(c.parent_index_number, 0) > 0 OR coalesce(n.parent_index_number, 0) = 0)
-  AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), n.sort_name, n.id)
-    > (coalesce(c.parent_index_number, 0), coalesce(c.index_number, 0), c.sort_name, c.id)
-ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), n.sort_name, n.id
+  AND (coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), coalesce(n.air_date, DATE '1900-01-01'), n.sort_name, n.id)
+    > (coalesce(c.parent_index_number, 0), coalesce(c.index_number, 0), coalesce(c.air_date, DATE '1900-01-01'), c.sort_name, c.id)
+ORDER BY coalesce(n.parent_index_number, 0), coalesce(n.index_number, 0), coalesce(n.air_date, DATE '1900-01-01'), n.sort_name, n.id
 LIMIT 1;
 
 -- name: ResumeItems :many

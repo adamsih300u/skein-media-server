@@ -25,7 +25,7 @@ func (q *Queries) GroupVersions(ctx context.Context, libraryID uuid.UUID) (int32
 }
 
 const listVersions = `-- name: ListVersions :many
-SELECT id, library_id, parent_id, series_id, kind, key, path, name, sort_name, year, index_number, parent_index_number, size_bytes, mtime, duration_ms, container, width, height, streams, date_added, date_modified, provider_ids, art_checked_at, tags, person_id, version_of FROM items
+SELECT id, library_id, parent_id, series_id, kind, key, path, name, sort_name, year, index_number, parent_index_number, size_bytes, mtime, duration_ms, container, width, height, streams, date_added, date_modified, provider_ids, art_checked_at, tags, person_id, version_of, air_date FROM items
 WHERE id = $1 OR version_of = $1
 ORDER BY (id <> $1), date_added, id
 `
@@ -67,6 +67,7 @@ func (q *Queries) ListVersions(ctx context.Context, leadID uuid.UUID) ([]Item, e
 			&i.Tags,
 			&i.PersonID,
 			&i.VersionOf,
+			&i.AirDate,
 		); err != nil {
 			return nil, err
 		}

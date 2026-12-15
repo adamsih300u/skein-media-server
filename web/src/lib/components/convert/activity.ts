@@ -28,7 +28,7 @@ export function encoderLine(j: ConvertJob): string {
 
 /** The parts of a running job's second line, in reading order. */
 export function runningParts(j: ConvertJob, now: number): string[] {
-  const parts = [`${stageLabels[j.stage ?? ""] ?? "Starting"} ${Math.round(j.progress * 100)}%`];
+  const parts = [`${stageLabels[j.stage ?? ""] ?? "Working"} ${Math.round(j.progress * 100)}%`];
   const enc = encoderLine(j);
   if (enc) parts.push(enc);
   if (j.speed) parts.push(`${j.speed.toFixed(1)}x speed`);
