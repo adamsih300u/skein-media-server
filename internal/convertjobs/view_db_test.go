@@ -46,6 +46,29 @@ func TestViewGroupsAndPages(t *testing.T) {
 	}
 }
 
+// A decoder message names the worker, a memory address and a stream number.
+// None of them make a different cause.
+func TestFailedGroupIgnoresWorkerAddressAndNumber(t *testing.T) {
+	f := seed(t)
+	ctx := context.Background()
+	pid := uuid.MustParse(profile(t, f.svc).ID)
+	if _, _, err := f.svc.Queue(ctx, pid, []uuid.UUID{f.series, f.movie}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := f.pool.Exec(ctx, `UPDATE convert_jobs SET state = 'failed', finished_at = now(),
+		error = 'worker wkr0' || (position % 2) || ': FFmpeg failed: [h264 @ 0xaaaa' || (1000 + position) || 'c30] non-existing PPS ' || position || ' referenced'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := f.svc.View(ctx, convertjobs.Filter{View: convertjobs.Failed, Limit: 50})
+	if err != nil || len(p.Groups) != 1 || p.Groups[0].Count != 3 {
+		t.Fatalf("one decoder cause is one group: %+v %v", p, err)
+	}
+	if n, err := f.svc.RemoveMany(ctx, convertjobs.Filter{View: convertjobs.Failed, Error: p.Groups[0].Key}); err != nil || n != 3 {
+		t.Fatalf("remove the group: %d %v", n, err)
+	}
+}
+
 func TestFailedGroupsByCauseAndBulk(t *testing.T) {
 	f := seed(t)
 	ctx := context.Background()

@@ -129,6 +129,7 @@ type ConvertJob struct {
 	Speed       float64
 	StartedAt   *time.Time
 	HeardAt     *time.Time
+	ErrorCause  *string
 }
 
 type ConvertProfile struct {

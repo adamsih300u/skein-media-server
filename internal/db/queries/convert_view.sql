@@ -1,6 +1,6 @@
 -- The queue pane shows one view at a time (ADR 0084). Every query takes the
 -- view's states, an optional group (a show id or 'movies') and an optional
--- error cause. An error cause is the message with its numbers replaced by #.
+-- error cause. An error cause is convert_jobs.error_cause (migration 0063).
 
 -- name: ListConvertView :many
 SELECT j.id, j.item_id, j.profile_id, p.name AS profile_name, j.state, j.progress, j.node, j.error,
@@ -13,7 +13,7 @@ JOIN items i ON i.id = j.item_id
 LEFT JOIN items s ON s.id = i.series_id
 WHERE j.state = ANY(@states::text[])
   AND (@grp::text = '' OR (@grp = 'movies' AND i.series_id IS NULL) OR i.series_id::text = @grp)
-  AND (@err::text = '' OR regexp_replace(j.error, '[0-9]+(\.[0-9]+)?', '#', 'g') = @err)
+  AND (@err::text = '' OR j.error_cause = @err)
 ORDER BY (j.state = 'running') DESC, j.position, j.finished_at DESC NULLS LAST,
          coalesce(s.sort_name, ''), i.parent_index_number, i.index_number, i.air_date, i.sort_name
 LIMIT @max_rows::int OFFSET @skip::int;
@@ -24,7 +24,7 @@ FROM convert_jobs j
 JOIN items i ON i.id = j.item_id
 WHERE j.state = ANY(@states::text[])
   AND (@grp::text = '' OR (@grp = 'movies' AND i.series_id IS NULL) OR i.series_id::text = @grp)
-  AND (@err::text = '' OR regexp_replace(j.error, '[0-9]+(\.[0-9]+)?', '#', 'g') = @err);
+  AND (@err::text = '' OR j.error_cause = @err);
 
 -- name: GroupConvertBySeries :many
 -- Waiting and done jobs, one group per show. Movies share one group.
@@ -40,7 +40,7 @@ LIMIT @max_rows::int OFFSET @skip::int;
 
 -- name: GroupConvertByError :many
 -- Failed jobs, one group per cause. The label is one real message of the group.
-SELECT regexp_replace(j.error, '[0-9]+(\.[0-9]+)?', '#', 'g')::text AS key, min(j.error)::text AS label,
+SELECT j.error_cause::text AS key, min(j.error)::text AS label,
        count(*)::bigint AS n, count(*) OVER ()::bigint AS total
 FROM convert_jobs j
 WHERE j.state = 'failed'
@@ -53,7 +53,7 @@ LIMIT @max_rows::int OFFSET @skip::int;
 DELETE FROM convert_jobs d USING items i
 WHERE i.id = d.item_id AND d.state = ANY(@states::text[]) AND d.state <> 'running'
   AND (@grp::text = '' OR (@grp = 'movies' AND i.series_id IS NULL) OR i.series_id::text = @grp)
-  AND (@err::text = '' OR regexp_replace(d.error, '[0-9]+(\.[0-9]+)?', '#', 'g') = @err);
+  AND (@err::text = '' OR d.error_cause = @err);
 
 -- name: RetryConvertBulk :execrows
 -- One retry per title, and none for a title that has another open job.
@@ -64,7 +64,7 @@ WHERE convert_jobs.id IN (
     JOIN items i ON i.id = j.item_id
     WHERE j.state = 'failed'
       AND (@grp::text = '' OR (@grp = 'movies' AND i.series_id IS NULL) OR i.series_id::text = @grp)
-      AND (@err::text = '' OR regexp_replace(j.error, '[0-9]+(\.[0-9]+)?', '#', 'g') = @err)
+      AND (@err::text = '' OR j.error_cause = @err)
       AND NOT EXISTS (SELECT 1 FROM convert_jobs o WHERE o.item_id = j.item_id AND o.state IN ('queued', 'running'))
     ORDER BY j.item_id, j.finished_at DESC NULLS LAST
 );

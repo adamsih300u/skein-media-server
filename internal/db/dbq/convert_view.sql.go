@@ -19,7 +19,7 @@ FROM convert_jobs j
 JOIN items i ON i.id = j.item_id
 WHERE j.state = ANY($1::text[])
   AND ($2::text = '' OR ($2 = 'movies' AND i.series_id IS NULL) OR i.series_id::text = $2)
-  AND ($3::text = '' OR regexp_replace(j.error, '[0-9]+(\.[0-9]+)?', '#', 'g') = $3)
+  AND ($3::text = '' OR j.error_cause = $3)
 `
 
 type CountConvertViewParams struct {
@@ -36,7 +36,7 @@ func (q *Queries) CountConvertView(ctx context.Context, arg CountConvertViewPara
 }
 
 const groupConvertByError = `-- name: GroupConvertByError :many
-SELECT regexp_replace(j.error, '[0-9]+(\.[0-9]+)?', '#', 'g')::text AS key, min(j.error)::text AS label,
+SELECT j.error_cause::text AS key, min(j.error)::text AS label,
        count(*)::bigint AS n, count(*) OVER ()::bigint AS total
 FROM convert_jobs j
 WHERE j.state = 'failed'
@@ -146,7 +146,7 @@ JOIN items i ON i.id = j.item_id
 LEFT JOIN items s ON s.id = i.series_id
 WHERE j.state = ANY($1::text[])
   AND ($2::text = '' OR ($2 = 'movies' AND i.series_id IS NULL) OR i.series_id::text = $2)
-  AND ($3::text = '' OR regexp_replace(j.error, '[0-9]+(\.[0-9]+)?', '#', 'g') = $3)
+  AND ($3::text = '' OR j.error_cause = $3)
 ORDER BY (j.state = 'running') DESC, j.position, j.finished_at DESC NULLS LAST,
          coalesce(s.sort_name, ''), i.parent_index_number, i.index_number, i.air_date, i.sort_name
 LIMIT $5::int OFFSET $4::int
@@ -192,7 +192,7 @@ type ListConvertViewRow struct {
 
 // The queue pane shows one view at a time (ADR 0084). Every query takes the
 // view's states, an optional group (a show id or 'movies') and an optional
-// error cause. An error cause is the message with its numbers replaced by #.
+// error cause. An error cause is convert_jobs.error_cause (migration 0063).
 func (q *Queries) ListConvertView(ctx context.Context, arg ListConvertViewParams) ([]ListConvertViewRow, error) {
 	rows, err := q.db.Query(ctx, listConvertView,
 		arg.States,
@@ -251,7 +251,7 @@ const removeConvertBulk = `-- name: RemoveConvertBulk :execrows
 DELETE FROM convert_jobs d USING items i
 WHERE i.id = d.item_id AND d.state = ANY($1::text[]) AND d.state <> 'running'
   AND ($2::text = '' OR ($2 = 'movies' AND i.series_id IS NULL) OR i.series_id::text = $2)
-  AND ($3::text = '' OR regexp_replace(d.error, '[0-9]+(\.[0-9]+)?', '#', 'g') = $3)
+  AND ($3::text = '' OR d.error_cause = $3)
 `
 
 type RemoveConvertBulkParams struct {
@@ -277,7 +277,7 @@ WHERE convert_jobs.id IN (
     JOIN items i ON i.id = j.item_id
     WHERE j.state = 'failed'
       AND ($1::text = '' OR ($1 = 'movies' AND i.series_id IS NULL) OR i.series_id::text = $1)
-      AND ($2::text = '' OR regexp_replace(j.error, '[0-9]+(\.[0-9]+)?', '#', 'g') = $2)
+      AND ($2::text = '' OR j.error_cause = $2)
       AND NOT EXISTS (SELECT 1 FROM convert_jobs o WHERE o.item_id = j.item_id AND o.state IN ('queued', 'running'))
     ORDER BY j.item_id, j.finished_at DESC NULLS LAST
 )
