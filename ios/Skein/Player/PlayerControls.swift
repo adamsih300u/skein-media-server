@@ -34,22 +34,33 @@ struct ScrubberBar: View {
     /// Told when a drag starts and ends, so the controls can stay up for it.
     var onScrubbing: (Bool) -> Void = { _ in }
     @State private var dragging: Double?
+    @State private var editing = false
     @State private var frameTick = 0
+
+    /// Seeks to the dragged position once. Called when the drag ends, when a
+    /// tap moves the thumb without a drag, and when the bar goes away.
+    private func commit() {
+        guard let target = dragging else { return }
+        dragging = nil
+        model.seek(to: target)
+    }
 
     var body: some View {
         let shown = dragging ?? model.position
         VStack(spacing: 2) {
             if !model.isAudioOnly { preview(at: shown) }
             Slider(
-                value: Binding(get: { shown }, set: { dragging = $0 }),
+                value: Binding(get: { shown }, set: { value in
+                    dragging = value
+                    if !editing { commit() }
+                }),
                 in: 0...max(model.duration, 1)
-            ) { editing in
-                onScrubbing(editing)
-                if !editing, let target = dragging {
-                    model.seek(to: target)
-                    dragging = nil
-                }
+            ) { isEditing in
+                editing = isEditing
+                onScrubbing(isEditing)
+                if !isEditing { commit() }
             }
+            .onDisappear { commit() }
             HStack {
                 Text(clockText(shown))
                 Spacer()

@@ -301,7 +301,7 @@ final class PlayerModel {
     }
 
     private func tick(_ seconds: Double) {
-        guard seconds.isFinite, !seekGate.isSeeking else { return }
+        guard seconds.isFinite, !seekGate.isSeeking() else { return }
         position = seconds
         let text = timeline.text(at: seconds)
         if text != cueText { cueText = text }
