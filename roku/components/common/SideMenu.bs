@@ -6,9 +6,24 @@ sub init()
     colors = Theme.colors()
     m.top.findNode("back").color = colors.panel
     m.top.findNode("note").color = colors.muted
-    m.list = m.top.findNode("list")
-    m.list.observeField("itemSelected", "onSelected")
     m.top.visible = false
+end sub
+
+' A new list for each open. A list keeps its last selection, and reusing one
+' made the menu pick that item again when it reopened.
+sub newList()
+    if m.list <> invalid then m.top.removeChild(m.list)
+    m.list = m.top.createChild("LabelList")
+    m.list.setFields({
+        translation: [1170, 240]
+        itemSize: [700, 70]
+        numRows: 10
+        color: "0xFFFFFFFF"
+        focusedColor: "0xFFFFFFFF"
+        focusBitmapUri: "pkg:/images/player/list-focus.9.png"
+        focusFootprintBitmapUri: "pkg:/images/player/blank.png"
+    })
+    m.list.observeField("itemSelected", "onSelected")
 end sub
 
 sub onContent()
@@ -21,6 +36,7 @@ sub onContent()
     for each choice in content.choices
         items.createChild("ContentNode").title = choice.label
     end for
+    newList()
     m.list.content = items
     m.top.visible = true
     m.list.setFocus(true)
