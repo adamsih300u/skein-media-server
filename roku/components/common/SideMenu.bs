@@ -44,6 +44,8 @@ sub onContent()
 end sub
 
 sub onSelected()
+    ' The list reports a pick late, after Back has closed the menu. Ignore it.
+    if not m.top.visible then return
     choice = m.top.content.choices[m.list.itemSelected]
     m.top.visible = false
     m.top.picked = choice
