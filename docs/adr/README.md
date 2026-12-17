@@ -84,8 +84,9 @@
 | 0080 | One title keeps many file versions | Accepted |
 | 0081 | Profiles name the source codecs they convert | Accepted |
 | 0082 | A finished Keep both file asks for a scan | Accepted |
-| 0083 | Profiles scale down, re-encode audio and keep a schedule | Accepted |
+| 0083 | Profiles scale down, re-encode audio and keep a schedule | Accepted (decision 2 superseded by 0086) |
 | 0084 | The queue shows one view at a time, and episodes can carry an air date | Accepted |
 | 0085 | Profiles set a minimum saving | Accepted |
+| 0086 | VMAF samples estimate the saving, and there are more of them | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

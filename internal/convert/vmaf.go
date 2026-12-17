@@ -11,10 +11,10 @@ import (
 
 const (
 	// A file gets one sample for each sampleEveryMs of runtime, at least
-	// minSamples and at most maxSamples (ADR 0083).
-	minSamples    = 4
-	maxSamples    = 12
-	sampleEveryMs = 10 * 60_000
+	// minSamples and at most maxSamples (ADR 0086, after ADR 0083).
+	minSamples    = 6
+	maxSamples    = 14
+	sampleEveryMs = 8 * 60_000
 	sampleMs      = 20_000
 	// A file shorter than this is scored whole: its samples would overlap.
 	wholeBelowMs = 2 * minSamples * sampleMs

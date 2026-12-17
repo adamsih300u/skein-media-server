@@ -96,7 +96,7 @@ func TestDropExtrasKeepsMainAudioOnly(t *testing.T) {
 }
 
 func TestSampleCountGrowsWithLength(t *testing.T) {
-	for mins, want := range map[int64]int{45: 4, 90: 9, 120: 12, 300: 12} {
+	for mins, want := range map[int64]int{45: 6, 90: 11, 120: 14, 300: 14} {
 		if got := len(Samples(mins * 60_000)); got != want {
 			t.Errorf("%d minutes: got %d samples, want %d", mins, got, want)
 		}

@@ -123,7 +123,7 @@ func (l Local) settle(ctx context.Context, req Request, src probe.Result, srcMs 
 		return enc, p.CRF, nil
 	}
 	req.say(Status{Stage: Searching})
-	found, err := l.findQuality(ctx, req, v, srcMs, enc)
+	found, err := l.findQuality(ctx, req, v, rep.SourceSize, srcMs, enc)
 	if err != nil {
 		return enc, 0, err
 	}
