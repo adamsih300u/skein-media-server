@@ -110,6 +110,15 @@ func (s *Service) RetryMany(ctx context.Context, f Filter) (int64, error) {
 	return s.q.RetryConvertBulk(ctx, dbq.RetryConvertBulkParams{Grp: f.Group, Err: f.Error})
 }
 
+// TopMany moves the waiting jobs of one group ahead of every other waiting
+// job, and returns how many moved (ADR 0087).
+func (s *Service) TopMany(ctx context.Context, group string) (int64, error) {
+	if group == "" {
+		return 0, ErrView
+	}
+	return s.q.TopConvertJobs(ctx, dbq.TopConvertJobsParams{Grp: group})
+}
+
 // RemoveMany deletes the jobs in the filter that are not running.
 func (s *Service) RemoveMany(ctx context.Context, f Filter) (int64, error) {
 	states, err := f.View.states()

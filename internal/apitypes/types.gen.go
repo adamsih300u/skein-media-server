@@ -272,6 +272,7 @@ func (e ConvertAudioSources) Valid() bool {
 const (
 	Remove ConvertBulkAction = "remove"
 	Retry  ConvertBulkAction = "retry"
+	Top    ConvertBulkAction = "top"
 )
 
 // Valid indicates whether the value is a known member of the ConvertBulkAction enum.
@@ -280,6 +281,8 @@ func (e ConvertBulkAction) Valid() bool {
 	case Remove:
 		return true
 	case Retry:
+		return true
+	case Top:
 		return true
 	default:
 		return false
@@ -2026,13 +2029,14 @@ type ConvertAuto struct {
 
 // ConvertBulk defines model for ConvertBulk.
 type ConvertBulk struct {
+	// Action Top moves a waiting group ahead of every other waiting job. It needs view waiting and a group.
 	Action ConvertBulkAction `json:"action"`
 	Error  *string           `json:"error,omitempty"`
 	Group  *string           `json:"group,omitempty"`
 	View   ConvertBulkView   `json:"view"`
 }
 
-// ConvertBulkAction defines model for ConvertBulk.Action.
+// ConvertBulkAction Top moves a waiting group ahead of every other waiting job. It needs view waiting and a group.
 type ConvertBulkAction string
 
 // ConvertBulkView defines model for ConvertBulk.View.
@@ -4903,7 +4907,7 @@ type ServerInterface interface {
 	// SetConvertAuto Queue this show's new episodes under a profile (admin)
 	// (PUT /convert/auto/{seriesId})
 	SetConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID)
-	// BulkConvertQueue Retry or remove every job in a view or group (admin)
+	// BulkConvertQueue Retry, remove or move to top every job in a view or group (admin)
 	// (POST /convert/bulk)
 	BulkConvertQueue(w http.ResponseWriter, r *http.Request)
 	// SetConvertPaused Pause or resume conversion (admin)
@@ -4939,6 +4943,9 @@ type ServerInterface interface {
 	// RetryConvertJob Queue a failed job again (admin)
 	// (POST /convert/queue/{id}/retry)
 	RetryConvertJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// TopConvertJob Move a waiting job ahead of every other waiting job (admin)
+	// (POST /convert/queue/{id}/top)
+	TopConvertJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(w http.ResponseWriter, r *http.Request)
@@ -6361,6 +6368,32 @@ func (siw *ServerInterfaceWrapper) RetryConvertJob(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RetryConvertJob(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TopConvertJob operation middleware
+func (siw *ServerInterfaceWrapper) TopConvertJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TopConvertJob(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11166,6 +11199,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/queue/{id}", wrapper.RemoveConvertJob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/queue/{id}/events", wrapper.GetConvertJobEvents)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue/{id}/retry", wrapper.RetryConvertJob)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/convert/queue/{id}/top", wrapper.TopConvertJob)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/convert/auto/{seriesId}", wrapper.ClearConvertAuto)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/convert/auto/{seriesId}", wrapper.GetConvertAuto)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/convert/auto/{seriesId}", wrapper.SetConvertAuto)
@@ -13650,6 +13684,78 @@ func (response RetryConvertJob404JSONResponse) VisitRetryConvertJobResponse(w ht
 type RetryConvertJob409JSONResponse Error
 
 func (response RetryConvertJob409JSONResponse) VisitRetryConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TopConvertJobRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type TopConvertJobResponseObject interface {
+	VisitTopConvertJobResponse(w http.ResponseWriter) error
+}
+
+type TopConvertJob204Response struct {
+}
+
+func (response TopConvertJob204Response) VisitTopConvertJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type TopConvertJob401JSONResponse struct{ ErrorJSONResponse }
+
+func (response TopConvertJob401JSONResponse) VisitTopConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TopConvertJob403JSONResponse Error
+
+func (response TopConvertJob403JSONResponse) VisitTopConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TopConvertJob404JSONResponse Error
+
+func (response TopConvertJob404JSONResponse) VisitTopConvertJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TopConvertJob409JSONResponse Error
+
+func (response TopConvertJob409JSONResponse) VisitTopConvertJobResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -22414,7 +22520,7 @@ type StrictServerInterface interface {
 	// SetConvertAuto Queue this show's new episodes under a profile (admin)
 	// (PUT /convert/auto/{seriesId})
 	SetConvertAuto(ctx context.Context, request SetConvertAutoRequestObject) (SetConvertAutoResponseObject, error)
-	// BulkConvertQueue Retry or remove every job in a view or group (admin)
+	// BulkConvertQueue Retry, remove or move to top every job in a view or group (admin)
 	// (POST /convert/bulk)
 	BulkConvertQueue(ctx context.Context, request BulkConvertQueueRequestObject) (BulkConvertQueueResponseObject, error)
 	// SetConvertPaused Pause or resume conversion (admin)
@@ -22450,6 +22556,9 @@ type StrictServerInterface interface {
 	// RetryConvertJob Queue a failed job again (admin)
 	// (POST /convert/queue/{id}/retry)
 	RetryConvertJob(ctx context.Context, request RetryConvertJobRequestObject) (RetryConvertJobResponseObject, error)
+	// TopConvertJob Move a waiting job ahead of every other waiting job (admin)
+	// (POST /convert/queue/{id}/top)
+	TopConvertJob(ctx context.Context, request TopConvertJobRequestObject) (TopConvertJobResponseObject, error)
 	// ListShareableUsers Other accounts a playlist can be shared with
 	// (GET /directory/users)
 	ListShareableUsers(ctx context.Context, request ListShareableUsersRequestObject) (ListShareableUsersResponseObject, error)
@@ -24207,6 +24316,32 @@ func (sh *strictHandler) RetryConvertJob(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RetryConvertJobResponseObject); ok {
 		if err := validResponse.VisitRetryConvertJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TopConvertJob operation middleware
+func (sh *strictHandler) TopConvertJob(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request TopConvertJobRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TopConvertJob(ctx, request.(TopConvertJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TopConvertJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TopConvertJobResponseObject); ok {
+		if err := validResponse.VisitTopConvertJobResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

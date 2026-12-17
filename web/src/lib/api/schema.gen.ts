@@ -2556,8 +2556,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Retry or remove every job in a view or group (admin)
-         * @description A running job is never touched. Retry applies to failed jobs only.
+         * Retry, remove or move to top every job in a view or group (admin)
+         * @description A running job is never touched. Retry applies to failed jobs only. Top applies to one waiting group (ADR 0087).
          */
         post: operations["bulkConvertQueue"];
         delete?: never;
@@ -2617,6 +2617,28 @@ export interface paths {
         put?: never;
         /** Queue a failed job again (admin) */
         post: operations["retryConvertJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convert/queue/{id}/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a waiting job ahead of every other waiting job (admin)
+         * @description Workers take it next (ADR 0087).
+         */
+        post: operations["topConvertJob"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3326,8 +3348,11 @@ export interface components {
             count: number;
         };
         ConvertBulk: {
-            /** @enum {string} */
-            action: "retry" | "remove";
+            /**
+             * @description Top moves a waiting group ahead of every other waiting job. It needs view waiting and a group.
+             * @enum {string}
+             */
+            action: "retry" | "remove" | "top";
             /** @enum {string} */
             view: "waiting" | "failed" | "done";
             group?: string;
@@ -9918,6 +9943,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Queued */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    topConvertJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Moved */
             204: {
                 headers: {
                     [name: string]: unknown;

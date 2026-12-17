@@ -296,3 +296,34 @@ func (q *Queries) RetryConvertBulk(ctx context.Context, arg RetryConvertBulkPara
 	}
 	return result.RowsAffected(), nil
 }
+
+const topConvertJobs = `-- name: TopConvertJobs :execrows
+WITH pick AS (
+    SELECT j.id, row_number() OVER (ORDER BY j.position) AS r, count(*) OVER () AS n
+    FROM convert_jobs j
+    JOIN items i ON i.id = j.item_id
+    WHERE j.state = 'queued'
+      AND ($1::text = '' OR ($1 = 'movies' AND i.series_id IS NULL) OR i.series_id::text = $1)
+      AND ($2::text = '' OR j.id::text = $2)
+), lo AS (
+    SELECT coalesce(min(position), 0) AS p FROM convert_jobs WHERE state = 'queued'
+)
+UPDATE convert_jobs c SET position = lo.p - pick.n - 1 + pick.r
+FROM pick, lo
+WHERE c.id = pick.id
+`
+
+type TopConvertJobsParams struct {
+	Grp string
+	One string
+}
+
+// Waiting jobs of a group, or one waiting job, go ahead of every other
+// waiting job and keep their order among themselves (ADR 0087).
+func (q *Queries) TopConvertJobs(ctx context.Context, arg TopConvertJobsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, topConvertJobs, arg.Grp, arg.One)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ConvertGroup, ConvertJob } from "../../api/client";
+  import type { ConvertBulk, ConvertGroup, ConvertJob } from "../../api/client";
   import { bulkConvertQueue, getConvertQueue } from "../../api/endpoints";
   import ConvertJobRow from "./ConvertJobRow.svelte";
 
@@ -38,7 +38,7 @@
     if (open) void load();
   });
 
-  const bulk = (action: "retry" | "remove"): Promise<void> =>
+  const bulk = (action: ConvertBulk["action"]): Promise<void> =>
     act(async () => {
       await bulkConvertQueue({ action, view, ...scope() });
     });
@@ -50,6 +50,7 @@
       {open ? "▾" : "▸"} {group.label}
     </button>
     <small>{group.count} {view}</small>
+    {#if view === "waiting"}<button class="link" onclick={() => void bulk("top")}>Move to top</button>{/if}
     {#if view === "failed"}<button class="link" onclick={() => void bulk("retry")}>Retry all</button>{/if}
     <button class="link" onclick={() => void bulk("remove")}>Remove all</button>
   </div>

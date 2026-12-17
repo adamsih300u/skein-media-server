@@ -346,6 +346,10 @@ export const removeConvertJob = async (id: string): Promise<void> =>
 export const retryConvertJob = async (id: string): Promise<void> =>
   ensureOk(await api.POST("/convert/queue/{id}/retry", { params: { path: { id } } }));
 
+/** Move a waiting job ahead of every other waiting job (ADR 0087). */
+export const topConvertJob = async (id: string): Promise<void> =>
+  ensureOk(await api.POST("/convert/queue/{id}/top", { params: { path: { id } } }));
+
 /** The log of one conversion job, oldest line first. */
 export const getConvertJobEvents = async (id: string): Promise<ConvertEvent[]> =>
   unwrap(await api.GET("/convert/queue/{id}/events", { params: { path: { id } } })).events;

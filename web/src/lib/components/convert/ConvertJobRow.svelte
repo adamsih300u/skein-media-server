@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ConvertJob } from "../../api/client";
-  import { removeConvertJob, retryConvertJob } from "../../api/endpoints";
+  import { removeConvertJob, retryConvertJob, topConvertJob } from "../../api/endpoints";
   import { bytes } from "../../format";
   import { isQuiet, runningParts } from "./activity";
   import ConvertLog from "./ConvertLog.svelte";
@@ -33,6 +33,7 @@
     {#if logOpen}<ConvertLog id={job.id} live={job.state === "running"} />{/if}
   </span>
   {#if job.attempt}<button class="link" onclick={() => (logOpen = !logOpen)}>{logOpen ? "Hide log" : "Log"}</button>{/if}
+  {#if job.state === "queued"}<button class="link" onclick={() => void act(() => topConvertJob(job.id))}>Move to top</button>{/if}
   {#if job.state === "failed"}<button class="link" onclick={() => void act(() => retryConvertJob(job.id))}>Retry</button>{/if}
   {#if job.state !== "running"}<button class="link" onclick={() => void act(() => removeConvertJob(job.id))}>Remove</button>{/if}
 </li>

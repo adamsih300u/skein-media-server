@@ -2844,8 +2844,8 @@ paths:
   /convert/bulk:
     post:
       operationId: bulkConvertQueue
-      summary: Retry or remove every job in a view or group (admin)
-      description: A running job is never touched. Retry applies to failed jobs only.
+      summary: Retry, remove or move to top every job in a view or group (admin)
+      description: A running job is never touched. Retry applies to failed jobs only. Top applies to one waiting group (ADR 0087).
       requestBody:
         required: true
         content:
@@ -2895,6 +2895,19 @@ paths:
       summary: Queue a failed job again (admin)
       responses:
         "204": { description: Queued }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /convert/queue/{id}/top:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: topConvertJob
+      summary: Move a waiting job ahead of every other waiting job (admin)
+      description: Workers take it next (ADR 0087).
+      responses:
+        "204": { description: Moved }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -3612,7 +3625,10 @@ components:
       type: object
       required: [action, view]
       properties:
-        action: { type: string, enum: [retry, remove] }
+        action:
+          type: string
+          enum: [retry, remove, top]
+          description: Top moves a waiting group ahead of every other waiting job. It needs view waiting and a group.
         view: { type: string, enum: [waiting, failed, done] }
         group: { type: string }
         error: { type: string }

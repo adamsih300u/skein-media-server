@@ -68,3 +68,20 @@ WHERE convert_jobs.id IN (
       AND NOT EXISTS (SELECT 1 FROM convert_jobs o WHERE o.item_id = j.item_id AND o.state IN ('queued', 'running'))
     ORDER BY j.item_id, j.finished_at DESC NULLS LAST
 );
+
+-- name: TopConvertJobs :execrows
+-- Waiting jobs of a group, or one waiting job, go ahead of every other
+-- waiting job and keep their order among themselves (ADR 0087).
+WITH pick AS (
+    SELECT j.id, row_number() OVER (ORDER BY j.position) AS r, count(*) OVER () AS n
+    FROM convert_jobs j
+    JOIN items i ON i.id = j.item_id
+    WHERE j.state = 'queued'
+      AND (@grp::text = '' OR (@grp = 'movies' AND i.series_id IS NULL) OR i.series_id::text = @grp)
+      AND (@one::text = '' OR j.id::text = @one)
+), lo AS (
+    SELECT coalesce(min(position), 0) AS p FROM convert_jobs WHERE state = 'queued'
+)
+UPDATE convert_jobs c SET position = lo.p - pick.n - 1 + pick.r
+FROM pick, lo
+WHERE c.id = pick.id;

@@ -69,6 +69,19 @@ func (s *Service) Retry(ctx context.Context, id uuid.UUID) error {
 	return ErrBusy
 }
 
+// Top moves a waiting job ahead of every other waiting job, so workers take
+// it next (ADR 0087). It is ErrBusy when the job is not waiting.
+func (s *Service) Top(ctx context.Context, id uuid.UUID) error {
+	n, err := s.q.TopConvertJobs(ctx, dbq.TopConvertJobsParams{One: id.String()})
+	if err != nil || n > 0 {
+		return err
+	}
+	if _, err := s.q.GetConvertJobState(ctx, id); err != nil {
+		return mapErr(err)
+	}
+	return ErrBusy
+}
+
 // ClearFinished drops done, failed and matched jobs from the list.
 func (s *Service) ClearFinished(ctx context.Context) error {
 	_, err := s.q.ClearConvertFinished(ctx)
