@@ -5,8 +5,13 @@ import "pkg:/source/lib/net.bs"
 ' 3 seconds, because a Roku cannot hold an event stream (ADR 0065).
 ' Your own pause, play and seek go to the room at once. A state older than
 ' your last command is ignored until the room has moved on or 6 seconds pass.
+' A seek to catch the room stalls while the stream refills. The player waits
+' for it to land, and aims the next one ahead by the time the last one took,
+' so it does not fall behind again and seek forever.
 sub initParty()
     m.partyId = invalid
+    m.partyFollowAt = -1
+    m.partyLead = 0
     m.partyState = invalid
     m.partyAt = 0
     m.partySaid = -100000
@@ -68,6 +73,11 @@ end sub
 ' or while you are choosing a scrub position.
 sub applyParty()
     if m.partyState = invalid or not m.started or m.tScrub <> invalid then return
+    if m.video.state = "buffering" then return
+    if m.partyFollowAt >= 0
+        if m.partyClock.TotalMilliseconds() - m.partyFollowAt < 20000 then return
+        m.partyFollowAt = -1
+    end if
     seconds = m.partyState.positionMs / 1000
     if m.partyState.playing then seconds = seconds + (m.partyClock.TotalMilliseconds() - m.partyAt) / 1000
     paused = m.video.state = "paused"
@@ -77,7 +87,25 @@ sub applyParty()
         m.video.control = "pause"
     end if
     drift = m.video.position - seconds
-    if drift > 1 or drift < -1 then m.video.seek = seconds
+    if drift > 1 or drift < -1 then followSeek(seconds)
+end sub
+
+' Seeks to the room. A playing room moves on while the stream refills.
+sub followSeek(seconds as float)
+    if m.partyState.playing then seconds = seconds + m.partyLead
+    m.partyFollowAt = m.partyClock.TotalMilliseconds()
+    m.video.seek = seconds
+end sub
+
+' Called when the video plays or pauses again. The stall of a follow seek in a
+' playing room sets the lead for the next one, at most 10 seconds.
+sub partyLanded()
+    if m.partyFollowAt < 0 then return
+    stall = (m.partyClock.TotalMilliseconds() - m.partyFollowAt) / 1000
+    m.partyFollowAt = -1
+    if m.partyState = invalid or not m.partyState.playing then return
+    if stall > 10 then stall = 10
+    m.partyLead = stall
 end sub
 
 sub showMembers(members as object)
