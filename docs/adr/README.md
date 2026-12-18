@@ -87,8 +87,9 @@
 | 0083 | Profiles scale down, re-encode audio and keep a schedule | Accepted (decision 2 superseded by 0086) |
 | 0084 | The queue shows one view at a time, and episodes can carry an air date | Accepted |
 | 0085 | Profiles set a minimum saving | Accepted |
-| 0086 | VMAF samples estimate the saving, and there are more of them | Accepted |
+| 0086 | VMAF samples estimate the saving, and there are more of them | Accepted (CRF consequence superseded by 0089) |
 | 0087 | Waiting conversion jobs move to the top | Accepted |
 | 0088 | Profiles set a source type and HDR; interlaced video is deinterlaced | Accepted |
+| 0089 | CRF profiles with a minimum saving estimate it from samples | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

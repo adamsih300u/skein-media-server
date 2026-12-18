@@ -29,7 +29,9 @@ type Request struct {
 // Stage names what a conversion is doing now.
 type Stage string
 
-// The stages of one conversion, in order. A CRF profile skips Searching.
+// The stages of one conversion, in order. Searching encodes samples: a VMAF
+// profile searches for a quality, and a CRF profile with a minimum saving
+// estimates it (ADR 0089). A CRF profile without one skips Searching.
 const (
 	Reading   Stage = "reading"
 	Searching Stage = "searching"

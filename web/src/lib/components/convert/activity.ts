@@ -3,7 +3,7 @@ import type { ConvertJob } from "../../api/client";
 /** Words for a job's stage, as the admin reads them. */
 const stageLabels: Record<string, string> = {
   reading: "Reading the file",
-  searching: "Searching for a quality",
+  searching: "Encoding samples",
   encoding: "Encoding",
   checking: "Checking the result",
   placing: "Putting the file in place",

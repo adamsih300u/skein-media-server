@@ -1,6 +1,6 @@
 # 0086. VMAF samples estimate the saving, and there are more of them
 
-- Status: Accepted
+- Status: Accepted (CRF consequence superseded by 0089)
 - Date: 2026-12-17
 
 ## Context

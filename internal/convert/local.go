@@ -71,7 +71,7 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	}
 	args := Args(req.Profile, req.Path, tmp, src.Streams, enc, q)
 	encProgress := req.Progress
-	if req.Profile.Mode == VMAF && encProgress != nil {
+	if sampled(req.Profile) && encProgress != nil {
 		encProgress = func(f float64) { req.Progress(searchShare + f*(1-searchShare)) }
 	}
 	req.say(Status{Stage: Encoding, Encoder: enc.Name, Hardware: enc.Hardware, Quality: q,
@@ -108,11 +108,11 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 }
 
 // settle picks the encoder and the quality number for a file, and records
-// both on the reply. A CRF profile uses its own number; a VMAF profile
-// searches for one.
+// both on the reply. A CRF profile uses its own number and, with a minimum
+// saving, checks it on samples first; a VMAF profile searches for one.
 func (l Local) settle(ctx context.Context, req Request, src probe.Result, srcMs int64, rep *Reply) (Encoder, int, error) {
 	p, path := req.Profile, req.Path
-	v, _ := mainVideo(src.Streams)
+	v, hasVideo := mainVideo(src.Streams)
 	var ready []string
 	if l.Hardware != nil {
 		ready = l.Hardware(ctx)
@@ -125,6 +125,12 @@ func (l Local) settle(ctx context.Context, req Request, src probe.Result, srcMs 
 	rep.Encoder = enc.Name
 	if p.Mode == CRF {
 		rep.Quality = p.CRF
+		if sampled(p) && hasVideo {
+			req.say(Status{Stage: Searching})
+			if err := l.estimateCRF(ctx, req, v, rep.SourceSize, srcMs, enc); err != nil {
+				return enc, 0, err
+			}
+		}
 		return enc, p.CRF, nil
 	}
 	req.say(Status{Stage: Searching})

@@ -7,7 +7,7 @@ import (
 
 // estimateMargin is how many percent below the minimum saving an estimate
 // must fall before the job stops early. Samples miss some of the file, so a
-// close call goes on to the full encode and the exact check (ADR 0086).
+// close call goes on to the full encode and the exact check (ADR 0086, 0089).
 const estimateMargin = 5
 
 // sampleSizes adds up the video bytes of the source samples and of their
@@ -38,8 +38,12 @@ func checkEstimate(p Profile, srcSize, srcMs int64, s sampleSizes) error {
 	if saved > p.MinSavingPercent-estimateMargin {
 		return nil
 	}
-	return fmt.Errorf("the samples save about %d%% (%d bytes would become about %d bytes), below the %d%% minimum. Nothing was encoded and the original stays. Lower the minimum saving or the VMAF target, then retry",
-		saved, srcSize, got, p.MinSavingPercent)
+	fix := "Lower the minimum saving or the VMAF target, then retry"
+	if p.Mode == CRF {
+		fix = "Lower the minimum saving or raise the CRF, then retry"
+	}
+	return fmt.Errorf("the samples save about %d%% (%d bytes would become about %d bytes), below the %d%% minimum. Nothing was encoded and the original stays. %s",
+		saved, srcSize, got, p.MinSavingPercent, fix)
 }
 
 // fileSize is the size of path, or 0 when it cannot be read.

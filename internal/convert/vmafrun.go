@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 
 	"github.com/adamsih300u/skein/internal/media"
 )
@@ -27,30 +26,14 @@ func (l Local) findQuality(ctx context.Context, req Request, v media.Stream, src
 	if err := checkScorable(v); err != nil {
 		return Found{}, err
 	}
-	dir := filepath.Join(filepath.Dir(path), ".skein-convert-"+filepath.Base(path)+".samples")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return Found{}, fmt.Errorf("make the sample folder: %w", err)
+	req.say(Status{Note: fmt.Sprintf("Searching for the quality that scores VMAF %.1f. Cutting %d samples.", p.VMAF, len(Samples(srcMs)))})
+	set, err := l.cutSamples(ctx, path, v, srcMs)
+	defer set.remove()
+	if err != nil {
+		return Found{}, err
 	}
-	defer os.RemoveAll(dir)
-
-	samples := Samples(srcMs)
-	req.say(Status{Note: fmt.Sprintf("Searching for the quality that scores VMAF %.1f. Cutting %d samples.", p.VMAF, len(samples))})
-	var refs []string
-	var base sampleSizes
-	for i, s := range samples {
-		ref := filepath.Join(dir, "ref"+strconv.Itoa(i)+".mkv")
-		if err := encode(ctx, l.FFmpeg, SampleArgs(path, ref, s, v), 0, nil); err != nil {
-			return Found{}, fmt.Errorf("cut a sample: %w", err)
-		}
-		refs = append(refs, ref)
-		base.RefBytes += fileSize(ref)
-		base.RefMs += s.LenMs
-	}
+	refs, base, sample := set.refs, set.base, set.streams
 	sizes := map[int]sampleSizes{}
-	// Each sample holds one video stream, at index 0.
-	one := v
-	one.Index = 0
-	sample := media.Streams{one}
 	threads := min(runtime.NumCPU(), 8)
 
 	var scored int
@@ -58,7 +41,7 @@ func (l Local) findQuality(ctx context.Context, req Request, v media.Stream, src
 		var sum float64
 		sz := base
 		for i, ref := range refs {
-			got := filepath.Join(dir, "enc"+strconv.Itoa(i)+".mkv")
+			got := set.encoded(i)
 			if err := encode(ctx, l.FFmpeg, Args(p, ref, got, sample, enc, q), 0, nil); err != nil {
 				return 0, err
 			}
