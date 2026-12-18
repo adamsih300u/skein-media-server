@@ -49,7 +49,7 @@ func TestHDRIsRefused(t *testing.T) {
 }
 
 func TestScoreArgsUseTenBitFormatForTenBitSources(t *testing.T) {
-	if g := strings.Join(ScoreArgs("a", "b", 10, 4, 0), " "); !strings.Contains(g, "yuv420p10le") || !strings.Contains(g, "n_threads=4") {
+	if g := strings.Join(ScoreArgs("a", "b", media.Stream{BitDepth: 10}, 4, 0), " "); !strings.Contains(g, "yuv420p10le") || !strings.Contains(g, "n_threads=4") {
 		t.Fatal(g)
 	}
 }

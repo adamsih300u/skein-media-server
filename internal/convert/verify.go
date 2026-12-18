@@ -25,6 +25,19 @@ func Verify(p Profile, src media.Streams, srcMs int64, got media.Streams, gotMs 
 			return fmt.Errorf("the result has %d %s streams and the profile keeps %d: the original is unchanged", have[t], t, want[t])
 		}
 	}
+	return keptHDR(src, got)
+}
+
+// keptHDR checks that an HDR source gives an HDR result with the same
+// transfer, so a lost colour tag never replaces a file (ADR 0088).
+func keptHDR(src, got media.Streams) error {
+	s, ok := mainVideo(src)
+	if !ok || !s.HDR() {
+		return nil
+	}
+	if g, _ := mainVideo(got); g.ColorTrans != s.ColorTrans {
+		return fmt.Errorf("the result lost the HDR transfer (%s became %q): the original is unchanged", s.ColorTrans, g.ColorTrans)
+	}
 	return nil
 }
 

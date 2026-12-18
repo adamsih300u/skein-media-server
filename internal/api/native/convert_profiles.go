@@ -19,6 +19,10 @@ func profileIn(b apitypes.ConvertProfileInput) convert.Profile {
 	if b.Codec != nil {
 		p.Codec = convert.Codec(*b.Codec)
 	}
+	if b.Source != nil {
+		p.Source = convert.SourceType(*b.Source)
+	}
+	p.HDR = deref(b.Hdr)
 	return p
 }
 
@@ -57,6 +61,11 @@ func profileOut(p convert.Profile) apitypes.ConvertProfile {
 	out.Zone, out.Schedule = &zone, scheduleOut(p.Schedule)
 	sc := sourceOut(p.SourceCodecs)
 	out.SourceCodecs = &sc
+	src, hdr := apitypes.ConvertProfileSource(p.Source), p.HDR
+	if src == "" {
+		src = apitypes.ConvertProfileSource(convert.Standard)
+	}
+	out.Source, out.Hdr = &src, &hdr
 	if p.Codec != "" {
 		codec := apitypes.ConvertProfileCodec(p.Codec)
 		out.Codec = &codec

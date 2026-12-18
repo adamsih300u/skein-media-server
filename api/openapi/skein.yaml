@@ -3517,6 +3517,13 @@ components:
           type: array
           items: { $ref: "#/components/schemas/ConvertWindow" }
           description: When the profile may start work. Empty means always. A running job finishes after its window closes.
+        source:
+          type: string
+          enum: [standard, grain, animation]
+          description: "Tunes the encoder. grain encodes in software and keeps the grain (H.264, H.265) or redraws it (AV1, CRF only). animation tunes H.264 and H.265 for flat colour. Needs an encoding method."
+        hdr:
+          type: boolean
+          description: "Converts HDR files in software and keeps their colour data. Needs CRF and H.265 or AV1. Off skips HDR files. Dolby Vision files are always skipped."
     ConvertWindow:
       type: object
       required: [days, start, end]

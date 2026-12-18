@@ -4,7 +4,7 @@
   import "../settings-form.css";
   import AudioFields from "./AudioFields.svelte";
   import ScheduleFields from "./ScheduleFields.svelte";
-  import { codecLabels, defaultSources, emptyAudio, heightLabels, modeLabels, parseLanguages, sourceLabels, type SourceCodec } from "./profileForm";
+  import { codecLabels, defaultSources, emptyAudio, heightLabels, modeLabels, parseLanguages, sourceLabels, sourceTypeLabels, type SourceCodec } from "./profileForm";
 
   interface Props {
     value: ConvertProfileInput;
@@ -20,11 +20,22 @@
   const start = untrack(() => value);
   let form = $state<ConvertProfileInput>({
     ...start,
+    source: start.source ?? "standard",
+    hdr: start.hdr ?? false,
     audio: { ...emptyAudio(), ...start.audio },
     schedule: (start.schedule ?? []).map((w) => ({ ...w, days: [...w.days] })),
   });
   let languages = $state((start.languages ?? []).join(", "));
   const encodes = $derived(form.mode !== "copy");
+  const sourceHelp = $derived(
+    form.source === "grain"
+      ? form.codec === "av1"
+        ? "Software only. AV1 removes the grain and the player redraws it. Needs CRF."
+        : "Software only. Keeps the grain, so files stay larger. Set a lower minimum saving."
+      : form.source === "animation"
+        ? "Tunes H.264 and H.265 software encoders for flat colour."
+        : "Interlaced files are deinterlaced automatically.",
+  );
   let sources = $state<SourceCodec[]>([...(start.sourceCodecs ?? [])]);
 
   // A new target resets the list only while it still holds the old default.
@@ -38,7 +49,7 @@
 
   function submit(e: SubmitEvent): void {
     e.preventDefault();
-    onsave({ ...form, maxHeight: encodes ? (form.maxHeight ?? 0) : 0, languages: parseLanguages(languages), sourceCodecs: sources });
+    onsave({ ...form, maxHeight: encodes ? (form.maxHeight ?? 0) : 0, source: encodes ? (form.source ?? "standard") : "standard", hdr: encodes && form.hdr === true, languages: parseLanguages(languages), sourceCodecs: sources });
   }
 </script>
 
@@ -78,7 +89,16 @@
       </select>
       <span class="muted">Scales down only. A smaller picture stays as it is.</span>
     </label>
+    <label>
+      Source type
+      <select bind:value={form.source}>
+        {#each Object.entries(sourceTypeLabels) as [k, label] (k)}<option value={k}>{label}</option>{/each}
+      </select>
+      <span class="muted">{sourceHelp}</span>
+    </label>
     <label class="check"><input type="checkbox" bind:checked={form.softwareOnly} /> Software encoding only</label>
+    <label class="check"><input type="checkbox" bind:checked={form.hdr} /> Convert HDR</label>
+    <span class="muted">HDR files encode in software and keep their HDR. Needs CRF and H.265 or AV1. Off skips HDR files.</span>
   {/if}
   <label>
     Minimum saving (percent)

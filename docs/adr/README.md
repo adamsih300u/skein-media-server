@@ -89,5 +89,6 @@
 | 0085 | Profiles set a minimum saving | Accepted |
 | 0086 | VMAF samples estimate the saving, and there are more of them | Accepted |
 | 0087 | Waiting conversion jobs move to the top | Accepted |
+| 0088 | Profiles set a source type and HDR; interlaced video is deinterlaced | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

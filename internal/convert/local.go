@@ -53,6 +53,11 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 		rep.Matched = true
 		return rep, nil
 	}
+	if v, ok := mainVideo(src.Streams); ok {
+		if err := CheckSource(req.Profile, v); err != nil {
+			return Reply{}, err
+		}
+	}
 	var srcMs int64
 	if src.DurationMs != nil {
 		srcMs = *src.DurationMs

@@ -3229,6 +3229,13 @@ export interface components {
             audio?: components["schemas"]["ConvertAudio"];
             /** @description When the profile may start work. Empty means always. A running job finishes after its window closes. */
             schedule?: components["schemas"]["ConvertWindow"][];
+            /**
+             * @description Tunes the encoder. grain encodes in software and keeps the grain (H.264, H.265) or redraws it (AV1, CRF only). animation tunes H.264 and H.265 for flat colour. Needs an encoding method.
+             * @enum {string}
+             */
+            source?: "standard" | "grain" | "animation";
+            /** @description Converts HDR files in software and keeps their colour data. Needs CRF and H.265 or AV1. Off skips HDR files. Dolby Vision files are always skipped. */
+            hdr?: boolean;
         };
         ConvertWindow: {
             /** @description Days of the week, 0 is Sunday. A window that runs past midnight belongs to the day it starts on. */

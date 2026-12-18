@@ -42,6 +42,7 @@ func toProfile(r dbq.ConvertProfile) convert.Profile {
 		CRF: int(r.Crf), VMAF: r.Vmaf, Languages: r.Languages, Output: convert.Output(r.Output),
 		SoftwareOnly: r.SoftwareOnly, SourceCodecs: r.SourceCodecs,
 		MaxHeight: int(r.MaxHeight), MinSavingPercent: int(r.MinSavingPercent), Audio: audioFrom(r.Audio), Schedule: scheduleFrom(r.Schedule),
+		Source: convert.SourceType(r.Source), HDR: r.Hdr,
 	}
 }
 
@@ -73,7 +74,8 @@ func (s *Service) Create(ctx context.Context, p convert.Profile) (convert.Profil
 		Name: p.Name, Mode: string(p.Mode), Codec: string(p.Codec), Crf: int32(p.CRF), Vmaf: p.VMAF,
 		Languages: languages(p), Output: string(p.Output), SoftwareOnly: p.SoftwareOnly,
 		SourceCodecs: sources(p),
-		MaxHeight: int32(p.MaxHeight), MinSavingPercent: int32(p.MinSavingPercent), Audio: audioJSON(p), Schedule: scheduleJSON(p),
+		MaxHeight:    int32(p.MaxHeight), MinSavingPercent: int32(p.MinSavingPercent), Audio: audioJSON(p), Schedule: scheduleJSON(p),
+		Source: sourceType(p), Hdr: p.HDR,
 	})
 	return toProfile(r), mapErr(err)
 }
@@ -87,7 +89,8 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, p convert.Profile) (
 		ID: id, Name: p.Name, Mode: string(p.Mode), Codec: string(p.Codec), Crf: int32(p.CRF), Vmaf: p.VMAF,
 		Languages: languages(p), Output: string(p.Output), SoftwareOnly: p.SoftwareOnly,
 		SourceCodecs: sources(p),
-		MaxHeight: int32(p.MaxHeight), MinSavingPercent: int32(p.MinSavingPercent), Audio: audioJSON(p), Schedule: scheduleJSON(p),
+		MaxHeight:    int32(p.MaxHeight), MinSavingPercent: int32(p.MinSavingPercent), Audio: audioJSON(p), Schedule: scheduleJSON(p),
+		Source: sourceType(p), Hdr: p.HDR,
 	})
 	return toProfile(r), mapErr(err)
 }
@@ -113,6 +116,14 @@ func sources(p convert.Profile) []string {
 		return []string{}
 	}
 	return p.SourceCodecs
+}
+
+// sourceType stores an empty source type as Standard.
+func sourceType(p convert.Profile) string {
+	if p.Source == "" {
+		return string(convert.Standard)
+	}
+	return string(p.Source)
 }
 
 func mapErr(err error) error {

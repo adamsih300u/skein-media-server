@@ -57,8 +57,7 @@ func mainVideo(streams media.Streams) (media.Stream, bool) {
 // checkScorable refuses a source VMAF cannot judge. Its models are trained
 // on standard-range video, so an HDR score would mislead.
 func checkScorable(v media.Stream) error {
-	switch v.ColorTrans {
-	case "smpte2084", "arib-std-b67":
+	if v.HDR() {
 		return errors.New("VMAF scores are not valid for HDR video: use a CRF profile for this title")
 	}
 	return nil
@@ -77,16 +76,20 @@ func SampleArgs(in, out string, s Sample, video media.Stream) []string {
 // most 1080p wide and brought to one pixel format, because the VMAF model is
 // trained at that size and the filter needs matching frames. When the profile
 // caps the height (maxH), the reference is scaled to the cap first, so the
-// score measures the encode and not the resize.
-func ScoreArgs(encoded, reference string, depth, threads, maxH int) []string {
+// score measures the encode and not the resize. An interlaced reference is
+// deinterlaced as the encode was (ADR 0088).
+func ScoreArgs(encoded, reference string, v media.Stream, threads, maxH int) []string {
 	pf := "yuv420p"
-	if depth > 8 {
+	if v.Depth() > 8 {
 		pf = "yuv420p10le"
 	}
 	side := fmt.Sprintf("scale='min(1920,iw)':-2:flags=bicubic,format=%s,setpts=PTS-STARTPTS", pf)
 	ref := side
 	if maxH > 0 {
-		ref = ScaleFilter(maxH) + "," + side
+		ref = ScaleFilter(maxH) + "," + ref
+	}
+	if v.Interlaced() {
+		ref = deinterlace + "," + ref
 	}
 	graph := fmt.Sprintf("[0:v]%s[d];[1:v]%s[r];[d][r]libvmaf=n_threads=%d", side, ref, threads)
 	return []string{"-hide_banner", "-nostdin", "-i", encoded, "-i", reference, "-lavfi", graph, "-f", "null", "-"}

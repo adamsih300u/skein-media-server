@@ -62,8 +62,14 @@ type ffStream struct {
 	PixFmt        string            `json:"pix_fmt"`
 	BitsPerSample string            `json:"bits_per_raw_sample"`
 	ColorTransfer string            `json:"color_transfer"`
+	FieldOrder    string            `json:"field_order"`
+	SideData      []ffSideData      `json:"side_data_list"`
 	Tags          map[string]string `json:"tags"`
 	Disposition   map[string]int    `json:"disposition"`
+}
+
+type ffSideData struct {
+	Type string `json:"side_data_type"`
 }
 
 type ffOutput struct {
@@ -114,6 +120,7 @@ func mapOutput(ff ffOutput) Result {
 			Width: s.Width, Height: s.Height, FrameRate: ratio(s.AvgFrameRate),
 			BitRate: atoi64(s.BitRate), Channels: s.Channels, SampleRate: int(atoi64(s.SampleRate)),
 			PixFmt: s.PixFmt, BitDepth: int(atoi64(s.BitsPerSample)), ColorTrans: s.ColorTransfer,
+			FieldOrder: s.FieldOrder, DolbyVision: s.dolbyVision(),
 		}
 		r.Streams = append(r.Streams, st)
 		if t == media.Video && r.Width == nil {
@@ -153,4 +160,14 @@ func ratio(s string) float64 {
 func atoi64(s string) int64 {
 	n, _ := strconv.ParseInt(s, 10, 64)
 	return n
+}
+
+// dolbyVision is true when the stream carries a Dolby Vision configuration.
+func (s ffStream) dolbyVision() bool {
+	for _, d := range s.SideData {
+		if d.Type == "DOVI configuration record" {
+			return true
+		}
+	}
+	return false
 }

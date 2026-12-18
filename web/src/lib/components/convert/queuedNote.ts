@@ -3,6 +3,6 @@ export function queuedNote({ queued, skipped }: { queued: number; skipped: numbe
   const added =
     queued === 0 ? "Nothing new to queue" : queued === 1 ? "Added 1 file to the conversion queue" : `Added ${queued} files to the conversion queue`;
   if (skipped === 0) return queued === 0 ? "Already in the conversion queue" : added;
-  const left = skipped === 1 ? "1 file has a source codec the profile skips" : `${skipped} files have a source codec the profile skips`;
+  const left = skipped === 1 ? "The profile skips 1 file for its codec or HDR" : `The profile skips ${skipped} files for their codec or HDR`;
   return `${added}. ${left}`;
 }

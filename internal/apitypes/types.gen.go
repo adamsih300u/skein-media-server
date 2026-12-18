@@ -421,6 +421,27 @@ func (e ConvertProfileOutput) Valid() bool {
 	}
 }
 
+// Defines values for ConvertProfileSource.
+const (
+	ConvertProfileSourceAnimation ConvertProfileSource = "animation"
+	ConvertProfileSourceGrain     ConvertProfileSource = "grain"
+	ConvertProfileSourceStandard  ConvertProfileSource = "standard"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileSource enum.
+func (e ConvertProfileSource) Valid() bool {
+	switch e {
+	case ConvertProfileSourceAnimation:
+		return true
+	case ConvertProfileSourceGrain:
+		return true
+	case ConvertProfileSourceStandard:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConvertProfileSourceCodecs.
 const (
 	ConvertProfileSourceCodecsAv1        ConvertProfileSourceCodecs = "av1"
@@ -532,6 +553,27 @@ func (e ConvertProfileInputOutput) Valid() bool {
 	case ConvertProfileInputOutputBoth:
 		return true
 	case ConvertProfileInputOutputReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConvertProfileInputSource.
+const (
+	ConvertProfileInputSourceAnimation ConvertProfileInputSource = "animation"
+	ConvertProfileInputSourceGrain     ConvertProfileInputSource = "grain"
+	ConvertProfileInputSourceStandard  ConvertProfileInputSource = "standard"
+)
+
+// Valid indicates whether the value is a known member of the ConvertProfileInputSource enum.
+func (e ConvertProfileInputSource) Valid() bool {
+	switch e {
+	case ConvertProfileInputSourceAnimation:
+		return true
+	case ConvertProfileInputSourceGrain:
+		return true
+	case ConvertProfileInputSourceStandard:
 		return true
 	default:
 		return false
@@ -2132,7 +2174,10 @@ type ConvertProfile struct {
 	// Codec Required when mode encodes
 	Codec *ConvertProfileCodec `json:"codec,omitempty"`
 	Crf   *int                 `json:"crf,omitempty"`
-	Id    openapi_types.UUID   `json:"id"`
+
+	// Hdr Converts HDR files in software and keeps their colour data. Needs CRF and H.265 or AV1. Off skips HDR files. Dolby Vision files are always skipped.
+	Hdr *bool              `json:"hdr,omitempty"`
+	Id  openapi_types.UUID `json:"id"`
 
 	// Languages Audio and subtitle languages to keep. Empty keeps every stream.
 	Languages *[]string `json:"languages,omitempty"`
@@ -2151,6 +2196,9 @@ type ConvertProfile struct {
 	// Schedule When the profile may start work. Empty means always. A running job finishes after its window closes.
 	Schedule     *[]ConvertWindow `json:"schedule,omitempty"`
 	SoftwareOnly *bool            `json:"softwareOnly,omitempty"`
+
+	// Source Tunes the encoder. grain encodes in software and keeps the grain (H.264, H.265) or redraws it (AV1, CRF only). animation tunes H.264 and H.265 for flat colour. Needs an encoding method.
+	Source *ConvertProfileSource `json:"source,omitempty"`
 
 	// SourceCodecs Convert only files whose video codec is listed. Empty converts any codec.
 	SourceCodecs *[]ConvertProfileSourceCodecs `json:"sourceCodecs,omitempty"`
@@ -2174,6 +2222,9 @@ type ConvertProfileMode string
 // ConvertProfileOutput defines model for ConvertProfile.Output.
 type ConvertProfileOutput string
 
+// ConvertProfileSource Tunes the encoder. grain encodes in software and keeps the grain (H.264, H.265) or redraws it (AV1, CRF only). animation tunes H.264 and H.265 for flat colour. Needs an encoding method.
+type ConvertProfileSource string
+
 // ConvertProfileSourceCodecs defines model for ConvertProfile.SourceCodecs.
 type ConvertProfileSourceCodecs string
 
@@ -2185,6 +2236,9 @@ type ConvertProfileInput struct {
 	// Codec Required when mode encodes
 	Codec *ConvertProfileInputCodec `json:"codec,omitempty"`
 	Crf   *int                      `json:"crf,omitempty"`
+
+	// Hdr Converts HDR files in software and keeps their colour data. Needs CRF and H.265 or AV1. Off skips HDR files. Dolby Vision files are always skipped.
+	Hdr *bool `json:"hdr,omitempty"`
 
 	// Languages Audio and subtitle languages to keep. Empty keeps every stream.
 	Languages *[]string `json:"languages,omitempty"`
@@ -2204,6 +2258,9 @@ type ConvertProfileInput struct {
 	Schedule     *[]ConvertWindow `json:"schedule,omitempty"`
 	SoftwareOnly *bool            `json:"softwareOnly,omitempty"`
 
+	// Source Tunes the encoder. grain encodes in software and keeps the grain (H.264, H.265) or redraws it (AV1, CRF only). animation tunes H.264 and H.265 for flat colour. Needs an encoding method.
+	Source *ConvertProfileInputSource `json:"source,omitempty"`
+
 	// SourceCodecs Convert only files whose video codec is listed. Empty converts any codec.
 	SourceCodecs *[]ConvertProfileInputSourceCodecs `json:"sourceCodecs,omitempty"`
 
@@ -2222,6 +2279,9 @@ type ConvertProfileInputMode string
 
 // ConvertProfileInputOutput defines model for ConvertProfileInput.Output.
 type ConvertProfileInputOutput string
+
+// ConvertProfileInputSource Tunes the encoder. grain encodes in software and keeps the grain (H.264, H.265) or redraws it (AV1, CRF only). animation tunes H.264 and H.265 for flat colour. Needs an encoding method.
+type ConvertProfileInputSource string
 
 // ConvertProfileInputSourceCodecs defines model for ConvertProfileInput.SourceCodecs.
 type ConvertProfileInputSourceCodecs string

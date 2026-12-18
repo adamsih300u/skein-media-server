@@ -62,8 +62,8 @@ func SoftwareEncoder(c Codec) Encoder { return encoders[software[c]] }
 func Choose(p Profile, v media.Stream, ready []string) (enc Encoder, reason string) {
 	sw := SoftwareEncoder(p.Codec)
 	names := hardware[p.Codec]
-	if p.SoftwareOnly {
-		return sw, "the profile is software only"
+	if why := p.software(v); why != "" {
+		return sw, why
 	}
 	if len(names) == 0 {
 		return sw, "no hardware encoder is supported for " + string(p.Codec)
@@ -102,6 +102,9 @@ func (e Encoder) pixFmt(depth int) string {
 func (e Encoder) videoFlags(n int, s media.Stream, maxH int) []string {
 	i := strconv.Itoa(n)
 	var chain []string
+	if s.Interlaced() {
+		chain = append(chain, deinterlace)
+	}
 	if maxH > 0 {
 		chain = append(chain, ScaleFilter(maxH))
 	}

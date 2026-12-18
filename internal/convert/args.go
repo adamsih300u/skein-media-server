@@ -48,6 +48,7 @@ func Args(p Profile, in, out string, streams media.Streams, enc Encoder, q int) 
 	if p.Encodes() {
 		a = append(a, enc.Flag, strconv.Itoa(q))
 		a = append(a, enc.Extra...)
+		a = append(a, p.tune(enc)...)
 	}
 	return append(a, "-f", "matroska", out)
 }

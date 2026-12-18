@@ -173,9 +173,9 @@ func (q *Queries) CountConvertJobs(ctx context.Context) ([]CountConvertJobsRow, 
 }
 
 const createConvertProfile = `-- name: CreateConvertProfile :one
-INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs, max_height, min_saving_percent, audio, schedule)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio, schedule, min_saving_percent
+INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs, max_height, min_saving_percent, audio, schedule, source, hdr)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio, schedule, min_saving_percent, source, hdr
 `
 
 type CreateConvertProfileParams struct {
@@ -192,6 +192,8 @@ type CreateConvertProfileParams struct {
 	MinSavingPercent int32
 	Audio            []byte
 	Schedule         []byte
+	Source           string
+	Hdr              bool
 }
 
 func (q *Queries) CreateConvertProfile(ctx context.Context, arg CreateConvertProfileParams) (ConvertProfile, error) {
@@ -209,6 +211,8 @@ func (q *Queries) CreateConvertProfile(ctx context.Context, arg CreateConvertPro
 		arg.MinSavingPercent,
 		arg.Audio,
 		arg.Schedule,
+		arg.Source,
+		arg.Hdr,
 	)
 	var i ConvertProfile
 	err := row.Scan(
@@ -227,6 +231,8 @@ func (q *Queries) CreateConvertProfile(ctx context.Context, arg CreateConvertPro
 		&i.Audio,
 		&i.Schedule,
 		&i.MinSavingPercent,
+		&i.Source,
+		&i.Hdr,
 	)
 	return i, err
 }
@@ -306,7 +312,7 @@ func (q *Queries) GetConvertPaused(ctx context.Context) (bool, error) {
 }
 
 const getConvertProfile = `-- name: GetConvertProfile :one
-SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio, schedule, min_saving_percent FROM convert_profiles WHERE id = $1
+SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio, schedule, min_saving_percent, source, hdr FROM convert_profiles WHERE id = $1
 `
 
 func (q *Queries) GetConvertProfile(ctx context.Context, id uuid.UUID) (ConvertProfile, error) {
@@ -328,6 +334,8 @@ func (q *Queries) GetConvertProfile(ctx context.Context, id uuid.UUID) (ConvertP
 		&i.Audio,
 		&i.Schedule,
 		&i.MinSavingPercent,
+		&i.Source,
+		&i.Hdr,
 	)
 	return i, err
 }
@@ -364,7 +372,7 @@ func (q *Queries) ListConvertEvents(ctx context.Context, jobID uuid.UUID) ([]Lis
 
 const listConvertProfiles = `-- name: ListConvertProfiles :many
 
-SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio, schedule, min_saving_percent FROM convert_profiles ORDER BY name
+SELECT id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio, schedule, min_saving_percent, source, hdr FROM convert_profiles ORDER BY name
 `
 
 // Conversion profiles and queue (ADR 0074). Run as the owning role.
@@ -393,6 +401,8 @@ func (q *Queries) ListConvertProfiles(ctx context.Context) ([]ConvertProfile, er
 			&i.Audio,
 			&i.Schedule,
 			&i.MinSavingPercent,
+			&i.Source,
+			&i.Hdr,
 		); err != nil {
 			return nil, err
 		}
@@ -411,6 +421,7 @@ JOIN convert_profiles p ON p.id = a.profile_id
 JOIN items i ON i.series_id = a.series_id AND i.kind = 'episode' AND i.path IS NOT NULL
 WHERE i.date_added > a.since
   AND (cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs))
+  AND (p.hdr OR p.mode = 'copy' OR NOT convert_video_hdr(i.streams))
   AND NOT EXISTS (SELECT 1 FROM convert_jobs j WHERE j.item_id = i.id)
 ORDER BY i.date_added
 ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING
@@ -429,7 +440,8 @@ func (q *Queries) QueueConvertAuto(ctx context.Context) (int64, error) {
 const queueConvertItems = `-- name: QueueConvertItems :one
 WITH eligible AS (
     SELECT i.id, i.parent_index_number, i.index_number, i.air_date, i.sort_name,
-           (cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs)) AS wanted
+           ((cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs))
+            AND (p.hdr OR p.mode = 'copy' OR NOT convert_video_hdr(i.streams))) AS wanted
     FROM items i, convert_profiles p
     WHERE p.id = $1 AND i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
       AND (i.id = ANY($2::uuid[]) OR i.parent_id = ANY($2::uuid[]) OR i.series_id = ANY($2::uuid[]))
@@ -457,7 +469,8 @@ type QueueConvertItemsRow struct {
 // Every movie and episode under the given titles (a movie, a season, a show)
 // that has a file and no open job. A title already queued keeps its place. A
 // file whose video codec is not in the profile's source list is skipped and
-// counted (ADR 0081).
+// counted (ADR 0081), and so is an HDR file on a profile without Convert HDR
+// (ADR 0088).
 func (q *Queries) QueueConvertItems(ctx context.Context, arg QueueConvertItemsParams) (QueueConvertItemsRow, error) {
 	row := q.db.QueryRow(ctx, queueConvertItems, arg.ProfileID, arg.Ids)
 	var i QueueConvertItemsRow
@@ -586,8 +599,9 @@ func (q *Queries) SetConvertStatus(ctx context.Context, arg SetConvertStatusPara
 const updateConvertProfile = `-- name: UpdateConvertProfile :one
 UPDATE convert_profiles SET name = $1, mode = $2, codec = $3, crf = $4, vmaf = $5,
     languages = $6, output = $7, software_only = $8, source_codecs = $9,
-    max_height = $10, min_saving_percent = $11, audio = $12, schedule = $13
-WHERE id = $14 RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio, schedule, min_saving_percent
+    max_height = $10, min_saving_percent = $11, audio = $12, schedule = $13,
+    source = $14, hdr = $15
+WHERE id = $16 RETURNING id, name, mode, codec, crf, vmaf, languages, output, software_only, created_at, source_codecs, max_height, audio, schedule, min_saving_percent, source, hdr
 `
 
 type UpdateConvertProfileParams struct {
@@ -604,6 +618,8 @@ type UpdateConvertProfileParams struct {
 	MinSavingPercent int32
 	Audio            []byte
 	Schedule         []byte
+	Source           string
+	Hdr              bool
 	ID               uuid.UUID
 }
 
@@ -622,6 +638,8 @@ func (q *Queries) UpdateConvertProfile(ctx context.Context, arg UpdateConvertPro
 		arg.MinSavingPercent,
 		arg.Audio,
 		arg.Schedule,
+		arg.Source,
+		arg.Hdr,
 		arg.ID,
 	)
 	var i ConvertProfile
@@ -641,6 +659,8 @@ func (q *Queries) UpdateConvertProfile(ctx context.Context, arg UpdateConvertPro
 		&i.Audio,
 		&i.Schedule,
 		&i.MinSavingPercent,
+		&i.Source,
+		&i.Hdr,
 	)
 	return i, err
 }

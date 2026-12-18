@@ -61,6 +61,12 @@ type Profile struct {
 	Schedule []Window `json:"schedule,omitempty"`
 	// Audio says how audio tracks are encoded and which are dropped.
 	Audio Audio `json:"audio"`
+	// Source tunes the encoder for film grain or animation. Empty is
+	// Standard (ADR 0088).
+	Source SourceType `json:"source,omitempty"`
+	// HDR lets the profile convert HDR files, in software and keeping their
+	// colour data. Without it they are skipped (ADR 0088).
+	HDR bool `json:"hdr,omitempty"`
 }
 
 // Validate reports the first problem with p, worded for the admin.
@@ -78,6 +84,9 @@ func (p Profile) Validate() error {
 		return err
 	}
 	if err := p.validHeight(); err != nil {
+		return err
+	}
+	if err := p.validSource(); err != nil {
 		return err
 	}
 	if p.MinSavingPercent < 0 || p.MinSavingPercent > 90 {

@@ -31,6 +31,10 @@ type Stream struct {
 	PixFmt     string     `json:"pixFmt,omitempty"`
 	BitDepth   int        `json:"bitDepth,omitempty"`
 	ColorTrans string     `json:"colorTransfer,omitempty"`
+	// FieldOrder is ffprobe's field_order: "progressive", or tt, bb, tb or bt
+	// for interlaced video.
+	FieldOrder  string `json:"fieldOrder,omitempty"`
+	DolbyVision bool   `json:"dolbyVision,omitempty"`
 }
 
 // Depth is the video bit depth: the probed value, else read from the pixel

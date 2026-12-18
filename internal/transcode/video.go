@@ -10,9 +10,6 @@ import (
 // MaxHeight caps encoded video; copied video keeps its own size.
 const MaxHeight = 1080
 
-// HDR transfer functions that need tone-mapping when encoding to 8-bit SDR.
-var hdrTransfers = map[string]bool{"smpte2084": true, "arib-std-b67": true}
-
 // tonemap is the zscale/tonemap chain from HDR to BT.709 SDR.
 const tonemap = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709," +
 	"tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p"
@@ -50,7 +47,7 @@ func videoArgs(j Job) ([]string, error) {
 // tone-maps HDR sources.
 func videoFilter(j Job) string {
 	scale := fmt.Sprintf("scale=-2:'min(ih,%d)'", height(videoBudget(j)))
-	if hdrTransfers[j.Video.ColorTrans] {
+	if j.Video.HDR() {
 		return tonemap + "," + scale
 	}
 	return scale

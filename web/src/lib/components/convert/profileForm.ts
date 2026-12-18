@@ -82,7 +82,18 @@ export const emptyProfile = (): ConvertProfileInput => ({
   minSavingPercent: 0,
   audio: emptyAudio(),
   schedule: [],
+  source: "standard",
+  hdr: false,
 });
+
+export type SourceType = NonNullable<ConvertProfileInput["source"]>;
+
+/** Source types the form offers (ADR 0088). Mirrors `convert.SourceType`. */
+export const sourceTypeLabels: Record<SourceType, string> = {
+  standard: "Standard",
+  grain: "Film grain",
+  animation: "Animation",
+};
 
 export const modeLabels: Record<ConvertProfileInput["mode"], string> = {
   copy: "Copy streams into MKV",
@@ -111,6 +122,8 @@ export function describeProfile(p: ConvertProfileInput): string {
   const size = p.maxHeight ? ` at most ${p.maxHeight}p` : "";
   const audio = p.audio?.mode === "encode" ? ` · audio ${audioCodecLabels[p.audio.codec ?? "aac"]}${p.audio.keepOriginal ? " + original" : ""}` : "";
   const saving = p.minSavingPercent ? ` · at least ${p.minSavingPercent}% smaller` : "";
+  const kind = p.mode !== "copy" && p.source && p.source !== "standard" ? ` · ${sourceTypeLabels[p.source].toLowerCase()}` : "";
+  const hdr = p.mode !== "copy" && p.hdr ? " · converts HDR" : "";
   const when = p.schedule?.length ? ` · ${p.schedule.length === 1 ? "1 window" : `${p.schedule.length} windows`}` : "";
-  return `${how}${size} ${from} · ${langs}${audio}${saving}${when} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
+  return `${how}${size}${kind}${hdr} ${from} · ${langs}${audio}${saving}${when} · ${p.output === "replace" ? "replace original" : "keep both files"}`;
 }

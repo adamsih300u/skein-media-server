@@ -7,14 +7,15 @@ SELECT * FROM convert_profiles ORDER BY name;
 SELECT * FROM convert_profiles WHERE id = $1;
 
 -- name: CreateConvertProfile :one
-INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs, max_height, min_saving_percent, audio, schedule)
-VALUES (@name, @mode, @codec, @crf, @vmaf, @languages, @output, @software_only, @source_codecs, @max_height, @min_saving_percent, @audio, @schedule)
+INSERT INTO convert_profiles (name, mode, codec, crf, vmaf, languages, output, software_only, source_codecs, max_height, min_saving_percent, audio, schedule, source, hdr)
+VALUES (@name, @mode, @codec, @crf, @vmaf, @languages, @output, @software_only, @source_codecs, @max_height, @min_saving_percent, @audio, @schedule, @source, @hdr)
 RETURNING *;
 
 -- name: UpdateConvertProfile :one
 UPDATE convert_profiles SET name = @name, mode = @mode, codec = @codec, crf = @crf, vmaf = @vmaf,
     languages = @languages, output = @output, software_only = @software_only, source_codecs = @source_codecs,
-    max_height = @max_height, min_saving_percent = @min_saving_percent, audio = @audio, schedule = @schedule
+    max_height = @max_height, min_saving_percent = @min_saving_percent, audio = @audio, schedule = @schedule,
+    source = @source, hdr = @hdr
 WHERE id = @id RETURNING *;
 
 -- name: DeleteConvertProfile :execrows
@@ -24,10 +25,12 @@ DELETE FROM convert_profiles WHERE id = $1;
 -- Every movie and episode under the given titles (a movie, a season, a show)
 -- that has a file and no open job. A title already queued keeps its place. A
 -- file whose video codec is not in the profile's source list is skipped and
--- counted (ADR 0081).
+-- counted (ADR 0081), and so is an HDR file on a profile without Convert HDR
+-- (ADR 0088).
 WITH eligible AS (
     SELECT i.id, i.parent_index_number, i.index_number, i.air_date, i.sort_name,
-           (cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs)) AS wanted
+           ((cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs))
+            AND (p.hdr OR p.mode = 'copy' OR NOT convert_video_hdr(i.streams))) AS wanted
     FROM items i, convert_profiles p
     WHERE p.id = @profile_id AND i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
       AND (i.id = ANY(@ids::uuid[]) OR i.parent_id = ANY(@ids::uuid[]) OR i.series_id = ANY(@ids::uuid[]))
@@ -138,6 +141,7 @@ JOIN convert_profiles p ON p.id = a.profile_id
 JOIN items i ON i.series_id = a.series_id AND i.kind = 'episode' AND i.path IS NOT NULL
 WHERE i.date_added > a.since
   AND (cardinality(p.source_codecs) = 0 OR convert_video_codec(i.streams) = ANY(p.source_codecs))
+  AND (p.hdr OR p.mode = 'copy' OR NOT convert_video_hdr(i.streams))
   AND NOT EXISTS (SELECT 1 FROM convert_jobs j WHERE j.item_id = i.id)
 ORDER BY i.date_added
 ON CONFLICT (item_id) WHERE state IN ('queued', 'running') DO NOTHING;

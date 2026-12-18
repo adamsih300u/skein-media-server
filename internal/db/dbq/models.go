@@ -148,6 +148,8 @@ type ConvertProfile struct {
 	Audio            []byte
 	Schedule         []byte
 	MinSavingPercent int32
+	Source           string
+	Hdr              bool
 }
 
 type ConvertState struct {
