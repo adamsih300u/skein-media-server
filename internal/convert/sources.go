@@ -1,6 +1,11 @@
 package convert
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+
+	"github.com/adamsih300u/skein/internal/media"
+)
 
 // SourceCodecs lists the ffprobe video codec names a profile can convert from,
 // best first. The OpenAPI enum and the web labels follow this list.
@@ -23,6 +28,16 @@ func DefaultSources(target Codec) []string {
 		}
 	}
 	return out
+}
+
+// Skipped says why the profile's source list leaves out a file, or "" when
+// the list allows it. The queue applies the same rule (ADR 0081); this check
+// catches a file that Sonarr or Radarr replaced after it was queued.
+func Skipped(p Profile, v media.Stream) string {
+	if len(p.SourceCodecs) == 0 || slices.Contains(p.SourceCodecs, v.Codec) {
+		return ""
+	}
+	return fmt.Sprintf("the file is now %s, which the profile does not convert", v.Codec)
 }
 
 func ffprobeName(c Codec) string {

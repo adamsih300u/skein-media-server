@@ -54,6 +54,11 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 		return rep, nil
 	}
 	if v, ok := mainVideo(src.Streams); ok {
+		if why := Skipped(req.Profile, v); why != "" {
+			req.say(Status{Note: "Nothing to do: " + why + "."})
+			rep.Matched, rep.Skipped = true, why
+			return rep, nil
+		}
 		if err := CheckSource(req.Profile, v); err != nil {
 			return Reply{}, err
 		}
@@ -92,6 +97,9 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 		return Reply{}, err
 	}
 	if err := CheckSaving(req.Profile, st.Size(), tmp); err != nil {
+		return Reply{}, err
+	}
+	if err := unchanged(req.Path, st); err != nil {
 		return Reply{}, err
 	}
 	req.say(Status{Stage: Placing, Note: "Check passed. Putting the result in place."})

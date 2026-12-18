@@ -74,6 +74,9 @@ func (w *Worker) run(parent context.Context, job dbq.ClaimConvertJobRow) bool {
 		slog.Error("convert: failed", "item", job.ItemID, "err", err)
 		w.log(parent, job, "Failed: "+err.Error())
 		w.finish(parent, job, "failed", err.Error(), rep)
+	case rep.Matched && rep.Skipped != "":
+		w.log(parent, job, "Done: "+rep.Skipped+". Nothing was written.")
+		w.finish(parent, job, "matched", "", rep)
 	case rep.Matched:
 		w.log(parent, job, "Done: the file already matches the profile.")
 		w.finish(parent, job, "matched", "", rep)

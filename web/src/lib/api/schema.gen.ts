@@ -2516,7 +2516,7 @@ export interface paths {
         put?: never;
         /**
          * Queue titles for conversion under a profile (admin)
-         * @description A movie, a season or a show queues every movie or episode under it. A title with an open job keeps its place. Files that already match the profile are marked matched when a worker probes them.
+         * @description A movie, a season or a show queues every movie or episode under it. A title with an open job keeps its place. Files that already match the profile are marked matched when a worker probes them. So is a file replaced after queuing by one whose codec the source list leaves out.
          */
         post: operations["queueConversion"];
         /** Remove finished, failed and matched jobs from the list (admin) */

@@ -2798,7 +2798,8 @@ paths:
       description: >
         A movie, a season or a show queues every movie or episode under it.
         A title with an open job keeps its place. Files that already match the
-        profile are marked matched when a worker probes them.
+        profile are marked matched when a worker probes them. So is a file
+        replaced after queuing by one whose codec the source list leaves out.
       requestBody:
         required: true
         content:

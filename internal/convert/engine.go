@@ -62,6 +62,7 @@ func (r Request) say(s Status) {
 type Reply struct {
 	Node       string        `json:"node"`
 	Matched    bool          `json:"matched,omitempty"` // the file already fits the profile; nothing was written
+	Skipped    string        `json:"skipped,omitempty"` // with Matched: why the source list leaves the file out
 	Path       string        `json:"path,omitempty"`    // the file that holds the result
 	SourceSize int64         `json:"sourceSize"`
 	ResultSize int64         `json:"resultSize,omitempty"`
