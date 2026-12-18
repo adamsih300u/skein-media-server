@@ -3587,6 +3587,8 @@ export interface components {
             scanIntervalMinutes: number;
             /** @description Videos libraries: show a Recently added row on Home */
             homeRow: boolean;
+            /** @description Cut scrub preview sheets for movies and episodes. Off drops waiting jobs and cuts no new sheets; sheets already cut stay. */
+            trickplay: boolean;
         };
         /**
          * @description Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
@@ -3597,6 +3599,7 @@ export interface components {
             preferLocalArt?: boolean;
             fetchMissingArt?: boolean;
             homeRow?: boolean;
+            trickplay?: boolean;
             imageStore?: components["schemas"]["ImageStore"];
             providers?: components["schemas"]["ArtProvider"][];
             language?: string;

@@ -39,6 +39,8 @@ type LibraryOptions struct {
 	ScanIntervalMinutes int `json:"scan_interval_minutes"`
 	// HomeRow gives a videos library its own Recently added row on Home.
 	HomeRow bool `json:"home_row"`
+	// Trickplay cuts scrub preview sheets for the library's movies and episodes.
+	Trickplay bool `json:"trickplay"`
 }
 
 // ResolveMetadata picks what to show from an item's .nfo and fetched layers.
@@ -55,7 +57,7 @@ func DefaultLibraryOptions() LibraryOptions {
 	return LibraryOptions{
 		PreferLocalArt: true, FetchMissingArt: true, ImageStore: StoreCentral,
 		Providers: []ImageSource{SourceTMDB, SourceFanart}, Language: "en", ReadNFO: true,
-		MetadataSource: MetaNFOFirst, ScanIntervalMinutes: DefaultScanMinutes,
+		MetadataSource: MetaNFOFirst, ScanIntervalMinutes: DefaultScanMinutes, Trickplay: true,
 	}
 }
 
@@ -109,6 +111,7 @@ type OptionsPatch struct {
 	MetadataSource      *MetadataSource `json:"metadataSource"`
 	ScanIntervalMinutes *int            `json:"scanIntervalMinutes"`
 	HomeRow             *bool           `json:"homeRow"`
+	Trickplay           *bool           `json:"trickplay"`
 }
 
 // DecodeOptionsPatch parses a patch body, rejecting unknown keys.
@@ -132,6 +135,7 @@ func (p OptionsPatch) Apply(o LibraryOptions) LibraryOptions {
 	set(&o.MetadataSource, p.MetadataSource)
 	set(&o.ScanIntervalMinutes, p.ScanIntervalMinutes)
 	set(&o.HomeRow, p.HomeRow)
+	set(&o.Trickplay, p.Trickplay)
 	if p.Providers != nil {
 		o.Providers = slices.Clone(*p.Providers)
 	}

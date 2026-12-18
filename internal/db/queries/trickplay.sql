@@ -2,24 +2,32 @@
 -- about a title the caller could already open.
 
 -- name: QueueTrickplayJobs :execrows
--- Every movie and episode that has a file and no job yet.
+-- Every movie and episode that has a file and no job yet, in libraries with
+-- trickplay on. A library without the key has it on.
 INSERT INTO trickplay_jobs (item_id)
-SELECT i.id FROM items i
+SELECT i.id FROM items i JOIN libraries l ON l.id = i.library_id
 WHERE i.kind IN ('movie', 'episode') AND i.path IS NOT NULL
+  AND coalesce((l.options->>'trickplay')::boolean, true)
   AND NOT EXISTS (SELECT 1 FROM trickplay_jobs j WHERE j.item_id = i.id)
 ORDER BY i.parent_index_number, i.index_number, i.sort_name
 ON CONFLICT (item_id) DO NOTHING;
+
+-- name: DropTrickplayJobsOff :execrows
+-- Waiting and failed jobs in libraries with trickplay off. Finished sheets stay.
+DELETE FROM trickplay_jobs j USING items i, libraries l
+WHERE i.id = j.item_id AND l.id = i.library_id AND j.state IN ('queued', 'failed')
+  AND NOT coalesce((l.options->>'trickplay')::boolean, true);
 
 -- name: ClaimTrickplayJob :one
 -- A job whose machine stopped is taken again, a replaced file is cut again,
 -- and a failure gets another try after an hour.
 UPDATE trickplay_jobs j SET state = 'running', attempt = j.attempt + 1, node = '', error = '', heartbeat_at = now()
 WHERE j.item_id = (
-    SELECT q.item_id FROM trickplay_jobs q JOIN items i ON i.id = q.item_id
-    WHERE q.state = 'queued'
+    SELECT q.item_id FROM trickplay_jobs q JOIN items i ON i.id = q.item_id JOIN libraries l ON l.id = i.library_id
+    WHERE coalesce((l.options->>'trickplay')::boolean, true) AND (q.state = 'queued'
        OR (q.state = 'running' AND q.heartbeat_at < now() - interval '20 minutes')
        OR (q.state = 'done' AND q.source_size IS DISTINCT FROM coalesce(i.size_bytes, 0))
-       OR (q.state = 'failed' AND q.finished_at < now() - interval '1 hour')
+       OR (q.state = 'failed' AND q.finished_at < now() - interval '1 hour'))
     ORDER BY (q.state = 'done'), (q.state = 'failed'), q.position FOR UPDATE OF q SKIP LOCKED LIMIT 1
 )
 RETURNING j.item_id, j.attempt;

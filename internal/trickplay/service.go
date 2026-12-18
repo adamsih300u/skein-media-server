@@ -37,8 +37,14 @@ func New(pool *pgxpool.Pool, store *derived.Store, engine markers.Engine) *Servi
 	return &Service{q: dbq.New(pool), store: store, Engine: engine}
 }
 
-// Queue adds a job for every movie and episode that has none.
-func (s *Service) Queue(ctx context.Context) (int64, error) { return s.q.QueueTrickplayJobs(ctx) }
+// Queue drops waiting jobs in libraries with trickplay off, then adds a job
+// for every movie and episode that has none in libraries with it on.
+func (s *Service) Queue(ctx context.Context) (int64, error) {
+	if _, err := s.q.DropTrickplayJobsOff(ctx); err != nil {
+		return 0, err
+	}
+	return s.q.QueueTrickplayJobs(ctx)
+}
 
 // Info is the layout of a title's sheets.
 type Info struct {

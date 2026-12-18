@@ -79,6 +79,7 @@
         metadataSource: o.metadataSource,
         scanIntervalMinutes: o.scanIntervalMinutes,
         homeRow: o.homeRow,
+        trickplay: o.trickplay,
       });
     });
   }
@@ -88,6 +89,9 @@
   <form class="options" onsubmit={save}>
     {#if kind === "videos"}
       <label class="check"><input type="checkbox" bind:checked={opts.homeRow} /> Show a Recently added row on Home</label>
+    {/if}
+    {#if kind === "movies" || kind === "shows" || kind === "videos"}
+      <label class="check"><input type="checkbox" bind:checked={opts.trickplay} /> Make scrub previews (trickplay)</label>
     {/if}
     <label>
       Timed scan

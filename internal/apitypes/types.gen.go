@@ -2819,6 +2819,9 @@ type LibraryOptions struct {
 
 	// ScanIntervalMinutes Minutes between timed scans, 15 to 10080; 0 turns them off
 	ScanIntervalMinutes int `json:"scanIntervalMinutes"`
+
+	// Trickplay Cut scrub preview sheets for movies and episodes. Off drops waiting jobs and cuts no new sheets; sheets already cut stay.
+	Trickplay bool `json:"trickplay"`
 }
 
 // LibraryOptionsPatch defines model for LibraryOptionsPatch.
@@ -2834,6 +2837,7 @@ type LibraryOptionsPatch struct {
 	Providers           *[]ArtProvider  `json:"providers,omitempty"`
 	ReadNfo             *bool           `json:"readNfo,omitempty"`
 	ScanIntervalMinutes *int            `json:"scanIntervalMinutes,omitempty"`
+	Trickplay           *bool           `json:"trickplay,omitempty"`
 }
 
 // LiveChannel defines model for LiveChannel.

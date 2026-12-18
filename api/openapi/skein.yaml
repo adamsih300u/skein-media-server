@@ -3863,7 +3863,7 @@ components:
       enum: [central, media]
     LibraryOptions:
       type: object
-      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo, metadataSource, scanIntervalMinutes, homeRow]
+      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo, metadataSource, scanIntervalMinutes, homeRow, trickplay]
       properties:
         preferLocalArt: { type: boolean, description: Sidecar art (poster.jpg...) wins over provider art }
         fetchMissingArt: { type: boolean, description: Fill gaps from online providers }
@@ -3879,6 +3879,11 @@ components:
           type: integer
           description: Minutes between timed scans, 15 to 10080; 0 turns them off
         homeRow: { type: boolean, description: "Videos libraries: show a Recently added row on Home" }
+        trickplay:
+          type: boolean
+          description: >
+            Cut scrub preview sheets for movies and episodes. Off drops waiting
+            jobs and cuts no new sheets; sheets already cut stay.
     MetadataSource:
       type: string
       description: >
@@ -3893,6 +3898,7 @@ components:
         preferLocalArt: { type: boolean }
         fetchMissingArt: { type: boolean }
         homeRow: { type: boolean }
+        trickplay: { type: boolean }
         imageStore: { $ref: "#/components/schemas/ImageStore" }
         providers:
           type: array
