@@ -1,0 +1,54 @@
+# Restores a backup into the k8s server (ADR 0091).
+#
+# Run it while the skein Deployment is scaled to 0. Set ARCHIVE to a name in skein-backups.
+#   kubectl -n media-handling scale deploy/skein --replicas=0
+#   kubectl apply -f deploy/k8s/server/restore.yaml
+#   kubectl -n media-handling logs -f job/skein-restore
+# Delete the Job when it finishes, then scale the server back to 1.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: skein-restore
+  namespace: media-handling
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: restore
+          image: ghcr.io/adamsih300u/skein-media-server:latest
+          imagePullPolicy: Always
+          args: ["restore", "$(ARCHIVE)"]
+          env:
+            - { name: ARCHIVE, value: skein-20261218T160931Z-manual.tar.zst }
+            - { name: SKEIN_CACHE_DIR, value: /derived/cache }
+            - { name: SKEIN_DERIVED_DIR, value: /derived/derived }
+            - { name: SKEIN_BACKUP_DIR, value: /backups }
+            - name: SKEIN_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: skein-db, key: password }
+            - name: SKEIN_DATABASE_URL
+              value: postgres://skein:$(SKEIN_DB_PASSWORD)@skein-postgres:5432/skein?sslmode=disable
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: config, mountPath: /config }
+            - { name: derived, mountPath: /derived }
+            - { name: backups, mountPath: /backups }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: config, persistentVolumeClaim: { claimName: skein-config } }
+        - { name: derived, persistentVolumeClaim: { claimName: skein-derived } }
+        - { name: backups, persistentVolumeClaim: { claimName: skein-backups } }
+        - name: tmp
+          emptyDir: { sizeLimit: 2Gi }

@@ -99,7 +99,8 @@ spec:
           emptyDir: { medium: Memory, sizeLimit: 2Gi }
         - name: tmp
           emptyDir: { sizeLimit: 256Mi }
-        - { name: movies, nfs: { server: 192.168.80.104, path: /storage/Movies } }
-        - { name: tv, nfs: { server: 192.168.80.104, path: /storage/TV } }
-        - { name: music, nfs: { server: 192.168.80.104, path: /storage/Music } }
-        - { name: media, nfs: { server: 192.168.80.104, path: /storage/Media } }
+        # Read-only while Devbox still serves these libraries. Set readOnly: false at cutover.
+        - { name: movies, nfs: { server: 192.168.80.104, path: /storage/Movies, readOnly: true } }
+        - { name: tv, nfs: { server: 192.168.80.104, path: /storage/TV, readOnly: true } }
+        - { name: music, nfs: { server: 192.168.80.104, path: /storage/Music, readOnly: true } }
+        - { name: media, nfs: { server: 192.168.80.104, path: /storage/Media, readOnly: true } }
