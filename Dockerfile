@@ -117,7 +117,7 @@ USER skein
 # (ADR 0050). amd64 workers run it so a title is heard on the node. The Go
 # binary is unchanged: the entrypoint starts the engine beside it. Python
 # comes from the same Debian release, so its libraries match this image.
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS speech-py
+FROM python:3.15-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc AS speech-py
 COPY docker/speech/requirements.txt /tmp/
 RUN pip install --no-cache-dir --target /opt/speech-site -r /tmp/requirements.txt
 
