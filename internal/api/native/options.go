@@ -69,14 +69,14 @@ func optionsBody(o media.LibraryOptions) apitypes.LibraryOptions {
 		PreferLocalArt: o.PreferLocalArt, FetchMissingArt: o.FetchMissingArt,
 		ImageStore: apitypes.ImageStore(o.ImageStore), Providers: ps, Language: o.Language, ReadNfo: o.ReadNFO,
 		MetadataSource: apitypes.MetadataSource(o.MetadataSource), ScanIntervalMinutes: o.ScanIntervalMinutes,
-		HomeRow: o.HomeRow, Trickplay: o.Trickplay,
+		HomeRow: o.HomeRow, Trickplay: o.Trickplay, Markers: o.Markers,
 	}
 }
 
 func optionsPatch(b apitypes.LibraryOptionsPatch) media.OptionsPatch {
 	p := media.OptionsPatch{
 		PreferLocalArt: b.PreferLocalArt, FetchMissingArt: b.FetchMissingArt, Language: b.Language, ReadNFO: b.ReadNfo,
-		ScanIntervalMinutes: b.ScanIntervalMinutes, HomeRow: b.HomeRow, Trickplay: b.Trickplay,
+		ScanIntervalMinutes: b.ScanIntervalMinutes, HomeRow: b.HomeRow, Trickplay: b.Trickplay, Markers: b.Markers,
 	}
 	if b.MetadataSource != nil {
 		ms := media.MetadataSource(*b.MetadataSource)

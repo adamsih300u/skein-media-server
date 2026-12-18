@@ -3863,7 +3863,7 @@ components:
       enum: [central, media]
     LibraryOptions:
       type: object
-      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo, metadataSource, scanIntervalMinutes, homeRow, trickplay]
+      required: [preferLocalArt, fetchMissingArt, imageStore, providers, language, readNfo, metadataSource, scanIntervalMinutes, homeRow, trickplay, markers]
       properties:
         preferLocalArt: { type: boolean, description: Sidecar art (poster.jpg...) wins over provider art }
         fetchMissingArt: { type: boolean, description: Fill gaps from online providers }
@@ -3884,6 +3884,12 @@ components:
           description: >
             Cut scrub preview sheets for movies and episodes. Off drops waiting
             jobs and cuts no new sheets; sheets already cut stay.
+        markers:
+          type: boolean
+          description: >
+            Find intros and credits in movies and episodes, for Skip intro and
+            Next episode. Off drops waiting jobs and analyses no new titles;
+            marks already found stay.
     MetadataSource:
       type: string
       description: >
@@ -3899,6 +3905,7 @@ components:
         fetchMissingArt: { type: boolean }
         homeRow: { type: boolean }
         trickplay: { type: boolean }
+        markers: { type: boolean }
         imageStore: { $ref: "#/components/schemas/ImageStore" }
         providers:
           type: array

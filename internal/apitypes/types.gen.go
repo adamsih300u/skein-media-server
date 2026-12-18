@@ -2805,6 +2805,9 @@ type LibraryOptions struct {
 	// Language ISO 639-1, e.g. en or en-US
 	Language string `json:"language"`
 
+	// Markers Find intros and credits in movies and episodes, for Skip intro and Next episode. Off drops waiting jobs and analyses no new titles; marks already found stay.
+	Markers bool `json:"markers"`
+
 	// MetadataSource Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
 	MetadataSource MetadataSource `json:"metadataSource"`
 
@@ -2830,6 +2833,7 @@ type LibraryOptionsPatch struct {
 	HomeRow         *bool       `json:"homeRow,omitempty"`
 	ImageStore      *ImageStore `json:"imageStore,omitempty"`
 	Language        *string     `json:"language,omitempty"`
+	Markers         *bool       `json:"markers,omitempty"`
 
 	// MetadataSource Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
 	MetadataSource      *MetadataSource `json:"metadataSource,omitempty"`

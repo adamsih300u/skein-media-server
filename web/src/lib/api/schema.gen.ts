@@ -3589,6 +3589,8 @@ export interface components {
             homeRow: boolean;
             /** @description Cut scrub preview sheets for movies and episodes. Off drops waiting jobs and cuts no new sheets; sheets already cut stay. */
             trickplay: boolean;
+            /** @description Find intros and credits in movies and episodes, for Skip intro and Next episode. Off drops waiting jobs and analyses no new titles; marks already found stay. */
+            markers: boolean;
         };
         /**
          * @description Which side describes an item when both an .nfo file and an online provider can. The *_first choices fill gaps from the other side; the *_only choices ignore it.
@@ -3600,6 +3602,7 @@ export interface components {
             fetchMissingArt?: boolean;
             homeRow?: boolean;
             trickplay?: boolean;
+            markers?: boolean;
             imageStore?: components["schemas"]["ImageStore"];
             providers?: components["schemas"]["ArtProvider"][];
             language?: string;

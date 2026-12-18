@@ -80,6 +80,7 @@
         scanIntervalMinutes: o.scanIntervalMinutes,
         homeRow: o.homeRow,
         trickplay: o.trickplay,
+        markers: o.markers,
       });
     });
   }
@@ -92,6 +93,7 @@
     {/if}
     {#if kind === "movies" || kind === "shows" || kind === "videos"}
       <label class="check"><input type="checkbox" bind:checked={opts.trickplay} /> Make scrub previews (trickplay)</label>
+      <label class="check"><input type="checkbox" bind:checked={opts.markers} /> Find intros and credits</label>
     {/if}
     <label>
       Timed scan
