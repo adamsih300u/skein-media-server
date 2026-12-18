@@ -1,0 +1,22 @@
+# Routes skein.pilbeams.net to the cluster server (ADR 0091).
+# Apply it only at cutover, after deleting the Devbox route:
+#   kubectl -n default delete httpproxy skein
+#   kubectl apply -f deploy/k8s/server/proxy.yaml
+# Two HTTPProxies with one FQDN are both invalid.
+apiVersion: projectcontour.io/v1
+kind: HTTPProxy
+metadata:
+  name: skein
+  namespace: media-handling
+spec:
+  virtualhost:
+    fqdn: skein.pilbeams.net
+    tls:
+      secretName: tls/pilbeams
+  routes:
+    - enableWebsockets: true
+      services:
+        - { name: skein, port: 8096 }
+      timeoutPolicy:
+        idle: infinity
+        response: infinity

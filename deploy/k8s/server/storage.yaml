@@ -1,0 +1,35 @@
+# Volumes for the Skein server (ADR 0091).
+# Config holds keys and metadata; backups hold archives. Both use 3 replicas.
+# Derived files and the picture cache share one 2-replica volume: Skein can rebuild them.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: skein-config
+  namespace: media-handling
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests: { storage: 10Gi }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: skein-backups
+  namespace: media-handling
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests: { storage: 30Gi }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: skein-derived
+  namespace: media-handling
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn-2r
+  resources:
+    requests: { storage: 100Gi }

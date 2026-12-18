@@ -1,0 +1,105 @@
+# The Skein server, every role in one pod (ADR 0091).
+#
+# Apply in order:
+#   kubectl apply -f deploy/k8s/server/storageclass.yaml
+#   kubectl apply -f deploy/k8s/server/postgres.yaml   (create its secret first)
+#   kubectl apply -f deploy/k8s/server/storage.yaml -f deploy/k8s/server/server.yaml
+#
+# Media mounts at the same paths as on Devbox: libraries store absolute paths.
+# Nothing routes here until proxy.yaml is applied.
+apiVersion: v1
+kind: Service
+metadata:
+  name: skein
+  namespace: media-handling
+spec:
+  selector:
+    app: skein
+  ports:
+    - { name: http, port: 8096 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: skein
+  namespace: media-handling
+spec:
+  replicas: 1
+  # The volumes attach to one node at a time.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels:
+      app: skein
+  template:
+    metadata:
+      labels:
+        app: skein
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: skein
+          image: ghcr.io/adamsih300u/skein-media-server:latest
+          imagePullPolicy: Always
+          args: ["--target=all"]
+          env:
+            - { name: SKEIN_SERVER_NAME, value: skein }
+            - { name: TZ, value: America/New_York }
+            - { name: SKEIN_TRANSCODE_DIR, value: /transcode }
+            - { name: SKEIN_CACHE_DIR, value: /derived/cache }
+            - { name: SKEIN_DERIVED_DIR, value: /derived/derived }
+            - { name: SKEIN_BACKUP_DIR, value: /backups }
+            # Envoy runs in the pod network.
+            - { name: SKEIN_TRUSTED_PROXIES, value: 10.5.0.0/16 }
+            - name: SKEIN_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: skein-db, key: password }
+            - name: SKEIN_DATABASE_URL
+              value: postgres://skein:$(SKEIN_DB_PASSWORD)@skein-postgres:5432/skein?sslmode=disable
+          ports:
+            - { name: http, containerPort: 8096 }
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 30
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 6Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: config, mountPath: /config }
+            - { name: derived, mountPath: /derived }
+            - { name: backups, mountPath: /backups }
+            - { name: transcode, mountPath: /transcode }
+            - { name: tmp, mountPath: /tmp }
+            - { name: movies, mountPath: /mnt/movies }
+            - { name: tv, mountPath: /mnt/tv }
+            - { name: music, mountPath: /mnt/music }
+            - { name: media, mountPath: /mnt/media }
+      volumes:
+        - { name: config, persistentVolumeClaim: { claimName: skein-config } }
+        - { name: derived, persistentVolumeClaim: { claimName: skein-derived } }
+        - { name: backups, persistentVolumeClaim: { claimName: skein-backups } }
+        # HLS segments, shared by all viewers.
+        - name: transcode
+          emptyDir: { medium: Memory, sizeLimit: 2Gi }
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
+        - { name: movies, nfs: { server: 192.168.80.104, path: /storage/Movies } }
+        - { name: tv, nfs: { server: 192.168.80.104, path: /storage/TV } }
+        - { name: music, nfs: { server: 192.168.80.104, path: /storage/Music } }
+        - { name: media, nfs: { server: 192.168.80.104, path: /storage/Media } }
