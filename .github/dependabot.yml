@@ -1,0 +1,12 @@
+# Proposes new base image digests and action commits each week (ADR 0090).
+version: 2
+updates:
+  - package-ecosystem: docker
+    directories: ["/", "/docker/speech"]
+    schedule: { interval: weekly }
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }

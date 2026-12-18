@@ -8,6 +8,7 @@ services:
   skein:
     command: ["--target=api,catalog,transcode"]
   scanner:
+    extends: { file: docker/hardened.yaml, service: hardened }
     image: ${SKEIN_IMAGE:-skein:dev}
     command: ["--target=scanner"]
     user: "${SKEIN_UID:-1000}:${SKEIN_GID:-1000}"

@@ -91,5 +91,6 @@
 | 0087 | Waiting conversion jobs move to the top | Accepted |
 | 0088 | Profiles set a source type and HDR; interlaced video is deinterlaced | Accepted |
 | 0089 | CRF profiles with a minimum saving estimate it from samples | Accepted |
+| 0090 | Containers run least-privilege | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

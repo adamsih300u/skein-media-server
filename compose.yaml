@@ -2,6 +2,7 @@
 # role, plus Postgres. See deploy/ for split-role cluster shapes.
 services:
   skein:
+    extends: { file: docker/hardened.yaml, service: hardened }
     # SKEIN_IMAGE picks a published image instead of a local build.
     image: ${SKEIN_IMAGE:-skein:dev}
     build:
@@ -58,6 +59,7 @@ services:
 
   # Optional: COMPOSE_PROFILES=language-filter in .env starts it (ADR 0027).
   speech:
+    extends: { file: docker/hardened.yaml, service: hardened }
     image: ${SKEIN_SPEECH_IMAGE:-skein-speech:dev}
     build:
       context: ./docker/speech
@@ -69,7 +71,16 @@ services:
     restart: unless-stopped
 
   postgres:
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    # The entrypoint starts as root, takes ownership of the data folder, then
+    # drops to the postgres user. These five capabilities are all it needs.
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
     environment:
       POSTGRES_USER: skein
       POSTGRES_PASSWORD: ${SKEIN_DB_PASSWORD:-skein}

@@ -52,9 +52,17 @@ spec:
             - name: TZ
               value: America/New_York
           securityContext:
-            privileged: true # the node's MPP, RGA and DMA devices, as Emby uses them
+            # Privileged opens the node's MPP, RGA and DMA devices. A device plugin
+            # replaces it once tested (ADR 0090).
+            privileged: true
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: true
           volumeMounts:
             - { name: transcode, mountPath: /transcode }
+            - { name: tmp, mountPath: /tmp }
+            - { name: config, mountPath: /config }
             - { name: dmaheap, mountPath: /dev/dma_heap }
             - { name: dri, mountPath: /dev/dri }
             - { name: mppservice, mountPath: /dev/mpp_service }
@@ -66,6 +74,11 @@ spec:
       volumes:
         - name: transcode
           emptyDir: { medium: Memory, sizeLimit: 4Gi }
+        - name: tmp
+          emptyDir: { sizeLimit: 1Gi }
+        # The worker keeps no state: its name and ID come from the node.
+        - name: config
+          emptyDir: { sizeLimit: 1Gi }
         - { name: dmaheap, hostPath: { path: /dev/dma_heap } }
         - { name: dri, hostPath: { path: /dev/dri } }
         - { name: mppservice, hostPath: { path: /dev/mpp_service } }

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Joins the per-architecture digests under $1 into the published tags.
+# Joins the per-architecture digests under $1 into the published tags, and
+# writes each target's index digest to $1/index-<target> for signing.
 set -euo pipefail
 . "$(dirname "$0")/image-name.sh"
 digests=$1
@@ -15,6 +16,8 @@ publish() {
 	done
 	for tag in "$@"; do tags+=(-t "$image:$tag"); done
 	docker buildx imagetools create "${tags[@]}" "${refs[@]}"
+	docker buildx imagetools inspect "$image:$1" --format '{{json .Manifest.Digest}}' |
+		tr -d '"' > "$digests/index-$target"
 }
 
 publish default latest "sha-$short"

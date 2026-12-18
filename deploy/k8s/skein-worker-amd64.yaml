@@ -60,9 +60,16 @@ spec:
           resources:
             requests: { cpu: "1", memory: 2Gi }
           securityContext:
-            privileged: true # the iGPU render node, as Frigate uses it
+            # Privileged opens the iGPU render node. A device plugin replaces it
+            # once tested (ADR 0090).
+            privileged: true
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: true
           volumeMounts:
             - { name: transcode, mountPath: /transcode }
+            - { name: tmp, mountPath: /tmp }
             - { name: scratch, mountPath: /scratch }
             - { name: models, mountPath: /models }
             - { name: dri, mountPath: /dev/dri }
@@ -73,6 +80,8 @@ spec:
       volumes:
         - name: transcode
           emptyDir: { medium: Memory, sizeLimit: 4Gi }
+        - name: tmp
+          emptyDir: { sizeLimit: 1Gi }
         - name: scratch
           emptyDir: { sizeLimit: 2Gi }
         - name: models

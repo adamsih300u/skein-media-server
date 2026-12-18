@@ -80,6 +80,11 @@ jobs:
           TARGET: ${{ matrix.target }}
           ARCH: ${{ matrix.arch }}
         run: .github/scripts/build-image.sh "$RUNNER_TEMP/digest"
+      # A fixable critical vulnerability stops the run before any tag moves (ADR 0090).
+      - name: Scan and SBOM
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: .github/scripts/scan-image.sh "$RUNNER_TEMP/digest"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: digest-${{ matrix.target }}-${{ matrix.arch }}
@@ -93,10 +98,14 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write # keyless signing (ADR 0090)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: digest-*
@@ -107,3 +116,6 @@ jobs:
         run: .github/scripts/registry-login.sh
       - name: Tag
         run: .github/scripts/tag-images.sh "$RUNNER_TEMP/digests"
+      # After Tag, so a signing failure leaves the tags published.
+      - name: Sign
+        run: .github/scripts/sign-images.sh "$RUNNER_TEMP/digests"

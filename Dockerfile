@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # One image, every role. Pick roles at runtime with --target / SKEIN_TARGET.
 
-FROM node:22-alpine AS web
+# Bases are pinned by digest; Dependabot proposes new digests (ADR 0090).
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS web
 ARG VERSION=dev
 ENV VITE_SKEIN_VERSION=${VERSION}
 WORKDIR /src/web
@@ -11,7 +12,7 @@ COPY api ../api
 COPY web ./
 RUN mkdir -p ../internal/webui/dist && npm run check && npm run build
 
-FROM golang:1.26-alpine AS server
+FROM golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS server
 ARG VERSION=dev
 WORKDIR /src
 ENV CGO_ENABLED=0
@@ -45,7 +46,7 @@ RUN --mount=type=secret,id=tmdb_key,required=false \
 # amd64, arm64 and Rockchip. It has no release tags, so pins are commits. To
 # bump: take new commits from `git ls-remote`, rebuild both targets, check the
 # admin Transcode tab, then change the ARGs together.
-FROM debian:bookworm-slim AS ff-base
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS ff-base
 ARG FFMPEG_REF=9f4b3ed30399f2fb84579c4597482940638e0442
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential git ca-certificates pkg-config nasm meson ninja-build xxd \
@@ -67,7 +68,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN build-ffmpeg.sh rockchip "$FFMPEG_REF" "$MPP_REF" "$RGA_REF"
 
 # --- Runtime ----------------------------------------------------------------
-FROM debian:bookworm-slim AS runtime
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
 LABEL org.opencontainers.image.source="https://github.com/adamsih300u/skein-media-server" \
       org.opencontainers.image.licenses="AGPL-3.0"
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -116,7 +117,7 @@ USER skein
 # (ADR 0050). amd64 workers run it so a title is heard on the node. The Go
 # binary is unchanged: the entrypoint starts the engine beside it. Python
 # comes from the same Debian release, so its libraries match this image.
-FROM python:3.12-slim-bookworm AS speech-py
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS speech-py
 COPY docker/speech/requirements.txt /tmp/
 RUN pip install --no-cache-dir --target /opt/speech-site -r /tmp/requirements.txt
 

@@ -1,0 +1,11 @@
+# Least-privilege settings every Skein container takes (ADR 0090).
+# Services use them with:
+#   extends: { file: docker/hardened.yaml, service: hardened }
+# Docker applies its default seccomp profile unless told otherwise.
+services:
+  hardened:
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=256m,mode=1777
