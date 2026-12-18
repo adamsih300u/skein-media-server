@@ -3144,6 +3144,8 @@ export interface components {
         BackupList: {
             /** @description How many backups the server keeps */
             keep: number;
+            /** @description A backup is being made. It joins backups when it is finished. */
+            running: boolean;
             /** @description Why backups fail, or empty. Set when pg_dump is older than the database. */
             warning: string;
             /** @description Shows for 30 days after the database major version rises, or empty */

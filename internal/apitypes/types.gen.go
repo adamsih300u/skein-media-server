@@ -1817,6 +1817,9 @@ type BackupList struct {
 	// Notice Shows for 30 days after the database major version rises, or empty
 	Notice string `json:"notice"`
 
+	// Running A backup is being made. It joins backups when it is finished.
+	Running bool `json:"running"`
+
 	// Warning Why backups fail, or empty. Set when pg_dump is older than the database.
 	Warning string `json:"warning"`
 }

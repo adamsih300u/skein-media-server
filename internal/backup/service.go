@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -27,8 +28,12 @@ type Service struct {
 	// Probe reads the database's version; nil skips the version checks.
 	Probe *Probe
 
-	mu sync.Mutex
+	mu      sync.Mutex
+	running atomic.Bool
 }
+
+// Running reports whether a backup is being made.
+func (s *Service) Running() bool { return s.running.Load() }
 
 func (s *Service) now() time.Time {
 	if s.Now != nil {
@@ -44,6 +49,8 @@ func (s *Service) Create(ctx context.Context, kind Kind) (Info, error) {
 		return Info{}, ErrBusy
 	}
 	defer s.mu.Unlock()
+	s.running.Store(true)
+	defer s.running.Store(false)
 	if err := os.MkdirAll(s.Store.dir, 0o755); err != nil {
 		return Info{}, err
 	}

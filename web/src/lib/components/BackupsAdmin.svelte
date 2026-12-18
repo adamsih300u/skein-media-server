@@ -21,12 +21,17 @@
   let note = $state<string | null>(null);
   let restarting = $state(false);
   let dialog = $state<RestoreDialog>();
+  let poll: ReturnType<typeof setTimeout> | undefined;
+  /** A backup is being made, here or in another session. */
+  const making = $derived(busy === "make" || view?.running === true);
 
   const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
   function show(next: BackupList): void {
     view = next;
     keep = next.keep;
+    clearTimeout(poll);
+    if (next.running) poll = setTimeout(() => void load(), 5000);
   }
 
   async function load(): Promise<void> {
@@ -38,6 +43,7 @@
   }
   $effect(() => {
     void load();
+    return () => clearTimeout(poll);
   });
 
   /** Runs one action, shows what it says and refreshes the list. */
@@ -106,8 +112,8 @@
   </form>
 
   <div class="settings row">
-    <button class="primary" disabled={busy !== null} onclick={() => void act("make", async () => `Made ${(await createBackup()).name}.`)}>
-      {busy === "make" ? "Making backup..." : "Back up now"}
+    <button class="primary" disabled={busy !== null || making} onclick={() => void act("make", async () => `Made ${(await createBackup()).name}.`)}>
+      {making ? "Making backup..." : "Back up now"}
     </button>
     <label class="upload">
       <input type="file" accept=".zst" hidden disabled={busy !== null} onchange={onFile} />

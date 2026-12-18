@@ -3442,9 +3442,10 @@ components:
         name: { type: string }
     BackupList:
       type: object
-      required: [keep, backups, freeBytes, backupDir, lastRestoreError, warning, notice]
+      required: [keep, backups, freeBytes, backupDir, lastRestoreError, warning, notice, running]
       properties:
         keep: { type: integer, description: How many backups the server keeps }
+        running: { type: boolean, description: "A backup is being made. It joins backups when it is finished." }
         warning: { type: string, description: "Why backups fail, or empty. Set when pg_dump is older than the database." }
         notice: { type: string, description: "Shows for 30 days after the database major version rises, or empty" }
         backups: { type: array, items: { $ref: "#/components/schemas/Backup" }, description: Newest first }
