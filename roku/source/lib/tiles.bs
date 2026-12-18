@@ -38,6 +38,18 @@ namespace Tiles
         return node(title, line, poster, entry)
     end function
 
+    ' An episode in its season's grid: the 16:9 still, S2 E5 and runtime, then the
+    ' episode title. The page title already names the show.
+    function episode(server as string, entry as Api.Item) as object
+        line = Format.itemLine(entry)
+        if entry.durationMs <> invalid
+            if entry.durationMs > 0 then line = line + "   " + Format.runtime(entry.durationMs)
+        end if
+        content = wide(node(entry.name, line, picture(server, entry, "primary", 480), entry))
+        content.addFields({ still: true })
+        return content
+    end function
+
     ' A Continue watching card: the server's 16:9 picture, the show or title, and its caption.
     function card(server as string, entry as Api.Item, caption as dynamic, tag as dynamic) as object
         picture = ""
@@ -95,7 +107,11 @@ namespace Tiles
         if data.kind = "track" then return { screen: "NowPlayingScreen", params: { track: data } }
         if data.kind = "artist" then return grid(data.name, { "parentId": data.id, "sort": "year" })
         if data.kind = "album" then return { screen: "TracksScreen", params: { source: "album", id: data.id, title: data.name } }
-        if data.kind = "season" then return grid(data.name, { "parentId": data.id, "sort": "index" })
+        if data.kind = "season"
+            target = grid(data.name, { "parentId": data.id, "sort": "index" })
+            target.params.episodes = true
+            return target
+        end if
         return { screen: "DetailScreen", params: { id: data.id, recommendation: data.recommendation, party: data.party } }
     end function
 end namespace

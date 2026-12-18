@@ -1,0 +1,4 @@
+' A season grid has no row labels, so the still starts at the top of the cell.
+sub init()
+    m.top.findNode("body").translation = [6, 6]
+end sub

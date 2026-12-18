@@ -37,7 +37,7 @@ end sub
 sub onContent()
     content = m.top.itemContent
     if content = invalid then return
-    layout(content.doesExist("wide"))
+    layout(content.doesExist("wide"), content.doesExist("still"))
     m.poster.uri = content.HDPosterUrl
     m.face.text = ""
     if content.HDPosterUrl = "" then m.face.text = content.title
@@ -58,8 +58,8 @@ sub onContent()
     m.progress.width = m.cardWidth * watched
 end sub
 
-' Tall posters for titles; 16:9 pictures for the Libraries row.
-sub layout(wide as boolean)
+' Tall posters for titles; 16:9 pictures for the Libraries row and episode stills.
+sub layout(wide as boolean, still as boolean)
     width = 220
     height = 330
     if wide
@@ -71,8 +71,10 @@ sub layout(wide as boolean)
         node.width = width
         node.height = height
     end for
+    ' The server draws library and card pictures at 16:9. Stills of older shows may be 4:3, so they fit whole.
     m.poster.loadDisplayMode = "scaleToFill"
-    if not wide then m.poster.loadDisplayMode = "scaleToFit"
+    if not wide or still then m.poster.loadDisplayMode = "scaleToFit"
+    m.top.findNode("badge").translation = [width - 120, 0]
     m.cardWidth = width
     m.progress.translation = [0, height - 8]
     m.face.width = width - 20
@@ -81,7 +83,19 @@ sub layout(wide as boolean)
     m.line.width = width
     m.title.translation = [0, height + 6]
     m.line.translation = [0, height + 36]
+    m.title.font = "font:SmallestBoldSystemFont"
+    m.title.wrap = false
+    if still then stillText(height)
     placeRing(width, height, wide)
+end sub
+
+' An episode: S2 E5 and runtime first, then the title in a larger font on up to two lines.
+sub stillText(height as integer)
+    m.line.translation = [0, height + 8]
+    m.title.translation = [0, height + 38]
+    m.title.font = "font:SmallBoldSystemFont"
+    m.title.wrap = true
+    m.title.maxLines = 2
 end sub
 
 ' The focus ring hugs the picture and its text, leaving the row label's band clear.
