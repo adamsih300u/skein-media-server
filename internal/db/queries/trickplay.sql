@@ -13,9 +13,11 @@ ORDER BY i.parent_index_number, i.index_number, i.sort_name
 ON CONFLICT (item_id) DO NOTHING;
 
 -- name: DropTrickplayJobsOff :execrows
--- Waiting and failed jobs in libraries with trickplay off. Finished sheets stay.
+-- Waiting, failed and stalled jobs in libraries with trickplay off. Finished
+-- sheets stay; a job a machine is still cutting finishes.
 DELETE FROM trickplay_jobs j USING items i, libraries l
-WHERE i.id = j.item_id AND l.id = i.library_id AND j.state IN ('queued', 'failed')
+WHERE i.id = j.item_id AND l.id = i.library_id
+  AND (j.state IN ('queued', 'failed') OR (j.state = 'running' AND j.heartbeat_at < now() - interval '20 minutes'))
   AND NOT coalesce((l.options->>'trickplay')::boolean, true);
 
 -- name: ClaimTrickplayJob :one

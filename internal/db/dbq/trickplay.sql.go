@@ -90,11 +90,13 @@ func (q *Queries) CountTrickplayJobs(ctx context.Context) ([]CountTrickplayJobsR
 
 const dropTrickplayJobsOff = `-- name: DropTrickplayJobsOff :execrows
 DELETE FROM trickplay_jobs j USING items i, libraries l
-WHERE i.id = j.item_id AND l.id = i.library_id AND j.state IN ('queued', 'failed')
+WHERE i.id = j.item_id AND l.id = i.library_id
+  AND (j.state IN ('queued', 'failed') OR (j.state = 'running' AND j.heartbeat_at < now() - interval '20 minutes'))
   AND NOT coalesce((l.options->>'trickplay')::boolean, true)
 `
 
-// Waiting and failed jobs in libraries with trickplay off. Finished sheets stay.
+// Waiting, failed and stalled jobs in libraries with trickplay off. Finished
+// sheets stay; a job a machine is still cutting finishes.
 func (q *Queries) DropTrickplayJobsOff(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, dropTrickplayJobsOff)
 	if err != nil {
