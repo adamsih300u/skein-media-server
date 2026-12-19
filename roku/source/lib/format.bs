@@ -11,6 +11,16 @@ namespace Format
         return h.ToStr() + ":" + Right("0" + mins.ToStr(), 2) + ":" + secs
     end function
 
+    ' Pixels of a bar `length` wide that `ms` of `totalMs` fills, 0 to length.
+    ' Works in doubles: length * ms overflows a 32-bit integer past 20 minutes.
+    function span(ms as dynamic, totalMs as dynamic, length as integer) as integer
+        if totalMs <= 0 then return 0
+        part = CDbl(length) * CDbl(ms) / CDbl(totalMs)
+        if part < 0 then return 0
+        if part > length then return length
+        return Int(part)
+    end function
+
     ' 1h 52m
     function runtime(ms as integer) as string
         mins = ms \ 60000

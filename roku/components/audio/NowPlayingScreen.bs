@@ -79,8 +79,7 @@ sub onNow()
     width = 0
     if durationMs > 0
         time = time + " of " + Format.clock(durationMs)
-        width = 960 * positionMs / durationMs
-        if width > 960 then width = 960
+        width = Format.span(positionMs, durationMs, 960)
     end if
     m.progress.width = width
     m.top.findNode("time").text = time

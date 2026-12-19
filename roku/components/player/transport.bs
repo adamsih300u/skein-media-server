@@ -129,7 +129,7 @@ sub refreshBar(ms as integer)
     if durationMs <= 0 then durationMs = 1
     if ms < 0 then ms = 0
     if ms > durationMs then ms = durationMs
-    m.tFill.width = Int(m.tWidth * ms / durationMs)
+    m.tFill.width = Format.span(ms, durationMs, m.tWidth)
     m.tElapsed.text = Format.clock(ms)
     m.tRemaining.text = "-" + Format.clock(durationMs - ms)
     leftMs = Int((m.video.duration - m.video.position) * 1000)
