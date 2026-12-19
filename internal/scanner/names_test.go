@@ -39,6 +39,7 @@ func TestEpisodeNumbers(t *testing.T) {
 		{"show.s10e100.720p", 10, 100, true, ".720p"},
 		{"Show 3x07 Title", 3, 7, true, "Title"},
 		{"Show S01E01-E02 Double", 1, 1, true, " Double"},
+		{"MythBusters - S2004E06 - Penny Drop", 2004, 6, true, " - Penny Drop"},
 		{"Behind the scenes", 0, 0, false, ""},
 	}
 	for _, c := range cases {
@@ -50,7 +51,7 @@ func TestEpisodeNumbers(t *testing.T) {
 }
 
 func TestSeasonFromDir(t *testing.T) {
-	for in, want := range map[string]int32{"Season 1": 1, "season_02": 2, "S03": 3, "Specials": 0} {
+	for in, want := range map[string]int32{"Season 1": 1, "season_02": 2, "S03": 3, "Specials": 0, "Season 1940": 1940} {
 		got, ok := seasonFromDir(in)
 		if !ok || got != want {
 			t.Errorf("%q: got %d,%v", in, got, ok)

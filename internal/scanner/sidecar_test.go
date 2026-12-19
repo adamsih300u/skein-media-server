@@ -86,6 +86,9 @@ func TestShowSidecars(t *testing.T) {
 	if _, nfos := m.match(series + "/tvshow.nfo"); len(nfos) != 1 || nfos[0].key != series {
 		t.Errorf("tvshow.nfo: %+v", nfos)
 	}
+	if _, nfos := m.match(series + "/Season 01/The Wire - S01E01 - The Target.nfo"); len(nfos) != 1 || nfos[0].key != ep {
+		t.Errorf("episode .nfo: %+v", nfos)
+	}
 }
 
 func TestRankPrefersCanonicalNames(t *testing.T) {

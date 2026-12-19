@@ -137,15 +137,17 @@ func (m *matcher) showArt(dir, stem, path string) []localArt {
 	return nil
 }
 
+// nfo matches tvshow.nfo to its series, <media>.nfo to the movie or episode
+// beside it, and movie.nfo to the movies in its folder.
 func (m *matcher) nfo(dir, stem, path string) []nfoRef {
+	if key, hit := m.byStem[filepath.Join(strings.ToLower(dir), stem)]; hit {
+		return []nfoRef{{key: key, path: path}}
+	}
 	if m.kind == media.Shows {
 		if series, ok := m.seriesOf[dir]; ok && stem == "tvshow" {
 			return []nfoRef{{key: series, path: path}}
 		}
 		return nil
-	}
-	if key, hit := m.byStem[filepath.Join(strings.ToLower(dir), stem)]; hit {
-		return []nfoRef{{key: key, path: path}}
 	}
 	if stem != "movie" || m.roots[dir] || m.kind == media.Videos {
 		return nil
