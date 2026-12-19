@@ -21,7 +21,9 @@ func staleNFOKeys(ctx context.Context, refs []nfoRef, readAt map[string]*time.Ti
 			continue
 		}
 		if at == nil {
+			mu.Lock()
 			stale[ref.key] = true
+			mu.Unlock()
 			continue
 		}
 		if ctx.Err() != nil {
