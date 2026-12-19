@@ -3,7 +3,7 @@ SELECT * FROM items WHERE id = $1;
 
 -- name: ListItemStates :many
 -- What the scanner needs to decide whether a file changed since last scan.
-SELECT id, kind, key, size_bytes, mtime FROM items WHERE library_id = $1;
+SELECT id, kind, key, size_bytes, mtime, parent_index_number, index_number FROM items WHERE library_id = $1;
 
 -- name: UpsertFolder :one
 -- Series and seasons. Keeps the original id and date_added on rescans.

@@ -150,15 +150,17 @@ func (q *Queries) ItemIDsByKeys(ctx context.Context, arg ItemIDsByKeysParams) ([
 }
 
 const listItemStates = `-- name: ListItemStates :many
-SELECT id, kind, key, size_bytes, mtime FROM items WHERE library_id = $1
+SELECT id, kind, key, size_bytes, mtime, parent_index_number, index_number FROM items WHERE library_id = $1
 `
 
 type ListItemStatesRow struct {
-	ID        uuid.UUID
-	Kind      media.ItemKind
-	Key       string
-	SizeBytes *int64
-	Mtime     *time.Time
+	ID                uuid.UUID
+	Kind              media.ItemKind
+	Key               string
+	SizeBytes         *int64
+	Mtime             *time.Time
+	ParentIndexNumber *int32
+	IndexNumber       *int32
 }
 
 // What the scanner needs to decide whether a file changed since last scan.
@@ -177,6 +179,8 @@ func (q *Queries) ListItemStates(ctx context.Context, libraryID uuid.UUID) ([]Li
 			&i.Key,
 			&i.SizeBytes,
 			&i.Mtime,
+			&i.ParentIndexNumber,
+			&i.IndexNumber,
 		); err != nil {
 			return nil, err
 		}

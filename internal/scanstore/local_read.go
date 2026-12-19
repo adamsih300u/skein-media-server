@@ -17,6 +17,7 @@ func (s *Local) Items(ctx context.Context, lib uuid.UUID) ([]apitypes.ScannerIte
 	for _, r := range rows {
 		out = append(out, apitypes.ScannerItemState{
 			Id: r.ID, Kind: apitypes.ItemKind(r.Kind), Key: r.Key, SizeBytes: r.SizeBytes, Mtime: r.Mtime,
+			ParentIndexNumber: r.ParentIndexNumber, IndexNumber: r.IndexNumber,
 		})
 	}
 	return out, err

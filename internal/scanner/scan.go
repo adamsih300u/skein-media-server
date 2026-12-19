@@ -65,10 +65,12 @@ type Progress struct {
 }
 
 type existing struct {
-	id    uuid.UUID
-	kind  media.ItemKind
-	size  *int64
-	mtime *time.Time
+	id     uuid.UUID
+	kind   media.ItemKind
+	size   *int64
+	mtime  *time.Time
+	season *int32 // episodes: parent_index_number in the catalog
+	index  *int32 // episodes: index_number in the catalog
 }
 
 // Scan brings one library's items in line with its folders.
@@ -110,7 +112,7 @@ func (s *Scanner) Scan(ctx context.Context, lib Library, prog *Progress) error {
 		if e.kind == media.Movie {
 			movies = append(movies, e)
 		}
-		if old, ok := known[f.path]; ok && unchanged(old, f) {
+		if old, ok := known[f.path]; ok && unchanged(old, f) && !renumbered(old, e) {
 			continue
 		}
 		changed = append(changed, e)
@@ -165,7 +167,8 @@ func (s *Scanner) known(ctx context.Context, lib uuid.UUID) (map[string]existing
 	}
 	out := make(map[string]existing, len(items))
 	for _, it := range items {
-		out[it.Key] = existing{id: it.Id, kind: media.ItemKind(it.Kind), size: it.SizeBytes, mtime: it.Mtime}
+		out[it.Key] = existing{id: it.Id, kind: media.ItemKind(it.Kind), size: it.SizeBytes, mtime: it.Mtime,
+			season: it.ParentIndexNumber, index: it.IndexNumber}
 	}
 	return out, nil
 }

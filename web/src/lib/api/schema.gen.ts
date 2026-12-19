@@ -4989,6 +4989,16 @@ export interface components {
             sizeBytes?: number;
             /** Format: date-time */
             mtime?: string;
+            /**
+             * Format: int32
+             * @description Season number the catalog holds for an episode
+             */
+            parentIndexNumber?: number;
+            /**
+             * Format: int32
+             * @description Episode number the catalog holds for an episode
+             */
+            indexNumber?: number;
         };
         ScannerExtraStates: {
             extras: components["schemas"]["ScannerExtraState"][];

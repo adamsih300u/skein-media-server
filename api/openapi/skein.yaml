@@ -5344,6 +5344,8 @@ components:
         key: { type: string }
         sizeBytes: { type: integer, format: int64 }
         mtime: { type: string, format: date-time }
+        parentIndexNumber: { type: integer, format: int32, description: Season number the catalog holds for an episode }
+        indexNumber: { type: integer, format: int32, description: Episode number the catalog holds for an episode }
     ScannerExtraStates:
       type: object
       required: [extras]

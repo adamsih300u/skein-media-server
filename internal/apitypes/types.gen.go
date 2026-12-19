@@ -3765,11 +3765,17 @@ type ScannerImages struct {
 
 // ScannerItemState defines model for ScannerItemState.
 type ScannerItemState struct {
-	Id        openapi_types.UUID `json:"id"`
-	Key       string             `json:"key"`
-	Kind      ItemKind           `json:"kind"`
-	Mtime     *time.Time         `json:"mtime,omitempty"`
-	SizeBytes *int64             `json:"sizeBytes,omitempty"`
+	Id openapi_types.UUID `json:"id"`
+
+	// IndexNumber Episode number the catalog holds for an episode
+	IndexNumber *int32     `json:"indexNumber,omitempty"`
+	Key         string     `json:"key"`
+	Kind        ItemKind   `json:"kind"`
+	Mtime       *time.Time `json:"mtime,omitempty"`
+
+	// ParentIndexNumber Season number the catalog holds for an episode
+	ParentIndexNumber *int32 `json:"parentIndexNumber,omitempty"`
+	SizeBytes         *int64 `json:"sizeBytes,omitempty"`
 }
 
 // ScannerItemStates defines model for ScannerItemStates.
