@@ -109,9 +109,10 @@ sub switchFilter(on as boolean)
     replan("Changing the language filter...")
 end sub
 
-' Asks the server for a new plan and starts it where playback stopped.
-sub replan(note as string)
-    m.startMs = Int(m.video.position * 1000)
+' Asks the server for a new plan and starts it at atMs, or where the video is.
+sub replan(note as string, atMs = invalid as dynamic)
+    if atMs = invalid then atMs = Int(m.video.position * 1000)
+    m.startMs = atMs
     report()
     m.started = false
     m.beat.control = "stop"

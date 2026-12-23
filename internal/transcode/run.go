@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,6 +22,7 @@ type run struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 	err    error // valid once done is closed
+	errs   *Tail // what ffmpeg said, valid once done is closed
 
 	next   int      // first planned segment not yet assembled
 	clock  float64  // source time at which the next unread piece starts
@@ -46,7 +48,8 @@ func startRun(parent context.Context, j Job, next int, command Command, ahead re
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(parent)
-	r := &run{dir: j.Dir, cmd: command(ctx, args), cancel: cancel, done: make(chan struct{}), next: next, clock: -1}
+	r := &run{dir: j.Dir, cmd: command(ctx, args), cancel: cancel, done: make(chan struct{}), errs: &Tail{}, next: next, clock: -1}
+	r.cmd.Stderr = r.errs
 	if err := r.cmd.Start(); err != nil {
 		cancel()
 		return nil, fmt.Errorf("transcode: start ffmpeg: %w", err)
@@ -56,6 +59,9 @@ func startRun(parent context.Context, j Job, next int, command Command, ahead re
 	go func() {
 		r.err = r.cmd.Wait()
 		stopReading()
+		if r.err != nil && ctx.Err() == nil {
+			slog.Warn("transcode: ffmpeg failed", "file", j.Input, "start", j.StartSec, "err", r.err, "ffmpeg", r.errs.String())
+		}
 		close(r.done)
 	}()
 	return r, nil

@@ -99,8 +99,8 @@ func (s *Session) demand(n int, isSegment bool) (bool, error) {
 	if covered && !exited {
 		return false, nil
 	}
-	if covered { // ffmpeg finished without it: the file is shorter than planned
-		return false, fs.ErrNotExist
+	if covered {
+		return false, s.endedShort(r, n)
 	}
 	if abs(n-s.playhead) > reach {
 		return false, errSuperseded

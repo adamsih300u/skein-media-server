@@ -40,6 +40,7 @@ type Session struct {
 	runs     int
 	have     map[int]int64 // assembled segments and their sizes
 	waiting  map[int]int   // segments with requests waiting on them
+	retried  map[int]bool  // segments given a second run after ffmpeg ended short of them
 	playhead int           // last segment asked for
 	hasInit  bool
 	closed   bool
@@ -56,7 +57,7 @@ func newSession(ctx context.Context, id, dir string, j Job, plan layout, m *Mana
 	}
 	return &Session{
 		ID: id, Dir: dir, job: j, plan: plan, limits: m.budget.get(), budget: m.budget, command: m.Command, origin: m.Origin, ahead: m.ReadAhead, ctx: ctx,
-		have: map[int]int64{}, waiting: map[int]int{}, playhead: plan.at(j.StartSec), last: time.Now(),
+		have: map[int]int64{}, waiting: map[int]int{}, retried: map[int]bool{}, playhead: plan.at(j.StartSec), last: time.Now(),
 	}, nil
 }
 

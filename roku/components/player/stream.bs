@@ -13,12 +13,15 @@ sub play(plan as Api.PlaybackPlan)
         content.url = m.global.server + plan.hlsUrl
         content.streamFormat = "hls"
     end if
-    ' m.startMs is set when the stream restarts, for another audio track.
+    ' m.startMs is set when the stream restarts: another audio track, or an early stop.
+    start = 0
     if m.startMs <> invalid
-        content.PlayStart = m.startMs \ 1000
+        start = m.startMs \ 1000
     else if not m.top.params.fromStart and plan.resumeMs <> invalid
-        content.PlayStart = plan.resumeMs \ 1000
+        start = plan.resumeMs \ 1000
     end if
+    if start > 0 then content.PlayStart = start
+    notePlace(start)
     content.SubtitleTracks = subtitles(plan)
 
     secureStream(m.video, content)

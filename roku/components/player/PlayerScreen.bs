@@ -6,6 +6,7 @@ import "pkg:/source/lib/theme.gen.bs"
 import "pkg:/components/player/stream.bs"
 import "pkg:/components/player/menu.bs"
 import "pkg:/components/player/upNext.bs"
+import "pkg:/components/player/ending.bs"
 import "pkg:/components/player/skip.bs"
 import "pkg:/components/player/transport.bs"
 import "pkg:/components/player/header.bs"
@@ -26,6 +27,7 @@ sub init()
     m.markTimer.observeField("fire", "hideMark")
     initMenu()
     initUpNext()
+    initEnding()
     initSkip()
     initTransport()
     initPreview()
@@ -95,8 +97,7 @@ sub onState()
     else if state = "paused"
         report()
     else if state = "finished"
-        hideTransport()
-        finished()
+        onEnded()
     else if state = "error"
         m.beat.control = "stop"
         m.status.text = "Can't play this video: " + m.video.errorMsg + ". Press Back."
@@ -110,7 +111,7 @@ end sub
 sub report()
     if not m.started then return
     positionMs = Int(m.video.position * 1000)
-    if m.video.state = "finished" then positionMs = Int(m.video.duration * 1000)
+    if m.video.state = "finished" then positionMs = finishedMs()
     if positionMs <> m.lastMs
         m.lastMs = positionMs
         send(Api.reportProgress(m.top.params.id), "", progress(positionMs))

@@ -33,17 +33,6 @@ type stream struct {
 	done   chan struct{}
 }
 
-// tail keeps the end of FFmpeg's complaints.
-type tail struct{ b bytes.Buffer }
-
-func (t *tail) Write(p []byte) (int, error) {
-	t.b.Write(p)
-	if extra := t.b.Len() - 2000; extra > 0 {
-		t.b.Next(extra)
-	}
-	return len(p), nil
-}
-
 func startStream(feed uuid.UUID, job transcode.LiveJob, command transcode.Command) (*stream, error) {
 	if err := os.MkdirAll(job.Dir, 0o750); err != nil {
 		return nil, err
@@ -51,7 +40,7 @@ func startStream(feed uuid.UUID, job transcode.LiveJob, command transcode.Comman
 	// Not the request's context: the stream outlives the viewer who began it.
 	ctx, cancel := context.WithCancel(context.Background())
 	st := &stream{feed: feed, dir: job.Dir, cmd: command(ctx, transcode.LiveArgs(job)), cancel: cancel, done: make(chan struct{})}
-	errs := &tail{}
+	errs := &transcode.Tail{}
 	st.cmd.Stderr = errs
 	if err := st.cmd.Start(); err != nil {
 		cancel()
@@ -61,7 +50,7 @@ func startStream(feed uuid.UUID, job transcode.LiveJob, command transcode.Comman
 		err := st.cmd.Wait()
 		if ctx.Err() == nil {
 			// The address may hold a password, so it never reaches the log.
-			slog.Warn("live tv: stream ended", "err", err, "ffmpeg", strings.ReplaceAll(errs.b.String(), job.Input, "<channel>"))
+			slog.Warn("live tv: stream ended", "err", err, "ffmpeg", strings.ReplaceAll(errs.String(), job.Input, "<channel>"))
 		}
 		close(st.done)
 	}()

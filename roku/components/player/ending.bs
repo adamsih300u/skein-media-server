@@ -1,0 +1,63 @@
+import "pkg:/source/lib/format.bs"
+
+' A stream that stops early also reports "finished". The player keeps your
+' place and starts the stream again there, once. If it stops at the same place
+' again, it says so.
+sub initEnding()
+    m.lastSeconds = 0
+    m.retriedAt = invalid
+    m.video.observeField("position", "onEndingPosition")
+end sub
+
+' Only a picture on screen counts: the position can jump as a stream ends.
+sub onEndingPosition()
+    if m.video.state = "playing" or m.video.state = "paused" then notePlace(m.video.position)
+end sub
+
+sub notePlace(seconds as dynamic)
+    m.lastSeconds = seconds
+end sub
+
+function totalSeconds() as dynamic
+    if m.plan.durationMs <> invalid then return m.plan.durationMs / 1000
+    return m.video.duration
+end function
+
+' More than 30 seconds of the title are left.
+function stoppedEarly() as boolean
+    return m.lastSeconds < totalSeconds() - 30
+end function
+
+' What to report once the video has finished.
+function finishedMs() as integer
+    if stoppedEarly() then return Int(m.lastSeconds * 1000)
+    return Int(m.video.duration * 1000)
+end function
+
+sub onEnded()
+    if m.top.closing then return
+    hideTransport()
+    if not stoppedEarly()
+        finished()
+        return
+    end if
+    at = m.lastSeconds
+    print "player stopped early at=" + at.ToStr() + " of=" + totalSeconds().ToStr()
+    if m.retriedAt <> invalid
+        if Abs(at - m.retriedAt) < 30
+            stayStopped()
+            return
+        end if
+    end if
+    m.retriedAt = at
+    replan("Starting the video again...", Int(at * 1000))
+end sub
+
+sub stayStopped()
+    m.beat.control = "stop"
+    report()
+    hideSkip()
+    m.status.text = "The video stopped early at " + Format.clock(Int(m.lastSeconds * 1000)) + ". Your place is saved. Press Back, then choose Resume."
+    m.video.visible = false
+    m.top.setFocus(true)
+end sub

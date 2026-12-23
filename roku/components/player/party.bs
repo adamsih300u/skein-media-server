@@ -94,6 +94,7 @@ end sub
 sub followSeek(seconds as float)
     if m.partyState.playing then seconds = seconds + m.partyLead
     m.partyFollowAt = m.partyClock.TotalMilliseconds()
+    notePlace(seconds)
     m.video.seek = seconds
 end sub
 
@@ -135,11 +136,14 @@ end sub
 ' Seeks, and tells the room.
 sub seekTo(seconds as float)
     if seconds < 0 then seconds = 0
+    notePlace(seconds)
     m.video.seek = seconds
     partySay("seek", Int(seconds * 1000))
 end sub
 
-' The host starts the room playing from the top once the video runs.
+' The host starts the room playing from the top once the video runs. A stream
+' that restarts partway leaves the room where it is.
 sub hostParty()
+    if m.startMs <> invalid then return
     if m.partyId <> invalid and m.top.params.host = true then partySay("play", 0)
 end sub

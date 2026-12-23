@@ -66,6 +66,8 @@ Open **Wrapped** in the Libraries row. The tile shows unless you turned Wrapped 
 
 **Skip intro** shows bottom right while the intro plays. **Next episode** shows there once the credits start. Press **OK** to use the button. A title with no analysed intro or credits shows none.
 
+If the stream stops with more than 30 seconds left, the player starts it again at the same place. If it stops there again, a message shows the time and your place is saved. Press **Back**, then choose **Resume**.
+
 ## While audio plays
 Music keeps playing while you browse. Open **Now playing** on the home screen to return to it.
 
