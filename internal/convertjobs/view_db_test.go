@@ -61,7 +61,7 @@ func TestCauseIgnoresWorkerAddressAndNumber(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const cause = "FFmpeg failed: [h264 @ #] non-existing PPS # referenced"
+	const cause = "FFmpeg failed: [h# @ #] non-existing PPS # referenced"
 	if n, err := f.svc.RemoveMany(ctx, convertjobs.Filter{View: convertjobs.Failed, Error: cause}); err != nil || n != 3 {
 		t.Fatalf("one decoder cause covers every job: %d %v", n, err)
 	}
