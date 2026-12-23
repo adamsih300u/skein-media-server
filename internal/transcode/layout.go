@@ -16,6 +16,9 @@ const slack = 0.25
 // minTail is the shortest final segment; anything less joins the one before.
 const minTail = 1.0
 
+// minSegment is the shortest segment cut from copied video.
+const minSegment = 2.0
+
 // layout is the planned segments of a session: segment i runs from cuts[i]
 // to cuts[i+1], in seconds of the source.
 type layout struct{ cuts []float64 }
@@ -29,8 +32,10 @@ func gridLayout(duration float64) layout {
 	return keyLayout(keys, duration)
 }
 
-// keyLayout cuts at the first keyframe at least SegmentSeconds after the
-// previous cut.
+// keyLayout cuts at the last keyframe that keeps a segment within
+// SegmentSeconds. A segment runs longer only where keyframes are further
+// apart, so a short shot is not joined to a long one after it: a Roku gives
+// up on a segment that is too large (46.6 MB failed).
 func keyLayout(keys []float64, duration float64) layout {
 	// A source whose clock doesn't start near zero is shifted to it, as
 	// ffmpeg's -start_at_zero does.
@@ -39,9 +44,13 @@ func keyLayout(keys []float64, duration float64) layout {
 		origin = keys[0]
 	}
 	cuts := []float64{0}
-	for _, k := range keys {
-		t := k - origin
-		if t-cuts[len(cuts)-1] >= SegmentSeconds-slack && duration-t >= minTail {
+	for i, k := range keys {
+		t, next := k-origin, duration
+		if i+1 < len(keys) {
+			next = keys[i+1] - origin
+		}
+		last := cuts[len(cuts)-1]
+		if t-last >= minSegment-slack && next-last > SegmentSeconds+slack && duration-t >= minTail {
 			cuts = append(cuts, t)
 		}
 	}

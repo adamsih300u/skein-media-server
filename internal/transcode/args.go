@@ -14,7 +14,7 @@ import (
 )
 
 // SegmentSeconds is the target HLS segment length. Copied video can only be
-// cut on source keyframes, so it is a minimum there.
+// cut on source keyframes, so a segment runs longer where they are far apart.
 const SegmentSeconds = 6
 
 // Playlist and InitFile are the names a session serves besides segments.
