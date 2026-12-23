@@ -2,7 +2,7 @@ package matroska
 
 import (
 	"context"
-	"io"
+	"slices"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -17,32 +17,54 @@ type Line struct {
 // read is a round trip, and a film has over a thousand lines.
 const readers = 16
 
-// SRT reads a SubRip track through the index, one block per line, so a large
+// Codecs of the tracks Text can read.
+const (
+	SubRip = "S_TEXT/UTF8"
+	ASS    = "S_TEXT/ASS"
+	SSA    = "S_TEXT/SSA"
+)
+
+// Text reads a text track through the index, one block per line, so a large
 // file costs a few small reads instead of being read from end to end. index
 // is ffmpeg's stream index. Anything unexpected is ErrNoIndex, and the caller
-// falls back to ffmpeg. r must allow concurrent reads.
-func SRT(r io.ReaderAt, index int) ([]Line, error) {
-	f, err := Open(r)
+// falls back to ffmpeg. The reader must allow concurrent reads.
+func (f *File) Text(index int) (codec string, lines []Line, err error) {
+	codec, cues, err := f.textCues(index)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
+	lines, err = f.lines(cues)
+	return codec, lines, err
+}
+
+// HasText reports whether Text can read a track. It tries the first line only.
+func (f *File) HasText(index int) bool {
+	_, cues, err := f.textCues(index)
+	if err != nil {
+		return false
+	}
+	_, err = f.lines(cues[:1])
+	return err == nil
+}
+
+// textCues is the index's entries for a text track, never empty.
+func (f *File) textCues(index int) (codec string, cues []Cue, err error) {
 	if index < 0 || index >= len(f.Tracks) {
-		return nil, ErrNoIndex
+		return "", nil, ErrNoIndex
 	}
 	t := f.Tracks[index]
-	if t.Type != SubtitleTrack || t.Codec != "S_TEXT/UTF8" || t.Encoded {
-		return nil, ErrNoIndex
+	if t.Type != SubtitleTrack || t.Encoded || !slices.Contains([]string{SubRip, ASS, SSA}, t.Codec) {
+		return "", nil, ErrNoIndex
 	}
-	var cues []Cue
 	for _, c := range f.Cues {
 		if c.Track == t.Number {
 			cues = append(cues, c)
 		}
 	}
 	if len(cues) == 0 {
-		return nil, ErrNoIndex
+		return "", nil, ErrNoIndex
 	}
-	return f.lines(cues)
+	return t.Codec, cues, nil
 }
 
 // lines reads the block behind each cue, in cue order.

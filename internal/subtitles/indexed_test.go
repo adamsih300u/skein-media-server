@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -28,27 +29,43 @@ func TestIndexedMatchesFFmpeg(t *testing.T) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		t.Skip("ffmpeg not installed")
 	}
-	path, stream := os.Getenv("SKEIN_TEST_VIDEO"), os.Getenv("SKEIN_TEST_STREAM")
-	if path == "" {
-		dir := t.TempDir()
-		srt := filepath.Join(dir, "a.srt")
-		text := "1\n00:00:01,000 --> 00:00:03,000\nHello <i>there</i>\n\n2\n00:00:20,500 --> 00:00:22,000\nTwo\nlines\n"
-		if err := os.WriteFile(srt, []byte(text), 0o600); err != nil {
+	if path := os.Getenv("SKEIN_TEST_VIDEO"); path != "" {
+		index, err := strconv.Atoi(os.Getenv("SKEIN_TEST_STREAM"))
+		if err != nil {
 			t.Fatal(err)
 		}
-		path, stream = filepath.Join(dir, "a.mkv"), "1"
-		out, err := exec.Command("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=24:duration=30",
-			"-i", srt, "-c:v", "libx264", "-preset", "ultrafast", "-c:s", "srt", path).CombinedOutput()
-		if err != nil {
-			t.Fatalf("sample: %v: %s", err, out)
-		}
+		sameAsFFmpeg(t, path, index)
+		return
 	}
-	index := int(stream[0] - '0')
+	for _, codec := range []string{"srt", "ass"} {
+		t.Run(codec, func(t *testing.T) { sameAsFFmpeg(t, sample(t, codec), 1) })
+	}
+}
+
+// sample makes a video with one subtitle track in codec, at stream 1.
+func sample(t *testing.T, codec string) string {
+	t.Helper()
+	dir := t.TempDir()
+	srt, path := filepath.Join(dir, "a.srt"), filepath.Join(dir, "a.mkv")
+	text := "1\n00:00:01,000 --> 00:00:03,000\nHello, <i>there</i>\n\n2\n00:00:20,500 --> 00:00:22,000\nTwo\nlines\n"
+	if err := os.WriteFile(srt, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=24:duration=30",
+		"-i", srt, "-c:v", "libx264", "-preset", "ultrafast", "-c:s", codec, path).CombinedOutput()
+	if err != nil {
+		t.Fatalf("sample: %v: %s", err, out)
+	}
+	return path
+}
+
+func sameAsFFmpeg(t *testing.T, path string, index int) {
+	t.Helper()
 	ours, err := indexed(path, index)
 	if err != nil {
 		t.Fatalf("indexed: %v", err)
 	}
-	theirs, err := exec.Command("ffmpeg", "-nostdin", "-loglevel", "error", "-i", path, "-map", "0:"+stream, "-f", "webvtt", "pipe:1").Output()
+	theirs, err := exec.Command("ffmpeg", "-nostdin", "-loglevel", "error", "-i", path, "-map", "0:"+strconv.Itoa(index), "-f", "webvtt", "pipe:1").Output()
 	if err != nil {
 		t.Fatal(err)
 	}

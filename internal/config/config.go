@@ -51,6 +51,9 @@ type Config struct {
 	// link-local addresses, for a station on the home network. Off by default:
 	// a station URL is typed in by a user.
 	RadioAllowPrivate bool
+	// SubtitlesAhead reads subtitles that a video's index leaves out before
+	// anyone presses play. Each such file is read once from end to end.
+	SubtitlesAhead bool
 	// SpeechURL is the language filter's speech engine, or "" for none.
 	SpeechURL string
 	// APIURL, when set, makes this a transcode worker: it dials this
@@ -84,6 +87,7 @@ func Load(args []string) (Config, error) {
 	venc := fs.String("video-encoder", env("SKEIN_VIDEO_ENCODER", "auto"), "H.264 encoder: auto, software, or an encoder name like h264_rkmpp")
 	proxies := fs.String("trusted-proxies", env("SKEIN_TRUSTED_PROXIES", ""), "reverse proxies whose X-Forwarded-For is trusted (IPs/CIDRs, comma-separated)")
 	radioPrivate := fs.Bool("radio-allow-private", env("SKEIN_RADIO_ALLOW_PRIVATE", "") == "true", "let radio stations reach private network addresses")
+	subsAhead := fs.Bool("subtitles-ahead", env("SKEIN_SUBTITLES_AHEAD", "true") == "true", "read unindexed subtitles before anyone presses play")
 	speech := fs.String("speech-url", env("SKEIN_SPEECH_URL", ""), "speech engine for the language filter, e.g. http://speech:8000")
 	apiURL := fs.String("api-url", env("SKEIN_API_URL", ""), "run as a worker: connect to the server at this URL")
 	apiKey := fs.String("api-key", env("SKEIN_API_KEY", ""), "worker key made in Admin > API keys")
@@ -117,7 +121,7 @@ func Load(args []string) (Config, error) {
 		Listen: *listen, DataDir: *dataDir, CacheDir: *cacheDir, DerivedDir: *derivedDir, BackupDir: *backupDir, ServerName: *name, Roles: set,
 		DatabaseURL: *dbURL, DBMaxConns: *dbMax, ScanWorkers: *workers, FFprobe: *ffprobe, TrustedProxies: tp,
 		FFmpeg: *ffmpeg, TranscodeDir: *tcDir, TranscodeIdle: *tcIdle, TranscodeAhead: *tcAhead, VideoEncoder: *venc,
-		RadioAllowPrivate: *radioPrivate, SpeechURL: *speech, APIURL: strings.TrimRight(*apiURL, "/"), APIKey: *apiKey,
+		RadioAllowPrivate: *radioPrivate, SubtitlesAhead: *subsAhead, SpeechURL: *speech, APIURL: strings.TrimRight(*apiURL, "/"), APIKey: *apiKey,
 		RemoteScanner: *apiURL != "" && names(*target, roles.Scanner),
 	}, nil
 }

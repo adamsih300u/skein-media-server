@@ -144,6 +144,7 @@ skein --target=transcode           # ffmpeg workers (Milestone 2)
 | `--target` | `SKEIN_TARGET` | `all` |
 | `--db-max-conns` | `SKEIN_DB_MAX_CONNS` | pgx default |
 | `--scan-workers` | `SKEIN_SCAN_WORKERS` | CPU count |
+| `--subtitles-ahead` | `SKEIN_SUBTITLES_AHEAD` | `true` |
 | `--ffprobe` | `SKEIN_FFPROBE` | `ffprobe` |
 | `--trusted-proxies` | `SKEIN_TRUSTED_PROXIES` | none |
 | (compose) | `SKEIN_UID` / `SKEIN_GID` | `1000` |

@@ -30,6 +30,9 @@ services:
       # Default for how far past the player ffmpeg may run. Admin > Transcode
       # settings, once saved, win.
       SKEIN_TRANSCODE_AHEAD: ${SKEIN_TRANSCODE_AHEAD:-2m}
+      # Read subtitles that a video's index leaves out before anyone presses
+      # play. Set false to read them on first use.
+      SKEIN_SUBTITLES_AHEAD: ${SKEIN_SUBTITLES_AHEAD:-true}
       # Optional overrides of the built-in provider keys, and a fanart.tv personal key.
       SKEIN_TMDB_API_KEY: ${SKEIN_TMDB_API_KEY:-}
       SKEIN_FANART_API_KEY: ${SKEIN_FANART_API_KEY:-}

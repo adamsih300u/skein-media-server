@@ -23,6 +23,7 @@ import (
 	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/cluster"
 	"github.com/adamsih300u/skein/internal/config"
+	"github.com/adamsih300u/skein/internal/convertjobs"
 	"github.com/adamsih300u/skein/internal/db"
 	"github.com/adamsih300u/skein/internal/db/dbq"
 	"github.com/adamsih300u/skein/internal/derived"
@@ -33,7 +34,6 @@ import (
 	"github.com/adamsih300u/skein/internal/identity"
 	"github.com/adamsih300u/skein/internal/langjobs"
 	"github.com/adamsih300u/skein/internal/livetv"
-	"github.com/adamsih300u/skein/internal/convertjobs"
 	"github.com/adamsih300u/skein/internal/markerjobs"
 	"github.com/adamsih300u/skein/internal/markers"
 	"github.com/adamsih300u/skein/internal/netpolicy"
@@ -266,6 +266,9 @@ func run() error {
 		go svc.Backups.Run(ctx)
 		go svc.Parties.Run(ctx)
 		svc.ScanStore = scanstore.NewLocal(pool, cfg.DataDir) // a remote scanner works through this (ADR 0056)
+		if svc.Subtitles != nil && cfg.SubtitlesAhead {
+			go newSubtitlesAhead(pool, svc.Subtitles, svc.NowPlaying).Run(ctx)
+		}
 		if err := svc.Auth.PrepareSetup(ctx); err != nil {
 			return err
 		}

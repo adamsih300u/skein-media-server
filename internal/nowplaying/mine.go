@@ -16,3 +16,12 @@ func (s *Store) Titles(ctx context.Context, user uuid.UUID, everyone bool) ([]db
 	}
 	return s.q.PlayingTitles(ctx, dbq.PlayingTitlesParams{UserID: user, Everyone: everyone})
 }
+
+// Watching reports whether anyone is watching a movie or an episode now.
+// Paused players do not count.
+func (s *Store) Watching(ctx context.Context) (bool, error) {
+	if s == nil {
+		return false, nil
+	}
+	return s.q.VideoPlaying(ctx)
+}

@@ -4,6 +4,8 @@ One section per server version (ADR 0062). Each entry says what changed for the 
 
 ## Unreleased
 
+- Read ASS and SSA subtitles through the file's index, so they appear quickly on large files.
+- Prepare subtitles before anyone presses play when a file's index leaves them out. The server reads one file at a time, and starts no new file while someone watches. Set `SKEIN_SUBTITLES_AHEAD=false` to turn it off.
 - Fix subtitles that never appear on large films. The time limit now grows with the file, one read collects every text track, and the server keeps the result across restarts.
 - Add versions: the server, each client and the API level show in an About screen. The server answers 426 to a client below its oldest API level.
 - Add `X-Skein-Client` and `X-Skein-Api-Level` headers to web, iOS and Roku calls.

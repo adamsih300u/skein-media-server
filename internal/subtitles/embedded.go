@@ -30,9 +30,7 @@ func (s *Service) embedded(ctx context.Context, text media.Streams, path string,
 			}
 			return vtt, nil
 		}
-		if _, err, _ := s.files.Do(v.key(), func() (any, error) {
-			return nil, s.readAll(v, text, path, index)
-		}); err != nil {
+		if err := s.readFile(v, text, path, index); err != nil {
 			return nil, err
 		}
 		return s.store.load(v, index)
@@ -46,6 +44,14 @@ func (s *Service) embedded(ctx context.Context, text media.Streams, path string,
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
+}
+
+// readFile is readAll, joined with any read of the same file under way.
+func (s *Service) readFile(v version, text media.Streams, path string, want int) error {
+	_, err, _ := s.files.Do(v.key(), func() (any, error) {
+		return nil, s.readAll(v, text, path, want)
+	})
+	return err
 }
 
 // readAll reads the whole file once and keeps every text track, so the next

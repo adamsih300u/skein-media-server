@@ -298,3 +298,18 @@ func (q *Queries) StopNowPlaying(ctx context.Context, arg StopNowPlayingParams) 
 	_, err := q.db.Exec(ctx, stopNowPlaying, arg.UserID, arg.Device, arg.MediaID)
 	return err
 }
+
+const videoPlaying = `-- name: VideoPlaying :one
+SELECT EXISTS (
+    SELECT 1 FROM now_playing n JOIN items i ON i.id = n.media_id
+    WHERE n.media_kind = 'item' AND i.kind IN ('movie', 'episode')
+      AND NOT n.paused AND n.expires_at > clock_timestamp())
+`
+
+// Whether anyone is watching a movie or an episode right now.
+func (q *Queries) VideoPlaying(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, videoPlaying)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}

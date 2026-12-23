@@ -62,3 +62,10 @@ SELECT n.user_id, u.name AS user_name, n.media_id, i.name, i.kind, n.device, n.d
     n.position_ms, n.paused
 FROM now_playing n JOIN items i ON i.id = n.media_id JOIN users u ON u.id = n.user_id
 WHERE (@everyone::boolean OR n.user_id = @user_id) AND n.media_kind = 'item' AND n.expires_at > clock_timestamp();
+
+-- name: VideoPlaying :one
+-- Whether anyone is watching a movie or an episode right now.
+SELECT EXISTS (
+    SELECT 1 FROM now_playing n JOIN items i ON i.id = n.media_id
+    WHERE n.media_kind = 'item' AND i.kind IN ('movie', 'episode')
+      AND NOT n.paused AND n.expires_at > clock_timestamp());
