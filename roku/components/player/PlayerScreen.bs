@@ -99,6 +99,7 @@ sub onState()
     else if state = "finished"
         onEnded()
     else if state = "error"
+        print "player error code=" + FormatJson(m.video.errorCode) + " msg=" + FormatJson(m.video.errorMsg) + " str=" + FormatJson(m.video.errorStr) + " info=" + FormatJson(m.video.errorInfo) + " segment=" + FormatJson(m.video.streamingSegment)
         m.beat.control = "stop"
         m.status.text = "Can't play this video: " + m.video.errorMsg + ". Press Back."
         m.video.visible = false

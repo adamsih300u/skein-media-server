@@ -28,6 +28,7 @@ sub play(plan as Api.PlaybackPlan)
 
     m.hint.text = "Press OK for the controls."
     m.video.content = content
+    m.video.visible = true ' an error before a restart hides it
     focusPlayer()
     m.video.control = "play"
 end sub
