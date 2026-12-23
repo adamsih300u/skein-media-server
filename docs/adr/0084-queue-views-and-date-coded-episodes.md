@@ -1,6 +1,6 @@
 # 0084. The queue shows one view at a time, and episodes can carry an air date
 
-- Status: Accepted
+- Status: Accepted (Failed grouping superseded by 0092)
 - Date: 2026-12-15
 
 ## Context

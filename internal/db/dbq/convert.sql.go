@@ -250,7 +250,7 @@ func (q *Queries) DeleteConvertProfile(ctx context.Context, id uuid.UUID) (int64
 }
 
 const finishConvertJob = `-- name: FinishConvertJob :exec
-UPDATE convert_jobs SET state = $1, error = $2, node = '', stage = '', speed = 0, progress = CASE WHEN $1 = 'done' THEN 1 ELSE progress END,
+UPDATE convert_jobs SET state = $1, error = $2, node = CASE WHEN $1 = 'failed' THEN node ELSE '' END, stage = '', speed = 0, progress = CASE WHEN $1 = 'done' THEN 1 ELSE progress END,
     source_size = $3, result_size = $4, result_path = $5, finished_at = now()
 WHERE id = $6 AND attempt = $7 AND state = 'running'
 `
@@ -265,6 +265,7 @@ type FinishConvertJobParams struct {
 	Attempt    int32
 }
 
+// A failed job keeps its node, so the queue shows where it failed (ADR 0092).
 func (q *Queries) FinishConvertJob(ctx context.Context, arg FinishConvertJobParams) error {
 	_, err := q.db.Exec(ctx, finishConvertJob,
 		arg.State,
@@ -508,7 +509,7 @@ func (q *Queries) RemoveConvertJob(ctx context.Context, id uuid.UUID) (int64, er
 }
 
 const retryConvertJob = `-- name: RetryConvertJob :execrows
-UPDATE convert_jobs SET state = 'queued', error = '', position = nextval('convert_queue_order'), finished_at = NULL
+UPDATE convert_jobs SET state = 'queued', error = '', node = '', position = nextval('convert_queue_order'), finished_at = NULL
 WHERE convert_jobs.id = $1 AND convert_jobs.state = 'failed'
   AND NOT EXISTS (SELECT 1 FROM convert_jobs o WHERE o.item_id = convert_jobs.item_id AND o.state IN ('queued', 'running'))
 `

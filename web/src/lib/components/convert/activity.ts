@@ -38,6 +38,14 @@ export function runningParts(j: ConvertJob, now: number): string[] {
   return parts;
 }
 
+/** The parts of a failed job's second line: the worker, then the error. */
+export function failedParts(j: ConvertJob): string[] {
+  const error = j.error ?? "Failed";
+  if (!j.node) return [error];
+  const prefix = `worker ${j.node}: `;
+  return [j.node, error.startsWith(prefix) ? error.slice(prefix.length) : error];
+}
+
 /** A running job whose machine has said nothing for this long looks stuck. */
 export const quietMs = 10 * 60 * 1000;
 

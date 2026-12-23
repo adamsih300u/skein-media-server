@@ -80,12 +80,13 @@ UPDATE convert_jobs SET state = 'queued', node = '', stage = '', speed = 0, posi
 WHERE id = @id AND attempt = @attempt AND state = 'running';
 
 -- name: FinishConvertJob :exec
-UPDATE convert_jobs SET state = @state, error = @error, node = '', stage = '', speed = 0, progress = CASE WHEN @state = 'done' THEN 1 ELSE progress END,
+-- A failed job keeps its node, so the queue shows where it failed (ADR 0092).
+UPDATE convert_jobs SET state = @state, error = @error, node = CASE WHEN @state = 'failed' THEN node ELSE '' END, stage = '', speed = 0, progress = CASE WHEN @state = 'done' THEN 1 ELSE progress END,
     source_size = @source_size, result_size = @result_size, result_path = @result_path, finished_at = now()
 WHERE id = @id AND attempt = @attempt AND state = 'running';
 
 -- name: RetryConvertJob :execrows
-UPDATE convert_jobs SET state = 'queued', error = '', position = nextval('convert_queue_order'), finished_at = NULL
+UPDATE convert_jobs SET state = 'queued', error = '', node = '', position = nextval('convert_queue_order'), finished_at = NULL
 WHERE convert_jobs.id = @id AND convert_jobs.state = 'failed'
   AND NOT EXISTS (SELECT 1 FROM convert_jobs o WHERE o.item_id = convert_jobs.item_id AND o.state IN ('queued', 'running'));
 

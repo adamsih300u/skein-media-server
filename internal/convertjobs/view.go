@@ -36,15 +36,15 @@ func (v View) states() ([]string, error) {
 	return nil, ErrView
 }
 
-// Filter picks jobs. Group is a show id or "movies". Error is a failed
-// group's key. Limit and Offset page the result.
+// Filter picks jobs. Group is a show id or "movies". Error is a
+// failure cause (convert_jobs.error_cause). Limit and Offset page the result.
 type Filter struct {
 	View          View
 	Group, Error  string
 	Limit, Offset int
 }
 
-// Group is a bundle of jobs that share a show or a failure cause.
+// Group is the jobs of one show, or of every movie.
 type Group struct {
 	Key, Label string
 	Count      int
@@ -66,17 +66,6 @@ func (s *Service) View(ctx context.Context, f Filter) (Page, error) {
 	}
 	if f.View == Active || f.Group != "" || f.Error != "" {
 		return s.jobsOf(ctx, f, states)
-	}
-	if f.View == Failed {
-		rows, err := s.q.GroupConvertByError(ctx, dbq.GroupConvertByErrorParams{MaxRows: int32(f.Limit), Skip: int32(f.Offset)})
-		if err != nil {
-			return Page{}, err
-		}
-		p := Page{Groups: make([]Group, len(rows))}
-		for i, r := range rows {
-			p.Groups[i], p.Total = Group{Key: r.Key, Label: r.Label, Count: int(r.N)}, int(r.Total)
-		}
-		return p, nil
 	}
 	rows, err := s.q.GroupConvertBySeries(ctx, dbq.GroupConvertBySeriesParams{States: states, MaxRows: int32(f.Limit), Skip: int32(f.Offset)})
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/adamsih300u/skein/internal/convertjobs"
+	"github.com/adamsih300u/skein/internal/db/dbq"
 )
 
 // failAll marks every queued job failed with a message that names the file.
@@ -48,7 +49,7 @@ func TestViewGroupsAndPages(t *testing.T) {
 
 // A decoder message names the worker, a memory address and a stream number.
 // None of them make a different cause.
-func TestFailedGroupIgnoresWorkerAddressAndNumber(t *testing.T) {
+func TestCauseIgnoresWorkerAddressAndNumber(t *testing.T) {
 	f := seed(t)
 	ctx := context.Background()
 	pid := uuid.MustParse(profile(t, f.svc).ID)
@@ -60,16 +61,13 @@ func TestFailedGroupIgnoresWorkerAddressAndNumber(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := f.svc.View(ctx, convertjobs.Filter{View: convertjobs.Failed, Limit: 50})
-	if err != nil || len(p.Groups) != 1 || p.Groups[0].Count != 3 {
-		t.Fatalf("one decoder cause is one group: %+v %v", p, err)
-	}
-	if n, err := f.svc.RemoveMany(ctx, convertjobs.Filter{View: convertjobs.Failed, Error: p.Groups[0].Key}); err != nil || n != 3 {
-		t.Fatalf("remove the group: %d %v", n, err)
+	const cause = "FFmpeg failed: [h264 @ #] non-existing PPS # referenced"
+	if n, err := f.svc.RemoveMany(ctx, convertjobs.Filter{View: convertjobs.Failed, Error: cause}); err != nil || n != 3 {
+		t.Fatalf("one decoder cause covers every job: %d %v", n, err)
 	}
 }
 
-func TestFailedGroupsByCauseAndBulk(t *testing.T) {
+func TestFailedGroupsByShowAndBulk(t *testing.T) {
 	f := seed(t)
 	ctx := context.Background()
 	pid := uuid.MustParse(profile(t, f.svc).ID)
@@ -77,17 +75,21 @@ func TestFailedGroupsByCauseAndBulk(t *testing.T) {
 		t.Fatal(err)
 	}
 	failAll(t, f)
+	show := f.series.String()
 	p, err := f.svc.View(ctx, convertjobs.Filter{View: convertjobs.Failed, Limit: 50})
-	if err != nil || len(p.Groups) != 1 || p.Groups[0].Count != 3 {
-		t.Fatalf("one cause for every failure, whatever the score: %+v %v", p, err)
+	if err != nil || len(p.Groups) != 2 || p.Total != 2 {
+		t.Fatalf("a show is one group and movies share one: %+v %v", p, err)
 	}
-	cause := p.Groups[0].Key
-	if n, err := f.svc.RetryMany(ctx, convertjobs.Filter{View: convertjobs.Failed, Error: cause}); err != nil || n != 3 {
-		t.Fatalf("retry the group: %d %v", n, err)
+	one, err := f.svc.View(ctx, convertjobs.Filter{View: convertjobs.Failed, Group: show, Limit: 50})
+	if err != nil || len(one.Jobs) != 2 {
+		t.Fatalf("an open group lists its failed jobs: %+v %v", one, err)
 	}
-	w, _ := f.svc.View(ctx, convertjobs.Filter{View: convertjobs.Waiting, Limit: 50})
-	if w.Total != 2 {
-		t.Fatalf("retried jobs wait again: %+v", w)
+	if n, err := f.svc.RetryMany(ctx, convertjobs.Filter{View: convertjobs.Failed, Group: show}); err != nil || n != 2 {
+		t.Fatalf("retry the show: %d %v", n, err)
+	}
+	w, err := f.svc.View(ctx, convertjobs.Filter{View: convertjobs.Waiting, Limit: 50})
+	if err != nil || len(w.Groups) != 1 || w.Groups[0].Key != show {
+		t.Fatalf("only the retried show waits again: %+v %v", w, err)
 	}
 	failAll(t, f)
 	if n, err := f.svc.RemoveMany(ctx, convertjobs.Filter{View: convertjobs.Failed, Group: "movies"}); err != nil || n != 1 {
@@ -95,5 +97,41 @@ func TestFailedGroupsByCauseAndBulk(t *testing.T) {
 	}
 	if n, err := f.svc.RemoveMany(ctx, convertjobs.Filter{View: convertjobs.Failed}); err != nil || n != 2 {
 		t.Fatalf("remove the rest: %d %v", n, err)
+	}
+}
+
+func TestFailedJobKeepsItsWorkerUntilRetry(t *testing.T) {
+	f := seed(t)
+	ctx := context.Background()
+	q := dbq.New(f.pool)
+	if _, _, err := f.svc.Queue(ctx, uuid.MustParse(profile(t, f.svc).ID), []uuid.UUID{f.movie}); err != nil {
+		t.Fatal(err)
+	}
+	job, err := claim(ctx, f, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := q.SetConvertNode(ctx, dbq.SetConvertNodeParams{ID: job.ID, Attempt: job.Attempt, Node: "wkr02"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := q.FinishConvertJob(ctx, dbq.FinishConvertJobParams{ID: job.ID, Attempt: job.Attempt, State: "failed", Error: "broken"}); err != nil {
+		t.Fatal(err)
+	}
+	node := func() string {
+		t.Helper()
+		jobs, err := f.svc.Jobs(ctx)
+		if err != nil || len(jobs) != 1 {
+			t.Fatalf("jobs: %v %v", jobs, err)
+		}
+		return jobs[0].Node
+	}
+	if got := node(); got != "wkr02" {
+		t.Fatalf("a failed job keeps its worker, got %q", got)
+	}
+	if err := f.svc.Retry(ctx, job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := node(); got != "" {
+		t.Fatalf("a retried job has no worker yet, got %q", got)
 	}
 }

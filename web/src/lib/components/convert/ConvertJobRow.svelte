@@ -2,7 +2,7 @@
   import type { ConvertJob } from "../../api/client";
   import { removeConvertJob, retryConvertJob, topConvertJob } from "../../api/endpoints";
   import { bytes } from "../../format";
-  import { isQuiet, runningParts } from "./activity";
+  import { failedParts, isQuiet, runningParts } from "./activity";
   import ConvertLog from "./ConvertLog.svelte";
   import { jobTitle } from "./queueTitle";
 
@@ -19,7 +19,7 @@
 
   function detail(j: ConvertJob): string {
     if (j.state === "running") return runningParts(j, now).join(" · ");
-    if (j.state === "failed") return j.error ?? "Failed";
+    if (j.state === "failed") return failedParts(j).join(" · ");
     if (j.state === "done" && j.sourceSize > 0) return `${bytes(j.sourceSize)} to ${bytes(j.resultSize)}`;
     return stateLabels[j.state];
   }

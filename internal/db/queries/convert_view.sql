@@ -27,7 +27,7 @@ WHERE j.state = ANY(@states::text[])
   AND (@err::text = '' OR j.error_cause = @err);
 
 -- name: GroupConvertBySeries :many
--- Waiting and done jobs, one group per show. Movies share one group.
+-- Waiting, failed and done jobs, one group per show (ADR 0092). Movies share one group.
 SELECT coalesce(i.series_id::text, 'movies')::text AS key, coalesce(s.name, 'Movies')::text AS label,
        count(*)::bigint AS n, count(*) OVER ()::bigint AS total
 FROM convert_jobs j
@@ -36,16 +36,6 @@ LEFT JOIN items s ON s.id = i.series_id
 WHERE j.state = ANY(@states::text[])
 GROUP BY i.series_id, s.name, s.sort_name
 ORDER BY min(j.position), coalesce(s.sort_name, '')
-LIMIT @max_rows::int OFFSET @skip::int;
-
--- name: GroupConvertByError :many
--- Failed jobs, one group per cause. The label is one real message of the group.
-SELECT j.error_cause::text AS key, min(j.error)::text AS label,
-       count(*)::bigint AS n, count(*) OVER ()::bigint AS total
-FROM convert_jobs j
-WHERE j.state = 'failed'
-GROUP BY 1
-ORDER BY count(*) DESC, 1
 LIMIT @max_rows::int OFFSET @skip::int;
 
 -- name: RemoveConvertBulk :execrows
@@ -57,7 +47,7 @@ WHERE i.id = d.item_id AND d.state = ANY(@states::text[]) AND d.state <> 'runnin
 
 -- name: RetryConvertBulk :execrows
 -- One retry per title, and none for a title that has another open job.
-UPDATE convert_jobs SET state = 'queued', error = '', position = nextval('convert_queue_order'), finished_at = NULL
+UPDATE convert_jobs SET state = 'queued', error = '', node = '', position = nextval('convert_queue_order'), finished_at = NULL
 WHERE convert_jobs.id IN (
     SELECT DISTINCT ON (j.item_id) j.id
     FROM convert_jobs j

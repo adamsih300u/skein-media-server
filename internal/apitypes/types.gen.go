@@ -2108,7 +2108,7 @@ type ConvertEvents struct {
 type ConvertGroup struct {
 	Count int `json:"count"`
 
-	// Key Pass back as group
+	// Key Pass back as group: a show id or movies
 	Key   string `json:"key"`
 	Label string `json:"label"`
 }
@@ -2129,11 +2129,13 @@ type ConvertJob struct {
 	Hardware *bool `json:"hardware,omitempty"`
 
 	// HeardAt When the machine last reported progress or status
-	HeardAt     *time.Time         `json:"heardAt,omitempty"`
-	Id          openapi_types.UUID `json:"id"`
-	ItemId      openapi_types.UUID `json:"itemId"`
-	Kind        string             `json:"kind"`
-	Name        string             `json:"name"`
+	HeardAt *time.Time         `json:"heardAt,omitempty"`
+	Id      openapi_types.UUID `json:"id"`
+	ItemId  openapi_types.UUID `json:"itemId"`
+	Kind    string             `json:"kind"`
+	Name    string             `json:"name"`
+
+	// Node The machine that runs the job, or the one a failed job failed on
 	Node        *string            `json:"node,omitempty"`
 	ProfileId   openapi_types.UUID `json:"profileId"`
 	ProfileName string             `json:"profileName"`
@@ -4455,7 +4457,7 @@ type GetConvertQueueParams struct {
 	// Group A group key from a groups entry: a show id or movies
 	Group *string `form:"group,omitempty" json:"group,omitempty"`
 
-	// Error The key of a failed group
+	// Error A failure cause: the message without the worker name, with # for each number
 	Error  *string `form:"error,omitempty" json:"error,omitempty"`
 	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 	Offset *int    `form:"offset,omitempty" json:"offset,omitempty"`

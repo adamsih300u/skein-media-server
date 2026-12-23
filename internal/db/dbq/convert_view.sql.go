@@ -35,54 +35,6 @@ func (q *Queries) CountConvertView(ctx context.Context, arg CountConvertViewPara
 	return column_1, err
 }
 
-const groupConvertByError = `-- name: GroupConvertByError :many
-SELECT j.error_cause::text AS key, min(j.error)::text AS label,
-       count(*)::bigint AS n, count(*) OVER ()::bigint AS total
-FROM convert_jobs j
-WHERE j.state = 'failed'
-GROUP BY 1
-ORDER BY count(*) DESC, 1
-LIMIT $2::int OFFSET $1::int
-`
-
-type GroupConvertByErrorParams struct {
-	Skip    int32
-	MaxRows int32
-}
-
-type GroupConvertByErrorRow struct {
-	Key   string
-	Label string
-	N     int64
-	Total int64
-}
-
-// Failed jobs, one group per cause. The label is one real message of the group.
-func (q *Queries) GroupConvertByError(ctx context.Context, arg GroupConvertByErrorParams) ([]GroupConvertByErrorRow, error) {
-	rows, err := q.db.Query(ctx, groupConvertByError, arg.Skip, arg.MaxRows)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []GroupConvertByErrorRow{}
-	for rows.Next() {
-		var i GroupConvertByErrorRow
-		if err := rows.Scan(
-			&i.Key,
-			&i.Label,
-			&i.N,
-			&i.Total,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const groupConvertBySeries = `-- name: GroupConvertBySeries :many
 SELECT coalesce(i.series_id::text, 'movies')::text AS key, coalesce(s.name, 'Movies')::text AS label,
        count(*)::bigint AS n, count(*) OVER ()::bigint AS total
@@ -108,7 +60,7 @@ type GroupConvertBySeriesRow struct {
 	Total int64
 }
 
-// Waiting and done jobs, one group per show. Movies share one group.
+// Waiting, failed and done jobs, one group per show (ADR 0092). Movies share one group.
 func (q *Queries) GroupConvertBySeries(ctx context.Context, arg GroupConvertBySeriesParams) ([]GroupConvertBySeriesRow, error) {
 	rows, err := q.db.Query(ctx, groupConvertBySeries, arg.States, arg.Skip, arg.MaxRows)
 	if err != nil {
@@ -270,7 +222,7 @@ func (q *Queries) RemoveConvertBulk(ctx context.Context, arg RemoveConvertBulkPa
 }
 
 const retryConvertBulk = `-- name: RetryConvertBulk :execrows
-UPDATE convert_jobs SET state = 'queued', error = '', position = nextval('convert_queue_order'), finished_at = NULL
+UPDATE convert_jobs SET state = 'queued', error = '', node = '', position = nextval('convert_queue_order'), finished_at = NULL
 WHERE convert_jobs.id IN (
     SELECT DISTINCT ON (j.item_id) j.id
     FROM convert_jobs j

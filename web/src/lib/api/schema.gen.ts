@@ -2510,7 +2510,7 @@ export interface paths {
         };
         /**
          * The conversion queue (admin)
-         * @description Returns one view. active lists running jobs. waiting, failed and done list groups: a show per group, or a cause per group for failed. Pass group or error to list one group's jobs. counts always covers every state.
+         * @description Returns one view. active lists running jobs. waiting, failed and done list groups: one per show, and one for all movies (ADR 0092). Pass group to list one group's jobs. counts always covers every state.
          */
         get: operations["getConvertQueue"];
         put?: never;
@@ -3302,6 +3302,7 @@ export interface components {
             state: "queued" | "running" | "done" | "failed" | "matched";
             /** @description 0 to 1 */
             progress: number;
+            /** @description The machine that runs the job, or the one a failed job failed on */
             node?: string;
             error?: string;
             name: string;
@@ -3351,7 +3352,7 @@ export interface components {
             paused: boolean;
         };
         ConvertGroup: {
-            /** @description Pass back as group */
+            /** @description Pass back as group: a show id or movies */
             key: string;
             label: string;
             count: number;
@@ -9781,7 +9782,7 @@ export interface operations {
                 view?: "active" | "waiting" | "failed" | "done";
                 /** @description A group key from a groups entry: a show id or movies */
                 group?: string;
-                /** @description The key of a failed group */
+                /** @description A failure cause: the message without the worker name, with # for each number */
                 error?: string;
                 limit?: number;
                 offset?: number;

@@ -20,11 +20,9 @@
   let total = $state(0);
   let error = $state<string | null>(null);
 
-  const scope = (): { group?: string; error?: string } => (view === "failed" ? { error: group.key } : { group: group.key });
-
   async function load(): Promise<void> {
     try {
-      const q = await getConvertQueue({ view, ...scope(), limit: shown });
+      const q = await getConvertQueue({ view, group: group.key, limit: shown });
       jobs = q.jobs;
       total = q.total;
       error = null;
@@ -40,7 +38,7 @@
 
   const bulk = (action: ConvertBulk["action"]): Promise<void> =>
     act(async () => {
-      await bulkConvertQueue({ action, view, ...scope() });
+      await bulkConvertQueue({ action, view, group: group.key });
     });
 </script>
 
