@@ -50,6 +50,7 @@ import (
 	"github.com/adamsih300u/skein/internal/scanschedule"
 	"github.com/adamsih300u/skein/internal/scanstore"
 	"github.com/adamsih300u/skein/internal/services"
+	"github.com/adamsih300u/skein/internal/subtitles"
 	"github.com/adamsih300u/skein/internal/tagwrite"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
@@ -238,6 +239,7 @@ func run() error {
 		Appearance:     appearance.NewStore(pool),
 		PersonSources:  personsrc.NewStore(pool),
 		Transcode:      tc,
+		Subtitles:      subtitles.New(tc, cfg.CacheDir),
 		Sessions:       sessions,
 		ClusterConnect: clusterConnect, Workers: roster,
 		Encoders:   enc,

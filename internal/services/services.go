@@ -27,6 +27,7 @@ import (
 	"github.com/adamsih300u/skein/internal/podcast"
 	"github.com/adamsih300u/skein/internal/radio"
 	"github.com/adamsih300u/skein/internal/scanstore"
+	"github.com/adamsih300u/skein/internal/subtitles"
 	"github.com/adamsih300u/skein/internal/tcconfig"
 	"github.com/adamsih300u/skein/internal/transcode"
 	"github.com/adamsih300u/skein/internal/trickplay"
@@ -50,6 +51,9 @@ type Services struct {
 	// Transcode runs ffmpeg for remux and transcode plans; nil when this
 	// pod doesn't have the transcode role.
 	Transcode *transcode.Manager
+	// Subtitles reads text tracks and keeps them on disk; nil without the
+	// transcode role.
+	Subtitles *subtitles.Service
 	// Sessions starts and serves HLS sessions, here or on a worker (ADR 0042);
 	// nil when no process can transcode.
 	Sessions transcode.Engine

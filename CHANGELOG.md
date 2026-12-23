@@ -4,6 +4,7 @@ One section per server version (ADR 0062). Each entry says what changed for the 
 
 ## Unreleased
 
+- Fix subtitles that never appear on large films. The time limit now grows with the file, one read collects every text track, and the server keeps the result across restarts.
 - Add versions: the server, each client and the API level show in an About screen. The server answers 426 to a client below its oldest API level.
 - Add `X-Skein-Client` and `X-Skein-Api-Level` headers to web, iOS and Roku calls.
 - Show each worker's version on Admin > Workers.

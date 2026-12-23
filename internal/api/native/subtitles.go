@@ -36,7 +36,7 @@ func (s *Server) GetSubtitle(ctx context.Context, req apitypes.GetSubtitleReques
 	if err != nil {
 		return nil, err
 	}
-	vtt, err := subtitles.Fetch(ctx, s.Transcode, f.Streams, f.Path, req.Index)
+	vtt, err := s.Subtitles.Fetch(ctx, f.Streams, f.Path, req.Index)
 	if errors.Is(err, subtitles.ErrNoTrack) {
 		return missing, nil
 	}
