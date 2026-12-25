@@ -46,7 +46,7 @@ RUN --mount=type=secret,id=tmdb_key,required=false \
 # amd64, arm64 and Rockchip. It has no release tags, so pins are commits. To
 # bump: take new commits from `git ls-remote`, rebuild both targets, check the
 # admin Transcode tab, then change the ARGs together.
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS ff-base
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS ff-base
 ARG FFMPEG_REF=9f4b3ed30399f2fb84579c4597482940638e0442
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential git ca-certificates pkg-config nasm meson ninja-build xxd \
@@ -68,7 +68,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN build-ffmpeg.sh rockchip "$FFMPEG_REF" "$MPP_REF" "$RGA_REF"
 
 # --- Runtime ----------------------------------------------------------------
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS runtime
 LABEL org.opencontainers.image.source="https://github.com/adamsih300u/skein-media-server" \
       org.opencontainers.image.licenses="AGPL-3.0"
 RUN apt-get update && apt-get install -y --no-install-recommends \
