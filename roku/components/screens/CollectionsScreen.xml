@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="CollectionsScreen" extends="BaseScreen">
+    <children>
+        <Label id="title" translation="[100, 50]" width="1720" font="font:LargeBoldSystemFont" />
+        <MarkupGrid
+            id="grid"
+            translation="[100, 150]"
+            itemComponentName="HomeTile"
+            itemSize="[412, 349]"
+            itemSpacing="[24, 24]"
+            focusBitmapUri="pkg:/images/player/focus.9.png"
+            focusFootprintBitmapUri="pkg:/images/player/blank.png"
+            focusAnimationStyle="floatingFocus"
+            numColumns="4"
+            numRows="2" />
+        <Label id="status" translation="[260, 500]" width="1400" horizAlign="center" wrap="true" maxLines="3" font="font:MediumSystemFont" />
+    </children>
+</component>

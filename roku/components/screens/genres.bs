@@ -1,0 +1,90 @@
+import "pkg:/source/api/schema.gen.bs"
+
+' The Genre panel of a grid screen (ADR 0093). It opens from the letter side:
+' Left from the letters, or from the first column when no letters show. The
+' server lists the genres and collections; one choice applies at a time.
+sub initGenres()
+    m.filter = {}
+    m.filterLabel = "Genre: All"
+    m.filterLine = "All"
+    m.genreChoices = []
+    m.genres = m.top.findNode("genres")
+    m.genres.observeField("picked", "onGenre")
+    m.genres.observeField("dismissed", "onGenresClosed")
+end sub
+
+' Movies and TV shows libraries and collections have the panel.
+function hasGenres() as boolean
+    query = m.top.params.query
+    if not sortable() then return false
+    return query.collectionId <> invalid or query.kinds = "movie" or query.kinds = "series"
+end function
+
+sub loadGenres()
+    if not hasGenres() then return
+    query = m.top.params.query
+    scope = {}
+    if query.collectionId <> invalid then scope["collectionId"] = query.collectionId
+    if query.libraryId <> invalid then scope["libraryId"] = query.libraryId
+    send(Api.listFilters(), "onFilters", invalid, scope)
+end sub
+
+sub onFilters(event as object)
+    result = event.getData()
+    if result.status <> 200 then return
+    found = result.body as Api.ItemFilters
+    if found.genres.count() + found.collections.count() = 0 then return
+    choices = [{ label: "All", name: "Genre: All", filter: {} }]
+    for each entry in found.genres
+        choices.push({ label: entry.name + "  (" + entry.count.ToStr() + ")", name: "Genre: " + entry.name, filter: { "genre": entry.name } })
+    end for
+    for each entry in found.collections
+        choices.push({ label: "Collection: " + entry.name + "  (" + entry.count.ToStr() + ")", name: "Collection: " + entry.name, filter: { "collectionId": entry.id } })
+    end for
+    m.genreChoices = choices
+    showSort()
+end sub
+
+' The screen's query with the choice added.
+function listQuery() as object
+    query = {}
+    query.append(m.top.params.query)
+    query.append(m.filter)
+    return query
+end function
+
+function genreHint() as string
+    if m.genreChoices.count() = 0 then return ""
+    return m.filterLabel + "   (press Left to change)      "
+end function
+
+' True when Left has nothing nearer to reach than the panel.
+function atGenreEdge() as boolean
+    if m.genreChoices.count() = 0 or m.loading then return false
+    if m.rail.hasFocus() or m.grid.content = invalid then return true
+    return not m.rail.visible and m.grid.hasFocus() and m.grid.itemFocused mod m.columns = 0
+end function
+
+sub openGenres()
+    at = 0
+    for i = 0 to m.genreChoices.count() - 1
+        if m.genreChoices[i].label = m.filterLine then at = i
+    end for
+    m.genres.content = { title: "Genre", choices: m.genreChoices, index: at, side: "left" }
+end sub
+
+sub onGenre(event as object)
+    choice = event.getData()
+    if choice.label = m.filterLine
+        onGenresClosed()
+        return
+    end if
+    m.filter = choice.filter
+    m.filterLabel = choice.name
+    m.filterLine = choice.label
+    reload()
+end sub
+
+sub onGenresClosed()
+    if m.grid.content <> invalid then m.grid.setFocus(true) else m.top.setFocus(true)
+end sub

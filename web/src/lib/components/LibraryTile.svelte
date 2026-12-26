@@ -9,14 +9,15 @@
 
   interface Props {
     lib: Library;
-    /** Admins get the right-click menu and the ⋯ button. */
+    /** Admins get the right-click menu and the ⋯ button, except on Collections: it has nothing to scan. */
     admin: boolean;
     onchange: () => void;
   }
-  const { lib, admin, onchange }: Props = $props();
+  const { lib, admin: isAdmin, onchange }: Props = $props();
+  const admin = $derived(isAdmin && lib.kind !== "collections");
 
   /** What a library's count counts: its top-level titles. */
-  const countNoun: Record<Library["kind"], string> = { movies: "movies", shows: "shows", music: "albums", audiobooks: "books", videos: "videos" };
+  const countNoun: Record<Library["kind"], string> = { movies: "movies", shows: "shows", music: "albums", audiobooks: "books", videos: "videos", collections: "collections" };
 
   let menu = $state<{ x: number; y: number } | null>(null);
   let note = $state<string | null>(null);

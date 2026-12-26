@@ -18,7 +18,11 @@
     <li>
       <span class="name">{e.name ?? e.libraryId}</span>
       <label><input type="checkbox" checked={!e.hidden} onchange={(ev) => patch(i, { hidden: !ev.currentTarget.checked })} /> Show</label>
-      <label><input type="checkbox" checked={e.homeRow} onchange={(ev) => patch(i, { homeRow: ev.currentTarget.checked })} /> Recently added row</label>
+      {#if e.noHomeRow}
+        <span></span>
+      {:else}
+        <label><input type="checkbox" checked={e.homeRow} onchange={(ev) => patch(i, { homeRow: ev.currentTarget.checked })} /> Recently added row</label>
+      {/if}
       <button type="button" aria-label="Move {e.name} up" disabled={i === 0} onclick={() => onchange(move(entries, i, -1))}>Up</button>
       <button type="button" aria-label="Move {e.name} down" disabled={i === entries.length - 1} onclick={() => onchange(move(entries, i, 1))}>Down</button>
     </li>

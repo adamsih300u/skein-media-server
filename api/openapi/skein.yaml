@@ -3,7 +3,7 @@ info:
   title: Skein native API
   version: 0.5.0
   # ADR 0062. `make gen` writes these two numbers into the server and every client.
-  x-api-level: 1
+  x-api-level: 2
   x-min-client-api-level: 1
   description: >
     The single source of truth for Skein's native API. Go types and the
@@ -578,6 +578,83 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+  /collections:
+    get:
+      operationId: listCollections
+      summary: Collections with titles you can see, by name
+      description: An admin may pass manage=true for every collection and its tag.
+      parameters:
+        - { name: manage, in: query, schema: { type: boolean } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Collection" }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createCollection
+      summary: Make a collection from a tag (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CollectionEdit" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /collections/tags:
+    get:
+      operationId: listCollectionTags
+      summary: Tags on movies and shows, with counts (admin)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TagCount" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /collections/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updateCollection
+      summary: Change a collection's name or tag (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CollectionEdit" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteCollection
+      summary: Delete a collection (admin). Its titles and their tag stay.
+      responses:
+        "204":
+          description: Deleted
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /server/browse:
     get:
       operationId: browseServerFolders
@@ -1033,6 +1110,8 @@ paths:
         - { name: seriesId, in: query, schema: { type: string, format: uuid } }
         - { name: bookSeriesId, in: query, description: Only books in this audiobook series, schema: { type: string, format: uuid } }
         - { name: personId, in: query, description: Only titles this person is credited in, schema: { type: string, format: uuid } }
+        - { name: collectionId, in: query, description: Only movies and shows in this collection, schema: { type: string, format: uuid } }
+        - { name: genre, in: query, description: "Only titles with this genre, as listFilters names it", schema: { type: string, maxLength: 100 } }
         - name: kinds
           in: query
           style: form
@@ -1063,6 +1142,8 @@ paths:
       parameters:
         - { name: libraryId, in: query, schema: { type: string, format: uuid } }
         - { name: personId, in: query, schema: { type: string, format: uuid } }
+        - { name: collectionId, in: query, description: Only movies and shows in this collection, schema: { type: string, format: uuid } }
+        - { name: genre, in: query, description: "Only titles with this genre, as listFilters names it", schema: { type: string, maxLength: 100 } }
         - name: kinds
           in: query
           style: form
@@ -1078,6 +1159,24 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/LetterIndex" }
+        "401": { $ref: "#/components/responses/Error" }
+  /items/filters:
+    get:
+      operationId: listFilters
+      summary: The genres and collections that can narrow a list
+      description: >
+        Counts the movies and shows you can see. Pass a name to listItems and
+        itemLetters as genre, or an id as collectionId. Hide the Genre panel
+        when both lists are empty.
+      parameters:
+        - { name: libraryId, in: query, description: Only titles in this library, schema: { type: string, format: uuid } }
+        - { name: collectionId, in: query, description: Only titles in this collection. The answer then lists genres alone., schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemFilters" }
         "401": { $ref: "#/components/responses/Error" }
   /items/latest:
     get:
@@ -4381,7 +4480,11 @@ components:
         user: { $ref: "#/components/schemas/User" }
     LibraryKind:
       type: string
-      enum: [movies, shows, music, audiobooks, videos]
+      enum: [movies, shows, music, audiobooks, videos, collections]
+      description: >
+        collections is the library the server adds when you can see a
+        collection. List what it holds with listCollections. You cannot create
+        one, and a client below API level 2 does not get it.
     ScanState:
       type: string
       enum: [queued, running, done, failed]
@@ -4753,6 +4856,52 @@ components:
         writable: { type: boolean }
         reason: { type: string, description: Why the files cannot be changed; empty when writable }
         job: { $ref: "#/components/schemas/MusicTagJob" }
+    ItemFilters:
+      type: object
+      required: [genres, collections]
+      properties:
+        genres:
+          type: array
+          description: A to Z
+          items: { $ref: "#/components/schemas/GenreCount" }
+        collections:
+          type: array
+          description: By name
+          items: { $ref: "#/components/schemas/CollectionCount" }
+    GenreCount:
+      type: object
+      required: [name, count]
+      properties:
+        name: { type: string }
+        count: { type: integer }
+    CollectionCount:
+      type: object
+      required: [id, name, count]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        count: { type: integer }
+    TagCount:
+      type: object
+      required: [tag, count]
+      properties:
+        tag: { type: string }
+        count: { type: integer }
+    Collection:
+      type: object
+      required: [id, name, itemCount, imageTag]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        itemCount: { type: integer, format: int64 }
+        imageTag: { type: string, description: "Names the collection's tile picture. Show it with getLibraryImage and draw the name yourself." }
+        tag: { type: string, description: The tag its titles carry. Set only for an admin who passes manage=true. }
+    CollectionEdit:
+      type: object
+      required: [name, tag]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        tag: { type: string, minLength: 1, maxLength: 80 }
     LetterIndex:
       type: object
       required: [letters]
@@ -4884,6 +5033,7 @@ components:
         name: { type: string, description: The library's name. Ignored when you save. }
         hidden: { type: boolean, description: Leave the library out of Home and the library chooser }
         homeRow: { type: boolean, description: Show a Recently added row for the library on Home }
+        noHomeRow: { type: boolean, description: "True when the library has no Recently added row, as with Collections. Hide that choice." }
     CaptionStyle:
       type: object
       required: [position, size, background, color]

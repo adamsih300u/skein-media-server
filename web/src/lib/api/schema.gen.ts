@@ -501,6 +501,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collections with titles you can see, by name
+         * @description An admin may pass manage=true for every collection and its tag.
+         */
+        get: operations["listCollections"];
+        put?: never;
+        /** Make a collection from a tag (admin) */
+        post: operations["createCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collections/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tags on movies and shows, with counts (admin) */
+        get: operations["listCollectionTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a collection's name or tag (admin) */
+        put: operations["updateCollection"];
+        post?: never;
+        /** Delete a collection (admin). Its titles and their tag stay. */
+        delete: operations["deleteCollection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/server/browse": {
         parameters: {
             query?: never;
@@ -948,6 +1006,26 @@ export interface paths {
          * @description Takes the filters of listItems. The offsets match listItems with sort=name.
          */
         get: operations["itemLetters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The genres and collections that can narrow a list
+         * @description Counts the movies and shows you can see. Pass a name to listItems and itemLetters as genre, or an id as collectionId. Hide the Genre panel when both lists are empty.
+         */
+        get: operations["listFilters"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4042,8 +4120,11 @@ export interface components {
             token: string;
             user: components["schemas"]["User"];
         };
-        /** @enum {string} */
-        LibraryKind: "movies" | "shows" | "music" | "audiobooks" | "videos";
+        /**
+         * @description collections is the library the server adds when you can see a collection. List what it holds with listCollections. You cannot create one, and a client below API level 2 does not get it.
+         * @enum {string}
+         */
+        LibraryKind: "movies" | "shows" | "music" | "audiobooks" | "videos" | "collections";
         /** @enum {string} */
         ScanState: "queued" | "running" | "done" | "failed";
         ScanStatus: {
@@ -4399,6 +4480,41 @@ export interface components {
             reason: string;
             job?: components["schemas"]["MusicTagJob"];
         };
+        ItemFilters: {
+            /** @description A to Z */
+            genres: components["schemas"]["GenreCount"][];
+            /** @description By name */
+            collections: components["schemas"]["CollectionCount"][];
+        };
+        GenreCount: {
+            name: string;
+            count: number;
+        };
+        CollectionCount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            count: number;
+        };
+        TagCount: {
+            tag: string;
+            count: number;
+        };
+        Collection: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            itemCount: number;
+            /** @description Names the collection's tile picture. Show it with getLibraryImage and draw the name yourself. */
+            imageTag: string;
+            /** @description The tag its titles carry. Set only for an admin who passes manage=true. */
+            tag?: string;
+        };
+        CollectionEdit: {
+            name: string;
+            tag: string;
+        };
         LetterIndex: {
             /** @description One entry per first letter that has titles, in list order. */
             letters: components["schemas"]["LetterEntry"][];
@@ -4507,6 +4623,8 @@ export interface components {
             hidden: boolean;
             /** @description Show a Recently added row for the library on Home */
             homeRow: boolean;
+            /** @description True when the library has no Recently added row, as with Collections. Hide that choice. */
+            noHomeRow?: boolean;
         };
         /** @description How subtitles look in every player. Clients draw them from these values only. */
         CaptionStyle: {
@@ -6207,6 +6325,131 @@ export interface operations {
             403: components["responses"]["Error"];
         };
     };
+    listCollections: {
+        parameters: {
+            query?: {
+                manage?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Collection"][];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    createCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionEdit"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Collection"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    listCollectionTags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagCount"][];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    updateCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionEdit"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Collection"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    deleteCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     browseServerFolders: {
         parameters: {
             query?: {
@@ -6972,6 +7215,10 @@ export interface operations {
                 bookSeriesId?: string;
                 /** @description Only titles this person is credited in */
                 personId?: string;
+                /** @description Only movies and shows in this collection */
+                collectionId?: string;
+                /** @description Only titles with this genre, as listFilters names it */
+                genre?: string;
                 kinds?: components["schemas"]["ItemKind"][];
                 search?: string;
                 /** @description Videos library only, with libraryId. The videos directly inside this folder; empty is the top. */
@@ -7008,6 +7255,10 @@ export interface operations {
             query?: {
                 libraryId?: string;
                 personId?: string;
+                /** @description Only movies and shows in this collection */
+                collectionId?: string;
+                /** @description Only titles with this genre, as listFilters names it */
+                genre?: string;
                 kinds?: components["schemas"]["ItemKind"][];
                 played?: boolean;
                 favorite?: boolean;
@@ -7025,6 +7276,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LetterIndex"];
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    listFilters: {
+        parameters: {
+            query?: {
+                /** @description Only titles in this library */
+                libraryId?: string;
+                /** @description Only titles in this collection. The answer then lists genres alone. */
+                collectionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemFilters"];
                 };
             };
             401: components["responses"]["Error"];

@@ -1,12 +1,29 @@
 import "pkg:/source/lib/theme.gen.bs"
 
-' A panel of choices over the right of the screen. Back or Left closes it.
+' A panel of choices over one side of the screen. Back closes it, and so does
+' the arrow that points off the panel: Left on the right side, Right on the left.
 ' The caller takes the focus back on `picked` or `dismissed`.
 sub init()
     colors = Theme.colors()
     m.top.findNode("back").color = colors.panel
     m.top.findNode("note").color = colors.muted
+    m.away = "left"
+    m.left = 1170
     m.top.visible = false
+end sub
+
+' Puts the panel on the side the caller asks for.
+sub place(side as dynamic)
+    edge = 1120
+    m.away = "left"
+    if side <> invalid and side = "left"
+        edge = 0
+        m.away = "right"
+    end if
+    m.left = edge + 50
+    m.top.findNode("back").translation = [edge, 0]
+    m.top.findNode("title").translation = [m.left, 70]
+    m.top.findNode("note").translation = [m.left, 140]
 end sub
 
 ' A new list for each open. A list keeps its last selection, and reusing one
@@ -15,7 +32,7 @@ sub newList()
     if m.list <> invalid then m.top.removeChild(m.list)
     m.list = m.top.createChild("LabelList")
     m.list.setFields({
-        translation: [1170, 240]
+        translation: [m.left, 240]
         itemSize: [700, 70]
         numRows: 10
         color: "0xFFFFFFFF"
@@ -28,6 +45,7 @@ end sub
 
 sub onContent()
     content = m.top.content
+    place(content.side)
     m.top.findNode("title").text = content.title
     note = ""
     if content.note <> invalid then note = content.note
@@ -53,7 +71,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not m.top.visible then return false
-    if press and (key = "back" or key = "left")
+    if press and (key = "back" or key = m.away)
         m.top.visible = false
         m.top.dismissed = true
     end if

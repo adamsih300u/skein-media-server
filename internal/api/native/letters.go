@@ -4,21 +4,14 @@ import (
 	"context"
 
 	"github.com/adamsih300u/skein/internal/apitypes"
-	"github.com/adamsih300u/skein/internal/catalog"
-	"github.com/adamsih300u/skein/internal/media"
 )
 
 // ItemLetters returns where each first letter starts in the name-ordered
 // list that listItems returns for the same filters.
 func (s *Server) ItemLetters(ctx context.Context, req apitypes.ItemLettersRequestObject) (apitypes.ItemLettersResponseObject, error) {
 	p := req.Params
-	q := catalog.Query{LibraryID: p.LibraryId, PersonID: p.PersonId, Played: p.Played, Favorite: p.Favorite}
-	if p.Kinds != nil {
-		for _, k := range *p.Kinds {
-			q.Kinds = append(q.Kinds, media.ItemKind(k))
-		}
-	}
-	q.TopLevel = p.LibraryId != nil && len(q.Kinds) == 0
+	q := listFilter{Library: p.LibraryId, Person: p.PersonId, Collection: p.CollectionId, Genre: p.Genre,
+		Kinds: p.Kinds, Played: p.Played, Favorite: p.Favorite}.query()
 	list, err := s.Catalog.Letters(ctx, q)
 	if err != nil {
 		return nil, err

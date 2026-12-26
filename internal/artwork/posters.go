@@ -2,6 +2,7 @@ package artwork
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,12 +28,20 @@ type Poster struct {
 	Tag    string
 }
 
+// PosterSource is one tile to pick posters for: a library, or the titles with
+// one of Tags when it has any (a collection, or the Collections library).
+type PosterSource struct {
+	ID   uuid.UUID
+	Tags []string
+}
+
 // posterKey is one library as seen with one access. Picks are drawn under the
 // caller's row-level security, so they differ by access and are cached that
 // way: a user never gets picks drawn for someone who sees more, and a user
 // whose access changes lands on a different key at once.
 type posterKey struct {
 	library uuid.UUID
+	tags    string // a collection given another tag draws new picks
 	access  string
 }
 
@@ -79,37 +88,43 @@ func (c *posterCache) put(k posterKey, picks []Poster) {
 	c.byID[k] = posterEntry{picks: picks, until: now.Add(ttl)}
 }
 
-// Posters returns up to a handful of random posters for each library, never
-// empty-nil: a library with none maps to an empty slice. Picks come from
+// Posters returns up to a handful of random posters for each source, never
+// empty-nil: a source with none maps to an empty slice. Picks come from
 // what the caller in ctx may see, so they follow every rule the database
 // enforces for that user.
-func (s *Service) Posters(ctx context.Context, libraryIDs []uuid.UUID) (map[uuid.UUID][]Poster, error) {
+func (s *Service) Posters(ctx context.Context, sources []PosterSource) (map[uuid.UUID][]Poster, error) {
 	scope, ok := db.ScopeFrom(ctx)
 	if !ok {
 		return nil, db.ErrNoScope
 	}
 	access := scope.Key()
-	out := make(map[uuid.UUID][]Poster, len(libraryIDs))
-	for _, id := range libraryIDs {
-		key := posterKey{library: id, access: access}
+	out := make(map[uuid.UUID][]Poster, len(sources))
+	for _, src := range sources {
+		key := posterKey{library: src.ID, tags: strings.Join(src.Tags, db.TagSep), access: access}
 		if picks, ok := s.posters.get(key); ok {
-			out[id] = picks
+			out[src.ID] = picks
 			continue
 		}
-		picks, err := s.drawPosters(ctx, id)
+		picks, err := s.drawPosters(ctx, src)
 		if err != nil {
 			return nil, err
 		}
 		s.posters.put(key, picks)
-		out[id] = picks
+		out[src.ID] = picks
 	}
 	return out, nil
 }
 
-func (s *Service) drawPosters(ctx context.Context, library uuid.UUID) ([]Poster, error) {
+func (s *Service) drawPosters(ctx context.Context, src PosterSource) ([]Poster, error) {
 	var picks []Poster
 	err := db.Read(ctx, s.pool, func(q *dbq.Queries, _ pgx.Tx) error {
-		rows, err := q.PosterPicks(ctx, dbq.PosterPicksParams{LibraryID: library, PickCount: posterPicks})
+		var rows []dbq.ItemImage
+		var err error
+		if len(src.Tags) > 0 {
+			rows, err = q.TagPosterPicks(ctx, dbq.TagPosterPicksParams{Tags: src.Tags, PickCount: posterPicks})
+		} else {
+			rows, err = q.PosterPicks(ctx, dbq.PosterPicksParams{LibraryID: src.ID, PickCount: posterPicks})
+		}
 		if err != nil {
 			return err
 		}

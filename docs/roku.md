@@ -28,6 +28,8 @@ Press `*` on the sign-in screen to change the server later.
 ## On the home screen
 Press **Up** from the top row to reach the magnifying glass beside the title, then **OK** to search. Press **\*** to open your favorites, switch account or sign out.
 
+In Movies, TV shows or a collection, press **Left** from the first column to reach the letters. Press **Left** again to open the Genre panel. When no letters show, one press opens it. Pick a line to narrow the list, or **All** to see everything. Press **Back** or **Right** to close the panel.
+
 Mixes, Playlists and Radio sit inside a music library. Open the library, then press **Up** from the top row to reach them beside the title.
 
 ## Add and switch accounts

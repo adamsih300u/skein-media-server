@@ -50,6 +50,9 @@ type Library struct {
 	ItemCount int64
 	Scan      *ScanStatus
 	Art       *ArtStatus
+	// PosterTags is set on the Collections library only: its tile shows
+	// titles with these tags.
+	PosterTags []string
 }
 
 // Libraries lists the libraries the caller can see.

@@ -56,6 +56,16 @@ WHERE i.library_id = @library_id AND i.kind IN ('movie', 'series', 'album', 'boo
 ORDER BY random()
 LIMIT @pick_count::int;
 
+-- name: TagPosterPicks :many
+-- A few random covers of the movies and shows with one of these tags, for a
+-- collection's tile. Runs as the user's role, like PosterPicks.
+SELECT ii.*
+FROM items i
+JOIN item_images ii ON ii.item_id = i.id AND ii.kind = 'primary' AND ii.idx = 0
+WHERE i.tags && @tags::text[] AND i.kind IN ('movie', 'series')
+ORDER BY random()
+LIMIT @pick_count::int;
+
 -- name: WarmImageCandidates :many
 -- Covers and posters worth resizing ahead of the first visit. Movies and
 -- shows come first, then the rest, each newest first.

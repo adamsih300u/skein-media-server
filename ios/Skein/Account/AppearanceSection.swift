@@ -54,9 +54,11 @@ struct AppearanceSection: View {
             Toggle("Show", isOn: Binding(
                 get: { !(draft?.libraries[index].hidden ?? false) },
                 set: { draft?.libraries[index].hidden = !$0 }))
-            Toggle("Recently added row", isOn: Binding(
-                get: { draft?.libraries[index].homeRow ?? false },
-                set: { draft?.libraries[index].homeRow = $0 }))
+            if draft?.libraries[index].noHomeRow != true {
+                Toggle("Recently added row", isOn: Binding(
+                    get: { draft?.libraries[index].homeRow ?? false },
+                    set: { draft?.libraries[index].homeRow = $0 }))
+            }
             HStack {
                 Button("Up") { draft?.libraries.swapAt(index, index - 1) }.disabled(index == 0)
                 Button("Down") { draft?.libraries.swapAt(index, index + 1) }.disabled(index == last)

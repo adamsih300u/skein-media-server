@@ -94,5 +94,7 @@
 | 0090 | Containers run least-privilege | Accepted |
 | 0091 | The Skein server runs on Kubernetes | Accepted |
 | 0092 | Failed conversions group by show | Accepted |
+| 0093 | A Genre panel narrows a library list | Accepted |
+| 0094 | A collection is a named tag, shown in a Collections library | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

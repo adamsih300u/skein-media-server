@@ -1,5 +1,7 @@
 // A tiny typed router over the History API. The app lives under /web/;
 // the Go server returns index.html for every /web/* path.
+import { readFilter, type TitleFilter } from "./titleFilter";
+
 const BASE = "/web";
 
 export const adminTabs = ["playing", "libraries", "users", "language", "livetv", "keys", "appearance", "transcode", "workers", "network", "server"] as const;
@@ -15,7 +17,8 @@ const asTab = (s: string | undefined): AdminTab =>
 
 export type Route =
   | { name: "home" }
-  | { name: "library"; id: string; folder: string }
+  | { name: "library"; id: string; folder: string; filter: TitleFilter }
+  | { name: "collection"; id: string; filter: TitleFilter }
   | { name: "item"; id: string }
   | { name: "series"; id: string }
   | { name: "person"; id: string }
@@ -38,7 +41,11 @@ function parse(url: URL): Route {
     case undefined:
       return { name: "home" };
     case "library":
-      return parts[1] ? { name: "library", id: parts[1], folder: url.searchParams.get("folder") ?? "" } : { name: "notFound" };
+      return parts[1]
+        ? { name: "library", id: parts[1], folder: url.searchParams.get("folder") ?? "", filter: readFilter(url.searchParams) }
+        : { name: "notFound" };
+    case "collection":
+      return parts[1] ? { name: "collection", id: parts[1], filter: readFilter(url.searchParams) } : { name: "notFound" };
     case "item":
       return parts[1] ? { name: "item", id: parts[1] } : { name: "notFound" };
     case "series":

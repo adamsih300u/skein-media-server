@@ -3,7 +3,8 @@
   import { libraryImageUrl } from "../images";
 
   interface Props {
-    lib: Library;
+    /** A library or a collection. */
+    lib: Pick<Library, "imageTag">;
   }
   const { lib }: Props = $props();
 </script>

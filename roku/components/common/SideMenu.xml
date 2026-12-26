@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="SideMenu" extends="Group">
     <interface>
-        <!-- {title, note, choices: [{label, action, value}], index}. Setting it opens the menu. -->
+        <!-- {title, note, choices: [{label, action, value}], index, side}. Setting it opens the menu.
+             side "left" puts the panel on the left edge; the default is the right. -->
         <field id="content" type="assocarray" onChange="onContent" alwaysNotify="true" />
         <field id="picked" type="assocarray" alwaysNotify="true" />
         <field id="dismissed" type="boolean" alwaysNotify="true" />

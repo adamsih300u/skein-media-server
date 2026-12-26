@@ -23,7 +23,11 @@ func (s *Server) ListLibraries(ctx context.Context, req apitypes.ListLibrariesRe
 	if managing {
 		ctx = manage(ctx)
 	}
-	libs, err := s.Catalog.Libraries(ctx)
+	load := s.ownLibraries
+	if managing {
+		load = s.Catalog.Libraries
+	}
+	libs, err := load(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -41,10 +45,20 @@ func (s *Server) ListLibraries(ctx context.Context, req apitypes.ListLibrariesRe
 	for i, l := range libs {
 		out[i] = libraryBody(l, isAdmin(ctx), tags[l.ID])
 		if rows != nil {
-			out[i].HomeRow = rows[l.ID]
+			out[i].HomeRow = rows[l.ID] && l.Kind != media.Collections
 		}
 	}
 	return out, nil
+}
+
+// ownLibraries is the caller's libraries plus Collections, when they can see
+// one and their client knows that kind.
+func (s *Server) ownLibraries(ctx context.Context) ([]catalog.Library, error) {
+	libs, err := s.Catalog.Libraries(ctx)
+	if err != nil || !clientSpeaks(ctx, collectionsLevel) {
+		return libs, err
+	}
+	return s.Catalog.WithCollections(ctx, libs)
 }
 
 // CreateLibrary adds a library and queues its first scan.

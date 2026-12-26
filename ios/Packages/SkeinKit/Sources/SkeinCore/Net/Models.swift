@@ -9,6 +9,9 @@ public typealias Session = Components.Schemas.Session
 public typealias Library = Components.Schemas.Library
 public typealias Item = Components.Schemas.Item
 public typealias ItemPage = Components.Schemas.ItemPage
+public typealias ItemFilters = Components.Schemas.ItemFilters
+/// Named apart from Swift's own `Collection`.
+public typealias TitleCollection = Components.Schemas.Collection
 public typealias LetterEntry = Components.Schemas.LetterEntry
 public typealias ItemDetail = Components.Schemas.ItemDetail
 public typealias ItemVersion = Components.Schemas.ItemVersion

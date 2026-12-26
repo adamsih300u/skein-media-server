@@ -13,9 +13,10 @@ const TYPES = [
   "MixInfo", "MixDetail", "Playlist", "PlaylistDetail", "PlaylistAdd", "Station", "Bookmark", "NewBookmark",
   "Podcast", "PodcastEpisode", "PodcastProgress", "LiveGuide", "LiveSession", "Wrapped", "Preferences", "SystemInfo",
   "Markers", "PersonDetail", "ContinuePage", "NewParty", "PartyInfo", "PartyState", "PartyCommand", "LetterIndex",
+  "ItemFilters", "Collection",
 ];
 const OPERATIONS = [
-  "startCodeSignIn", "claimCodeSignIn", "logout", "getMe", "listLibraries", "listItems", "itemLetters", "latestItems",
+  "startCodeSignIn", "claimCodeSignIn", "logout", "getMe", "listLibraries", "listItems", "itemLetters", "listFilters", "listCollections", "latestItems",
   "resumeItems", "getItem", "planPlayback", "reportProgress", "reportNowPlaying", "stopNowPlaying",
   "getSubtitle", "getItemImage", "getPerson", "getPersonImage", "getLibraryImage", "continueItems", "getCardImage",
   "listChapters", "getMarkers", "getTrickplayBif", "followingEpisode", "nextUpItems", "listItemExtras", "markPlayed", "markUnplayed",

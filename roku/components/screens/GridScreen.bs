@@ -1,6 +1,7 @@
 import "pkg:/source/api/schema.gen.bs"
 import "pkg:/source/lib/net.bs"
 import "pkg:/source/lib/tiles.bs"
+import "pkg:/components/screens/genres.bs"
 
 ' Items matching a query, or one folder of a videos library, a page at a time.
 sub init()
@@ -12,6 +13,8 @@ sub init()
     m.pending = []
     m.letters = []
     m.columns = 7
+    m.turn = 0
+    initGenres()
     ' Same four orders as the web library page. Options (*) steps through them.
     m.sorts = [
         { label: "Name", sort: "name", desc: false },
@@ -45,6 +48,7 @@ sub onShown()
     if params.episodes = true then episodeLayout()
     if params.query <> invalid and params.query.personId <> invalid then send(Api.getPerson(params.query.personId), "onPerson")
     if sortable() then showSort()
+    loadGenres()
     m.status.text = "Loading..."
     m.top.setFocus(true)
     if params.folder <> invalid
@@ -76,7 +80,7 @@ sub load(offset as integer)
     if params.folder <> invalid
         query.append({ "libraryId": params.libraryId, "folder": params.folder, "sort": "name" })
     else
-        query.append(params.query)
+        query.append(listQuery())
         if sortable()
             order = m.sorts[m.sortIndex]
             query.append({ "sort": order.sort, "desc": order.desc })
@@ -122,14 +126,15 @@ sub show()
     m.pending = []
     if m.top.visible then m.grid.setFocus(true)
     if sortable() and m.sorts[m.sortIndex].sort = "name" and m.total > 0
-        send(Api.itemLetters(), "onLetters", invalid, m.top.params.query)
+        send(Api.itemLetters(), "onLetters", invalid, listQuery(), m.turn.ToStr())
     end if
 end sub
 
 ' The rail lists the letters that have titles. Moving over one jumps the grid.
 sub onLetters(event as object)
     result = event.getData()
-    if result.status <> 200 then return
+    ' Letters of a list that has since been narrowed or re-ordered are stale.
+    if result.status <> 200 or event.getRoSGNode().id <> m.turn.ToStr() then return
     index = result.body as Api.LetterIndex
     m.letters = index.letters
     labels = CreateObject("roSGNode", "ContentNode")
@@ -169,6 +174,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         nextSort()
         return true
     end if
+    if key = "left" and atGenreEdge()
+        openGenres()
+        return true
+    end if
     if key = "left" and m.rail.visible and m.grid.hasFocus() and m.grid.itemFocused mod m.columns = 0
         m.rail.setFocus(true)
         return true
@@ -198,20 +207,27 @@ sub episodeLayout()
     m.grid.numColumns = m.columns
 end sub
 
-' A library listing (a query with a library id) can be re-ordered.
+' A library or a collection can be re-ordered.
 function sortable() as boolean
     params = m.top.params
-    return params.folder = invalid and params.query <> invalid and params.query.libraryId <> invalid
+    return params.folder = invalid and params.query <> invalid and (params.query.libraryId <> invalid or params.query.collectionId <> invalid)
 end function
 
 sub showSort()
-    m.top.findNode("sortLabel").text = "Sort: " + m.sorts[m.sortIndex].label + "   (press * to change)"
+    m.top.findNode("sortLabel").text = genreHint() + "Sort: " + m.sorts[m.sortIndex].label + "   (press * to change)"
 end sub
 
 sub nextSort()
     if m.loading then return
     m.sortIndex = (m.sortIndex + 1) mod m.sorts.count()
+    reload()
+end sub
+
+' Loads the list again from the top, after a new order or genre.
+sub reload()
     showSort()
+    m.turn = m.turn + 1
+    m.letters = []
     m.total = 0
     m.pending = []
     m.rail.visible = false

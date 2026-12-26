@@ -1,0 +1,45 @@
+import "pkg:/source/api/schema.gen.bs"
+import "pkg:/source/lib/net.bs"
+import "pkg:/source/lib/tiles.bs"
+
+' The Collections library: one tile per collection (ADR 0094).
+sub init()
+    m.grid = m.top.findNode("grid")
+    m.grid.observeField("itemSelected", "onSelected")
+    m.status = m.top.findNode("status")
+    m.top.observeField("shown", "onShown")
+end sub
+
+sub onShown()
+    if m.grid.content <> invalid
+        m.grid.setFocus(true)
+        return
+    end if
+    m.top.findNode("title").text = m.top.params.title
+    m.status.text = "Loading..."
+    m.top.setFocus(true)
+    send(Api.listCollections(), "onCollections")
+end sub
+
+sub onCollections(event as object)
+    result = event.getData()
+    if result.status <> 200
+        m.status.text = failure(result)
+        return
+    end if
+    if result.body.count() = 0
+        m.status.text = "Nothing here yet."
+        return
+    end if
+    m.status.text = ""
+    root = CreateObject("roSGNode", "ContentNode")
+    for each entry in result.body
+        root.appendChild(Tiles.collection(m.global.server, entry))
+    end for
+    m.grid.content = root
+    if m.top.visible then m.grid.setFocus(true)
+end sub
+
+sub onSelected()
+    m.top.go = Tiles.target(m.grid.content.getChild(m.grid.itemSelected).data)
+end sub

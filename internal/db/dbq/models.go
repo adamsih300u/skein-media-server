@@ -85,6 +85,13 @@ type BookSeriesLink struct {
 	SortSeq   *float64
 }
 
+type Collection struct {
+	ID        uuid.UUID
+	Name      string
+	Tag       string
+	CreatedAt time.Time
+}
+
 type ContinueDismissal struct {
 	UserID      uuid.UUID
 	SubjectID   uuid.UUID
@@ -229,6 +236,11 @@ type ItemEdit struct {
 	ScannedSort string
 	ScannedYear *int32
 	UpdatedAt   time.Time
+}
+
+type ItemGenre struct {
+	ItemID uuid.UUID
+	Genre  string
 }
 
 type ItemImage struct {

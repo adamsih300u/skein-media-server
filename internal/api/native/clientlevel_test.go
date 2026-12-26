@@ -1,6 +1,7 @@
 package native
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -36,6 +37,20 @@ func TestRequireClientLevel(t *testing.T) {
 		h.ServeHTTP(w, r)
 		if w.Code != c.want {
 			t.Errorf("%s: got %d, want %d", c.name, w.Code, c.want)
+		}
+	}
+}
+
+// TestClientSpeaks: an app from before collections must not get that library.
+func TestClientSpeaks(t *testing.T) {
+	for level, want := range map[string]bool{"": true, "1": false, "2": true, "3": true} {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		if level != "" {
+			r.Header.Set(apiLevelHeader, level)
+		}
+		ctx := context.WithValue(context.Background(), requestKey{}, r)
+		if got := clientSpeaks(ctx, collectionsLevel); got != want {
+			t.Errorf("level %q: %v, want %v", level, got, want)
 		}
 	}
 }

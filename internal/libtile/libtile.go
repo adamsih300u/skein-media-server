@@ -21,12 +21,38 @@ type Maker struct {
 	Appearance *appearance.Store
 }
 
+// source is one tile to draw.
+type source struct {
+	artwork.PosterSource
+	square bool
+}
+
 // Tags returns each library's tile tag. Posters are drawn under the caller's
 // access, so a tag names only posters that caller may see. A server with no
 // artwork service has no tiles and returns an empty map.
 func (m Maker) Tags(ctx context.Context, libs []catalog.Library) (map[uuid.UUID]string, error) {
-	out := make(map[uuid.UUID]string, len(libs))
-	if m.Art == nil || len(libs) == 0 {
+	list := make([]source, len(libs))
+	for i, l := range libs {
+		list[i] = source{
+			PosterSource: artwork.PosterSource{ID: l.ID, Tags: l.PosterTags},
+			square:       l.Kind == media.Music || l.Kind == media.Audiobooks,
+		}
+	}
+	return m.draw(ctx, list)
+}
+
+// CollectionTags returns each collection's tile tag, drawn like a library's.
+func (m Maker) CollectionTags(ctx context.Context, cols []catalog.Collection) (map[uuid.UUID]string, error) {
+	list := make([]source, len(cols))
+	for i, c := range cols {
+		list[i] = source{PosterSource: artwork.PosterSource{ID: c.ID, Tags: []string{c.Tag}}}
+	}
+	return m.draw(ctx, list)
+}
+
+func (m Maker) draw(ctx context.Context, list []source) (map[uuid.UUID]string, error) {
+	out := make(map[uuid.UUID]string, len(list))
+	if m.Art == nil || len(list) == 0 {
 		return out, nil
 	}
 	set := appearance.Defaults()
@@ -36,30 +62,27 @@ func (m Maker) Tags(ctx context.Context, libs []catalog.Library) (map[uuid.UUID]
 			return nil, err
 		}
 	}
-	ids := make([]uuid.UUID, len(libs))
-	for i, l := range libs {
-		ids[i] = l.ID
-	}
 	picks := map[uuid.UUID][]artwork.Poster{}
 	if set.LibraryTiles == appearance.TilePosters {
+		from := make([]artwork.PosterSource, len(list))
+		for i, s := range list {
+			from[i] = s.PosterSource
+		}
 		var err error
-		if picks, err = m.Art.Posters(ctx, ids); err != nil {
+		if picks, err = m.Art.Posters(ctx, from); err != nil {
 			return nil, err
 		}
 	}
-	for _, l := range libs {
-		spec := artwork.TileSpec{
-			Color:  appearance.TileColor(set.Theme, l.ID.String()),
-			Square: l.Kind == media.Music || l.Kind == media.Audiobooks,
-		}
-		for _, p := range picks[l.ID] {
+	for _, s := range list {
+		spec := artwork.TileSpec{Color: appearance.TileColor(set.Theme, s.ID.String()), Square: s.square}
+		for _, p := range picks[s.ID] {
 			spec.Posters = append(spec.Posters, artwork.TilePoster{ItemID: p.ItemID, Tag: p.Tag})
 		}
 		tag, err := m.Art.RegisterTile(spec)
 		if err != nil {
 			return nil, err
 		}
-		out[l.ID] = tag
+		out[s.ID] = tag
 	}
 	return out, nil
 }

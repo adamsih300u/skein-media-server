@@ -70,6 +70,15 @@ namespace Tiles
         return wide(node(entry.name, "", poster, { kind: "library", id: entry.id, name: entry.name, libraryKind: entry.kind }))
     end function
 
+    ' A collection's tile, drawn by the server like a library's.
+    function collection(server as string, entry as Api.Collection) as object
+        poster = server + Api.getLibraryImage(entry.imageTag).path + "?maxWidth=480"
+        if entry.imageTag = "" then poster = ""
+        line = entry.itemCount.ToStr() + " titles"
+        if entry.itemCount = 1 then line = "1 title"
+        return wide(node(entry.name, line, poster, { kind: "collection", id: entry.id, name: entry.name }))
+    end function
+
     ' Marks a tile as sitting in the Libraries row, which is 16:9.
     function wide(content as object) as object
         content.addFields({ wide: true })
@@ -87,6 +96,7 @@ namespace Tiles
     function target(data as object) as object
         if data.kind = "library"
             if data.libraryKind = "videos" then return folder(data.name, data.id, "")
+            if data.libraryKind = "collections" then return { screen: "CollectionsScreen", params: { title: data.name } }
             kindsByLibrary = { "movies": "movie", "shows": "series", "music": "artist", "audiobooks": "book" }
             itemKind = kindsByLibrary[data.libraryKind]
             target = grid(data.name, { "libraryId": data.id, "kinds": itemKind, "sort": "name" })
@@ -94,6 +104,7 @@ namespace Tiles
             if data.libraryKind = "music" then target.params.shelf = true
             return target
         end if
+        if data.kind = "collection" then return grid(data.name, { "collectionId": data.id, "kinds": "movie,series", "sort": "name" })
         if data.kind = "folder" then return folder(data.name, data.libraryId, data.folder)
         if data.kind = "search" then return { screen: "SearchScreen", params: {} }
         if data.kind = "favorites"

@@ -8,6 +8,7 @@
   import { session } from "./lib/session.svelte";
   import AccountView from "./routes/AccountView.svelte";
   import AdminView from "./routes/AdminView.svelte";
+  import CollectionView from "./routes/CollectionView.svelte";
   import Home from "./routes/Home.svelte";
   import ItemView from "./routes/ItemView.svelte";
   import PartyView from "./routes/PartyView.svelte";
@@ -35,7 +36,9 @@
   {#if route.name === "home"}
     <Home />
   {:else if route.name === "library"}
-    {#key route.id}<LibraryView id={route.id} folder={route.folder} />{/key}
+    {#key route.id}<LibraryView id={route.id} folder={route.folder} filter={route.filter} />{/key}
+  {:else if route.name === "collection"}
+    {#key route.id}<CollectionView id={route.id} filter={route.filter} />{/key}
   {:else if route.name === "item"}
     {#key route.id}<ItemView id={route.id} />{/key}
   {:else if route.name === "series"}

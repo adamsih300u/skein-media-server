@@ -1008,17 +1008,20 @@ func (e LibraryChooser) Valid() bool {
 
 // Defines values for LibraryKind.
 const (
-	LibraryKindAudiobooks LibraryKind = "audiobooks"
-	LibraryKindMovies     LibraryKind = "movies"
-	LibraryKindMusic      LibraryKind = "music"
-	LibraryKindShows      LibraryKind = "shows"
-	LibraryKindVideos     LibraryKind = "videos"
+	LibraryKindAudiobooks  LibraryKind = "audiobooks"
+	LibraryKindCollections LibraryKind = "collections"
+	LibraryKindMovies      LibraryKind = "movies"
+	LibraryKindMusic       LibraryKind = "music"
+	LibraryKindShows       LibraryKind = "shows"
+	LibraryKindVideos      LibraryKind = "videos"
 )
 
 // Valid indicates whether the value is a known member of the LibraryKind enum.
 func (e LibraryKind) Valid() bool {
 	switch e {
 	case LibraryKindAudiobooks:
+		return true
+	case LibraryKindCollections:
 		return true
 	case LibraryKindMovies:
 		return true
@@ -2011,6 +2014,32 @@ type CodecProfile struct {
 	Video []string `json:"video"`
 }
 
+// Collection defines model for Collection.
+type Collection struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// ImageTag Names the collection's tile picture. Show it with getLibraryImage and draw the name yourself.
+	ImageTag  string `json:"imageTag"`
+	ItemCount int64  `json:"itemCount"`
+	Name      string `json:"name"`
+
+	// Tag The tag its titles carry. Set only for an admin who passes manage=true.
+	Tag *string `json:"tag,omitempty"`
+}
+
+// CollectionCount defines model for CollectionCount.
+type CollectionCount struct {
+	Count int                `json:"count"`
+	Id    openapi_types.UUID `json:"id"`
+	Name  string             `json:"name"`
+}
+
+// CollectionEdit defines model for CollectionEdit.
+type CollectionEdit struct {
+	Name string `json:"name"`
+	Tag  string `json:"tag"`
+}
+
 // ContinueDaysChoice defines model for ContinueDaysChoice.
 type ContinueDaysChoice struct {
 	// Days Days to look back. 0 means any time.
@@ -2439,6 +2468,12 @@ type FolderListing struct {
 	Path string `json:"path"`
 }
 
+// GenreCount defines model for GenreCount.
+type GenreCount struct {
+	Count int    `json:"count"`
+	Name  string `json:"name"`
+}
+
 // HistoryGroup defines model for HistoryGroup.
 type HistoryGroup string
 
@@ -2578,6 +2613,15 @@ type ItemEditor struct {
 
 // ItemEditorFromFiles defines model for ItemEditor.FromFiles.
 type ItemEditorFromFiles string
+
+// ItemFilters defines model for ItemFilters.
+type ItemFilters struct {
+	// Collections By name
+	Collections []CollectionCount `json:"collections"`
+
+	// Genres A to Z
+	Genres []GenreCount `json:"genres"`
+}
 
 // ItemImage defines model for ItemImage.
 type ItemImage struct {
@@ -2768,18 +2812,20 @@ type Library struct {
 	Id      openapi_types.UUID `json:"id"`
 
 	// ImageTag Names the library's tile picture. Every client shows this picture (getLibraryImage) and draws the library name itself. The tag changes when the posters or the theme change.
-	ImageTag  string      `json:"imageTag"`
-	ItemCount int64       `json:"itemCount"`
-	Kind      LibraryKind `json:"kind"`
-	Name      string      `json:"name"`
-	Paths     []string    `json:"paths"`
-	Scan      *ScanStatus `json:"scan,omitempty"`
+	ImageTag  string `json:"imageTag"`
+	ItemCount int64  `json:"itemCount"`
+
+	// Kind collections is the library the server adds when you can see a collection. List what it holds with listCollections. You cannot create one, and a client below API level 2 does not get it.
+	Kind  LibraryKind `json:"kind"`
+	Name  string      `json:"name"`
+	Paths []string    `json:"paths"`
+	Scan  *ScanStatus `json:"scan,omitempty"`
 }
 
 // LibraryChooser How the library chooser looks. tiles shows the server's picture (Library.imageTag). chips shows the name on the theme's panel color.
 type LibraryChooser string
 
-// LibraryKind defines model for LibraryKind.
+// LibraryKind collections is the library the server adds when you can see a collection. List what it holds with listCollections. You cannot create one, and a client below API level 2 does not get it.
 type LibraryKind string
 
 // LibraryLayout defines model for LibraryLayout.
@@ -2793,6 +2839,9 @@ type LibraryLayout struct {
 
 	// Name The library's name. Ignored when you save.
 	Name *string `json:"name,omitempty"`
+
+	// NoHomeRow True when the library has no Recently added row, as with Collections. Hide that choice.
+	NoHomeRow *bool `json:"noHomeRow,omitempty"`
 }
 
 // LibraryOptions defines model for LibraryOptions.
@@ -3138,6 +3187,7 @@ type NewBookmark struct {
 
 // NewLibrary defines model for NewLibrary.
 type NewLibrary struct {
+	// Kind collections is the library the server adds when you can see a collection. List what it holds with listCollections. You cannot create one, and a client below API level 2 does not get it.
 	Kind  LibraryKind `json:"kind"`
 	Name  string      `json:"name"`
 	Paths []string    `json:"paths"`
@@ -3792,12 +3842,14 @@ type ScannerKeys struct {
 
 // ScannerLibrary defines model for ScannerLibrary.
 type ScannerLibrary struct {
-	Id             openapi_types.UUID `json:"id"`
-	Kind           LibraryKind        `json:"kind"`
-	Name           string             `json:"name"`
-	Paths          []string           `json:"paths"`
-	PreferLocalArt bool               `json:"preferLocalArt"`
-	ReadNfo        bool               `json:"readNfo"`
+	Id openapi_types.UUID `json:"id"`
+
+	// Kind collections is the library the server adds when you can see a collection. List what it holds with listCollections. You cannot create one, and a client below API level 2 does not get it.
+	Kind           LibraryKind `json:"kind"`
+	Name           string      `json:"name"`
+	Paths          []string    `json:"paths"`
+	PreferLocalArt bool        `json:"preferLocalArt"`
+	ReadNfo        bool        `json:"readNfo"`
 }
 
 // ScannerMedia defines model for ScannerMedia.
@@ -4103,6 +4155,12 @@ type SystemInfo struct {
 
 	// Version Server SemVer, such as 0.6.0, or 0.6.0-3-gabc1234 for a build without a tag
 	Version string `json:"version"`
+}
+
+// TagCount defines model for TagCount.
+type TagCount struct {
+	Count int    `json:"count"`
+	Tag   string `json:"tag"`
 }
 
 // Theme defines model for Theme.
@@ -4450,6 +4508,11 @@ type GetCardImageParams struct {
 	MaxWidth *int `form:"maxWidth,omitempty" json:"maxWidth,omitempty"`
 }
 
+// ListCollectionsParams defines parameters for ListCollections.
+type ListCollectionsParams struct {
+	Manage *bool `form:"manage,omitempty" json:"manage,omitempty"`
+}
+
 // GetConvertQueueParams defines parameters for GetConvertQueue.
 type GetConvertQueueParams struct {
 	View *GetConvertQueueParamsView `form:"view,omitempty" json:"view,omitempty"`
@@ -4477,8 +4540,14 @@ type ListItemsParams struct {
 
 	// PersonId Only titles this person is credited in
 	PersonId *openapi_types.UUID `form:"personId,omitempty" json:"personId,omitempty"`
-	Kinds    *[]ItemKind         `form:"kinds,omitempty" json:"kinds,omitempty"`
-	Search   *string             `form:"search,omitempty" json:"search,omitempty"`
+
+	// CollectionId Only movies and shows in this collection
+	CollectionId *openapi_types.UUID `form:"collectionId,omitempty" json:"collectionId,omitempty"`
+
+	// Genre Only titles with this genre, as listFilters names it
+	Genre  *string     `form:"genre,omitempty" json:"genre,omitempty"`
+	Kinds  *[]ItemKind `form:"kinds,omitempty" json:"kinds,omitempty"`
+	Search *string     `form:"search,omitempty" json:"search,omitempty"`
 
 	// Folder Videos library only, with libraryId. The videos directly inside this folder; empty is the top.
 	Folder *string `form:"folder,omitempty" json:"folder,omitempty"`
@@ -4499,6 +4568,15 @@ type ContinueItemsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListFiltersParams defines parameters for ListFilters.
+type ListFiltersParams struct {
+	// LibraryId Only titles in this library
+	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
+
+	// CollectionId Only titles in this collection. The answer then lists genres alone.
+	CollectionId *openapi_types.UUID `form:"collectionId,omitempty" json:"collectionId,omitempty"`
+}
+
 // LatestItemsParams defines parameters for LatestItems.
 type LatestItemsParams struct {
 	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
@@ -4513,9 +4591,15 @@ type LatestItemsParams struct {
 type ItemLettersParams struct {
 	LibraryId *openapi_types.UUID `form:"libraryId,omitempty" json:"libraryId,omitempty"`
 	PersonId  *openapi_types.UUID `form:"personId,omitempty" json:"personId,omitempty"`
-	Kinds     *[]ItemKind         `form:"kinds,omitempty" json:"kinds,omitempty"`
-	Played    *bool               `form:"played,omitempty" json:"played,omitempty"`
-	Favorite  *bool               `form:"favorite,omitempty" json:"favorite,omitempty"`
+
+	// CollectionId Only movies and shows in this collection
+	CollectionId *openapi_types.UUID `form:"collectionId,omitempty" json:"collectionId,omitempty"`
+
+	// Genre Only titles with this genre, as listFilters names it
+	Genre    *string     `form:"genre,omitempty" json:"genre,omitempty"`
+	Kinds    *[]ItemKind `form:"kinds,omitempty" json:"kinds,omitempty"`
+	Played   *bool       `form:"played,omitempty" json:"played,omitempty"`
+	Favorite *bool       `form:"favorite,omitempty" json:"favorite,omitempty"`
 }
 
 // NextUpItemsParams defines parameters for NextUpItems.
@@ -4698,6 +4782,12 @@ type SaveBackupSettingsJSONRequestBody = BackupSettings
 
 // RestoreBackupJSONRequestBody defines body for RestoreBackup for application/json ContentType.
 type RestoreBackupJSONRequestBody = BackupRestore
+
+// CreateCollectionJSONRequestBody defines body for CreateCollection for application/json ContentType.
+type CreateCollectionJSONRequestBody = CollectionEdit
+
+// UpdateCollectionJSONRequestBody defines body for UpdateCollection for application/json ContentType.
+type UpdateCollectionJSONRequestBody = CollectionEdit
 
 // SetConvertAutoJSONRequestBody defines body for SetConvertAuto for application/json ContentType.
 type SetConvertAutoJSONRequestBody = ConvertAuto
@@ -4977,6 +5067,21 @@ type ServerInterface interface {
 	// GetCardImage A Continue watching card's picture, 16:9
 	// (GET /card-images/{tag})
 	GetCardImage(w http.ResponseWriter, r *http.Request, tag string, params GetCardImageParams)
+	// ListCollections Collections with titles you can see, by name
+	// (GET /collections)
+	ListCollections(w http.ResponseWriter, r *http.Request, params ListCollectionsParams)
+	// CreateCollection Make a collection from a tag (admin)
+	// (POST /collections)
+	CreateCollection(w http.ResponseWriter, r *http.Request)
+	// ListCollectionTags Tags on movies and shows, with counts (admin)
+	// (GET /collections/tags)
+	ListCollectionTags(w http.ResponseWriter, r *http.Request)
+	// DeleteCollection Delete a collection (admin). Its titles and their tag stay.
+	// (DELETE /collections/{id})
+	DeleteCollection(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// UpdateCollection Change a collection's name or tag (admin)
+	// (PUT /collections/{id})
+	UpdateCollection(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ClearConvertAuto Stop queuing this show's new episodes (admin)
 	// (DELETE /convert/auto/{seriesId})
 	ClearConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID)
@@ -5037,6 +5142,9 @@ type ServerInterface interface {
 	// ContinueItems Titles to keep watching, most recent first
 	// (GET /items/continue)
 	ContinueItems(w http.ResponseWriter, r *http.Request, params ContinueItemsParams)
+	// ListFilters The genres and collections that can narrow a list
+	// (GET /items/filters)
+	ListFilters(w http.ResponseWriter, r *http.Request, params ListFiltersParams)
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(w http.ResponseWriter, r *http.Request, params LatestItemsParams)
@@ -6079,6 +6187,119 @@ func (siw *ServerInterfaceWrapper) GetCardImage(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListCollections operation middleware
+func (siw *ServerInterfaceWrapper) ListCollections(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListCollectionsParams
+
+	// ------------- Optional query parameter "manage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "manage", r.URL.Query(), &params.Manage, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "manage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "manage", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCollections(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateCollection operation middleware
+func (siw *ServerInterfaceWrapper) CreateCollection(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateCollection(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCollectionTags operation middleware
+func (siw *ServerInterfaceWrapper) ListCollectionTags(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCollectionTags(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCollection operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCollection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCollection(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCollection operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCollection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCollection(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ClearConvertAuto operation middleware
 func (siw *ServerInterfaceWrapper) ClearConvertAuto(w http.ResponseWriter, r *http.Request) {
 
@@ -6584,6 +6805,32 @@ func (siw *ServerInterfaceWrapper) ListItems(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// ------------- Optional query parameter "collectionId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "collectionId", r.URL.Query(), &params.CollectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "collectionId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collectionId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "genre" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "genre", r.URL.Query(), &params.Genre, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "genre"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "genre", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "kinds" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", false, false, "kinds", r.URL.Query(), &params.Kinds, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
@@ -6745,6 +6992,52 @@ func (siw *ServerInterfaceWrapper) ContinueItems(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// ListFilters operation middleware
+func (siw *ServerInterfaceWrapper) ListFilters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFiltersParams
+
+	// ------------- Optional query parameter "libraryId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "libraryId", r.URL.Query(), &params.LibraryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "libraryId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "libraryId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "collectionId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "collectionId", r.URL.Query(), &params.CollectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "collectionId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collectionId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFilters(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LatestItems operation middleware
 func (siw *ServerInterfaceWrapper) LatestItems(w http.ResponseWriter, r *http.Request) {
 
@@ -6848,6 +7141,32 @@ func (siw *ServerInterfaceWrapper) ItemLetters(w http.ResponseWriter, r *http.Re
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "personId"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "personId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "collectionId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "collectionId", r.URL.Query(), &params.CollectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "collectionId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "collectionId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "genre" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "genre", r.URL.Query(), &params.Genre, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "genre"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "genre", Err: err})
 		}
 		return
 	}
@@ -11133,6 +11452,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/users/{id}/budget", wrapper.SetBudget)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries", wrapper.ListLibraries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/libraries", wrapper.CreateLibrary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/collections", wrapper.ListCollections)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/collections", wrapper.CreateCollection)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/collections/tags", wrapper.ListCollectionTags)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/collections/{id}", wrapper.DeleteCollection)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/collections/{id}", wrapper.UpdateCollection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/server/browse", wrapper.BrowseServerFolders)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/libraries/{id}/series", wrapper.ListBookSeries)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/series/{id}", wrapper.GetBookSeries)
@@ -11164,6 +11488,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/livetv/channels/{id}", wrapper.UpdateLiveChannel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items", wrapper.ListItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/letters", wrapper.ItemLetters)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/filters", wrapper.ListFilters)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/latest", wrapper.LatestItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/resume", wrapper.ResumeItems)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/items/next-up", wrapper.NextUpItems)
@@ -12844,6 +13169,292 @@ func (response GetCardImage404Response) VisitGetCardImageResponse(w http.Respons
 	return nil
 }
 
+type ListCollectionsRequestObject struct {
+	Params ListCollectionsParams
+}
+
+type ListCollectionsResponseObject interface {
+	VisitListCollectionsResponse(w http.ResponseWriter) error
+}
+
+type ListCollections200JSONResponse []Collection
+
+func (response ListCollections200JSONResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCollections401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListCollections401JSONResponse) VisitListCollectionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCollectionRequestObject struct {
+	Body *CreateCollectionJSONRequestBody
+}
+
+type CreateCollectionResponseObject interface {
+	VisitCreateCollectionResponse(w http.ResponseWriter) error
+}
+
+type CreateCollection201JSONResponse Collection
+
+func (response CreateCollection201JSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCollection400JSONResponse struct{ ErrorJSONResponse }
+
+func (response CreateCollection400JSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCollection401JSONResponse Error
+
+func (response CreateCollection401JSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCollection403JSONResponse Error
+
+func (response CreateCollection403JSONResponse) VisitCreateCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCollectionTagsRequestObject struct {
+}
+
+type ListCollectionTagsResponseObject interface {
+	VisitListCollectionTagsResponse(w http.ResponseWriter) error
+}
+
+type ListCollectionTags200JSONResponse []TagCount
+
+func (response ListCollectionTags200JSONResponse) VisitListCollectionTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCollectionTags401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListCollectionTags401JSONResponse) VisitListCollectionTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCollectionTags403JSONResponse Error
+
+func (response ListCollectionTags403JSONResponse) VisitListCollectionTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCollectionRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DeleteCollectionResponseObject interface {
+	VisitDeleteCollectionResponse(w http.ResponseWriter) error
+}
+
+type DeleteCollection204Response struct {
+}
+
+func (response DeleteCollection204Response) VisitDeleteCollectionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteCollection401JSONResponse struct{ ErrorJSONResponse }
+
+func (response DeleteCollection401JSONResponse) VisitDeleteCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCollection403JSONResponse Error
+
+func (response DeleteCollection403JSONResponse) VisitDeleteCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCollection404JSONResponse Error
+
+func (response DeleteCollection404JSONResponse) VisitDeleteCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCollectionRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *UpdateCollectionJSONRequestBody
+}
+
+type UpdateCollectionResponseObject interface {
+	VisitUpdateCollectionResponse(w http.ResponseWriter) error
+}
+
+type UpdateCollection200JSONResponse Collection
+
+func (response UpdateCollection200JSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCollection400JSONResponse struct{ ErrorJSONResponse }
+
+func (response UpdateCollection400JSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCollection401JSONResponse Error
+
+func (response UpdateCollection401JSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCollection403JSONResponse Error
+
+func (response UpdateCollection403JSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCollection404JSONResponse Error
+
+func (response UpdateCollection404JSONResponse) VisitUpdateCollectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ClearConvertAutoRequestObject struct {
 	SeriesId openapi_types.UUID `json:"seriesId"`
 }
@@ -13992,6 +14603,42 @@ func (response ContinueItems200JSONResponse) VisitContinueItemsResponse(w http.R
 type ContinueItems401JSONResponse struct{ ErrorJSONResponse }
 
 func (response ContinueItems401JSONResponse) VisitContinueItemsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFiltersRequestObject struct {
+	Params ListFiltersParams
+}
+
+type ListFiltersResponseObject interface {
+	VisitListFiltersResponse(w http.ResponseWriter) error
+}
+
+type ListFilters200JSONResponse ItemFilters
+
+func (response ListFilters200JSONResponse) VisitListFiltersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFilters401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ListFilters401JSONResponse) VisitListFiltersResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.ErrorJSONResponse); err != nil {
@@ -22590,6 +23237,21 @@ type StrictServerInterface interface {
 	// GetCardImage A Continue watching card's picture, 16:9
 	// (GET /card-images/{tag})
 	GetCardImage(ctx context.Context, request GetCardImageRequestObject) (GetCardImageResponseObject, error)
+	// ListCollections Collections with titles you can see, by name
+	// (GET /collections)
+	ListCollections(ctx context.Context, request ListCollectionsRequestObject) (ListCollectionsResponseObject, error)
+	// CreateCollection Make a collection from a tag (admin)
+	// (POST /collections)
+	CreateCollection(ctx context.Context, request CreateCollectionRequestObject) (CreateCollectionResponseObject, error)
+	// ListCollectionTags Tags on movies and shows, with counts (admin)
+	// (GET /collections/tags)
+	ListCollectionTags(ctx context.Context, request ListCollectionTagsRequestObject) (ListCollectionTagsResponseObject, error)
+	// DeleteCollection Delete a collection (admin). Its titles and their tag stay.
+	// (DELETE /collections/{id})
+	DeleteCollection(ctx context.Context, request DeleteCollectionRequestObject) (DeleteCollectionResponseObject, error)
+	// UpdateCollection Change a collection's name or tag (admin)
+	// (PUT /collections/{id})
+	UpdateCollection(ctx context.Context, request UpdateCollectionRequestObject) (UpdateCollectionResponseObject, error)
 	// ClearConvertAuto Stop queuing this show's new episodes (admin)
 	// (DELETE /convert/auto/{seriesId})
 	ClearConvertAuto(ctx context.Context, request ClearConvertAutoRequestObject) (ClearConvertAutoResponseObject, error)
@@ -22650,6 +23312,9 @@ type StrictServerInterface interface {
 	// ContinueItems Titles to keep watching, most recent first
 	// (GET /items/continue)
 	ContinueItems(ctx context.Context, request ContinueItemsRequestObject) (ContinueItemsResponseObject, error)
+	// ListFilters The genres and collections that can narrow a list
+	// (GET /items/filters)
+	ListFilters(ctx context.Context, request ListFiltersRequestObject) (ListFiltersResponseObject, error)
 	// LatestItems Recently added, grouped the way other media servers group them
 	// (GET /items/latest)
 	LatestItems(ctx context.Context, request LatestItemsRequestObject) (LatestItemsResponseObject, error)
@@ -23982,6 +24647,146 @@ func (sh *strictHandler) GetCardImage(w http.ResponseWriter, r *http.Request, ta
 	}
 }
 
+// ListCollections operation middleware
+func (sh *strictHandler) ListCollections(w http.ResponseWriter, r *http.Request, params ListCollectionsParams) {
+	var request ListCollectionsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListCollections(ctx, request.(ListCollectionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCollections")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCollectionsResponseObject); ok {
+		if err := validResponse.VisitListCollectionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateCollection operation middleware
+func (sh *strictHandler) CreateCollection(w http.ResponseWriter, r *http.Request) {
+	var request CreateCollectionRequestObject
+
+	var body CreateCollectionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateCollection(ctx, request.(CreateCollectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateCollection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateCollectionResponseObject); ok {
+		if err := validResponse.VisitCreateCollectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCollectionTags operation middleware
+func (sh *strictHandler) ListCollectionTags(w http.ResponseWriter, r *http.Request) {
+	var request ListCollectionTagsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListCollectionTags(ctx, request.(ListCollectionTagsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCollectionTags")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCollectionTagsResponseObject); ok {
+		if err := validResponse.VisitListCollectionTagsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteCollection operation middleware
+func (sh *strictHandler) DeleteCollection(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request DeleteCollectionRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteCollection(ctx, request.(DeleteCollectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteCollection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteCollectionResponseObject); ok {
+		if err := validResponse.VisitDeleteCollectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateCollection operation middleware
+func (sh *strictHandler) UpdateCollection(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request UpdateCollectionRequestObject
+
+	request.Id = id
+
+	var body UpdateCollectionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateCollection(ctx, request.(UpdateCollectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateCollection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateCollectionResponseObject); ok {
+		if err := validResponse.VisitUpdateCollectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ClearConvertAuto operation middleware
 func (sh *strictHandler) ClearConvertAuto(w http.ResponseWriter, r *http.Request, seriesId openapi_types.UUID) {
 	var request ClearConvertAutoRequestObject
@@ -24531,6 +25336,32 @@ func (sh *strictHandler) ContinueItems(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ContinueItemsResponseObject); ok {
 		if err := validResponse.VisitContinueItemsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListFilters operation middleware
+func (sh *strictHandler) ListFilters(w http.ResponseWriter, r *http.Request, params ListFiltersParams) {
+	var request ListFiltersRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListFilters(ctx, request.(ListFiltersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFilters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFiltersResponseObject); ok {
+		if err := validResponse.VisitListFiltersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

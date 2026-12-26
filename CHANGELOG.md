@@ -4,6 +4,9 @@ One section per server version (ADR 0062). Each entry says what changed for the 
 
 ## Unreleased
 
+- Add a Genre panel to Movies and TV shows lists on web, iOS and Roku. Pick a genre to narrow the list; the letters, total and order follow (ADR 0093).
+- Add collections. An admin picks a tag and a name on Admin > Libraries, and every movie and show with that tag appears in a Collections library (ADR 0094).
+- Raise the API level to 2. Apps at level 1 still work, without the Collections library.
 - Read ASS and SSA subtitles through the file's index, so they appear quickly on large files.
 - Prepare subtitles before anyone presses play when a file's index leaves them out. The server reads one file at a time, and starts no new file while someone watches. Set `SKEIN_SUBTITLES_AHEAD=false` to turn it off.
 - Fix subtitles that never appear on large films. The time limit now grows with the file, one read collects every text track, and the server keeps the result across restarts.

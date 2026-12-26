@@ -35,6 +35,7 @@ type Query struct {
 	SeriesID     *uuid.UUID
 	BookSeriesID *uuid.UUID // audiobooks in this series
 	PersonID     *uuid.UUID // titles this person is credited in
+	CollectionID *uuid.UUID // titles in this collection (ADR 0094)
 	TopLevel     bool       // only items with no parent (library root)
 	noVideos     bool       // leave out videos libraries (ADR 0032)
 	Dirs         []string   // videos directly inside one of these folders
@@ -44,6 +45,7 @@ type Query struct {
 	Played       *bool  // the caller's watch state; folders count as played when every episode is
 	Favorite     *bool
 	Genre        string // music: items tagged with this genre
+	TitleGenre   string // movies and shows: titles with this genre (ADR 0093)
 	YearFrom     *int32 // inclusive; items without a year never match
 	YearTo       *int32 // inclusive
 	Sort         SortField
@@ -153,6 +155,12 @@ func (q Query) where() (string, []any, int) {
 	}
 	if q.PersonID != nil {
 		add("EXISTS (SELECT 1 FROM item_credits c WHERE c.item_id = items.id AND c.person_id = $%d)", *q.PersonID)
+	}
+	if q.CollectionID != nil {
+		add("tags @> ARRAY[(SELECT c.tag FROM collections c WHERE c.id = $%d)]", *q.CollectionID)
+	}
+	if q.TitleGenre != "" {
+		add("EXISTS (SELECT 1 FROM item_genres g WHERE g.item_id = items.id AND g.genre = $%d)", q.TitleGenre)
 	}
 	if q.Dirs != nil {
 		add("EXISTS (SELECT 1 FROM unnest($%[1]d::text[]) d WHERE starts_with(path, d || '/') AND strpos(substr(path, length(d) + 2), '/') = 0)", q.Dirs)

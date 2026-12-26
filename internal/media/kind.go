@@ -53,7 +53,10 @@ const (
 	// Videos are files with little metadata, such as home movies and web
 	// shorts. Their items are movies, browsed by folder (ADR 0029).
 	Videos LibraryKind = "videos"
+	// Collections is the library the server adds to hold collections (ADR
+	// 0094). It is never stored or scanned, so Valid leaves it out.
+	Collections LibraryKind = "collections"
 )
 
-// Valid reports whether k is a known library kind.
+// Valid reports whether k is a kind an admin can create.
 func (k LibraryKind) Valid() bool { return k == Movies || k == Shows || k == Music || k == Audiobooks || k == Videos }

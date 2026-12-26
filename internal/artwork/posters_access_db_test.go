@@ -35,13 +35,13 @@ func TestPostersFollowAccess(t *testing.T) {
 	s := NewService(pool, t.TempDir())
 
 	// An admin warms the cache for libB first.
-	if got, err := s.Posters(asUser(true), []uuid.UUID{libB}); err != nil || len(got[libB]) == 0 {
+	if got, err := s.Posters(asUser(true), []PosterSource{{ID: libB}}); err != nil || len(got[libB]) == 0 {
 		t.Fatalf("admin picks = %v, %v", got, err)
 	}
 
 	// A user limited to libA, asking about libB, must get nothing.
 	narrow := asUser(false, libA)
-	got, err := s.Posters(narrow, []uuid.UUID{libA, libB})
+	got, err := s.Posters(narrow, []PosterSource{{ID: libA}, {ID: libB}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,18 +54,18 @@ func TestPostersFollowAccess(t *testing.T) {
 
 	// Access widens: a different key, so libB fills in without waiting out the TTL.
 	wide := asUser(false, libA, libB)
-	got, err = s.Posters(wide, []uuid.UUID{libB})
+	got, err = s.Posters(wide, []PosterSource{{ID: libB}})
 	if err != nil || len(got[libB]) == 0 {
 		t.Errorf("after access grew, libB picks = %v, %v", got[libB], err)
 	}
 
 	// Access shrinks back: libB's picks must disappear at once.
-	got, err = s.Posters(narrow, []uuid.UUID{libB})
+	got, err = s.Posters(narrow, []PosterSource{{ID: libB}})
 	if err != nil || len(got[libB]) != 0 {
 		t.Errorf("after access shrank, libB picks = %v, %v", got[libB], err)
 	}
 
-	if _, err := s.Posters(bg, []uuid.UUID{libA}); !errors.Is(err, db.ErrNoScope) {
+	if _, err := s.Posters(bg, []PosterSource{{ID: libA}}); !errors.Is(err, db.ErrNoScope) {
 		t.Errorf("no scope: err = %v, want ErrNoScope", err)
 	}
 }

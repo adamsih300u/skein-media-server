@@ -51,10 +51,10 @@ func TestPostersPicksOnlyPostersOfTopLevelItems(t *testing.T) {
 	exec(`INSERT INTO item_images (item_id, kind, idx, source, location, path) VALUES ($1, 'primary', 0, 'local', 'local', '/p')`, album)
 
 	s := NewService(pool, t.TempDir())
-	if m, err := s.Posters(ctx, []uuid.UUID{musicLib}); err != nil || len(m[musicLib]) != 1 || m[musicLib][0].ItemID != album {
+	if m, err := s.Posters(ctx, []PosterSource{{ID: musicLib}}); err != nil || len(m[musicLib]) != 1 || m[musicLib][0].ItemID != album {
 		t.Fatalf("music picks = %v, %v", m[musicLib], err)
 	}
-	got, err := s.Posters(ctx, []uuid.UUID{lib, empty})
+	got, err := s.Posters(ctx, []PosterSource{{ID: lib}, {ID: empty}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestPostersPicksOnlyPostersOfTopLevelItems(t *testing.T) {
 		t.Errorf("library with no art = %v (present %v), want an empty entry", empties, ok)
 	}
 
-	again, err := s.Posters(ctx, []uuid.UUID{lib})
+	again, err := s.Posters(ctx, []PosterSource{{ID: lib}})
 	if err != nil {
 		t.Fatal(err)
 	}

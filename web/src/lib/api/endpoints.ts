@@ -25,6 +25,8 @@ import {
   type LibraryOptionsPatch,
   type LatestItemsQuery,
   type ListItemsQuery,
+  type ItemFilters,
+  type ItemFiltersQuery,
   type LetterEntry,
   type LetterIndexQuery,
   type Account,
@@ -140,6 +142,10 @@ export const listItems = async (query: ListItemsQuery): Promise<ItemPage> =>
 /** Where each first letter starts in the list that listItems gives with sort=name. */
 export const itemLetters = async (query: LetterIndexQuery): Promise<LetterEntry[]> =>
   (await unwrap(await api.GET("/items/letters", { params: { query } }))).letters;
+
+/** The genres and collections that can narrow a list. */
+export const listFilters = async (query: ItemFiltersQuery): Promise<ItemFilters> =>
+  unwrap(await api.GET("/items/filters", { params: { query } }));
 
 /** Recently added, with several new episodes of a show folded into one tile. */
 export const latestItems = async (query: LatestItemsQuery = {}): Promise<ItemPage> =>

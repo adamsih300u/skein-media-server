@@ -3,6 +3,6 @@
 namespace ApiLevel
     ' The API level this app was generated from.
     function current() as integer
-        return 1
+        return 2
     end function
 end namespace

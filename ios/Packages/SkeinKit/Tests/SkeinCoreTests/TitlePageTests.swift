@@ -34,7 +34,7 @@ final class TitlePageTests: XCTestCase {
         """)
         let files = TitlePage(detail: detail).files
         XCTAssertEqual(files.map(\.name), ["1080p h264", "1080p hevc"])
-        XCTAssertEqual(files[0].facts, "MKV · 5 GB · main file")
+        XCTAssertEqual(files[0].facts, "MKV · 5.0 GB · main file")
         XCTAssertEqual(files[1].facts, "MKV · 1.3 GB")
         XCTAssertEqual(files[0].path, "/tv/a.mkv")
         XCTAssertNil(files[1].path)

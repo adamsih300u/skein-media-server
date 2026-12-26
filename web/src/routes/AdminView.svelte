@@ -3,6 +3,7 @@
   import { getSystemInfo, listLibraries } from "../lib/api/endpoints";
   import AppearanceAdmin from "../lib/components/AppearanceAdmin.svelte";
   import Attribution from "../lib/components/Attribution.svelte";
+  import CollectionsAdmin from "../lib/components/CollectionsAdmin.svelte";
   import LiveTvAdmin from "../lib/components/livetv/LiveTvAdmin.svelte";
   import LanguageAdmin from "../lib/components/language/LanguageAdmin.svelte";
   import LibrariesAdmin from "../lib/components/LibrariesAdmin.svelte";
@@ -76,6 +77,7 @@
       <NowPlaying />
     {:else if tab === "libraries"}
       <LibrariesAdmin {libraries} {refresh} />
+      <CollectionsAdmin />
     {:else if tab === "users" && user}
       {#key user}<UserHistory id={user} />{/key}
     {:else if tab === "users"}

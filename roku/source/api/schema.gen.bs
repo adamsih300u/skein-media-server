@@ -77,6 +77,18 @@ namespace Api
         video as string[]
         audio as string[]
     end interface
+    interface Collection
+        id as string
+        name as string
+        itemCount as longinteger
+        imageTag as string
+        optional tag as string
+    end interface
+    interface CollectionCount
+        id as string
+        name as string
+        count as integer
+    end interface
     interface ContinueDaysChoice
         days as integer
         name as string
@@ -122,6 +134,10 @@ namespace Api
         folders as Folder[]
         optional tags as string[]
     end interface
+    interface GenreCount
+        name as string
+        count as integer
+    end interface
     enum HlsSegments
         fmp4 = "fmp4"
         mpegts = "mpegts"
@@ -158,6 +174,10 @@ namespace Api
         optional book as BookInfo
         streams as MediaStream[]
         optional versions as ItemVersion[]
+    end interface
+    interface ItemFilters
+        genres as GenreCount[]
+        collections as CollectionCount[]
     end interface
     enum ItemKind
         movie = "movie"
@@ -222,6 +242,7 @@ namespace Api
         music = "music"
         audiobooks = "audiobooks"
         videos = "videos"
+        collections = "collections"
     end enum
     interface LiveChannel
         id as string
@@ -620,6 +641,12 @@ namespace Api
     end function
     function itemLetters() as Route
         return { method: "GET", path: "/api/v1/items/letters" }
+    end function
+    function listFilters() as Route
+        return { method: "GET", path: "/api/v1/items/filters" }
+    end function
+    function listCollections() as Route
+        return { method: "GET", path: "/api/v1/collections" }
     end function
     function latestItems() as Route
         return { method: "GET", path: "/api/v1/items/latest" }

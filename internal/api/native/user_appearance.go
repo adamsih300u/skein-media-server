@@ -8,6 +8,7 @@ import (
 	"github.com/adamsih300u/skein/internal/apitypes"
 	"github.com/adamsih300u/skein/internal/appearance"
 	"github.com/adamsih300u/skein/internal/auth"
+	"github.com/adamsih300u/skein/internal/catalog"
 	"github.com/adamsih300u/skein/internal/userlook"
 )
 
@@ -55,7 +56,7 @@ func (s *Server) SetUserAppearance(ctx context.Context, req apitypes.SetUserAppe
 }
 
 func (s *Server) userAppearanceBody(ctx context.Context) (apitypes.UserAppearance, error) {
-	libs, err := s.Catalog.Libraries(ctx)
+	libs, err := s.ownLibraries(ctx)
 	if err != nil {
 		return apitypes.UserAppearance{}, err
 	}
@@ -87,6 +88,10 @@ func (s *Server) userAppearanceBody(ctx context.Context) (apitypes.UserAppearanc
 	for i, sl := range slots {
 		name := names[sl.LibraryID]
 		out.Libraries[i] = apitypes.LibraryLayout{LibraryId: sl.LibraryID, Name: &name, Hidden: sl.Hidden, HomeRow: sl.HomeRow}
+		if sl.LibraryID == catalog.CollectionsLibraryID {
+			none := true
+			out.Libraries[i].HomeRow, out.Libraries[i].NoHomeRow = false, &none
+		}
 	}
 	return out, nil
 }

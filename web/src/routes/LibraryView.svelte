@@ -1,22 +1,24 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import type { LetterEntry, Library, SortField } from "../lib/api/client";
-  import { itemLetters, listItems, listLibraries } from "../lib/api/endpoints";
-  import LetterRail from "../lib/components/LetterRail.svelte";
+  import type { Library } from "../lib/api/client";
+  import { listLibraries } from "../lib/api/endpoints";
   import AudiobookLibrary from "../lib/components/AudiobookLibrary.svelte";
+  import CollectionsLibrary from "../lib/components/CollectionsLibrary.svelte";
   import MusicLibrary from "../lib/components/MusicLibrary.svelte";
-  import PosterGrid from "../lib/components/PosterGrid.svelte";
+  import TitleList from "../lib/components/TitleList.svelte";
   import VideoLibrary from "../lib/components/VideoLibrary.svelte";
+  import type { TitleFilter } from "../lib/titleFilter";
 
   interface Props {
     id: string;
     /** The open folder of a videos library; empty is the top. */
     folder: string;
+    /** The Genre panel's choice. */
+    filter: TitleFilter;
   }
-  const { id, folder }: Props = $props();
+  const { id, folder, filter }: Props = $props();
 
   let library = $state<Library | null>(null);
-  let sort = $state<SortField>("name");
   let total = $state<number | null>(null);
   let version = $state(0); // bump to reload the grid
   const reload = (): void => untrack(() => void version++);
@@ -29,9 +31,11 @@
   });
 
   // While a scan runs, items arrive in batches. Reload a short grid on its
-  // own; on a long one, offer the new items so scrolling never jumps.
+  // own; on a long one, offer the new items so scrolling never jumps. A
+  // narrowed list can't be compared with the library's count.
   const scanning = $derived(library?.scan?.state === "queued" || library?.scan?.state === "running");
-  const fresh = $derived(library && total !== null ? Math.max(library.itemCount - total, 0) : 0);
+  const narrowed = $derived(filter.genre !== undefined || filter.collectionId !== undefined);
+  const fresh = $derived(library && total !== null && !narrowed ? Math.max(library.itemCount - total, 0) : 0);
   $effect(() => {
     if (!scanning) return;
     const t = setInterval(() => void refreshLibrary(), 3000);
@@ -43,44 +47,6 @@
   $effect(() => {
     if (fresh > 0 && (total ?? 0) < 120) reload();
   });
-
-  // Movies and TV shows in Name order get an A to Z rail (GET /items/letters).
-  let grid = $state<ReturnType<typeof PosterGrid>>();
-  let letters = $state<LetterEntry[]>([]);
-  const railed = $derived(sort === "name" && (library?.kind === "movies" || library?.kind === "shows"));
-  $effect(() => {
-    void version;
-    if (!railed) {
-      letters = [];
-      return;
-    }
-    let live = true;
-    itemLetters({ libraryId: id })
-      .then((l) => live && (letters = l))
-      .catch(() => live && (letters = []));
-    return () => {
-      live = false;
-    };
-  });
-
-  const sorts: { value: SortField; label: string; desc: boolean }[] = [
-    { value: "name", label: "Name", desc: false },
-    { value: "dateAdded", label: "Recently added", desc: true },
-    { value: "year", label: "Year", desc: true },
-    { value: "random", label: "Shuffle", desc: false },
-  ];
-
-  // A new function identity tells the grid to reload.
-  const load = $derived.by(() => {
-    void version;
-    const field = sort;
-    const desc = sorts.find((x) => x.value === field)?.desc ?? false;
-    return async (offset: number, limit: number) => {
-      const page = await listItems({ libraryId: id, sort: field, desc, offset, limit });
-      total = page.total;
-      return page;
-    };
-  });
 </script>
 
 {#if !library}
@@ -91,62 +57,26 @@
   <AudiobookLibrary {library} />
 {:else if library.kind === "videos"}
   <VideoLibrary {library} {folder} />
+{:else if library.kind === "collections"}
+  <CollectionsLibrary {library} />
 {:else}
-<main>
-  <header>
-    <h1>{library.name}</h1>
-    {#if total !== null}<span class="count">{total}</span>{/if}
-    {#if fresh > 0}<button class="fresh" onclick={reload}>{fresh} new, show</button>{/if}
-    <label>
-      Sort
-      <select bind:value={sort}>
-        {#each sorts as s (s.value)}<option value={s.value}>{s.label}</option>{/each}
-      </select>
-    </label>
-  </header>
-  <div class="body">
-    <div class="fill">
-      <PosterGrid bind:this={grid} {load} empty="This library is empty. If a scan is running, items will appear shortly." />
-    </div>
-    {#if letters.length > 1}<LetterRail {letters} onjump={(o) => void grid?.jumpTo(o)} />{/if}
-  </div>
-</main>
+  <TitleList
+    name={library.name}
+    scope={{ libraryId: id }}
+    path={`/library/${id}`}
+    {filter}
+    {version}
+    bind:total
+    empty="This library is empty. If a scan is running, items will appear shortly."
+  >
+    {#snippet note()}
+      {#if fresh > 0}<button class="fresh" onclick={reload}>{fresh} new, show</button>{/if}
+    {/snippet}
+  </TitleList>
 {/if}
 
 <style>
-  main {
-    padding: 1.5rem 2rem;
-  }
-  header {
-    display: flex;
-    align-items: baseline;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
-  }
-  h1 {
-    margin: 0;
-    font-size: 1.5rem;
-  }
-  .body {
-    display: flex;
-    gap: 0.75rem;
-  }
-  .fill {
-    flex: 1;
-    min-width: 0;
-  }
-  .count {
-    color: var(--muted);
-  }
   .fresh {
     font-size: 0.8rem;
-  }
-  label {
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 0.85rem;
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
   }
 </style>

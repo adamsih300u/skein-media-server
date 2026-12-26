@@ -220,6 +220,54 @@ func (q *Queries) SetImageLock(ctx context.Context, arg SetImageLockParams) (int
 	return result.RowsAffected(), nil
 }
 
+const tagPosterPicks = `-- name: TagPosterPicks :many
+SELECT ii.item_id, ii.kind, ii.idx, ii.source, ii.location, ii.path, ii.remote_url, ii.width, ii.height, ii.locked, ii.updated_at
+FROM items i
+JOIN item_images ii ON ii.item_id = i.id AND ii.kind = 'primary' AND ii.idx = 0
+WHERE i.tags && $1::text[] AND i.kind IN ('movie', 'series')
+ORDER BY random()
+LIMIT $2::int
+`
+
+type TagPosterPicksParams struct {
+	Tags      []string
+	PickCount int32
+}
+
+// A few random covers of the movies and shows with one of these tags, for a
+// collection's tile. Runs as the user's role, like PosterPicks.
+func (q *Queries) TagPosterPicks(ctx context.Context, arg TagPosterPicksParams) ([]ItemImage, error) {
+	rows, err := q.db.Query(ctx, tagPosterPicks, arg.Tags, arg.PickCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ItemImage{}
+	for rows.Next() {
+		var i ItemImage
+		if err := rows.Scan(
+			&i.ItemID,
+			&i.Kind,
+			&i.Idx,
+			&i.Source,
+			&i.Location,
+			&i.Path,
+			&i.RemoteUrl,
+			&i.Width,
+			&i.Height,
+			&i.Locked,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertImage = `-- name: UpsertImage :exec
 INSERT INTO item_images (item_id, kind, idx, source, location, path, remote_url, width, height)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)

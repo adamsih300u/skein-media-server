@@ -1,6 +1,7 @@
 package native
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -18,6 +19,21 @@ const (
 
 // systemInfoPath stays open, so a refused client can still read the reason.
 const systemInfoPath = Prefix + "/system/info"
+
+// collectionsLevel is the first API level whose clients know the collections
+// library kind (ADR 0094).
+const collectionsLevel = 2
+
+// clientSpeaks reports whether the calling client knows API level n. A call
+// with no level passes, as in requireClientLevel.
+func clientSpeaks(ctx context.Context, n int) bool {
+	r := requestFrom(ctx)
+	if r == nil {
+		return true
+	}
+	level, err := strconv.Atoi(r.Header.Get(apiLevelHeader))
+	return err != nil || level >= n
+}
 
 // requireClientLevel answers 426 when a client sends an API level below the
 // server's minimum. A call with no level passes: scripts send none.

@@ -3,7 +3,7 @@
 package version
 
 // APILevel is the API level this server speaks.
-const APILevel = 1
+const APILevel = 2
 
 // MinClientAPILevel is the lowest API level a client may send.
 const MinClientAPILevel = 1
