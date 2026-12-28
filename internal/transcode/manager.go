@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/playback"
 	"github.com/adamsih300u/skein/internal/readahead"
 )
@@ -37,9 +38,9 @@ type Manager struct {
 	Refresh func(context.Context)
 	// ReadAhead sizes how far sources are read ahead of ffmpeg.
 	ReadAhead readahead.Options
-	// DecodeVAAPI, if set, says whether this machine decodes a codec in
-	// hardware through VA-API (ADR 0052). Nil means software decode.
-	DecodeVAAPI func(codec string) bool
+	// Decode says how this machine decodes a video in hardware (ADR 0052,
+	// 0095). Nil means the CPU decodes.
+	Decode hwenc.DecodeFunc
 	// Audio converts music tracks on the fly; it shares Command.
 	Audio *AudioServer
 

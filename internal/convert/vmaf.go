@@ -77,8 +77,8 @@ func SampleArgs(in, out string, s Sample, video media.Stream) []string {
 // trained at that size and the filter needs matching frames. When the profile
 // caps the height (maxH), the reference is scaled to the cap first, so the
 // score measures the encode and not the resize. An interlaced reference is
-// deinterlaced as the encode was (ADR 0088).
-func ScoreArgs(encoded, reference string, v media.Stream, threads, maxH int) []string {
+// deinterlaced as the encode was (ADR 0088), and decoded as the encode read it.
+func ScoreArgs(encoded, reference string, v media.Stream, threads, maxH int, decode []string) []string {
 	pf := "yuv420p"
 	if v.Depth() > 8 {
 		pf = "yuv420p10le"
@@ -92,7 +92,8 @@ func ScoreArgs(encoded, reference string, v media.Stream, threads, maxH int) []s
 		ref = deinterlace + "," + ref
 	}
 	graph := fmt.Sprintf("[0:v]%s[d];[1:v]%s[r];[d][r]libvmaf=n_threads=%d", side, ref, threads)
-	return []string{"-hide_banner", "-nostdin", "-i", encoded, "-i", reference, "-lavfi", graph, "-f", "null", "-"}
+	a := append([]string{"-hide_banner", "-nostdin", "-i", encoded}, decode...)
+	return append(a, "-i", reference, "-lavfi", graph, "-f", "null", "-")
 }
 
 var scoreLine = regexp.MustCompile(`VMAF score:\s*([0-9]+(?:\.[0-9]+)?)`)

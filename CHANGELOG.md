@@ -4,6 +4,7 @@ One section per server version (ADR 0062). Each entry says what changed for the 
 
 ## Unreleased
 
+- Decode video in hardware on Rockchip workers for playback, conversions, scrub previews and credits detection. The CPU takes over when the hardware cannot read a file (ADR 0095).
 - Add a Genre panel to Movies and TV shows lists on web, iOS and Roku. Pick a genre to narrow the list; the letters, total and order follow (ADR 0093).
 - Add collections. An admin picks a tag and a name on Admin > Libraries, and every movie and show with that tag appears in a Collections library (ADR 0094).
 - Raise the API level to 2. Apps at level 1 still work, without the Collections library.

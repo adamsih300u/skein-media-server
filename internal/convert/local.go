@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/probe"
 )
 
@@ -23,6 +24,8 @@ type Local struct {
 	// Hardware lists the hardware encoders whose test encode worked here. Nil
 	// means software only.
 	Hardware func(context.Context) []string
+	// Decode says how this machine decodes the source in hardware (ADR 0095).
+	Decode hwenc.DecodeFunc
 }
 
 // Ready implements Engine.
@@ -70,30 +73,8 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 	dir, base := filepath.Split(req.Path)
 	tmp := filepath.Join(dir, ".skein-convert-"+base+".part.mkv")
 	defer os.Remove(tmp)
-	enc, q, err := l.settle(ctx, req, src, srcMs, &rep)
+	out, outMs, err := l.produce(ctx, req, src, srcMs, tmp, &rep)
 	if err != nil {
-		return Reply{}, err
-	}
-	args := Args(req.Profile, req.Path, tmp, src.Streams, enc, q)
-	encProgress := req.Progress
-	if sampled(req.Profile) && encProgress != nil {
-		encProgress = func(f float64) { req.Progress(searchShare + f*(1-searchShare)) }
-	}
-	req.say(Status{Stage: Encoding, Encoder: enc.Name, Hardware: enc.Hardware, Quality: q,
-		Note: fmt.Sprintf("Encoding the whole file with %s at %s %d.", enc.Name, enc.qualityName(), q)})
-	if err := encodeWatched(ctx, l.FFmpeg, args, srcMs, encProgress, req.speedReporter()); err != nil {
-		return Reply{}, err
-	}
-	req.say(Status{Stage: Checking, Note: "Encode finished. Checking the result."})
-	out, err := l.Probe.Probe(ctx, tmp)
-	if err != nil {
-		return Reply{}, fmt.Errorf("read the result: %w", err)
-	}
-	var outMs int64
-	if out.DurationMs != nil {
-		outMs = *out.DurationMs
-	}
-	if err := Verify(req.Profile, src.Streams, srcMs, out.Streams, outMs); err != nil {
 		return Reply{}, err
 	}
 	if err := CheckSaving(req.Profile, st.Size(), tmp); err != nil {
@@ -118,7 +99,7 @@ func (l Local) Convert(ctx context.Context, req Request) (Reply, error) {
 // settle picks the encoder and the quality number for a file, and records
 // both on the reply. A CRF profile uses its own number and, with a minimum
 // saving, checks it on samples first; a VMAF profile searches for one.
-func (l Local) settle(ctx context.Context, req Request, src probe.Result, srcMs int64, rep *Reply) (Encoder, int, error) {
+func (l Local) settle(ctx context.Context, req Request, src probe.Result, srcMs int64, decode []string, rep *Reply) (Encoder, int, error) {
 	p, path := req.Profile, req.Path
 	v, hasVideo := mainVideo(src.Streams)
 	var ready []string
@@ -126,6 +107,7 @@ func (l Local) settle(ctx context.Context, req Request, src probe.Result, srcMs 
 		ready = l.Hardware(ctx)
 	}
 	enc, why := Choose(p, v, ready)
+	enc.Decode = decode
 	if why != "" && enc.Name != "" && len(ready) > 0 {
 		slog.Info("convert: software encoder", "file", filepath.Base(path), "reason", why)
 	}

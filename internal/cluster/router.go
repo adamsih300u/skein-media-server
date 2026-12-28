@@ -74,7 +74,7 @@ func (r *Router) Begin(ctx context.Context, o transcode.Owner, src transcode.Sou
 			local, capped = nil, true
 		}
 	}
-	targets := preferDecode(order(local, r.Pool.eligible()), decodeCodec(src, plan))
+	targets := preferDecode(order(local, r.Pool.eligible()), decodeStream(src, plan))
 	if len(targets) == 0 && capped {
 		return "", ErrAtLimit
 	}

@@ -10,37 +10,37 @@ import (
 // with hardware decode may hold and still be preferred (ADR 0052).
 const decodeSlack = 2
 
-// decodes reports whether the worker's last report lists VA-API hardware
-// decode for codec. A worker with no report yet decodes in software.
-func (m *member) decodes(codec string) bool {
+// decodes reports whether the worker decodes v in hardware, by its last
+// report. A worker with no report yet decodes in software.
+func (m *member) decodes(v media.Stream) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.report != nil && m.report.DecodesVAAPI(codec)
+	return m.report != nil && len(m.report.DecodeArgs(v)) > 0
 }
 
-// decodeCodec is the source codec a session decodes, or "" when the plan
-// encodes no video.
-func decodeCodec(src transcode.Source, plan playback.Plan) string {
+// decodeStream is the source video a session decodes, or the zero value when
+// the plan encodes no video.
+func decodeStream(src transcode.Source, plan playback.Plan) media.Stream {
 	if plan.Video != playback.Encode {
-		return ""
+		return media.Stream{}
 	}
 	v, _ := src.Streams.First(media.Video)
-	return v.Codec
+	return v
 }
 
-// preferDecode moves workers that decode codec in hardware ahead of the rest,
+// preferDecode moves workers that decode v in hardware ahead of the rest,
 // when they are within decodeSlack sessions of the least busy target. Order
 // inside each group is unchanged. This process has no report, so it never
 // moves up.
-func preferDecode(ts []target, codec string) []target {
-	if codec == "" || len(ts) == 0 {
+func preferDecode(ts []target, v media.Stream) []target {
+	if v.Codec == "" || len(ts) == 0 {
 		return ts
 	}
 	floor := ts[0].active // ts is sorted by load
 	head := make([]target, 0, len(ts))
 	rest := make([]target, 0, len(ts))
 	for _, t := range ts {
-		if t.worker != nil && t.active <= floor+decodeSlack && t.worker.decodes(codec) {
+		if t.worker != nil && t.active <= floor+decodeSlack && t.worker.decodes(v) {
 			head = append(head, t)
 		} else {
 			rest = append(rest, t)

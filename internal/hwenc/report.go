@@ -99,13 +99,6 @@ func (r *Reporter) build(ctx context.Context) (Report, error) {
 	return rep, nil
 }
 
-// DecodesVAAPI reports whether the last report lists VA-API hardware decode for
-// codec. It never probes: before the first report it says no.
-func (r *Reporter) DecodesVAAPI(codec string) bool {
-	rep, ok := r.Cached()
-	return ok && rep.DecodesVAAPI(codec)
-}
-
 // decoders reads ffmpeg's decoder list and, when a render node is present,
 // the VA-API driver's decode entries.
 func (r *Reporter) decoders(ctx context.Context) []Decoder {

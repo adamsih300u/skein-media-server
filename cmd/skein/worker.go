@@ -28,7 +28,7 @@ func runWorker(ctx context.Context, cfg config.Config) error {
 	tc := transcode.NewManager(ctx, cfg.TranscodeDir, transcode.FFmpeg(cfg.FFmpeg), cfg.TranscodeIdle)
 	tc.Probe, tc.Origin = cfg.FFprobe, transcode.FFprobe(cfg.FFprobe)
 	enc := &hwenc.Reporter{Run: hwenc.FFmpeg(cfg.FFmpeg), PinsFile: ffmpegPins, Vainfo: hwenc.VainfoBinary("vainfo"), TTL: 10 * time.Minute}
-	tc.DecodeVAAPI = enc.DecodesVAAPI
+	tc.Decode = enc.DecodeArgs
 
 	// Until the server sends its settings, run with the process defaults.
 	var latest atomic.Pointer[tcconfig.Settings]
@@ -74,8 +74,8 @@ func runWorker(ctx context.Context, cfg config.Config) error {
 		APIURL: cfg.APIURL, Key: cfg.APIKey, Name: cfg.ServerName, ID: id,
 		Handler: cluster.Handler(tc, tc, cluster.Engines{
 			Speech: speech, Probe: probe.Local{Bin: cfg.FFprobe},
-			Markers: markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName},
-			Convert: convert.Local{FFmpeg: cfg.FFmpeg, Probe: probe.Local{Bin: cfg.FFprobe}, Node: cfg.ServerName, Hardware: readyHardware(enc)},
+			Markers: markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName, Probe: probe.Local{Bin: cfg.FFprobe}, Decode: enc.DecodeArgsProbed},
+			Convert: convert.Local{FFmpeg: cfg.FFmpeg, Probe: probe.Local{Bin: cfg.FFprobe}, Node: cfg.ServerName, Hardware: readyHardware(enc), Decode: enc.DecodeArgsProbed},
 		}, enc.Get, onConfig),
 	}.Run(ctx)
 	return nil

@@ -98,7 +98,7 @@ func TestArgsDeinterlaceBeforeScaling(t *testing.T) {
 }
 
 func TestScoreArgsDeinterlaceTheReferenceOnly(t *testing.T) {
-	g := ScoreArgs("enc", "ref", interlaced, 4, 0)
+	g := ScoreArgs("enc", "ref", interlaced, 4, 0, nil)
 	graph := g[slices.Index(g, "-lavfi")+1]
 	if strings.Count(graph, "bwdif") != 1 || !strings.Contains(graph, "[1:v]"+deinterlace) {
 		t.Errorf("graph = %s", graph)

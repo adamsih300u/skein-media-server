@@ -46,7 +46,7 @@ func (l Local) findQuality(ctx context.Context, req Request, v media.Stream, src
 				return 0, err
 			}
 			sz.EncBytes += fileSize(got)
-			s, err := l.vmaf(ctx, got, ref, v, threads, p.MaxHeight)
+			s, err := l.vmaf(ctx, got, ref, v, threads, p.MaxHeight, enc.Decode)
 			os.Remove(got)
 			if err != nil {
 				return 0, err
@@ -85,15 +85,15 @@ func (l Local) findQuality(ctx context.Context, req Request, v media.Stream, src
 }
 
 // vmaf scores one encode against its reference.
-func (l Local) vmaf(ctx context.Context, encoded, ref string, v media.Stream, threads, maxH int) (float64, error) {
-	cmd := exec.CommandContext(ctx, l.FFmpeg, ScoreArgs(encoded, ref, v, threads, maxH)...)
+func (l Local) vmaf(ctx context.Context, encoded, ref string, v media.Stream, threads, maxH int, decode []string) (float64, error) {
+	cmd := exec.CommandContext(ctx, l.FFmpeg, ScoreArgs(encoded, ref, v, threads, maxH, decode)...)
 	var out bytes.Buffer
 	cmd.Stderr, cmd.Stdout = &out, &out
 	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {
 			return 0, ctx.Err()
 		}
-		return 0, fmt.Errorf("score a sample: %w", err)
+		return 0, suspect{fmt.Errorf("score a sample: %w", err)}
 	}
 	return ParseScore(out.String())
 }

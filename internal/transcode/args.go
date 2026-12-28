@@ -37,12 +37,12 @@ type Job struct {
 	Dir      string  // scratch directory for this run's pieces
 	StartSec float64 // where in the file to begin
 	Encoder  string  // H.264 encoder when the plan encodes video; empty = Software
-	// DecodeVAAPI decodes the source video on the GPU. Frames return to system
-	// memory, so the filter chain is the same as for software decode.
-	DecodeVAAPI bool
-	Plan        playback.Plan
-	Video       media.Stream // zero value when the file has no video
-	Audio       media.Stream // zero value when the plan has no audio
+	// Decode is the hwenc.DecodeFunc flags for the source video. Empty decodes
+	// on the CPU.
+	Decode []string
+	Plan   playback.Plan
+	Video  media.Stream // zero value when the file has no video
+	Audio  media.Stream // zero value when the plan has no audio
 }
 
 // Args builds the ffmpeg argument list (without the binary name). Output
@@ -64,8 +64,8 @@ func Args(j Job) ([]string, error) {
 	if j.Plan.Video == playback.Encode && isVAAPI(j.Encoder) {
 		args = append(args, "-vaapi_device", hwenc.VAAPIDevice)
 	}
-	if j.DecodeVAAPI && j.Plan.Video == playback.Encode {
-		args = append(args, "-hwaccel", "vaapi", "-hwaccel_device", hwenc.VAAPIDevice)
+	if j.Plan.Video == playback.Encode {
+		args = append(args, j.Decode...)
 	}
 	args = append(args, "-copyts", "-start_at_zero", "-i", j.Input)
 

@@ -21,6 +21,7 @@ type Encoder struct {
 	Start    int      // the first quality to try
 	Extra    []string // flags the encoder always gets
 	Pre      []string // flags before the input, such as a device
+	Decode   []string // hardware decode flags for the source, set per job; empty decodes on the CPU
 	TenBit   bool     // keeps 10-bit video; otherwise a 10-bit source is reduced to 8-bit
 }
 

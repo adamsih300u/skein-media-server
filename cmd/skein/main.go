@@ -143,7 +143,7 @@ func run() error {
 		tc = transcode.NewManager(ctx, cfg.TranscodeDir, transcode.FFmpeg(cfg.FFmpeg), cfg.TranscodeIdle)
 		tc.Probe, tc.Origin = cfg.FFprobe, transcode.FFprobe(cfg.FFprobe)
 		enc = &hwenc.Reporter{Run: hwenc.FFmpeg(cfg.FFmpeg), PinsFile: ffmpegPins, Vainfo: hwenc.VainfoBinary("vainfo"), TTL: 10 * time.Minute}
-		tc.DecodeVAAPI = enc.DecodesVAAPI
+		tc.Decode = enc.DecodeArgs
 	}
 	tcs := &tcconfig.Applier{
 		Store:   tcconfig.NewStore(pool, tcconfig.Defaults(cfg.TranscodeAhead, cfg.VideoEncoder)),
@@ -188,8 +188,12 @@ func run() error {
 		language.Engine = cluster.Hearer{Pool: workers, Local: fallback}
 		// Workers find intros and credits; this server's FFmpeg is the fallback,
 		// one file at a time (ADR 0057).
+		own := markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName, Probe: probe.Local{Bin: cfg.FFprobe}}
+		if enc != nil {
+			own.Decode = enc.DecodeArgsProbed
+		}
 		marks.Engine = cluster.Analyser{
-			Pool: workers, Local: markers.Serial(markers.Local{FFmpeg: cfg.FFmpeg, Node: cfg.ServerName}, func() int { return tcs.Current().Background() }),
+			Pool: workers, Local: markers.Serial(own, func() int { return tcs.Current().Background() }),
 		}
 		go markerjobs.NewWorker(marks).Run(ctx, markerLoops)
 		// Trickplay shares the same machines and the same slot (ADR 0059).

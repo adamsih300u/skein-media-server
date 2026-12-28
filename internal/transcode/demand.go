@@ -90,6 +90,9 @@ func (s *Session) demand(n int, isSegment bool) (bool, error) {
 		return true, nil
 	}
 	r := s.run
+	if r != nil && exited && r.err != nil && s.dropDecode() {
+		return false, s.restart(n)
+	}
 	if r != nil && exited && r.err != nil {
 		s.run = nil
 		r.stop()

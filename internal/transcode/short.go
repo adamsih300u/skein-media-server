@@ -16,5 +16,18 @@ func (s *Session) endedShort(r *run, n int) error {
 		return fs.ErrNotExist
 	}
 	s.retried[n] = true
+	s.dropDecode() // hardware decode may be what ended the run
 	return s.restart(n)
+}
+
+// dropDecode moves the rest of the session to CPU decode (ADR 0095). It
+// reports false when the session already decodes on the CPU. The caller holds
+// s.mu.
+func (s *Session) dropDecode() bool {
+	if len(s.job.Decode) == 0 {
+		return false
+	}
+	slog.Warn("transcode: a run with hardware decode ended early; the CPU decodes from here", "session", s.ID, "file", s.job.Input)
+	s.job.Decode = nil
+	return true
 }

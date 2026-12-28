@@ -15,6 +15,7 @@ func Args(p Profile, in, out string, streams media.Streams, enc Encoder, q int) 
 	a := []string{"-hide_banner", "-nostdin", "-y"}
 	if p.Encodes() {
 		a = append(a, enc.Pre...)
+		a = append(a, enc.Decode...)
 	}
 	a = append(a, "-i", in, "-map_metadata", "0", "-map_chapters", "0")
 	outs := Outputs(p, streams)

@@ -131,25 +131,3 @@ func VainfoBinary(bin string) Vainfo {
 		return string(out), err
 	}
 }
-
-// DecodesVAAPI reports whether the report lists hardware decode for codec on the VA-API
-// interface, which is the one the transcoder can use.
-func (r Report) DecodesVAAPI(codec string) bool {
-	for _, d := range r.Decoders {
-		if d.Codec == codec {
-			return d.Status == DecodeHardware && d.Via == "vaapi"
-		}
-	}
-	return false
-}
-
-// DecodesInHardware reports whether the report lists hardware decode for codec
-// on any interface.
-func (r Report) DecodesInHardware(codec string) bool {
-	for _, d := range r.Decoders {
-		if d.Codec == codec {
-			return d.Status == DecodeHardware
-		}
-	}
-	return false
-}

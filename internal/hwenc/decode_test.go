@@ -94,13 +94,6 @@ func TestNoDecoderIsNone(t *testing.T) {
 	}
 }
 
-func TestReportDecodesVAAPI(t *testing.T) {
-	rep := Report{Decoders: Decoders(ParseVainfo(gar01Vainfo), ParseDecoders(decodersList))}
-	if !rep.DecodesVAAPI("hevc") || rep.DecodesVAAPI("av1") || rep.DecodesVAAPI("nope") {
-		t.Errorf("VAAPI decode: hevc yes, av1 no, unknown no: %+v", rep.Decoders)
-	}
-}
-
 func TestFailedEncodeShowsTheCause(t *testing.T) {
 	out := `[hevc_vaapi @ 0x1] No usable encoding entrypoint found for profile VAProfileHEVCMain (17).
 [vost#0:0/hevc_vaapi @ 0x2] [enc:hevc_vaapi @ 0x3] Error while opening encoder - maybe incorrect parameters.

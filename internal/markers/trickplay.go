@@ -26,12 +26,13 @@ func TrickplayFrames(durationMs int64) int {
 
 // trickplay cuts one frame per interval from the key frames and packs them
 // into JPEG sheets. It returns the sheets in order.
-func (l Local) trickplay(ctx context.Context, path string) ([][]byte, error) {
+func (l Local) trickplay(ctx context.Context, path string, decode []string) ([][]byte, error) {
 	filter := fmt.Sprintf("fps=1/%d,scale=%d:-2,tile=%dx%d",
 		TrickplayIntervalMs/1000, TrickplayWidth, TrickplayGrid, TrickplayGrid)
-	cmd := exec.CommandContext(ctx, l.FFmpeg, "-hide_banner", "-v", "error", "-nostdin",
-		"-skip_frame", "nokey", "-i", path, "-map", "0:v:0", "-an", "-sn", "-dn",
+	args := append([]string{"-hide_banner", "-v", "error", "-nostdin"}, decode...)
+	args = append(args, "-skip_frame", "nokey", "-i", path, "-map", "0:v:0", "-an", "-sn", "-dn",
 		"-vf", filter, "-q:v", "6", "-f", "image2pipe", "-c:v", "mjpeg", "-")
+	cmd := exec.CommandContext(ctx, l.FFmpeg, args...)
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {

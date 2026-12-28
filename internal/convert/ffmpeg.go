@@ -52,7 +52,7 @@ func encodeWatched(ctx context.Context, bin string, args []string, durationMs in
 			return ctx.Err()
 		}
 		line, _, _ := strings.Cut(strings.TrimSpace(errb.String()), "\n")
-		return fmt.Errorf("FFmpeg failed: %s", line)
+		return suspect{fmt.Errorf("FFmpeg failed: %s", line)}
 	}
 	return nil
 }

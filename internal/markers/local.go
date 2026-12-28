@@ -8,6 +8,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/adamsih300u/skein/internal/hwenc"
+	"github.com/adamsih300u/skein/internal/probe"
 )
 
 const (
@@ -19,6 +22,10 @@ const (
 type Local struct {
 	FFmpeg string
 	Node   string // this machine's name, reported with each answer
+	// Probe and Decode turn on hardware decode for video jobs. Without both,
+	// the CPU decodes.
+	Probe  probe.Engine
+	Decode hwenc.DecodeFunc
 }
 
 // Ready implements Engine. FFmpeg is always there.
@@ -37,9 +44,15 @@ func (l Local) Analyse(ctx context.Context, req Request) (Reply, error) {
 	case Fingerprint:
 		r.Fingerprint, err = l.fingerprint(ctx, req.Path)
 	case Credits:
-		r.CreditsAtMs, err = l.credits(ctx, req)
+		err = l.withDecode(ctx, req.Path, func(decode []string) (err error) {
+			r.CreditsAtMs, err = l.credits(ctx, req, decode)
+			return err
+		})
 	case Trickplay:
-		r.Sheets, err = l.trickplay(ctx, req.Path)
+		err = l.withDecode(ctx, req.Path, func(decode []string) (err error) {
+			r.Sheets, err = l.trickplay(ctx, req.Path, decode)
+			return err
+		})
 	default:
 		err = fmt.Errorf("unknown marker operation %q", req.Op)
 	}
@@ -71,13 +84,14 @@ func (l Local) fingerprint(ctx context.Context, path string) ([]byte, error) {
 // MinFingerprintItems is the shortest fingerprint worth keeping: about 30 seconds.
 const MinFingerprintItems = 240
 
-func (l Local) credits(ctx context.Context, req Request) (*int64, error) {
+func (l Local) credits(ctx context.Context, req Request, decode []string) (*int64, error) {
 	from := CreditsWindow(req.DurationMs)
-	cmd := exec.CommandContext(ctx, l.FFmpeg, "-hide_banner", "-nostdin", "-nostats",
-		"-ss", strconv.FormatFloat(float64(from)/1000, 'f', 3, 64), "-i", req.Path,
+	args := append([]string{"-hide_banner", "-nostdin", "-nostats"}, decode...)
+	args = append(args, "-ss", strconv.FormatFloat(float64(from)/1000, 'f', 3, 64), "-i", req.Path,
 		"-map", "0:v:0", "-map", "0:a:0?",
 		"-vf", "fps=2,scale=320:-2,blackdetect=d=0.5:pix_th=0.10",
 		"-af", "silencedetect=n=-50dB:d=0.5", "-f", "null", "-")
+	cmd := exec.CommandContext(ctx, l.FFmpeg, args...)
 	var errb bytes.Buffer
 	cmd.Stderr = &errb
 	if err := cmd.Run(); err != nil {
