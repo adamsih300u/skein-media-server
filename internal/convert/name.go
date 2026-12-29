@@ -112,6 +112,20 @@ func OutputName(name string, p Profile, hardware bool) string {
 	return stem + "." + w + ".mkv"
 }
 
+// StemWithoutCodec is a file's name without its extension and codec words. A
+// file and its conversion share it, whichever profile made the conversion.
+func StemWithoutCodec(name string) string {
+	stem := strings.TrimSuffix(name, filepath.Ext(name))
+	var b strings.Builder
+	last := 0
+	for _, m := range token.FindAllStringSubmatchIndex(stem, -1) {
+		b.WriteString(strings.TrimRight(stem[last:m[2]], " ._-"))
+		last = m[5]
+	}
+	b.WriteString(stem[last:])
+	return b.String()
+}
+
 // videoExt marks files that are never sidecars.
 var videoExt = map[string]bool{".mkv": true, ".mp4": true, ".m4v": true, ".avi": true, ".mov": true, ".wmv": true, ".ts": true, ".m2ts": true, ".mpg": true, ".mpeg": true}
 

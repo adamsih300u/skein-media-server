@@ -95,6 +95,7 @@ func TestScanFollowsAReplacedFile(t *testing.T) {
 	}{
 		{media.Movies, "Heat (1995)/Heat (1995) HDTV-720p.mkv", "Heat (1995)/Heat (1995) Bluray-1080p.mkv"},
 		{media.Shows, "Bluey/Season 1/Bluey - S01E02 - Hospital HDTV.mkv", "Bluey/Season 1/Bluey - S01E02 - Hospital WEBDL.mkv"},
+		{media.Shows, "Wheel/Season 44/Wheel - 2026-12-21 - TBA HDTV.mkv", "Wheel/Season 44/Wheel - 2026-12-21 - Storybook WEBDL.mkv"},
 	} {
 		root := t.TempDir()
 		oldPath, newPath := filepath.Join(root, c.old), filepath.Join(root, c.new)

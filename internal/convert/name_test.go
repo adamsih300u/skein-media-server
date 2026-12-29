@@ -30,6 +30,9 @@ func TestOutputName(t *testing.T) {
 		if got := OutputName(c.in, c.p, c.hw); got != c.want {
 			t.Errorf("%s: OutputName(%q) = %q, want %q", c.name, c.in, got, c.want)
 		}
+		if a, b := StemWithoutCodec(c.in), StemWithoutCodec(c.want); a != b {
+			t.Errorf("%s: a file and its conversion differ: %q and %q", c.name, a, b)
+		}
 	}
 }
 
