@@ -95,7 +95,7 @@ func (w *Worker) cut(ctx context.Context, job dbq.ClaimTrickplayJobRow) (result,
 	if src.DurationMs != nil {
 		dur = *src.DurationMs
 	}
-	req := markers.Request{Op: markers.Trickplay, Path: *src.Path, DurationMs: dur}
+	req := markers.Request{Op: markers.Trickplay, Path: *src.Path, DurationMs: dur, SizeBytes: src.SizeBytes}
 	req.Started = func(node string) {
 		err := w.s.q.SetTrickplayNode(ctx, dbq.SetTrickplayNodeParams{ItemID: job.ItemID, Attempt: job.Attempt, Node: node})
 		if err != nil && ctx.Err() == nil {

@@ -11,8 +11,8 @@ import (
 	"github.com/adamsih300u/skein/internal/markers"
 )
 
-// analyseWait bounds one marker operation on a worker.
-const analyseWait = 16 * time.Minute
+// analyseGrace is how long past its own limit a worker has to answer.
+const analyseGrace = time.Minute
 
 // Analyser runs marker operations (ADR 0057). It sends each file to a free
 // worker, AMD64 first, and uses this server's own FFmpeg only when no worker
@@ -58,7 +58,7 @@ func (m *member) analyse(parent context.Context, req markers.Request) (markers.R
 		if req.Started != nil {
 			req.Started(m.name)
 		}
-		return m.sendWithin(ctx, analyseWait, http.MethodPost, AnalysePath, req, &rep)
+		return m.sendWithin(ctx, req.Limit()+analyseGrace, http.MethodPost, AnalysePath, req, &rep)
 	})
 	switch {
 	case errors.Is(err, errYielded):

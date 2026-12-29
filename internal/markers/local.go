@@ -7,16 +7,12 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/adamsih300u/skein/internal/hwenc"
 	"github.com/adamsih300u/skein/internal/probe"
 )
 
-const (
-	fingerprintMs = 10 * 60_000
-	runLimit      = 15 * time.Minute // a hung mount must not hold a worker for ever
-)
+const fingerprintMs = 10 * 60_000
 
 // Local runs FFmpeg on this machine.
 type Local struct {
@@ -33,7 +29,7 @@ func (Local) Ready(context.Context) bool { return true }
 
 // Analyse implements Engine.
 func (l Local) Analyse(ctx context.Context, req Request) (Reply, error) {
-	ctx, cancel := context.WithTimeout(ctx, runLimit)
+	ctx, cancel := context.WithTimeout(ctx, req.Limit())
 	defer cancel()
 	if req.Started != nil {
 		req.Started(l.Node)
