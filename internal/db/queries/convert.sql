@@ -75,8 +75,10 @@ WHERE id = @id AND attempt = @attempt AND state = 'running';
 UPDATE convert_jobs SET node = @node WHERE id = @id AND attempt = @attempt AND state = 'running';
 
 -- name: ReleaseConvertJob :exec
--- No machine could take the file now: wait for a turn.
-UPDATE convert_jobs SET state = 'queued', node = '', stage = '', speed = 0, position = nextval('convert_queue_order')
+-- A file no machine took keeps its place. A file a machine started and gave
+-- up goes to the back, so one that stops its machine cannot hold up the queue.
+UPDATE convert_jobs SET state = 'queued', node = '', stage = '', speed = 0,
+    position = CASE WHEN node = '' THEN position ELSE nextval('convert_queue_order') END
 WHERE id = @id AND attempt = @attempt AND state = 'running';
 
 -- name: FinishConvertJob :exec

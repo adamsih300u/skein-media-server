@@ -28,27 +28,46 @@ var (
 )
 
 // analysts lists the connected workers that pass offers, and which of them
-// are free for task now. AMD64 workers come first, then others, then by name.
+// are free for task now. AMD64 workers come first, then the worker with the
+// fewest background jobs, then by name.
 func (p *Pool) analysts(task string, offers func(*member) bool) (free []*member, any bool) {
-	var all []*member
+	var all []candidate
 	for _, m := range p.live() {
 		if offers(m) {
-			all = append(all, m)
+			all = append(all, m.candidate())
 		}
 	}
-	sort.SliceStable(all, func(i, j int) bool {
-		a, b := all[i].load().Arch == "amd64", all[j].load().Arch == "amd64"
-		if a != b {
-			return a
-		}
-		return all[i].name < all[j].name
-	})
-	for _, m := range all {
-		if m.freeFor(task) {
-			free = append(free, m)
+	sort.SliceStable(all, func(i, j int) bool { return all[i].before(all[j]) })
+	for _, c := range all {
+		if c.freeFor(task) {
+			free = append(free, c.member)
 		}
 	}
 	return free, len(all) > 0
+}
+
+// candidate is a worker with what orders it, read once so that a job that
+// starts or ends during the sort cannot change the order.
+type candidate struct {
+	*member
+	amd64 bool
+	jobs  int
+}
+
+func (m *member) candidate() candidate {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return candidate{member: m, amd64: m.status.Arch == "amd64", jobs: len(m.running)}
+}
+
+func (c candidate) before(o candidate) bool {
+	if c.amd64 != o.amd64 {
+		return c.amd64
+	}
+	if c.jobs != o.jobs {
+		return c.jobs < o.jobs
+	}
+	return c.name < o.name
 }
 
 // enabled reports whether the admin has left the worker on.

@@ -480,7 +480,8 @@ func (q *Queries) QueueConvertItems(ctx context.Context, arg QueueConvertItemsPa
 }
 
 const releaseConvertJob = `-- name: ReleaseConvertJob :exec
-UPDATE convert_jobs SET state = 'queued', node = '', stage = '', speed = 0, position = nextval('convert_queue_order')
+UPDATE convert_jobs SET state = 'queued', node = '', stage = '', speed = 0,
+    position = CASE WHEN node = '' THEN position ELSE nextval('convert_queue_order') END
 WHERE id = $1 AND attempt = $2 AND state = 'running'
 `
 
@@ -489,7 +490,8 @@ type ReleaseConvertJobParams struct {
 	Attempt int32
 }
 
-// No machine could take the file now: wait for a turn.
+// A file no machine took keeps its place. A file a machine started and gave
+// up goes to the back, so one that stops its machine cannot hold up the queue.
 func (q *Queries) ReleaseConvertJob(ctx context.Context, arg ReleaseConvertJobParams) error {
 	_, err := q.db.Exec(ctx, releaseConvertJob, arg.ID, arg.Attempt)
 	return err

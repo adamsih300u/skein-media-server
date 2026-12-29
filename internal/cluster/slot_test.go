@@ -3,6 +3,7 @@ package cluster
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 )
 
@@ -115,5 +116,25 @@ func TestLiveLimitComesFromTheServerOrTheOverride(t *testing.T) {
 	m.status.Active = 2
 	if m.eligible() {
 		t.Error("a worker at the server limit takes a video")
+	}
+}
+
+func TestTheWorkerWithTheFewestJobsComesFirst(t *testing.T) {
+	pool := NewPool(nil, nil)
+	busy := func(n int) map[int]background {
+		jobs := map[int]background{}
+		for i := range n {
+			jobs[i] = background{task: TaskMarkers}
+		}
+		return jobs
+	}
+	limits := Config{BackgroundJobs: 4}
+	pool.members["1"] = &member{name: "wkr01", limits: limits, running: busy(2)}
+	pool.members["2"] = &member{name: "wkr02", limits: limits, running: busy(1)}
+	pool.members["3"] = &member{name: "wkr03", limits: limits}
+	pool.members["4"] = &member{name: "wkr04", limits: limits, running: busy(4)}
+	free, _ := pool.analysts(TaskMarkers, (*member).enabled)
+	if got := nameList(free); !slices.Equal(got, []string{"wkr03", "wkr02", "wkr01"}) {
+		t.Fatalf("order %v", got)
 	}
 }
