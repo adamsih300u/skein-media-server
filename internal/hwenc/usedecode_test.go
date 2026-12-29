@@ -31,6 +31,8 @@ func TestRockchipDecodesOnlyWhatMatchesTheCPU(t *testing.T) {
 		{"hevc 10-bit", media.Stream{Codec: "hevc", PixFmt: "yuv420p10le"}, true},
 		{"hevc 12-bit", media.Stream{Codec: "hevc", PixFmt: "yuv420p12le"}, false},
 		{"av1 10-bit", media.Stream{Codec: "av1", PixFmt: "yuv420p10le"}, true},
+		{"av1 labelled interlaced", media.Stream{Codec: "av1", PixFmt: "yuv420p10le", FieldOrder: "tb"}, true},
+		{"hevc interlaced", media.Stream{Codec: "hevc", PixFmt: "yuv420p", FieldOrder: "tt"}, false},
 		{"vp9", media.Stream{Codec: "vp9", PixFmt: "yuv420p"}, true},
 		{"mpeg2", media.Stream{Codec: "mpeg2video", PixFmt: "yuv420p"}, false},
 		{"mpeg4", media.Stream{Codec: "mpeg4", PixFmt: "yuv420p"}, false},

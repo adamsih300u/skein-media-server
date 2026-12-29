@@ -98,5 +98,6 @@
 | 0094 | A collection is a named tag, shown in a Collections library | Accepted |
 | 0095 | Workers decode in hardware on Rockchip, for every video job | Accepted |
 | 0096 | A worker converts one file at a time | Accepted |
+| 0097 | Rockchip decodes AV1 that its container labels interlaced | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

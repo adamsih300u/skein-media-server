@@ -40,9 +40,10 @@ func (r Report) DecodeArgs(v media.Stream) []string {
 
 // rockchipExact reports whether the Rockchip decoder gives the same frames as
 // the CPU for v (ADR 0095). It deinterlaces interlaced video by itself, and
-// its MPEG-2 frames and times differ, so those stay on the CPU.
+// its MPEG-2 frames and times differ, so those stay on the CPU. AV1 has no
+// interlaced coding: a field order on it is only the container's label.
 func rockchipExact(v media.Stream) bool {
-	if v.Interlaced() || !fourTwoZero(v.PixFmt) {
+	if (v.Interlaced() && v.Codec != "av1") || !fourTwoZero(v.PixFmt) {
 		return false
 	}
 	switch v.Codec {
