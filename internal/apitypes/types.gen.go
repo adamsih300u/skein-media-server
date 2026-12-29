@@ -4201,7 +4201,7 @@ type TranscodeSettings struct {
 	// AheadSeconds How far past the player ffmpeg runs
 	AheadSeconds int `json:"aheadSeconds"`
 
-	// BackgroundJobs Conversions, intro detections and language listenings a machine runs at once. Absent keeps the saved value.
+	// BackgroundJobs Conversions, intro detections and language listenings a machine runs at once. At most one is a conversion. Absent keeps the saved value.
 	BackgroundJobs *int `json:"backgroundJobs,omitempty"`
 
 	// Encoder auto, software, or an ffmpeg H.264 encoder name

@@ -14,7 +14,7 @@ func TestSlotsRunAsManyJobsAsTheLimit(t *testing.T) {
 	m := memberWith(2)
 	started, release := make(chan struct{}), make(chan struct{})
 	for range 2 {
-		go m.occupy(context.Background(), TaskConvert, func(context.Context) error {
+		go m.occupy(context.Background(), TaskSpeech, func(context.Context) error {
 			started <- struct{}{}
 			<-release
 			return nil
@@ -22,7 +22,7 @@ func TestSlotsRunAsManyJobsAsTheLimit(t *testing.T) {
 	}
 	<-started
 	<-started
-	if m.freeForAnalysis() {
+	if m.freeFor(TaskMarkers) {
 		t.Error("a full worker reports a free slot")
 	}
 	err := m.occupy(context.Background(), TaskMarkers, func(context.Context) error { return nil })
@@ -32,10 +32,40 @@ func TestSlotsRunAsManyJobsAsTheLimit(t *testing.T) {
 	m.mu.Lock()
 	task := m.taskLocked()
 	m.mu.Unlock()
-	if task != TaskConvert {
+	if task != TaskSpeech {
 		t.Errorf("task = %q", task)
 	}
 	close(release)
+}
+
+func TestAWorkerConvertsOneFileAtATime(t *testing.T) {
+	m := memberWith(4)
+	started, release, ended := make(chan struct{}), make(chan struct{}), make(chan error)
+	go func() {
+		ended <- m.occupy(context.Background(), TaskConvert, func(context.Context) error {
+			close(started)
+			<-release
+			return nil
+		})
+	}()
+	<-started
+	none := func(context.Context) error { return nil }
+	if m.freeFor(TaskConvert) {
+		t.Error("a converting worker offers to convert another file")
+	}
+	if err := m.occupy(context.Background(), TaskConvert, none); !errors.Is(err, errBusy) {
+		t.Errorf("a second conversion got %v", err)
+	}
+	if err := m.occupy(context.Background(), TaskMarkers, none); err != nil {
+		t.Errorf("an analysis beside the conversion got %v", err)
+	}
+	close(release)
+	if err := <-ended; err != nil {
+		t.Fatal(err)
+	}
+	if !m.freeFor(TaskConvert) {
+		t.Error("the worker stays closed after its conversion ended")
+	}
 }
 
 func TestAVideoStopsEveryBackgroundJob(t *testing.T) {

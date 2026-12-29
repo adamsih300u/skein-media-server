@@ -24,7 +24,7 @@ type Hearer struct {
 // speakers lists the connected workers that offer speech, and which of them
 // are free now.
 func (p *Pool) speakers() (free []*member, any bool) {
-	return p.analysts((*member).offersSpeech)
+	return p.analysts(TaskSpeech, (*member).offersSpeech)
 }
 
 // Ready implements hear.Engine. A busy worker with speech makes the title

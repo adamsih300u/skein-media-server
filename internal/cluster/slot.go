@@ -18,14 +18,18 @@ const (
 	TaskSpeech  = "speech"  // language filter listening
 )
 
+// maxConversions is how many files a worker converts at once, whatever its
+// background job limit (ADR 0096).
+const maxConversions = 1
+
 var (
 	errBusy    = errors.New("the worker is busy")
 	errYielded = errors.New("a video started on the worker")
 )
 
 // analysts lists the connected workers that pass offers, and which of them
-// are free now. AMD64 workers come first, then others, then by name.
-func (p *Pool) analysts(offers func(*member) bool) (free []*member, any bool) {
+// are free for task now. AMD64 workers come first, then others, then by name.
+func (p *Pool) analysts(task string, offers func(*member) bool) (free []*member, any bool) {
 	var all []*member
 	for _, m := range p.live() {
 		if offers(m) {
@@ -40,7 +44,7 @@ func (p *Pool) analysts(offers func(*member) bool) (free []*member, any bool) {
 		return all[i].name < all[j].name
 	})
 	for _, m := range all {
-		if m.freeForAnalysis() {
+		if m.freeFor(task) {
 			free = append(free, m)
 		}
 	}
@@ -79,12 +83,32 @@ func (m *member) taskLocked() string {
 	return name
 }
 
-// freeForAnalysis reports whether the worker can take background work: no
-// video, and a slot free.
-func (m *member) freeForAnalysis() bool {
+// freeFor reports whether the worker can take a background job of this kind.
+func (m *member) freeFor(task string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.status.Active == 0 && len(m.running) < m.slots() && time.Now().After(m.analysisAfter)
+	return m.freeLocked(task)
+}
+
+// freeLocked is freeFor for a caller that holds m.mu: no video, a slot free,
+// and for a conversion, no other conversion.
+func (m *member) freeLocked(task string) bool {
+	if m.status.Active > 0 || len(m.running) >= m.slots() || !time.Now().After(m.analysisAfter) {
+		return false
+	}
+	return task != TaskConvert || m.countLocked(TaskConvert) < maxConversions
+}
+
+// countLocked is how many jobs of this kind run on the worker. The caller
+// holds m.mu.
+func (m *member) countLocked(task string) int {
+	n := 0
+	for _, j := range m.running {
+		if j.task == task {
+			n++
+		}
+	}
+	return n
 }
 
 // yieldAnalysis stops all background work, because a video is about to start
@@ -98,13 +122,13 @@ func (m *member) yieldAnalysis() {
 	}
 }
 
-// occupy runs work in a free slot of the worker. It returns errBusy when every
-// slot or the worker is taken, and errYielded when a video stopped the work.
+// occupy runs work in a free slot of the worker. It returns errBusy when the
+// worker cannot take the task now, and errYielded when a video stopped the work.
 func (m *member) occupy(parent context.Context, task string, work func(context.Context) error) error {
 	ctx, stop := context.WithCancel(parent)
 	defer stop()
 	m.mu.Lock()
-	if len(m.running) >= m.slots() || m.status.Active > 0 || time.Now().Before(m.analysisAfter) {
+	if !m.freeLocked(task) {
 		m.mu.Unlock()
 		return errBusy
 	}

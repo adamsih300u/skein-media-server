@@ -54,16 +54,16 @@ func TestAnalysePicksAmd64First(t *testing.T) {
 	pool.members["a"] = &member{name: "a-pi", status: Status{Arch: "arm64"}}
 	pool.members["b"] = &member{name: "b-pi", status: Status{Arch: "arm64"}}
 	pool.members["z"] = &member{name: "z-gar", status: Status{Arch: "amd64"}}
-	free, any := pool.analysts((*member).enabled)
+	free, any := pool.analysts(TaskMarkers, (*member).enabled)
 	if !any || len(free) != 3 || free[0].name != "z-gar" || free[1].name != "a-pi" {
 		t.Fatalf("order %v", nameList(free))
 	}
 	pool.members["z"].status.Active = 1
-	if free, _ = pool.analysts((*member).enabled); free[0].name != "a-pi" || len(free) != 2 {
+	if free, _ = pool.analysts(TaskMarkers, (*member).enabled); free[0].name != "a-pi" || len(free) != 2 {
 		t.Fatalf("a worker with a video was offered: %v", nameList(free))
 	}
 	pool.members["a"].override.Disabled = true
-	if free, _ = pool.analysts((*member).enabled); len(free) != 1 || free[0].name != "b-pi" {
+	if free, _ = pool.analysts(TaskMarkers, (*member).enabled); len(free) != 1 || free[0].name != "b-pi" {
 		t.Fatalf("a disabled worker was offered: %v", nameList(free))
 	}
 }

@@ -4299,7 +4299,7 @@ components:
       properties:
         aheadSeconds: { type: integer, minimum: 30, maximum: 1800, description: How far past the player ffmpeg runs }
         encoder: { type: string, description: "auto, software, or an ffmpeg H.264 encoder name" }
-        backgroundJobs: { type: integer, minimum: 1, maximum: 8, description: "Conversions, intro detections and language listenings a machine runs at once. Absent keeps the saved value." }
+        backgroundJobs: { type: integer, minimum: 1, maximum: 8, description: "Conversions, intro detections and language listenings a machine runs at once. At most one is a conversion. Absent keeps the saved value." }
         liveTranscodes: { type: integer, minimum: 0, maximum: 64, description: "Most videos a machine live-transcodes at once. 0 means no limit. Absent keeps the saved value." }
     TranscodeSettingsView:
       type: object

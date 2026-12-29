@@ -3935,7 +3935,7 @@ export interface components {
             aheadSeconds: number;
             /** @description auto, software, or an ffmpeg H.264 encoder name */
             encoder: string;
-            /** @description Conversions, intro detections and language listenings a machine runs at once. Absent keeps the saved value. */
+            /** @description Conversions, intro detections and language listenings a machine runs at once. At most one is a conversion. Absent keeps the saved value. */
             backgroundJobs?: number;
             /** @description Most videos a machine live-transcodes at once. 0 means no limit. Absent keeps the saved value. */
             liveTranscodes?: number;

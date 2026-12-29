@@ -24,7 +24,7 @@ type Analyser struct {
 
 // Ready implements markers.Engine. A busy worker makes the file wait.
 func (a Analyser) Ready(ctx context.Context) bool {
-	free, any := a.Pool.analysts((*member).enabled)
+	free, any := a.Pool.analysts(TaskMarkers, (*member).enabled)
 	if len(free) > 0 {
 		return true
 	}
@@ -33,7 +33,7 @@ func (a Analyser) Ready(ctx context.Context) bool {
 
 // Analyse implements markers.Engine.
 func (a Analyser) Analyse(ctx context.Context, req markers.Request) (markers.Reply, error) {
-	free, any := a.Pool.analysts((*member).enabled)
+	free, any := a.Pool.analysts(TaskMarkers, (*member).enabled)
 	for _, m := range free {
 		rep, err := m.analyse(ctx, req)
 		if !errors.Is(err, errBusy) {

@@ -1,6 +1,6 @@
 # 0083. Profiles scale down, re-encode audio and keep a schedule
 
-- Status: Accepted (decision 2 superseded by 0086)
+- Status: Accepted (decision 2 superseded by 0086, decision 4 narrowed by 0096)
 - Date: 2026-12-14
 
 ## Context

@@ -84,7 +84,7 @@
 | 0080 | One title keeps many file versions | Accepted |
 | 0081 | Profiles name the source codecs they convert | Accepted |
 | 0082 | A finished Keep both file asks for a scan | Accepted |
-| 0083 | Profiles scale down, re-encode audio and keep a schedule | Accepted (decision 2 superseded by 0086) |
+| 0083 | Profiles scale down, re-encode audio and keep a schedule | Accepted (decision 2 superseded by 0086, decision 4 narrowed by 0096) |
 | 0084 | The queue shows one view at a time, and episodes can carry an air date | Accepted (Failed grouping superseded by 0092) |
 | 0085 | Profiles set a minimum saving | Accepted |
 | 0086 | VMAF samples estimate the saving, and there are more of them | Accepted (CRF consequence superseded by 0089) |
@@ -97,5 +97,6 @@
 | 0093 | A Genre panel narrows a library list | Accepted |
 | 0094 | A collection is a named tag, shown in a Collections library | Accepted |
 | 0095 | Workers decode in hardware on Rockchip, for every video job | Accepted |
+| 0096 | A worker converts one file at a time | Accepted |
 
 New ADR: copy `0000-template.md`, take the next number, add a row here.

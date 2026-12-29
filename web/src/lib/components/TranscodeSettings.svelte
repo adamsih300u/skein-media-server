@@ -68,7 +68,7 @@
     <label>
       Background jobs
       <input type="number" min="1" max="8" required bind:value={form.backgroundJobs} />
-      <span class="muted">Conversions, intro detection and language listening a machine runs at once. A video stops them.</span>
+      <span class="muted">Conversions, intro detection and language listening a machine runs at once. At most one is a conversion. A video stops them.</span>
     </label>
     <label>
       Live transcodes

@@ -17,15 +17,16 @@ import (
 // would compete with the server's own work.
 type Converter struct{ Pool *Pool }
 
-// Ready implements convert.Engine. A busy worker makes the file wait.
+// Ready implements convert.Engine. A file waits while every worker is busy or
+// converting (ADR 0096).
 func (c Converter) Ready(context.Context) bool {
-	free, _ := c.Pool.analysts((*member).enabled)
+	free, _ := c.Pool.analysts(TaskConvert, (*member).enabled)
 	return len(free) > 0
 }
 
 // Convert implements convert.Engine.
 func (c Converter) Convert(ctx context.Context, req convert.Request) (convert.Reply, error) {
-	free, _ := c.Pool.analysts((*member).enabled)
+	free, _ := c.Pool.analysts(TaskConvert, (*member).enabled)
 	for _, m := range free {
 		rep, err := m.convert(ctx, req)
 		if !errors.Is(err, errBusy) {
